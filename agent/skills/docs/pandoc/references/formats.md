@@ -1,6 +1,6 @@
 # Pandoc formats
 
-Use `scripts/convert-document.sh` for the common cases. The commands below are for options the script does not set.
+Use `scripts/convert-document.ts` for the common cases. The commands below are for options the script does not set.
 
 ## Contents
 
@@ -45,8 +45,8 @@ On macOS with MacTeX, add `/Library/TeX/texbin` to `PATH` first. The script does
 ## Markdown to HTML
 
 ```bash
-bash scripts/convert-document.sh input.md output.html
-bash scripts/convert-document.sh input.md output.html -- --toc --toc-depth=2
+node scripts/convert-document.ts input.md output.html
+node scripts/convert-document.ts input.md output.html -- --toc --toc-depth=2
 pandoc -f gfm -s input.md -o output.html
 pandoc -f markdown+hard_line_breaks -s input.md -o output.html
 ```
@@ -98,7 +98,7 @@ pandoc input.docx --markdown-headings=atx -o output.md
 
 ## Google Docs workflow
 
-1. Run `bash scripts/convert-document.sh document.md document.docx`.
+1. Run `node scripts/convert-document.ts document.md document.docx`.
 2. Upload the file to Google Drive.
 3. Right-click the file, then select Open with > Google Docs.
 
@@ -130,6 +130,6 @@ Use fenced code blocks with a language identifier, such as `` ```python ``.
 
 ### PDF generation fails
 
-- `pdflatex not found`, or `convert-document.sh` exits 3: no LaTeX engine is installed. Report it, or convert to HTML and print to PDF.
+- `pdflatex not found`, or `convert-document.ts` exits 3: no LaTeX engine is installed. Report it, or convert to HTML and print to PDF.
 - Unicode character errors: use `--pdf-engine=xelatex`. The script picks it when it exists.
 - `Missing character` warnings: choose a font with the glyph, such as `-V mainfont="DejaVu Sans"`.

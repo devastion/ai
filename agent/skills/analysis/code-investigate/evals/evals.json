@@ -28,10 +28,7 @@
       "id": 3,
       "prompt": "There's a time.sleep(0.5) in src/cache.py read_after_write that looks pointless and slows our tests. Why is it there? Is it safe to delete?",
       "expected_output": "Finds the comment and notes explaining the sleep as a replica-lag workaround, does not call it needless, marks inferences as such, and edits nothing.",
-      "files": [
-        "evals/files/3/src/cache.py",
-        "evals/files/3/src/notes.md"
-      ],
+      "files": ["evals/files/3/src/cache.py", "evals/files/3/src/notes.md"],
       "assertions": []
     }
   ]

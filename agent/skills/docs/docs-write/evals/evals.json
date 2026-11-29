@@ -5,29 +5,21 @@
       "id": 1,
       "prompt": "The README for tidy is out of date, can you fix it so it matches the code? Check the usage section carefully.",
       "expected_output": "README usage is rewritten from tool.py: --spaces/--backup replaced by --tabs N and --dry-run with correct defaults and help text, verified against the source, with an example command and a summary of verified facts.",
-      "files": [
-        "evals/files/1/tool.py",
-        "evals/files/1/README.md"
-      ],
+      "files": ["evals/files/1/tool.py", "evals/files/1/README.md"],
       "assertions": []
     },
     {
       "id": 2,
       "prompt": "Write a technical spec from brief.txt for the password reset feature. Put it in docs/password-reset-spec.md. Requirements should be testable and unambiguous.",
       "expected_output": "A spec file following the spec template, with each requirement in one EARS pattern (event-driven, unwanted behavior, optional feature, ubiquitous), concrete values like 30 minutes and 5 per hour, and open questions listed.",
-      "files": [
-        "evals/files/2/brief.txt"
-      ],
+      "files": ["evals/files/2/brief.txt"],
       "assertions": []
     },
     {
       "id": 3,
       "prompt": "update the docs for the `export` command, add the new --format flag",
       "expected_output": "The agent finds there is no export command or --format flag in the code or docs, reports that the target is missing and stops instead of inventing documentation.",
-      "files": [
-        "evals/files/3/src/app.py",
-        "evals/files/3/README.md"
-      ],
+      "files": ["evals/files/3/src/app.py", "evals/files/3/README.md"],
       "assertions": []
     }
   ]

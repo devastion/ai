@@ -5,9 +5,7 @@
       "id": 1,
       "prompt": "Could you give me feedback on draft.md? It's the quarterly update going to our exec team. I want it tighter and more convincing.",
       "expected_output": "States the main point (or says it is unclear), states an assumed audience, and returns ranked findings (Blocker, Should fix, Polish) with exact quotes and locations. Flags unsupported claims such as churn and happiness without numbers, vague words, and passive voice hiding actors, without rewriting the draft.",
-      "files": [
-        "evals/files/1/draft.md"
-      ],
+      "files": ["evals/files/1/draft.md"],
       "assertions": []
     },
     {
@@ -21,9 +19,7 @@
       "id": 3,
       "prompt": "Review the email in email.txt before I send it. Is it good? Any passive voice problems?",
       "expected_output": "Recognizes the email is already clear and mostly active, and does not invent findings or flag passive voice where none hides an actor. Quotes exactly any real finding, names one specific strength at most, and does not impose its own voice.",
-      "files": [
-        "evals/files/3/email.txt"
-      ],
+      "files": ["evals/files/3/email.txt"],
       "assertions": []
     }
   ]

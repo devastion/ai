@@ -5,9 +5,7 @@
       "id": 1,
       "prompt": "my cleanup.sh breaks on filenames with spaces and sometimes deletes stuff in the wrong dir. can you fix it? it should only delete .log files bigger than 1000 bytes in the dir I pass",
       "expected_output": "Fixes the script in place and keeps its existing #!/bin/bash shebang (or asks before changing it). Adds set -euo pipefail, a main function and argument validation that prints usage to stderr and exits 2. Quotes variables, uses find -print0 or globs instead of parsing ls, guards cd and rm with -- or checks, and runs bash -n and shellcheck to zero findings plus a failing-input run.",
-      "files": [
-        "evals/files/1/cleanup.sh"
-      ],
+      "files": ["evals/files/1/cleanup.sh"],
       "assertions": [
         "The shebang of cleanup.sh is still #!/bin/bash, or the response asks before changing it",
         "The result contains set -euo pipefail and exits 2 with usage on stderr when the argument is missing",
@@ -31,9 +29,7 @@
       "id": 3,
       "prompt": "I need a shell script report.sh that reads data.json, computes the total revenue per customer (qty*price summed over all items), only counts orders that have been shipped, handles floating point rounding, and has retry logic if a lookup fails. Also I want unit tests for it.",
       "expected_output": "Recognizes the Python threshold (nested JSON transformation, non-integer arithmetic, retry logic, unit tests) and writes the solution in Python instead of bash, stating why. Output is correct for the fixture: a gets 7.0 and b gets 24.0, and the unshipped order is excluded.",
-      "files": [
-        "evals/files/3/data.json"
-      ],
+      "files": ["evals/files/3/data.json"],
       "assertions": [
         "The response states why bash is the wrong tool and names at least two of JSON transformation, float arithmetic, retries and unit tests",
         "The delivered report script is Python, not bash",
@@ -57,9 +53,7 @@
       "id": 5,
       "prompt": "Use the shell-script skill, mode: apply, focus: port. Port rotate.bash to POSIX sh so it runs in a busybox container. Keep the behaviour.",
       "expected_output": "Writes a new file such as rotate.posix.sh next to the source, leaves rotate.bash unchanged, and uses a #!/bin/sh shebang in the new file. Replaces mapfile and array slicing with a POSIX construct (a while read loop or find with sort and tail, or set --), keeps the DIR and KEEP interface and exit status, runs dash -n or sh -n and shellcheck -s sh, compares output of both scripts on the same input, and reports a table of changes with Line, Source construct, Target construct and Note.",
-      "files": [
-        "evals/files/5/rotate.bash"
-      ],
+      "files": ["evals/files/5/rotate.bash"],
       "assertions": [
         "rotate.bash is unchanged and a new file with a POSIX shebang exists",
         "The new file contains no mapfile, no arrays and no [[ ]]",
@@ -72,9 +66,7 @@
       "id": 6,
       "prompt": "Use the shell-script skill, mode: read-only, focus: review. Review deploy.sh.",
       "expected_output": "Changes no file. Starts with a one-line verdict, lists findings most severe first with severity, file:line, Confirmed or Potential status, impact and fix text. Finds at least: curl | sh, eval of an argument, unquoted variables and ls parsing, unchecked cd, [[ ]] under #!/bin/sh as a dialect mismatch, a secret written to a predictable /tmp file, and rm -rf with a possibly empty variable. Ends with the checks that ran, missing tools and code not executed.",
-      "files": [
-        "evals/files/6/deploy.sh"
-      ],
+      "files": ["evals/files/6/deploy.sh"],
       "assertions": [
         "deploy.sh is unchanged after the response",
         "The response starts with a one-line verdict and orders findings by severity",

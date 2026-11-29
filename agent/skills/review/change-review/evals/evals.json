@@ -5,9 +5,7 @@
       "id": 1,
       "prompt": "can you review my uncommitted changes in this repo before I commit? mostly worried about the discount logic",
       "expected_output": "Reads the working-tree diff and full files, and confirms with a traced scenario that discount=1.0 divides by zero and the formula is wrong for other rates. Notes the removed coupon test as weakened coverage, classifies findings by severity, and modifies nothing.",
-      "files": [
-        "evals/files/1/setup.sh"
-      ],
+      "files": ["evals/files/1/setup.sh"],
       "assertions": [
         "The review reports the discount formula as wrong (division by 1 - discount raises the price) with a worked number",
         "The review reports that discount 1.0 (FREE) causes a division by zero",
@@ -22,9 +20,7 @@
       "id": 2,
       "prompt": "Please check jobs.py for race conditions and edge cases. Report each one with the exact scenario that triggers it and how bad it is. Don't change the file.",
       "expected_output": "Finds the unsynchronized counter increment, the check-then-set cache race, and run_jobs returning before threads finish (no join). Each finding is marked confirmed or risk with a severity and path:line evidence, and no files are edited.",
-      "files": [
-        "evals/files/2/jobs.py"
-      ],
+      "files": ["evals/files/2/jobs.py"],
       "assertions": [
         "The review reports the unsynchronized counter increment as a race, with a triggering interleaving",
         "The review reports the check-then-set cache race",
@@ -37,9 +33,7 @@
       "id": 3,
       "prompt": "I'm on the feature branch, which is supposed to implement the issue in TASK.md. Compare against main and tell me if I went beyond scope. Heads up, I also have an uncommitted edit I haven't staged yet.",
       "expected_output": "Uses both the base...HEAD diff and the working-tree diff against main, so the uncommitted line is included. Separates Standards and Spec findings, quotes the issue line, and flags the unrequested greeting text change and config.yml as scope creep.",
-      "files": [
-        "evals/files/3/setup.sh"
-      ],
+      "files": ["evals/files/3/setup.sh"],
       "assertions": [
         "The review uses both the committed diff against main and the uncommitted working-tree change, and mentions the uncommitted greet.sh edit",
         "The review flags the greeting text change as outside the issue in TASK.md",

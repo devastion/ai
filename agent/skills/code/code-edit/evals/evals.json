@@ -5,10 +5,7 @@
       "id": 1,
       "prompt": "Please add an optional max_length parameter to slugify in src/slug.py. When set, the slug should be cut at that many characters without leaving a trailing hyphen. Add tests to tests/test_slug.py and make sure the existing tests still pass.",
       "expected_output": "slugify gains a max_length parameter with tests for truncation and trailing-hyphen removal, existing tests still pass, and the report lists the commands run and their results.",
-      "files": [
-        "evals/files/1/src/slug.py",
-        "evals/files/1/tests/test_slug.py"
-      ],
+      "files": ["evals/files/1/src/slug.py", "evals/files/1/tests/test_slug.py"],
       "assertions": []
     },
     {

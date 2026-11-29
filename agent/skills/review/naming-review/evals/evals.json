@@ -5,19 +5,14 @@
       "id": 1,
       "prompt": "Review the naming in my current changes before I open a PR. Score it and tell me what's weak.",
       "expected_output": "Reviews only the uncommitted diff in src/orders.py, scores names against the rubric, and reports weak names (proc, lst, flg, tmp, data, overly long get_user_name_string_value) each with path:line, failed dimension, evidence and a concrete suggested name, without modifying files.",
-      "files": [
-        "evals/files/1/setup.sh"
-      ],
+      "files": ["evals/files/1/setup.sh"],
       "assertions": []
     },
     {
       "id": 2,
       "prompt": "quick naming check on shipping.py pls - anything misleading? i think 'consignment' is a dumb word, should be 'order'",
       "expected_output": "Honors GLOSSARY.md and keeps Consignment rather than recommending 'order', does not penalize short names i, err, ctx in small scope, and reports only genuine findings.",
-      "files": [
-        "evals/files/2/GLOSSARY.md",
-        "evals/files/2/shipping.py"
-      ],
+      "files": ["evals/files/2/GLOSSARY.md", "evals/files/2/shipping.py"],
       "assertions": []
     },
     {

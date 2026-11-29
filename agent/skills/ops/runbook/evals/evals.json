@@ -5,9 +5,7 @@
       "id": 1,
       "prompt": "Write a runbook for deploying payments-api using the notes in deploy-notes.txt. It's for on-call people who don't know the service.",
       "expected_output": "Markdown runbook with sections Purpose, Prerequisites, Steps, Rollback, Escalation in order; each step has one action, its own fenced command, an Expected: line and a failure branch; commands come from the notes with placeholders for unknowns like the tag.",
-      "files": [
-        "evals/files/1/deploy-notes.txt"
-      ],
+      "files": ["evals/files/1/deploy-notes.txt"],
       "assertions": [
         "The runbook has the sections Purpose, Prerequisites, Steps, Rollback, Escalation in that order",
         "Every step has its own fenced command block and an Expected: line",
@@ -21,9 +19,7 @@
       "id": 2,
       "prompt": "need an SOP for dropping the legacy_sessions table, see migrate-notes.md. keep it short",
       "expected_output": "Runbook marks the DROP as irreversible with a warning, puts a backup step before it using a placeholder or documented command rather than invented ones, rollback states the point of no return, and open questions list unknowns such as escalation contacts.",
-      "files": [
-        "evals/files/2/migrate-notes.md"
-      ],
+      "files": ["evals/files/2/migrate-notes.md"],
       "assertions": [
         "The DROP step has a warning before the command",
         "A backup step comes before the DROP step",

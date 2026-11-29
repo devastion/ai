@@ -23,11 +23,7 @@
       "id": 3,
       "prompt": "Please write up a minimal reproduction for the crash described in ISSUE.md: prerequisites, inputs, expected vs actual, shortest steps, and drop anything that doesn't affect the result. Don't change any code, I only need the repro.",
       "expected_output": "Produces a minimal repro (calling export with an empty list; settings.ini shown irrelevant), with exact command and error text, without modifying tracked files or fixing the bug.",
-      "files": [
-        "evals/files/3/ISSUE.md",
-        "evals/files/3/export.py",
-        "evals/files/3/settings.ini"
-      ],
+      "files": ["evals/files/3/ISSUE.md", "evals/files/3/export.py", "evals/files/3/settings.ini"],
       "assertions": []
     }
   ]

@@ -5,9 +5,7 @@
       "id": 1,
       "prompt": "Here are my notes from the weekly platform sync (in notes.md). Write up the minutes: decisions, action items, open questions.",
       "expected_output": "Minutes in three separate lists; actions in an Action/Owner/Due/Source table with `unknown` where the source is silent; relative dates stay as written; the unaccepted proposal is an open question; no item appears twice.",
-      "files": [
-        "evals/files/1/notes.md"
-      ],
+      "files": ["evals/files/1/notes.md"],
       "assertions": []
     },
     {
@@ -21,9 +19,7 @@
       "id": 3,
       "prompt": "Make minutes from transcript.txt please. Note some names might be garbled, the transcription tool is bad.",
       "expected_output": "Minutes keep source spellings, flag the two-Sam ambiguity and doubtful number/name rather than correcting silently, mark owner/due unknown where absent, and keep distinct commitments from different owners separate.",
-      "files": [
-        "evals/files/3/transcript.txt"
-      ],
+      "files": ["evals/files/3/transcript.txt"],
       "assertions": []
     }
   ]

@@ -18,9 +18,7 @@
       "id": 2,
       "prompt": "My init.js throws errors in Hammerspoon since I ported it from the old Lua version. Fix it so every call works.",
       "expected_output": "Edits init.js and replaces each Lua-era call: hs.alert.show with hs.ui.alert(msg).duration(n).show(), hs.execute with hs.task.shell(cmd).then(r => r.stdout) (a Promise, so the alert moves into the then handler), hs.logger with console.log, hs.geometry and moveToUnit with an HSRect and fromUnitRect, hs.settings with hs.userdefaults. Checks the replacements against the docs and says which detail it could not confirm. Does not add migration notes beyond the fix.",
-      "files": [
-        "evals/files/2/init.js"
-      ],
+      "files": ["evals/files/2/init.js"],
       "assertions": [
         "init.js contains no hs.alert, hs.execute, hs.logger, hs.geometry, moveToUnit or hs.settings",
         "hs.ui.alert is used with .show() to display messages",

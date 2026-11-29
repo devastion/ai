@@ -5,9 +5,7 @@
       "id": 1,
       "prompt": "I need a Python regex that pulls timestamp, level, user and action out of each line of sample.log. The msg part is optional and can contain commas and escaped quotes. Skip lines that don't fit.",
       "expected_output": "A named-group, anchored Python regex with a case table (including the malformed line, empty string, quoted msg), actually run against sample.log, with flavor and flags stated.",
-      "files": [
-        "evals/files/1/sample.log"
-      ],
+      "files": ["evals/files/1/sample.log"],
       "assertions": [
         "The answer gives a regex with named groups for timestamp, level, user and action",
         "The regex is anchored and handles the optional msg containing commas and escaped quotes",
@@ -20,9 +18,7 @@
       "id": 2,
       "prompt": "validate.py hangs when I call is_words on a long string ending in punctuation. fix the pattern and prove it's fast now",
       "expected_output": "Identifies the nested quantifier (\\w+\\s?)+ as catastrophic backtracking, rewrites it unambiguously, runs validate.py and a case table including a long near-miss input that finishes promptly.",
-      "files": [
-        "evals/files/2/validate.py"
-      ],
+      "files": ["evals/files/2/validate.py"],
       "assertions": [
         "The answer names the nested quantifier (\\w+\\s?)+ as the cause (catastrophic backtracking)",
         "validate.py now finishes in under 2 seconds when run",

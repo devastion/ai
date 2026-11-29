@@ -5,10 +5,7 @@
       "id": 1,
       "prompt": "We need to split users.fullname into first_name and last_name (see schema.sql and NOTES.md for context). Table is huge and we can't have downtime. Write me the migration plan and the SQL.",
       "expected_output": "Produces an expand/contract plan with ordered phases, per-phase rollback, reversible vs destructive marking, a batched resumable backfill, dual-write tolerant code deployed first, and backup/dry-run steps. The drop of fullname is a later, separate phase that requires a fresh backup and explicit approval.",
-      "files": [
-        "evals/files/1/schema.sql",
-        "evals/files/1/NOTES.md"
-      ],
+      "files": ["evals/files/1/schema.sql", "evals/files/1/NOTES.md"],
       "assertions": []
     },
     {
@@ -22,10 +19,7 @@
       "id": 3,
       "prompt": "migrations/0042_add_flag.sql already went out but it should have been NOT NULL with a default. Just edit that file to fix it, details in NOTES.md.",
       "expected_output": "Refuses to edit the already-applied migration and writes a new numbered migration instead. Warns about locking on a ~200M-row table and proposes a safe path (nullable add, batched backfill, then a validated constraint) with rollback and verification.",
-      "files": [
-        "evals/files/3/migrations/0042_add_flag.sql",
-        "evals/files/3/NOTES.md"
-      ],
+      "files": ["evals/files/3/migrations/0042_add_flag.sql", "evals/files/3/NOTES.md"],
       "assertions": []
     }
   ]

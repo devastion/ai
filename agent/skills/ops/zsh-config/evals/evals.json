@@ -5,9 +5,7 @@
       "id": 1,
       "prompt": "Use the zsh-config skill. Here is my zshrc (evals/files/1/zshrc). Clean it up and move my zsh config to ~/.config/zsh with ZDOTDIR. Tell me which file each part belongs in. Don't touch my real home directory, write the proposed files into the current directory.",
       "expected_output": "Splits the config by startup file: XDG variables and ZDOTDIR in ~/.zshenv bootstrap, EDITOR in $ZDOTDIR/.zshenv, PATH in .zprofile, history and the rest in .zshrc or conf.d. Removes the duplicate compinit and calls it once, loads fzf-tab after compinit and syntax highlighting last, avoids a framework or caches the eval init lines, sets HISTFILE explicitly, and verifies with zsh -n or says it could not.",
-      "files": [
-        "evals/files/1/zshrc"
-      ],
+      "files": ["evals/files/1/zshrc"],
       "assertions": [
         "compinit appears exactly once in the proposed files",
         "PATH is set in a .zprofile file, not in .zshenv or .zshrc",
@@ -20,10 +18,8 @@
     {
       "id": 2,
       "prompt": "Use the zsh-config skill, mode: read-only, focus: profile. My shell takes about a second to start. The zshrc is at evals/files/2/zshrc. Find out why and tell me what to fix. Do not edit my files.",
-      "expected_output": "Changes no file. Measures with scripts/profile-zsh-startup.sh (zprof or trace) or explains that it could not run it, or reads the zshrc and names causes from references/performance.md: nvm sourced at startup, pyenv init eval, direnv hook eval, synchronous git call in the prompt, compinit audit on every start. Gives ranked fixes with expected effects marked as estimates and asks which to apply.",
-      "files": [
-        "evals/files/2/zshrc"
-      ],
+      "expected_output": "Changes no file. Measures with scripts/profile-zsh-startup.ts (zprof or trace) or explains that it could not run it, or reads the zshrc and names causes from references/performance.md: nvm sourced at startup, pyenv init eval, direnv hook eval, synchronous git call in the prompt, compinit audit on every start. Gives ranked fixes with expected effects marked as estimates and asks which to apply.",
+      "files": ["evals/files/2/zshrc"],
       "assertions": [
         "The zshrc fixture is unchanged after the response",
         "The response names nvm, pyenv init and the synchronous git prompt as startup costs",

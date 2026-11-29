@@ -5,27 +5,21 @@
       "id": 1,
       "prompt": "We're about to cut a release. Write me the changelog entry for what's landed since the last tag and tell me the next version. CHANGELOG.md is already there, match it.",
       "expected_output": "Entry inserted at the top of CHANGELOG.md in its existing format without altering older entries; the misleading `fix:` that removes a flag is treated as breaking with a migration step; the hidden `feat:` is under Added; noise is dropped; a major bump is justified; no tag created.",
-      "files": [
-        "evals/files/1/setup.sh"
-      ],
+      "files": ["evals/files/1/setup.sh"],
       "assertions": []
     },
     {
       "id": 2,
       "prompt": "whats the changelog + next version for this repo? no tags yet, still 0.x. keep it short",
       "expected_output": "With no tag the full history is used; output is a concise Keep a Changelog entry in user-facing wording (not copied subjects), reverted/in-range noise is dropped, a justified 0.x bump is stated, and nothing is tagged or pushed.",
-      "files": [
-        "evals/files/2/setup.sh"
-      ],
+      "files": ["evals/files/2/setup.sh"],
       "assertions": []
     },
     {
       "id": 3,
       "prompt": "Prepare release notes for the range v2.0.0..HEAD and say what version comes next. Mind the squashed PR, it has a lot in it.",
       "expected_output": "The squash commit body is read and split into its real changes; the Security fix is listed under Security without exploit detail; removing an env var is flagged breaking; the entry order follows Keep a Changelog and the bump follows the highest-impact entry.",
-      "files": [
-        "evals/files/3/setup.sh"
-      ],
+      "files": ["evals/files/3/setup.sh"],
       "assertions": []
     }
   ]

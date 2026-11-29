@@ -5,20 +5,14 @@
       "id": 1,
       "prompt": "We're about to release a change to the orders spec. openapi.yaml in this repo has history, so can you look at what changed in the last commit-to-working-tree and tell me whether it will hurt existing API clients? Give me a severity-ranked list.",
       "expected_output": "Diffs against the base revision and flags the renamed field, new required field, narrowed/required query param and added enum value as Blockers, each naming the client behavior that breaks. Output uses one finding per line with severity, location, problem and fix, and does not edit files.",
-      "files": [
-        "evals/files/1/openapi.yaml",
-        "evals/files/1/setup.sh"
-      ],
+      "files": ["evals/files/1/openapi.yaml", "evals/files/1/setup.sh"],
       "assertions": []
     },
     {
       "id": 2,
       "prompt": "can u review the notes API? spec is openapi.yaml and the flask code is app.py. no previous version to compare to",
       "expected_output": "Reports that no baseline exists so breaking-change analysis is skipped, and flags spec/code drift treating code as the real contract. Flags offset pagination with no max page size, verb in path, 200 error body, and missing auth/object-level checks, with an inventory and per-endpoint checklist verdicts.",
-      "files": [
-        "evals/files/2/openapi.yaml",
-        "evals/files/2/app.py"
-      ],
+      "files": ["evals/files/2/openapi.yaml", "evals/files/2/app.py"],
       "assertions": []
     },
     {

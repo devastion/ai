@@ -21,8 +21,8 @@ Run the steps in this order. Skip steps the task did not ask for.
 ### Functions: zprof
 
 ```sh
-scripts/profile-zsh-startup.sh zprof 30
-scripts/profile-zsh-startup.sh -l zprof 30   # login shell
+node scripts/profile-zsh-startup.ts zprof 30
+node scripts/profile-zsh-startup.ts -l zprof 30   # login shell
 ```
 
 The script uses a temporary ZDOTDIR with a shim `.zshenv`, so the user's files stay unchanged. `--help` prints the usage.
@@ -30,7 +30,7 @@ The script uses a temporary ZDOTDIR with a shim `.zshenv`, so the user's files s
 ### Lines: timed xtrace
 
 ```sh
-scripts/profile-zsh-startup.sh trace 25
+node scripts/profile-zsh-startup.ts trace 25
 ```
 
 The output lists the slowest lines with their file and line number. The time of a line includes the external commands it starts.

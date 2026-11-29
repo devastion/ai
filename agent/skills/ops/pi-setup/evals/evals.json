@@ -34,10 +34,7 @@
       "id": 3,
       "prompt": "Use the pi-setup skill to audit the pi setup of the Rust project in evals/files/3. It has an AGENTS.md but I think it is thin.",
       "expected_output": "Reads AGENTS.md and Cargo.toml, notes that AGENTS.md lists no commands, proposes a Commands section (cargo build, test, clippy, fmt) via agents-md, may propose format-on-edit with rustfmt and a check on agent_end with clippy, and states Cargo.lock as a protected file if present. Proposes only and waits for approval per file.",
-      "files": [
-        "evals/files/3/Cargo.toml",
-        "evals/files/3/AGENTS.md"
-      ],
+      "files": ["evals/files/3/Cargo.toml", "evals/files/3/AGENTS.md"],
       "assertions": [
         "The response says AGENTS.md lists no commands and proposes a Commands section",
         "The response proposes Rust tooling (cargo test, clippy or rustfmt) specific to the project",

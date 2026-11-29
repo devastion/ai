@@ -2,7 +2,7 @@
 
 - Amber version: `<output of amber --version, or "not available">`
 - Targets checked: `<bash-4.3, bash-3.2, ...>`
-- Validation: `<scripts/validate-script.sh result, or "not run: amber is not installed">`
+- Validation: `<scripts/validate-script.ts result, or "not run: amber is not installed">`
 
 ## Summary
 

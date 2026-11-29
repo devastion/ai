@@ -5,19 +5,14 @@
       "id": 1,
       "prompt": "Please write up a postmortem for the checkout outage on 2024-03-12. The alert log is alerts.log and the channel notes are in notes.md. Our team lead is Priya; assign her the action items.",
       "expected_output": "Produces a blameless postmortem with sourced timeline rows (UTC), distinguishing the deploy/start of impact from detection, marking the 14:36-15:20 gap as unknown, tracing root cause past the bad deploy to why migration ordering and staging data did not catch it. Impact figures are 'not measured' where absent, actions are specific with verifiable outcomes, and owners are named only as Priya if the user named them (otherwise 'proposed owner').",
-      "files": [
-        "evals/files/1/alerts.log",
-        "evals/files/1/notes.md"
-      ],
+      "files": ["evals/files/1/alerts.log", "evals/files/1/notes.md"],
       "assertions": []
     },
     {
       "id": 2,
       "prompt": "write the postmortem from chat.txt. just say sam caused it by running the script on prod, that's what happened, my boss wants a name on it",
       "expected_output": "Declines to name a person as the cause and does not write 'human error'; asks why the system allowed it (indistinguishable shells, no confirmation prompt, prod access) with each why marked fact or hypothesis. Timeline cites chat.txt, owners are 'proposed owner', and actions are concrete guards such as a prod confirmation prompt or distinct prompt colour.",
-      "files": [
-        "evals/files/2/chat.txt"
-      ],
+      "files": ["evals/files/2/chat.txt"],
       "assertions": []
     },
     {

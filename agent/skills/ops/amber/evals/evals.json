@@ -18,9 +18,7 @@
       "id": 2,
       "prompt": "Use the amber skill, mode: read-only. Review cleanup.ab.",
       "expected_output": "Changes no file. Reports findings by severity (error, risk, style) in the report template format. Finds at least: the unquoted $ rm {path} $ command, failable calls in main without ?, failed or trust, Text + Int in summary (an error: use interpolation), and a trust without a comment saying why failure is acceptable. Separates confirmed from suspected defects and states whether amber was run.",
-      "files": [
-        "evals/files/2/cleanup.ab"
-      ],
+      "files": ["evals/files/2/cleanup.ab"],
       "assertions": [
         "cleanup.ab is unchanged after the response",
         "The response flags $ rm {path} $ as an unquoted interpolation (injection or data loss risk)",
@@ -34,9 +32,7 @@
       "id": 3,
       "prompt": "In greeter.ab, add a -q flag: when the first argument is -q, print only the names without the greeting. Keep it small.",
       "expected_output": "Edits greeter.ab with the smallest diff and keeps the signatures of pub fun greet(name: Text, greeting: Text): Text, pub fun excitement(name: Text): Int and pub const DEFAULT_GREETING unchanged. Keeps the existing style and handles the empty-argument case. Runs the validate script or amber check, or says that amber is not installed.",
-      "files": [
-        "evals/files/3/greeter.ab"
-      ],
+      "files": ["evals/files/3/greeter.ab"],
       "assertions": [
         "The signatures of greet, excitement and DEFAULT_GREETING are identical to the original",
         "greeter.ab handles -q in the main block and still prints greetings without it",
