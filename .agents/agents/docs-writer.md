@@ -1,1 +1,0 @@
-../../agent/agents/docs/docs-writer.md

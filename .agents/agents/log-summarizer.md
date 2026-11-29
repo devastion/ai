@@ -1,1 +1,0 @@
-../../agent/agents/ops/log-summarizer.md

@@ -1,1 +1,0 @@
-../../agent/agents/security/security-reviewer.md
