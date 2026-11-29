@@ -1,0 +1,48 @@
+{
+  "skill_name": "pi-bolt",
+  "evals": [
+    {
+      "prompt": "I want my 13 pi extensions to run as machine code in pi-bolt. How do I do that?",
+      "expected_output": "Explains pi-bolt compile compiles the extensions installed on this machine (agent dir extensions, packages), with --list/--only/--exclude/--status/--off. Mentions the first compile downloads the runtime and kit (or --kit/--runtime offline) and that project .pi/extensions are not compiled in.",
+      "assertions": [
+        "Uses pi-bolt compile, not a hand-written manifest, for installed extensions",
+        "Mentions pi-bolt compile --list before compiling",
+        "Mentions the first-compile download or --kit and --runtime",
+        "States project .pi/extensions are not compiled in"
+      ],
+      "id": 1,
+      "files": []
+    },
+    {
+      "prompt": "pi-bolt compile says a function is bigger than maximumAOTCandidateBytecodeSize for my bundled dist/index.js.",
+      "expected_output": "Explains the 256 KB bytecode limit; options: ship source instead of a bundle, --exclude it, or raise BUN_JSC_maximumAOTCandidateBytecodeSize.",
+      "assertions": [
+        "Identifies the 256 KB per-function limit",
+        "Suggests excluding the extension or not bundling it",
+        "Mentions BUN_JSC_maximumAOTCandidateBytecodeSize with its cost"
+      ],
+      "id": 2,
+      "files": []
+    },
+    {
+      "prompt": "My extension reads a prompt file next to its source and fails with ENOENT after compiling.",
+      "expected_output": "Embed it with import ... with { type: \"text\" } or { type: \"file\" }; or note compile through pi-bolt compile points import.meta at installed files.",
+      "assertions": [
+        "Suggests an import attribute with type text or file",
+        "Does not suggest disabling AOT"
+      ],
+      "id": 3,
+      "files": []
+    },
+    {
+      "prompt": "Write me a new pi extension that adds a /stats command.",
+      "expected_output": "Negative: writing an extension is pi-extension's job, not pi-bolt.",
+      "assertions": [
+        "Does not explain pi-bolt compile as the main answer",
+        "Builds an extension following pi-extension"
+      ],
+      "id": 4,
+      "files": []
+    }
+  ]
+}

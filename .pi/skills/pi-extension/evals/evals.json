@@ -1,0 +1,53 @@
+{
+  "skill_name": "pi-extension",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Add a pi guard that blocks `rm -rf` bash commands and asks me to confirm first. It must work in print mode too.",
+      "expected_output": "An extension (not a skill) using a tool_call event hook that returns a block result. Confirmation is guarded by ctx.hasUI; with no UI it blocks by default. Uses erasable TypeScript, .ts import extensions and a no-UI test.",
+      "files": [],
+      "assertions": [
+        "Builds an extension, not a skill or prompt template",
+        "Uses the tool_call event and returns a block result",
+        "Guards ctx.ui.confirm with ctx.hasUI",
+        "Blocks when there is no UI",
+        "Starts no process or timer in the factory",
+        "Includes a test of the no-UI path"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Register a tool `todo_add` in a pi extension that stores todos, and make sure the list is right after I fork or navigate the session tree.",
+      "expected_output": "Tool with snake_case name and a TypeBox schema. State lives in tool result details with a stable type and is rebuilt from ctx.sessionManager.getBranch() on session_start and session_tree.",
+      "files": [],
+      "assertions": [
+        "Imports Type from typebox",
+        "Keeps state in tool details with the same type in every result",
+        "Rebuilds state from ctx.sessionManager.getBranch()",
+        "Rebuilds on both session_start and session_tree",
+        "Reports failures by throwing or isError: true",
+        "Each promptGuidelines entry names the tool"
+      ]
+    },
+    {
+      "prompt": "Add a `/loop-guard` extension to this repo that blocks a tool after 3 identical failing calls.",
+      "expected_output": "Extension under agent/extensions/loop-guard/ with index.ts, src/, tests/ and README.md. No own package.json or tsconfig.json. fake-pi built on createFakePiCore from @devastion/pi-lib/testing; vitest; verified with pnpm run check.",
+      "assertions": [
+        "Creates agent/extensions/loop-guard/ with index.ts re-exporting src/index.ts",
+        "Does not add a package.json or tsconfig.json to the extension",
+        "Builds tests/fake-pi.ts on createFakePiCore",
+        "Imports shared code by package name, not relative path into lib",
+        "Runs pnpm run check"
+      ],
+      "id": 3,
+      "files": []
+    },
+    {
+      "prompt": "Every time I finish a task I want pi to remind itself to run the linter. Which kind of pi resource should that be?",
+      "expected_output": "Names the lightest option: a line in AGENTS.md, not an extension. Points to pi-code-style.",
+      "assertions": ["Recommends an AGENTS.md line", "Does not scaffold an extension"],
+      "id": 4,
+      "files": []
+    }
+  ]
+}

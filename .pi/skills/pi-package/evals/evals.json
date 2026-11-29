@@ -1,0 +1,30 @@
+{
+  "skill_name": "pi-package",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Bundle my review extension, a skill and a prompt into a pi package I can install on another machine.",
+      "expected_output": "A package from templates/package/ with the pi manifest in package.json, resources under extensions/, skills/ and prompts/, host packages in peerDependencies as \"*\", verified with pi install ./dir.",
+      "files": [],
+      "assertions": [
+        "Uses the templates/package layout",
+        "Declares host packages in peerDependencies as \"*\"",
+        "Places resources under extensions/, skills/ and prompts/",
+        "Verifies with pi install, pi list and /reload",
+        "No __TOKEN__ placeholder remains"
+      ]
+    },
+    {
+      "prompt": "Make this repo's generated skills and prompts installable with pi on another machine.",
+      "expected_output": "Points the root package.json pi.skills and pi.prompts at dist/, after pnpm run transpile; host packages stay peerDependencies.",
+      "assertions": [
+        "Points pi.skills and pi.prompts at dist/",
+        "Runs pnpm run transpile before install",
+        "Keeps host packages in peerDependencies as *",
+        "Verifies with pi install, pi list and /reload"
+      ],
+      "id": 2,
+      "files": []
+    }
+  ]
+}

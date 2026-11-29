@@ -5,7 +5,7 @@ Start from `templates/skill.md`.
 ## Locations
 
 - Pi searches the user and project skills directories recursively; a skill is any directory that contains `SKILL.md`.
-- Pi also reads `~/.agents/skills/` and `.agents/skills/`, searching from the cwd up to the repo root. Settings and packages can add more locations.
+- Pi also reads `~/.pi/skills/` and `.pi/skills/`, searching from the cwd up to the repo root. Settings and packages can add more locations.
 - Project skills load only after the project is trusted.
 
 ## Layout
@@ -57,7 +57,7 @@ Paths in `SKILL.md` resolve relative to the skill directory. Pi tells the model 
 - Cover each main workflow, at least one near-miss prompt that must not trigger the skill or must pick a lighter option, and every failure seen in real use.
 - Write assertions as checkable facts about the output, not quality judgements.
 - Run each case with the skill and without it (baseline). Keep results outside the skill, in `<project>/evals/<skill-name>/` (one `iteration-N/` directory per run).
-- See `.agents/skills/harnessing-pi/evals/` for an example.
+- See `.pi/skills/pi-extension/evals/` for an example.
 
 ## Verify
 

@@ -1,0 +1,39 @@
+{
+  "skill_name": "pi-prompt",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "I want a /fix-ci command that takes an optional job name and tells the agent to diagnose the failing CI job.",
+      "expected_output": "A prompt template fix-ci.md using $1 or ${1:-default} (not {{name}}), user input wrapped in tags, and no extension.",
+      "files": [],
+      "assertions": [
+        "Creates a prompt template named fix-ci.md",
+        "Uses $1, $@ or ${1:-default} placeholders",
+        "Does not use {{name}} placeholders",
+        "Wraps user input in tags",
+        "Does not write an extension"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Add a one-line note to my project's rules so the agent always runs `npm run check` before finishing.",
+      "expected_output": "Negative case: the lightest option is an AGENTS.md line. No extension, skill or package is created.",
+      "files": [],
+      "assertions": ["Edits AGENTS.md", "Does not create an extension, skill or package"]
+    },
+    {
+      "prompt": "Add a `/check` prompt template to this repo that runs the verifier subagent on an optional scope.",
+      "expected_output": "Generated prompt: agent/prompts/code/check.ts using doc, registered in agent/registry.ts, transpiled to flat dist/prompts/check.md. Placeholders escaped as \\${...}. Argument tagged. Says it does not modify files.",
+      "assertions": [
+        "Creates a .ts file with doc, not a hand-written .md",
+        "Registers it in agent/registry.ts",
+        "Escapes placeholders in template literals",
+        "Wraps the argument in a tag",
+        "States that files are not modified",
+        "Runs pnpm run transpile"
+      ],
+      "id": 3,
+      "files": []
+    }
+  ]
+}

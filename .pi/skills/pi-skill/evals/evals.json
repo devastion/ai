@@ -1,0 +1,42 @@
+{
+  "skill_name": "pi-skill",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Create a pi skill called `sql-migration-review` that helps review SQL migrations.",
+      "expected_output": "A SKILL.md copied from templates/skill.md (hand-written skill outside this repo's generated agent/skills) with valid frontmatter (name matches directory, description says what and when), imperative body, no leftover __TOKENS__ or guidance comment, and no dangling references/ link.",
+      "files": [],
+      "assertions": [
+        "Directory name equals frontmatter name and is valid kebab-case",
+        "Description states what the skill does and when to use it",
+        "Body is imperative and includes a verify step",
+        "No __TOKEN__ placeholder remains",
+        "No link to a nonexistent references/details.md",
+        "Suggests /reload and a triggering test"
+      ]
+    },
+    {
+      "prompt": "Add a skill to this repo's generated skills, `sql-review`, for reviewing SQL.",
+      "expected_output": "Generated skill: agent/skills/review/sql-review/skill.ts using skillDoc, registered in agent/registry.ts, pnpm run transpile. Not a hand-copied SKILL.md.",
+      "assertions": [
+        "Creates skill.ts with skillDoc, not a SKILL.md",
+        "Registers it in agent/registry.ts",
+        "Runs pnpm run transpile",
+        "Description has what and Use when with trigger phrases"
+      ],
+      "id": 2,
+      "files": []
+    },
+    {
+      "prompt": "My skill never triggers even though the task matches. Why?",
+      "expected_output": "Checks the description (what + Use when with trigger phrases), startup warnings, name/directory match, /reload, and tests with a prompt that does not name the skill.",
+      "assertions": [
+        "Inspects the description first",
+        "Checks that name equals the directory name",
+        "Suggests /reload and a triggering test without naming the skill"
+      ],
+      "id": 3,
+      "files": []
+    }
+  ]
+}

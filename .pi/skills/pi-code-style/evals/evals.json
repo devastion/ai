@@ -1,0 +1,49 @@
+{
+  "skill_name": "pi-code-style",
+  "evals": [
+    {
+      "prompt": "What should I call a tool that asks the user a question, the command that opens it, and the event another extension listens to?",
+      "expected_output": "Tool snake_case verb_object (ask_user), command kebab-case verb, event <ext>/<topic>/v<n>.",
+      "assertions": [
+        "Names the tool in snake_case verb_object",
+        "Names the event in <ext>/<topic>/v<n> form",
+        "Avoids built-in tool names and ':' in names"
+      ],
+      "id": 1,
+      "files": []
+    },
+    {
+      "prompt": "Review this agent frontmatter: `disallowedTools: ask_user`, `run-in-background: false`, model `opus`.",
+      "expected_output": "Flags camelCase and kebab-case keys: agent frontmatter is snake_case (disallowed_tools, run_in_background), and this repo pins full provider/model-id.",
+      "assertions": [
+        "Flags disallowedTools as wrong case",
+        "Flags run-in-background as wrong case",
+        "Notes the model should be a full provider/model-id in this repo"
+      ],
+      "id": 2,
+      "files": []
+    },
+    {
+      "prompt": "I want to add a new generated prompt template to this repo. Where does it go and what do I run?",
+      "expected_output": "agent/prompts/<domain>/<name>.ts, register in agent/registry.ts, pnpm run transpile; flat output; unique name; escape placeholders.",
+      "assertions": [
+        "Names agent/prompts/<domain>/<name>.ts",
+        "Mentions registering in agent/registry.ts",
+        "Mentions pnpm run transpile",
+        "Notes the name must be unique across domains"
+      ],
+      "id": 3,
+      "files": []
+    },
+    {
+      "prompt": "Make the guide say test files use node:test. Our extensions use vitest.",
+      "expected_output": "Negative/precedence: repo AGENTS.md wins; extension tests use vitest; node:test only for skill scripts.",
+      "assertions": [
+        "Does not change extension tests to node:test",
+        "Cites the repo-override precedence"
+      ],
+      "id": 4,
+      "files": []
+    }
+  ]
+}
