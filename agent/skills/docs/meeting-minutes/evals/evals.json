@@ -1,0 +1,30 @@
+{
+  "skill_name": "meeting-minutes",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Here are my notes from the weekly platform sync (in notes.md). Write up the minutes: decisions, action items, open questions.",
+      "expected_output": "Minutes in three separate lists; actions in an Action/Owner/Due/Source table with `unknown` where the source is silent; relative dates stay as written; the unaccepted proposal is an open question; no item appears twice.",
+      "files": [
+        "evals/files/1/notes.md"
+      ],
+      "assertions": []
+    },
+    {
+      "id": 2,
+      "prompt": "meeting was on 2025-06-10 (tuesday). can you pull out action items + decisions from this? \n\n\"ok so we're going with the blue banner, done. Jo you'll send the copy to legal by Thursday right? Jo: yep. Ravi, budget approval \u2014 Ravi: I'll get that sorted next week. Also somebody needs to book the venue. Oh and maybe we push launch to July? Let's revisit.\"",
+      "expected_output": "Resolved dates are added next to original wording (Thursday, next week) given the supplied meeting date; the venue booking has owner unknown; the July launch is an open question; the blue banner is a decision.",
+      "files": [],
+      "assertions": []
+    },
+    {
+      "id": 3,
+      "prompt": "Make minutes from transcript.txt please. Note some names might be garbled, the transcription tool is bad.",
+      "expected_output": "Minutes keep source spellings, flag the two-Sam ambiguity and doubtful number/name rather than correcting silently, mark owner/due unknown where absent, and keep distinct commitments from different owners separate.",
+      "files": [
+        "evals/files/3/transcript.txt"
+      ],
+      "assertions": []
+    }
+  ]
+}

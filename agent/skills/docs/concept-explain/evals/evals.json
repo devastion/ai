@@ -1,0 +1,32 @@
+{
+  "skill_name": "concept-explain",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "We have a new junior dev starting Monday who has never touched rate limiting. Can you write an onboarding explanation of how limiter.py works so they can read and modify it themselves?",
+      "expected_output": "Gives a newcomer explanation in the required order: big picture, glossary, one worked example with correct numbers from the code, layered additions, next steps, with the assumed audience stated.",
+      "files": [
+        "evals/files/1/limiter.py"
+      ],
+      "assertions": []
+    },
+    {
+      "id": 2,
+      "prompt": "explain git rebase like im 5 lol. i keep mixing it up with merge",
+      "expected_output": "Delivers a simple primer with one example extended across layers, at most one analogy with its limits stated, and defined terms, starting from the problem rather than history.",
+      "files": [],
+      "assertions": []
+    },
+    {
+      "id": 3,
+      "prompt": "I'm onboarding an intern onto this tool and the README is full of internal shorthand I can't decode myself. Read the repo and write a from-scratch primer they can follow without asking anyone.",
+      "expected_output": "Reads the code to ground the explanation, defines or removes every acronym (TRQ, SPL, LDF, SCH, DQ, PEN), avoids 'just/simply', does not invent meanings not supported by the code, and flags unknown terms instead of guessing.",
+      "files": [
+        "evals/files/3/README.md",
+        "evals/files/3/falcon.py",
+        "evals/files/3/sch.json"
+      ],
+      "assertions": []
+    }
+  ]
+}

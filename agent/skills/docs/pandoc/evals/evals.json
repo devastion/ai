@@ -1,0 +1,32 @@
+{
+  "skill_name": "pandoc",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Convert report.md to a Word document report.docx with a table of contents please.",
+      "expected_output": "Runs the bundled convert script with --toc, produces a non-empty report.docx, and confirms via the text sample that the headings and table appear.",
+      "files": [
+        "evals/files/1/report.md"
+      ],
+      "assertions": []
+    },
+    {
+      "id": 2,
+      "prompt": "hey need poem.md as a web page, poem.html. every line of the poem has to stay on its own line, right now im worried it all collapses into one paragraph",
+      "expected_output": "Produces poem.html using markdown+hard_line_breaks so lines stay separate (<br>), verifies the output sample, and notes that gfm alone would join the lines.",
+      "files": [
+        "evals/files/2/poem.md"
+      ],
+      "assertions": []
+    },
+    {
+      "id": 3,
+      "prompt": "Export menu.md to PDF as menu.pdf. It has Chinese characters in it and I need them to show up properly.",
+      "expected_output": "Converts to PDF with a font that has CJK glyphs via -V mainfont if a Missing character warning appears, or reports exit code 3 for a missing tool without installing anything, or offers the HTML fallback; never claims success without checking the output.",
+      "files": [
+        "evals/files/3/menu.md"
+      ],
+      "assertions": []
+    }
+  ]
+}

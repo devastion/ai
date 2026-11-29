@@ -1,0 +1,6 @@
+Feature: password reset by email.
+- User enters email on the login page and gets a reset link.
+- Link works once and expires after 30 minutes.
+- If the email is unknown, show the same confirmation message (no account leaks).
+- After 5 requests in an hour from one address, block further requests for an hour.
+- Optional: sites can enable SMS codes instead of email links.
