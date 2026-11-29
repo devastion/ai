@@ -50,6 +50,7 @@ export default defineConfig({
     'typescript/no-dynamic-delete': 'error',
     'typescript/no-empty-object-type': 'error',
     'typescript/no-explicit-any': 'error',
+    'typescript/prefer-readonly-parameter-types': 'off',
     'typescript/no-import-type-side-effects': 'error',
     'typescript/no-invalid-void-type': 'error',
     'typescript/no-namespace': 'error',
@@ -59,6 +60,12 @@ export default defineConfig({
     'typescript/use-unknown-in-catch-callback-variable': 'error',
     'eslint/class-methods-use-this': 'error',
     'eslint/complexity': ['error', { max: 10 }],
+    'eslint/max-params': ['error', { max: 4 }],
+    'eslint/max-statements': ['error', { max: 25 }],
+    'eslint/max-lines-per-function': [
+      'error',
+      { max: 80, skipBlankLines: true, skipComments: true },
+    ],
     'eslint/no-bitwise': 'error',
     'eslint/no-console': 'error',
     'eslint/no-empty': 'error',
@@ -69,7 +76,7 @@ export default defineConfig({
     'eslint/no-sequences': 'error',
     'eslint/no-use-before-define': 'error',
     'eslint/no-var': 'error',
-    'eslint/no-void': 'error',
+    'eslint/no-void': ['error', { allowAsStatement: true }],
     'import/no-amd': 'error',
     'import/no-commonjs': 'error',
     'import/no-cycle': 'error',
@@ -129,12 +136,39 @@ export default defineConfig({
   },
   overrides: [
     {
-      files: ['**/*.test.ts'],
+      // Tests and their support files (fakes, helpers): long, linear, synchronous setup is normal.
+      files: ['**/*.test.ts', '**/tests/**/*.ts'],
       rules: {
         'typescript/no-non-null-assertion': 'off',
         'typescript/no-unsafe-type-assertion': 'off',
         'no-magic-numbers': 'off',
-        'max-lines-per-function': 'off',
+        'eslint/max-lines-per-function': 'off',
+        'eslint/max-statements': 'off',
+        'eslint/max-params': 'off',
+        'vitest/max-expects': 'off',
+        'vitest/no-conditional-in-test': 'off',
+        'node/no-sync': 'off',
+        'promise/avoid-new': 'off',
+      },
+    },
+    {
+      // Eval runner: a CLI that drives child processes and temp workspaces synchronously.
+      files: ['evals/**/*.ts'],
+      rules: {
+        'node/no-sync': 'off',
+      },
+    },
+    {
+      // Shared test doubles: partial, mutable fakes of pi's platform types and hand-built promises.
+      files: ['agent/packages/lib/testing/**/*.ts'],
+      rules: {
+        'typescript/no-unsafe-type-assertion': 'off',
+        'typescript/promise-function-async': 'off',
+        'eslint/max-lines-per-function': 'off',
+        'eslint/func-style': 'off',
+        'unicorn/consistent-function-scoping': 'off',
+        'promise/avoid-new': 'off',
+        'promise/param-names': 'off',
       },
     },
     {

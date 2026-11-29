@@ -6,6 +6,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "check": "npm run -s format:check && npm run -s lint && npm run -s typecheck && npm run -s test",
+    "evals": "node evals/run-evals.ts",
     "fetch-schemas": "node scripts/fetch-schemas.ts",
     "fix": "npm run -s lint:fix && npm run -s format",
     "format": "oxfmt .",
@@ -16,8 +17,10 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "devDependencies": {
+    "@devastion/pi-lib": "workspace:*",
     "@j178/prek": "^0.5.12",
     "@types/node": "^26.6.11",
+    "agent-skills-eval": "0.1.1",
     "json-schema-to-typescript": "^16.0.0",
     "oxfmt": "0.80.0",
     "oxlint": "1.95.0",
@@ -34,5 +37,6 @@
   },
   "engines": {
     "node": ">=26"
-  }
+  },
+  "packageManager": "pnpm@12.9.0"
 }
