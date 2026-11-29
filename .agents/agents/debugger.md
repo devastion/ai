@@ -1,1 +1,1 @@
-../../agent/agents/debugging/debugger.md
+../../agent/agents/code/debugger.md

@@ -1,1 +1,1 @@
-../../agent/agents/testing/verifier.md
+../../agent/agents/code/verifier.md

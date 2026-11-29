@@ -1,1 +1,1 @@
-../../agent/agents/research/researcher.md
+../../agent/agents/analysis/researcher.md

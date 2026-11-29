@@ -1,1 +1,1 @@
-../../agent/agents/planning/planner.md
+../../agent/agents/analysis/planner.md

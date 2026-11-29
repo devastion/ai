@@ -1,0 +1,1 @@
+../../agent/agents/analysis/architect.md

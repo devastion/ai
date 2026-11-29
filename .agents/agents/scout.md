@@ -1,1 +1,1 @@
-../../agent/agents/research/scout.md
+../../agent/agents/analysis/scout.md
