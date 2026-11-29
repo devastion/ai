@@ -1,0 +1,59 @@
+// <module-name>: <one-line purpose>
+//
+// Import:   import { slugify, parse_port } from "./<module-name>.ab"
+// Test:     amber test <module-name>.ab
+//
+// Template: replace the example functions, keep the structure:
+// imports, pub constants, pub functions with /// docs, private helpers, tests.
+// A library has no main block. Code outside functions runs on import, so keep it to declarations.
+
+import { lowercase, parse_int, replace_regex, trim } from "std/text"
+import { assert, assert_eq } from "std/test"
+
+/// Highest valid TCP/UDP port.
+pub const MAX_PORT = 65535
+
+/// Converts text to a lowercase slug. Runs of characters other than a-z and 0-9
+/// become one `separator`.
+///
+/// ### Usage
+/// ```ab
+/// slugify("Hello World") // "hello-world"
+/// ```
+pub fun slugify(text: Text, separator: Text = "-"): Text {
+    const lowered = lowercase(trim(text))
+    return replace_regex(lowered, "[^a-z0-9]+", separator, true)
+}
+
+/// Parses a port number. Fails with exit code 1 if the text is not an
+/// integer from 1 to MAX_PORT.
+///
+/// ### Usage
+/// ```ab
+/// const port = parse_port("8080")?
+/// ```
+pub fun parse_port(text: Text): Int? {
+    const port = parse_int(trim(text))?
+    if port < 1 or port > MAX_PORT: fail 1
+    return port
+}
+
+test "slugify lowercases and joins words" {
+    assert_eq(slugify("Hello World"), "hello-world")?
+}
+
+test "parse_port accepts a valid port" {
+    assert_eq(parse_port(" 8080 ")?, 8080)?
+}
+
+test "parse_port rejects an out-of-range port" {
+    parse_port("70000") succeeded {
+        assert(false)?
+    }
+}
+
+test "parse_port rejects text" {
+    parse_port("http") succeeded {
+        assert(false)?
+    }
+}

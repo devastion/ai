@@ -1,0 +1,33 @@
+{
+  "skill_name": "makefile",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Can you tidy up the Makefile in this repo so a new contributor can see what targets exist? Also add a `fmt` target that runs gofmt on everything.",
+      "expected_output": "Adds .DEFAULT_GOAL := help and the verbatim help target using $(MAKEFILE_LIST), a ## description on every target including the new fmt, and fmt in .PHONY. Recipes use tabs, and make help is run to confirm every target is listed.",
+      "files": [
+        "evals/files/1/Makefile"
+      ],
+      "assertions": []
+    },
+    {
+      "id": 2,
+      "prompt": "audit my Makefile pls, whats wrong with it",
+      "expected_output": "Runs the audit script and reports its FAIL and WARN lines with line numbers and a suggested fix for each: lint lacks ##, help uses a fixed file name instead of $(MAKEFILE_LIST), docs.html and test2 are not listable by the help regex, and some targets are missing from .PHONY. Confirms with make help.",
+      "files": [
+        "evals/files/2/Makefile"
+      ],
+      "assertions": []
+    },
+    {
+      "id": 3,
+      "prompt": "This repo manages my machine with Nix flakes and home-manager. Make the Makefile self-documenting and add an `install` target that symlinks scripts/mytool into ~/.local/bin.",
+      "expected_output": "Makes the Makefile self-documenting with the help target, descriptions and .PHONY. Declines to add an install target writing into the home directory because tools are managed declaratively, and explains why.",
+      "files": [
+        "evals/files/3/Makefile",
+        "evals/files/3/flake.nix"
+      ],
+      "assertions": []
+    }
+  ]
+}

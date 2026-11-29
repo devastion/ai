@@ -1,0 +1,7 @@
+2024-03-12T14:02:11Z deploy checkout-svc v2.41.0 started (deployer: ci-bot)
+2024-03-12T14:05:40Z deploy checkout-svc v2.41.0 finished
+2024-03-12T14:31:07Z alert HighErrorRate checkout-svc 5xx=18% (paged oncall)
+2024-03-12T14:36:50Z oncall ack
+2024-03-12T15:20:03Z rollback checkout-svc to v2.40.2 started
+2024-03-12T15:22:30Z rollback finished
+2024-03-12T15:30:00Z alert HighErrorRate resolved

@@ -1,0 +1,6 @@
+Service: payments-api, deployed via helm chart ./charts/payments-api in namespace payments.
+Deploy: helm upgrade payments-api ./charts/payments-api -n payments --set image.tag=<tag>
+Health: curl -s https://payments.example.test/healthz returns {"status":"ok"}
+Previous release can be found with: helm history payments-api -n payments
+Rollback: helm rollback payments-api <revision> -n payments
+On-call: #payments-oncall channel

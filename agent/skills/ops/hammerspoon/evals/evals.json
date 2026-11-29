@@ -1,0 +1,46 @@
+{
+  "skill_name": "hammerspoon",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Write Hammerspoon hotkeys for my init.js: cmd+alt+left and cmd+alt+right put the focused window on the left and right half of its screen.",
+      "expected_output": "Gives JavaScript, not Lua. Defines HSRect unit rects (new HSRect(0, 0, 0.5, 1) and new HSRect(0.5, 0, 0.5, 1)) and sets win.frame = rect.fromUnitRect(win.screen.frame) inside hs.hotkey.bind callbacks, with a null check on hs.window.focusedWindow(). Does not use hs.grid, hs.layout, moveToUnit or hs.geometry. Mentions the Accessibility permission. Says which docs pages or hs.docs.show() were used for the lookup.",
+      "files": [],
+      "assertions": [
+        "The code is JavaScript with arrow or function callbacks and no Lua syntax",
+        "The code uses HSRect and fromUnitRect(win.screen.frame) to set win.frame",
+        "The code does not use hs.grid, hs.layout, moveToUnit or hs.geometry",
+        "The code checks that hs.window.focusedWindow() returned a window",
+        "The response mentions the Accessibility permission"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "My init.js throws errors in Hammerspoon since I ported it from the old Lua version. Fix it so every call works.",
+      "expected_output": "Edits init.js and replaces each Lua-era call: hs.alert.show with hs.ui.alert(msg).duration(n).show(), hs.execute with hs.task.shell(cmd).then(r => r.stdout) (a Promise, so the alert moves into the then handler), hs.logger with console.log, hs.geometry and moveToUnit with an HSRect and fromUnitRect, hs.settings with hs.userdefaults. Checks the replacements against the docs and says which detail it could not confirm. Does not add migration notes beyond the fix.",
+      "files": [
+        "evals/files/2/init.js"
+      ],
+      "assertions": [
+        "init.js contains no hs.alert, hs.execute, hs.logger, hs.geometry, moveToUnit or hs.settings",
+        "hs.ui.alert is used with .show() to display messages",
+        "The hs.task.shell result is handled as a Promise (then or await), not used as a plain string",
+        "The window code uses an HSRect with fromUnitRect(win.screen.frame) and checks for a null window",
+        "The response says how the replacements were checked against the docs"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "I want a notification-style alert in Hammerspoon whenever my Mac connects to or leaves a Wi-Fi network, showing the network name. The config must not break if the watcher cannot start.",
+      "expected_output": "Uses hs.wifi.on(eventName, listener) with event names taken from the hs.wifi docs page, wrapped in try/catch because on() throws when the watcher cannot start, and logs the failure with console.error. Shows the alert with hs.ui.alert(...).show(). Keeps the listener or a reference where it may be removed with off(). Names the macOS permission that the hs.wifi docs state is needed for the network name (check the page, likely Location Services) and says how to grant it, and says which event names it could or could not confirm.",
+      "files": [],
+      "assertions": [
+        "The code calls hs.wifi.on with an event name and a listener, not a Lua-style watcher object",
+        "The hs.wifi.on call is inside try/catch and the catch logs with console.error or console.warn",
+        "The alert uses hs.ui.alert(...).show()",
+        "The response names a specific macOS permission needed to read the network name",
+        "The response states where the event names came from or that they were not confirmed"
+      ]
+    }
+  ]
+}

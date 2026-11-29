@@ -1,0 +1,89 @@
+#!/usr/bin/env amber
+// backup-rotator: create a tar.gz backup of a directory and keep only the newest N backups.
+//
+// Usage:    backup-rotator <source_dir> <backup_dir> [max_backups]
+// Build:    amber build --target bash-4.3 backup-rotator.ab backup-rotator.sh
+// Requires: tar, ls, wc, tail
+// Root:     only if the directories need it (writes use the sudo modifier)
+//
+// Adapted from the "Backup Rotator" example in the Amber 0.6.0-alpha docs, with the
+// rules of this skill applied:
+// - every interpolated value in a command is double-quoted
+// - failable functions without a result return Null? (not a dummy Int)
+// - the optional argument is parsed with parse_int and a handler, not a cast
+// - rm runs only on a non-empty file name inside the backup directory
+
+import { echo_error, is_command } from "std/env"
+import { dir_create, dir_exists } from "std/fs"
+import { parse_int, trim } from "std/text"
+import { date_format_posix, date_now } from "std/date"
+
+const DEFAULT_MAX_BACKUPS = 5
+
+/// Returns the number of entries in `backup_dir`.
+fun backup_count(backup_dir: Text): Int? {
+    const output = $ ls -1 "{backup_dir}" | wc -l $?
+    return parse_int(trim(output))?
+}
+
+/// Parses the optional max_backups argument. Exits with a message on invalid input.
+fun parse_max_backups(raw: Text): Int {
+    const value = parse_int(raw) failed {
+        echo_error("max_backups must be an integer, got '{raw}'", 1)   // exits
+    }
+    return value
+}
+
+/// Creates `backup_<timestamp>.tar.gz` of `source` inside `backup_dir`.
+fun create_backup(source: Text, backup_dir: Text): Null? {
+    const timestamp = date_format_posix(date_now(), "%Y%m%d-%H%M%S")?
+    const name = "backup_{timestamp}.tar.gz"
+    echo("Creating backup: {name}")
+    sudo $ tar -czf "{backup_dir}/{name}" "{source}" $?
+}
+
+/// Deletes the oldest backups until at most `max_backups` remain.
+fun rotate_backups(backup_dir: Text, max_backups: Int): Null? {
+    let count = backup_count(backup_dir)?
+    while count > max_backups {
+        const oldest = trim($ ls -1t "{backup_dir}" | tail -n 1 $?)
+        if oldest == "" {
+            echo_error("Could not determine the oldest backup", 0)   // 0: print only
+            fail 1
+        }
+        echo("Removing oldest backup: {oldest}")
+        sudo $ rm -- "{backup_dir}/{oldest}" $?
+        count = backup_count(backup_dir)?
+    }
+    echo("Rotation complete. Keeping {count} backup(s).")
+}
+
+main(args) {
+    if len(args) < 2 {
+        echo_error("Usage: backup-rotator <source_dir> <backup_dir> [max_backups]")
+    }
+    const source_dir = args[0]
+    const backup_dir = args[1]
+
+    let max_backups = DEFAULT_MAX_BACKUPS
+    if len(args) >= 3: max_backups = parse_max_backups(args[2])
+    if max_backups < 1: echo_error("max_backups must be at least 1")
+
+    for tool in ["tar", "ls", "wc", "tail"] {
+        if not is_command(tool): echo_error("Missing required command: {tool}")
+    }
+
+    if not dir_exists(source_dir) {
+        echo_error("Source directory does not exist: {source_dir}")
+    }
+    if backup_dir == "/" or backup_dir == source_dir {
+        echo_error("Refusing to use '{backup_dir}' as the backup directory")
+    }
+    if not dir_exists(backup_dir) {
+        echo("Creating backup directory: {backup_dir}")
+        sudo dir_create(backup_dir)?
+    }
+
+    create_backup(source_dir, backup_dir)?
+    rotate_backups(backup_dir, max_backups)?
+}

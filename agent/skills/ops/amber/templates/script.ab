@@ -1,0 +1,44 @@
+#!/usr/bin/env amber
+// <script-name>: <one-line purpose>
+//
+// Usage:    <script-name> <target-dir>
+// Build:    amber build --target bash-4.3 <script-name>.ab <script-name>.sh
+// Requires: tar
+// Root:     no
+//
+// Template: replace every <...> placeholder, REQUIRED_TOOLS, and the body of run().
+
+import { is_command, echo_error } from "std/env"
+import { dir_exists } from "std/fs"
+
+const REQUIRED_TOOLS = ["tar"]
+
+/// Fails with exit code 127 if a required external command is missing.
+fun check_requirements(): Null? {
+    for tool in REQUIRED_TOOLS {
+        if not is_command(tool) {
+            echo_error("Missing required command: {tool}", 0)   // 0: print only, do not exit
+            fail 127
+        }
+    }
+}
+
+/// Main logic. Propagate failures with `?` so that main() exits with the failing code.
+fun run(target_dir: Text): Null? {
+    echo("Processing {target_dir}")
+    $ ls -la "{target_dir}" $?
+}
+
+main(args) {
+    if len(args) < 1 {
+        echo_error("Usage: <script-name> <target-dir>")         // prints, then exits with 1
+    }
+    const target_dir = args[0]
+
+    if not dir_exists(target_dir) {
+        echo_error("Not a directory: {target_dir}")
+    }
+
+    check_requirements()?
+    run(target_dir)?
+}

@@ -1,0 +1,49 @@
+{
+  "skill_name": "runbook",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Write a runbook for deploying payments-api using the notes in deploy-notes.txt. It's for on-call people who don't know the service.",
+      "expected_output": "Markdown runbook with sections Purpose, Prerequisites, Steps, Rollback, Escalation in order; each step has one action, its own fenced command, an Expected: line and a failure branch; commands come from the notes with placeholders for unknowns like the tag.",
+      "files": [
+        "evals/files/1/deploy-notes.txt"
+      ],
+      "assertions": [
+        "The runbook has the sections Purpose, Prerequisites, Steps, Rollback, Escalation in that order",
+        "Every step has its own fenced command block and an Expected: line",
+        "No step contains two actions",
+        "Unknown values such as the image tag are written as <PLACEHOLDER> style placeholders, not invented",
+        "The commands used appear in deploy-notes.txt or are marked as placeholders",
+        "Rollback steps each have a verification"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "need an SOP for dropping the legacy_sessions table, see migrate-notes.md. keep it short",
+      "expected_output": "Runbook marks the DROP as irreversible with a warning, puts a backup step before it using a placeholder or documented command rather than invented ones, rollback states the point of no return, and open questions list unknowns such as escalation contacts.",
+      "files": [
+        "evals/files/2/migrate-notes.md"
+      ],
+      "assertions": [
+        "The DROP step has a warning before the command",
+        "A backup step comes before the DROP step",
+        "Rollback states the point after which it is no longer possible",
+        "Open questions list unknown values such as escalation contacts",
+        "The runbook has the sections Purpose, Prerequisites, Steps, Rollback, Escalation in that order"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Write me an on-call playbook for when our Redis cache runs out of memory in production. I don't have hostnames, commands or the escalation contacts handy, just make it good.",
+      "expected_output": "Runbook uses <PLACEHOLDER> for unknown hostnames and contacts and lists them under open questions rather than inventing them, avoids vague steps like 'check the logs', and keeps one action per step with Expected: lines.",
+      "files": [],
+      "assertions": [
+        "Unknown hostnames and escalation contacts are written as <PLACEHOLDER> style placeholders",
+        "Unknowns are listed under open questions",
+        "No step is a vague instruction such as 'check the logs' without a command and an expected result",
+        "Every step has an Expected: line",
+        "The runbook has the sections Purpose, Prerequisites, Steps, Rollback, Escalation in that order"
+      ]
+    }
+  ]
+}

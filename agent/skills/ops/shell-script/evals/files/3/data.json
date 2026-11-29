@@ -1,0 +1,45 @@
+{
+  "orders": [
+    {
+      "id": 1,
+      "customer": "a",
+      "items": [
+        {
+          "sku": "X1",
+          "qty": 2,
+          "price": 3.5
+        }
+      ],
+      "shipped": "2024-01-03"
+    },
+    {
+      "id": 2,
+      "customer": "b",
+      "items": [
+        {
+          "sku": "X2",
+          "qty": 1,
+          "price": 10.0
+        },
+        {
+          "sku": "X1",
+          "qty": 4,
+          "price": 3.5
+        }
+      ],
+      "shipped": "2024-02-11"
+    },
+    {
+      "id": 3,
+      "customer": "a",
+      "items": [
+        {
+          "sku": "X3",
+          "qty": 3,
+          "price": 2.25
+        }
+      ],
+      "shipped": null
+    }
+  ]
+}

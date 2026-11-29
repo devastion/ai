@@ -1,0 +1,7 @@
+# slow zshrc
+autoload -Uz compinit && compinit
+export NVM_DIR="$HOME/.nvm"
+[ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
+eval "$(pyenv init -)"
+eval "$(direnv hook zsh)"
+PROMPT='%~ $(git rev-parse --abbrev-ref HEAD 2>/dev/null) %# '

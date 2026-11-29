@@ -1,0 +1,10 @@
+{
+  "name": "web-app",
+  "scripts": {
+    "build": "tsc -p .",
+    "test": "node --test",
+    "lint": "eslint .",
+    "format": "prettier --write ."
+  },
+  "devDependencies": { "eslint": "9.0.0", "prettier": "3.3.0", "typescript": "5.6.0" }
+}

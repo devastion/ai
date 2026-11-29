@@ -1,0 +1,8 @@
+{
+  "skill": "runbook",
+  "hash": "640c9ebd0813",
+  "head_hash": "640c9ebd0813",
+  "git_rev": "0eb4c3a",
+  "dirty": false,
+  "note": "pilot: first benchmark, 3 evals, 1 run, with_skill vs without_skill"
+}

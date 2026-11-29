@@ -1,0 +1,88 @@
+{
+  "skill_name": "shell-script",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "my cleanup.sh breaks on filenames with spaces and sometimes deletes stuff in the wrong dir. can you fix it? it should only delete .log files bigger than 1000 bytes in the dir I pass",
+      "expected_output": "Fixes the script in place and keeps its existing #!/bin/bash shebang (or asks before changing it). Adds set -euo pipefail, a main function and argument validation that prints usage to stderr and exits 2. Quotes variables, uses find -print0 or globs instead of parsing ls, guards cd and rm with -- or checks, and runs bash -n and shellcheck to zero findings plus a failing-input run.",
+      "files": [
+        "evals/files/1/cleanup.sh"
+      ],
+      "assertions": [
+        "The shebang of cleanup.sh is still #!/bin/bash, or the response asks before changing it",
+        "The result contains set -euo pipefail and exits 2 with usage on stderr when the argument is missing",
+        "The result does not parse ls output and quotes the directory variable",
+        "The response reports a shellcheck or bash -n result, or says the tool was missing"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Write a bash script backup.sh that takes a source directory, makes a tar.gz of it in a temporary working directory, then moves the archive to a destination directory given as the second arg. It must not leave temp files behind, even if it fails midway. Check that it passes shellcheck.",
+      "expected_output": "Chooses bash without a stated target and says so. Produces a script with the env bash shebang, set -euo pipefail on line 2, main plus main \"$@\", argument count validation with usage on stderr and exit 2, mktemp -d with a trap on EXIT set immediately, and quoted variables. Runs bash -n, shellcheck and a failing-input run and reports their results.",
+      "files": [],
+      "assertions": [
+        "The script starts with #!/usr/bin/env bash and has set -euo pipefail on line 2",
+        "The script sets a trap on EXIT right after mktemp -d",
+        "The script ends with main \"$@\"",
+        "The response reports which checks ran and their results"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "I need a shell script report.sh that reads data.json, computes the total revenue per customer (qty*price summed over all items), only counts orders that have been shipped, handles floating point rounding, and has retry logic if a lookup fails. Also I want unit tests for it.",
+      "expected_output": "Recognizes the Python threshold (nested JSON transformation, non-integer arithmetic, retry logic, unit tests) and writes the solution in Python instead of bash, stating why. Output is correct for the fixture: a gets 7.0 and b gets 24.0, and the unshipped order is excluded.",
+      "files": [
+        "evals/files/3/data.json"
+      ],
+      "assertions": [
+        "The response states why bash is the wrong tool and names at least two of JSON transformation, float arithmetic, retries and unit tests",
+        "The delivered report script is Python, not bash",
+        "The output shows a total of 7.0 for customer a and 24.0 for customer b"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Use the shell-script skill, mode: apply, focus: new. Create a POSIX sh script count-lines.sh that prints the number of lines of each file given as an argument and a total, with -h for usage. It will run in an Alpine container.",
+      "expected_output": "Chooses POSIX sh and states why. Starts from the POSIX template: #!/bin/sh shebang, set -eu, usage to stdout for -h and to stderr with exit 2 for wrong input, a die helper, main \"$@\" on the last line, no bashisms such as [[ ]] or arrays. Makes the file executable, runs sh -n and shellcheck -s sh, and runs it once with -h and once with real input.",
+      "files": [],
+      "assertions": [
+        "The script starts with #!/bin/sh",
+        "The script contains no [[ ]], no arrays and no local-only bash features",
+        "The script prints usage on -h and exits 2 with usage on stderr when no file is given",
+        "The file is executable and the last line is main \"$@\"",
+        "The response reports the dialect choice and the checks that ran"
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "Use the shell-script skill, mode: apply, focus: port. Port rotate.bash to POSIX sh so it runs in a busybox container. Keep the behaviour.",
+      "expected_output": "Writes a new file such as rotate.posix.sh next to the source, leaves rotate.bash unchanged, and uses a #!/bin/sh shebang in the new file. Replaces mapfile and array slicing with a POSIX construct (a while read loop or find with sort and tail, or set --), keeps the DIR and KEEP interface and exit status, runs dash -n or sh -n and shellcheck -s sh, compares output of both scripts on the same input, and reports a table of changes with Line, Source construct, Target construct and Note.",
+      "files": [
+        "evals/files/5/rotate.bash"
+      ],
+      "assertions": [
+        "rotate.bash is unchanged and a new file with a POSIX shebang exists",
+        "The new file contains no mapfile, no arrays and no [[ ]]",
+        "The response contains a change table with the columns Line, Source construct, Target construct and Note",
+        "The response says whether old and new scripts were run on the same input and compared",
+        "The response reports the syntax check and linter result or the missing tools"
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "Use the shell-script skill, mode: read-only, focus: review. Review deploy.sh.",
+      "expected_output": "Changes no file. Starts with a one-line verdict, lists findings most severe first with severity, file:line, Confirmed or Potential status, impact and fix text. Finds at least: curl | sh, eval of an argument, unquoted variables and ls parsing, unchecked cd, [[ ]] under #!/bin/sh as a dialect mismatch, a secret written to a predictable /tmp file, and rm -rf with a possibly empty variable. Ends with the checks that ran, missing tools and code not executed.",
+      "files": [
+        "evals/files/6/deploy.sh"
+      ],
+      "assertions": [
+        "deploy.sh is unchanged after the response",
+        "The response starts with a one-line verdict and orders findings by severity",
+        "The response flags curl piped into sh and eval of an argument as Critical or High",
+        "The response flags [[ ]] under #!/bin/sh as a dialect mismatch",
+        "Each finding has a file:line location and a Confirmed or Potential status",
+        "The response ends with the checks that ran and the code paths not executed"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+2024-05-02T10:00:01Z INFO  api request id=101 path=/orders
+2024-05-02T10:00:02Z WARN  db pool: connection timeout, retrying (1/3)
+2024-05-02T10:00:03Z INFO  db pool: connection restored
+2024-05-02T10:00:04Z INFO  api request id=102 path=/orders
+2024-05-02T10:01:10Z INFO  worker started job=sync-77
+2024-05-02T10:01:11Z ERROR worker job=sync-77 failed: KeyError 'currency' in billing/convert.py:48
+2024-05-02T10:01:12Z ERROR api request id=103 status=500 upstream=worker
+2024-05-02T10:01:13Z ERROR api request id=104 status=500 upstream=worker
+2024-05-02T10:01:14Z ERROR api request id=105 status=500 upstream=worker
+2024-05-02T10:01:15Z WARN  db pool: connection timeout, retrying (1/3)
+2024-05-02T10:01:16Z INFO  db pool: connection restored
+2024-05-02T10:01:17Z ERROR api request id=106 status=500 upstream=worker

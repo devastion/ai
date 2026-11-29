@@ -1,0 +1,8 @@
+[10:02] dana: db is down?? orders failing
+[10:04] sam: oh no, I think I ran the cleanup script against prod instead of staging
+[10:05] dana: ugh sam
+[10:11] lee: restoring from last night's snapshot
+[10:47] lee: restore done, orders ok
+[10:50] dana: the prod and staging shells look identical, same prompt, same colour
+[10:52] lee: and the script has no confirmation prompt, it just deletes
+Timezone: all times UTC, date 2024-05-03.

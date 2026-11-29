@@ -1,0 +1,28 @@
+#!/usr/bin/env amber
+// greeter: print a greeting for each name given on the command line.
+//
+// Usage: greeter <name>...
+
+import { echo_error } from "std/env"
+import { text_upper } from "std/text"
+
+pub const DEFAULT_GREETING = "Hello"
+
+/// Builds the greeting line for one name.
+pub fun greet(name: Text, greeting: Text): Text {
+    return "{greeting}, {name}!"
+}
+
+/// Returns the exclamation count for a name length.
+pub fun excitement(name: Text): Int {
+    return len(name)
+}
+
+main(args) {
+    if len(args) < 1 {
+        echo_error("Usage: greeter <name>...")
+    }
+    for name in args {
+        echo(greet(name, DEFAULT_GREETING))
+    }
+}

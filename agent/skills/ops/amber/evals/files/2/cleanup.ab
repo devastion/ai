@@ -1,0 +1,38 @@
+#!/usr/bin/env amber
+// cleanup: delete old files from a directory and report the total size.
+
+import { dir_exists } from "std/fs"
+
+fun remove_old(path: Text, days: Int): Null? {
+    $ find "{path}" -type f -mtime +{days} -delete $?
+}
+
+fun delete_path(path: Text): Null {
+    $ rm {path} $
+}
+
+fun count_files(path: Text): Int? {
+    const out = $ ls -1 "{path}" | wc -l $?
+    return parse_int(out)?
+}
+
+fun summary(path: Text): Text? {
+    const n = count_files(path)?
+    return "Files left: " + n
+}
+
+fun remove_cache(): Null {
+    trust $ rm -rf "/tmp/cleanup-cache" $
+}
+
+main(args) {
+    const path = args[0]
+    if not dir_exists(path) {
+        echo("Not a directory")
+        exit(1)
+    }
+    remove_old(path, 30)
+    delete_path(path)
+    echo(summary(path)?)
+    remove_cache()
+}

@@ -1,0 +1,12 @@
+# ~/.zshrc
+export PATH="$HOME/.local/bin:$PATH"
+export EDITOR=nvim
+autoload -Uz compinit && compinit
+source ~/.oh-my-zsh/oh-my-zsh.sh
+eval "$(pyenv init -)"
+eval "$(starship init zsh)"
+autoload -Uz compinit && compinit
+HISTSIZE=100000
+source ~/.zsh/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+source ~/.zsh/fzf-tab/fzf-tab.plugin.zsh
+alias ll='ls -la'

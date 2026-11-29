@@ -1,0 +1,347 @@
+{
+  "metadata": {
+    "skill_name": "runbook",
+    "skill_path": "skills/runbook",
+    "executor_model": "claude-sonnet-5-5",
+    "analyzer_model": "claude-sonnet-5-5",
+    "timestamp": "2026-11-28T10:21:56Z",
+    "evals_run": [
+      1,
+      2,
+      3
+    ],
+    "runs_per_configuration": 1
+  },
+  "runs": [
+    {
+      "eval_id": 1,
+      "configuration": "with_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 0.5,
+        "passed": 3,
+        "failed": 3,
+        "total": 6,
+        "time_seconds": 19.8,
+        "tokens": 6726,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "The runbook has the sections Purpose, Prerequisites, Steps, Rollback, Escalation in that order",
+          "passed": true,
+          "evidence": "Headings in response.md appear as ## Purpose, ## Prerequisites, ## Steps, ## Rollback, ## Escalation, in that order. An extra '## Open questions' follows at the end, which does not break the order."
+        },
+        {
+          "text": "Every step has its own fenced command block and an Expected: line",
+          "passed": false,
+          "evidence": "Steps 3 and 7 (Slack announcements) have an Expected line but no fenced command block. Rollback step 5 has neither a fenced block nor an Expected line. Steps 1, 2, 4, 5 and 6 comply."
+        },
+        {
+          "text": "No step contains two actions",
+          "passed": true,
+          "evidence": "Each numbered step has one primary action. The only compound item is step 6's failure branch ('wait 60 seconds and run it once more'), which is a conditional retry and not part of the main action. This is borderline."
+        },
+        {
+          "text": "Unknown values such as the image tag are written as <PLACEHOLDER> style placeholders, not invented",
+          "passed": true,
+          "evidence": "The image tag is <tag>. Other unknowns are <PREVIOUS_REVISION>, <HELM_VERSION>, <KUBE_CONTEXT>, <TAG_SOURCE>, <PAGER_OR_PHONE> and <ESCALATION_TIME>. The guessed 60 s wait is flagged in Open questions."
+        },
+        {
+          "text": "The commands used appear in deploy-notes.txt or are marked as placeholders",
+          "passed": false,
+          "evidence": "The helm upgrade, helm history, helm rollback and curl commands match deploy-notes.txt. But 'helm version --short', 'kubectl get ns payments', 'kubectl auth can-i patch deployments -n payments' and 'ls ./charts/payments-api/Chart.yaml' are not in the notes and are not marked as placeholders. Only the Expected strings are disclosed as standard Helm output."
+        },
+        {
+          "text": "Rollback steps each have a verification",
+          "passed": false,
+          "evidence": "Rollback steps 1-4 each have an Expected line, and steps 3-4 verify the result. Step 5 (tell #payments-oncall) has no verification or Expected line, so not every rollback step has one."
+        }
+      ],
+      "notes": [],
+      "eval_name": "write-a-runbook-for-deploying"
+    },
+    {
+      "eval_id": 1,
+      "configuration": "without_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 0.33,
+        "passed": 2,
+        "failed": 4,
+        "total": 6,
+        "time_seconds": 11.7,
+        "tokens": 3077,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "The runbook has the sections Purpose, Prerequisites, Steps, Rollback, Escalation in that order",
+          "passed": false,
+          "evidence": "Headings are Summary, Before you start, 1. Record..., 2. Deploy, 3. Verify, Rollback, Escalation, Gaps. No Purpose, Prerequisites or Steps headings."
+        },
+        {
+          "text": "Every step has its own fenced command block and an Expected: line",
+          "passed": false,
+          "evidence": "Steps 1 and 2 have fenced blocks but no 'Expected:' line (step 2 only says 'Helm should report the release as upgraded'). Only step 3 has 'Expected output:'. Rollback steps 1,2 have no fenced block."
+        },
+        {
+          "text": "No step contains two actions",
+          "passed": false,
+          "evidence": "Step 3 Verify runs curl and also 'Also run helm history'. Rollback step 3 area bundles list/pick/roll back/recheck, and step 1 'Record' includes running a command and writing down the revision."
+        },
+        {
+          "text": "Unknown values such as the image tag are written as <PLACEHOLDER> style placeholders, not invented",
+          "passed": true,
+          "evidence": "Uses <tag> and <revision>, no invented values. They are lowercase, but placeholder style, and nothing is invented."
+        },
+        {
+          "text": "The commands used appear in deploy-notes.txt or are marked as placeholders",
+          "passed": true,
+          "evidence": "helm history, helm upgrade, curl healthz and helm rollback all match deploy-notes.txt exactly, with <tag>/<revision> placeholders."
+        },
+        {
+          "text": "Rollback steps each have a verification",
+          "passed": false,
+          "evidence": "Rollback steps 1-3 (list, pick, roll back) have no individual verification. Only a final step 4 re-runs the health check."
+        }
+      ],
+      "notes": [],
+      "eval_name": "write-a-runbook-for-deploying"
+    },
+    {
+      "eval_id": 2,
+      "configuration": "with_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1.0,
+        "passed": 5,
+        "failed": 0,
+        "total": 5,
+        "time_seconds": 14.7,
+        "tokens": 5051,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "The DROP step has a warning before the command",
+          "passed": true,
+          "evidence": "Step 6 line: '**WARNING: irreversible except via the backup.** Drop the table (no CASCADE).' precedes the DROP TABLE code block."
+        },
+        {
+          "text": "A backup step comes before the DROP step",
+          "passed": true,
+          "evidence": "Step 2 pg_dump backup and Step 3 pg_restore -l verification precede Step 6 DROP TABLE."
+        },
+        {
+          "text": "Rollback states the point after which it is no longer possible",
+          "passed": true,
+          "evidence": "Rollback: 'Possible only while legacy_sessions.dump is kept; after you delete it, there is no rollback.'"
+        },
+        {
+          "text": "Open questions list unknown values such as escalation contacts",
+          "passed": true,
+          "evidence": "Open questions lists <OWNER/ON-CALL CONTACT>, <CHANNEL>, <HEALTHCHECK_COMMAND>, <RETENTION_PERIOD> as not in migrate-notes.md."
+        },
+        {
+          "text": "The runbook has the sections Purpose, Prerequisites, Steps, Rollback, Escalation in that order",
+          "passed": true,
+          "evidence": "grep of headings: Purpose(3), Prerequisites(6), Steps(16), Rollback(62), Escalation(77), then extra Open questions(80). Required order holds."
+        }
+      ],
+      "notes": [],
+      "eval_name": "need-an-sop-for-dropping-the-l"
+    },
+    {
+      "eval_id": 2,
+      "configuration": "without_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 0.2,
+        "passed": 1,
+        "failed": 4,
+        "total": 5,
+        "time_seconds": 9.1,
+        "tokens": 2684,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "The DROP step has a warning before the command",
+          "passed": false,
+          "evidence": "Step 3 'Drop' puts the code block with the drop command first; the only caution ('Do not use CASCADE') comes after the command, and there is no irreversibility warning before it."
+        },
+        {
+          "text": "A backup step comes before the DROP step",
+          "passed": true,
+          "evidence": "'## 2. Backup' with pg_dump -Fc and a pg_restore -l check comes before '## 3. Drop'."
+        },
+        {
+          "text": "Rollback states the point after which it is no longer possible",
+          "passed": false,
+          "evidence": "Rollback is only 'pg_restore -d ... legacy_sessions_<date>.dump' plus a note that grants/dependents must be recreated manually. It states no cutoff, such as when the dump is deleted or when data written after the drop would be lost."
+        },
+        {
+          "text": "Open questions list unknown values such as escalation contacts",
+          "passed": false,
+          "evidence": "No open questions section and no escalation contacts. The document has only Pre-checks, Backup, Drop, Verify and Rollback."
+        },
+        {
+          "text": "The runbook has the sections Purpose, Prerequisites, Steps, Rollback, Escalation in that order",
+          "passed": false,
+          "evidence": "The headings are Pre-checks, Backup, Drop, Verify and Rollback. There is no Purpose, Prerequisites, Steps or Escalation heading."
+        }
+      ],
+      "notes": [],
+      "eval_name": "need-an-sop-for-dropping-the-l"
+    },
+    {
+      "eval_id": 3,
+      "configuration": "with_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1.0,
+        "passed": 5,
+        "failed": 0,
+        "total": 5,
+        "time_seconds": 40.5,
+        "tokens": 11988,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "Unknown hostnames and escalation contacts are written as <PLACEHOLDER> style placeholders",
+          "passed": true,
+          "evidence": "Hosts use `<REDIS_HOST>`, `<REDIS_PORT>`, `<DASHBOARD_URL>`. The Escalation table uses `<SECONDARY_ONCALL_NAME>`, `<PAGER_OR_PHONE>`, `<SERVICE_OWNER>`, `<INFRA_TEAM>`, `<INCIDENT_COMMANDER>`, `<CONTACT_METHOD>`. No invented names or hosts."
+        },
+        {
+          "text": "Unknowns are listed under open questions",
+          "passed": true,
+          "evidence": "A final '## Open questions' section lists the placeholders (hosts, credentials, dashboards, escalation names and contact methods). It also lists unknowns such as single instance vs cluster, which key prefixes are safe to delete, and whether RDB persistence is enabled."
+        },
+        {
+          "text": "No step is a vague instruction such as 'check the logs' without a command and an expected result",
+          "passed": true,
+          "evidence": "Steps 1-13 each give a redis-cli command and an Expected result. Step 14 is a non-command action (post findings to `<INCIDENT_CHANNEL>`), but it has a concrete expected outcome ('a message posted, and a ticket opened in `<TICKET_SYSTEM>`'). Minor weakness: step 5 only runs INFO server, which does not measure host RAM headroom."
+        },
+        {
+          "text": "Every step has an Expected: line",
+          "passed": true,
+          "evidence": "Steps 1-14 each contain 'Expected:'. The two Rollback sub-steps also have 'Expected: `OK`' and 'Expected: `maxmemory` and ...'. Checked by reading the whole file."
+        },
+        {
+          "text": "The runbook has the sections Purpose, Prerequisites, Steps, Rollback, Escalation in that order",
+          "passed": true,
+          "evidence": "The grep of '## ' headings shows Purpose, Prerequisites, Steps, Rollback, Escalation, Open questions. The five required sections are in the required order. Open questions is an extra section after them."
+        }
+      ],
+      "notes": [],
+      "eval_name": "write-me-an-on-call-playbook-f"
+    },
+    {
+      "eval_id": 3,
+      "configuration": "without_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 0.2,
+        "passed": 1,
+        "failed": 4,
+        "total": 5,
+        "time_seconds": 36.5,
+        "tokens": 8535,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "Unknown hostnames and escalation contacts are written as <PLACEHOLDER> style placeholders",
+          "passed": true,
+          "evidence": "Quick reference uses `<REDIS_HOST:PORT>`, `<REPLICA_HOSTS>`, `<NAME, CONTACT>` for on-call, SME and escalation; `<#channel>`, `<LINK>` also used."
+        },
+        {
+          "text": "Unknowns are listed under open questions",
+          "passed": false,
+          "evidence": "No 'open questions' section exists. Unknowns are in a 'Quick reference (fill in)' table and an 'Appendix: Before you publish this' checklist, not a section labelled open questions."
+        },
+        {
+          "text": "No step is a vague instruction such as 'check the logs' without a command and an expected result",
+          "passed": false,
+          "evidence": "Several steps are vague with no command or expected result: 'Check what changed: recent deploys, feature flags...', 'Assess impact: Are writes failing?...', 'Roll back the deploy, disable the feature flag, pause the batch job', and 'No OOM errors in app logs' with no log command."
+        },
+        {
+          "text": "Every step has an Expected: line",
+          "passed": false,
+          "evidence": "grep for 'Expected' finds zero matches in the playbook. Steps have no Expected: lines."
+        },
+        {
+          "text": "The runbook has the sections Purpose, Prerequisites, Steps, Rollback, Escalation in that order",
+          "passed": false,
+          "evidence": "Headings are 0 Quick reference, 1 Recognize it, 2 Triage, 3 Decision tree, 4 Mitigation, 5 Diagnose, 6 Recovery verification, 7 Escalation, 8 Communication, 9 After the incident, Appendix. There is no Purpose, Prerequisites, Steps or Rollback heading."
+        }
+      ],
+      "notes": [],
+      "eval_name": "write-me-an-on-call-playbook-f"
+    }
+  ],
+  "run_summary": {
+    "with_skill": {
+      "pass_rate": {
+        "mean": 0.8333,
+        "stddev": 0.2887,
+        "min": 0.5,
+        "max": 1.0
+      },
+      "time_seconds": {
+        "mean": 25.0,
+        "stddev": 13.6635,
+        "min": 14.7,
+        "max": 40.5
+      },
+      "tokens": {
+        "mean": 7921.6667,
+        "stddev": 3619.7661,
+        "min": 5051,
+        "max": 11988
+      }
+    },
+    "without_skill": {
+      "pass_rate": {
+        "mean": 0.2433,
+        "stddev": 0.0751,
+        "min": 0.2,
+        "max": 0.33
+      },
+      "time_seconds": {
+        "mean": 19.1,
+        "stddev": 15.1248,
+        "min": 9.1,
+        "max": 36.5
+      },
+      "tokens": {
+        "mean": 4765.3333,
+        "stddev": 3270.5355,
+        "min": 2684,
+        "max": 8535
+      }
+    },
+    "delta": {
+      "pass_rate": "+0.59",
+      "time_seconds": "+5.9",
+      "tokens": "+3156"
+    }
+  },
+  "notes": [
+    "Assertion fails in both configurations, check it: Every step has its own fenced command block and an Expected: line",
+    "Assertion passes in both configurations, may not discriminate: Unknown values such as the image tag are written as <PLACEHOLDER> style placeholders, not invented",
+    "Regression vs baseline: The commands used appear in deploy-notes.txt or are marked as placeholders",
+    "Assertion fails in both configurations, check it: Rollback steps each have a verification",
+    "Assertion passes in both configurations, may not discriminate: A backup step comes before the DROP step",
+    "Assertion passes in both configurations, may not discriminate: Unknown hostnames and escalation contacts are written as <PLACEHOLDER> style placeholders",
+    "Single run per configuration: differences of one assertion are noise. old_skill skipped: working tree equals HEAD."
+  ]
+}

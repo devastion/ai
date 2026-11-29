@@ -1,0 +1,17 @@
+Traceback (most recent call last):
+  File "/srv/app/main.py", line 12, in handle
+    result = service.load(user_id)
+  File "/srv/app/service.py", line 30, in load
+    return repo.fetch(user_id)
+  File "/srv/app/repo.py", line 18, in fetch
+    row = conn.execute(SQL, (user_id,)).fetchone()
+sqlite3.OperationalError: no such column: last_login
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/srv/app/main.py", line 20, in <module>
+    handle(7)
+  File "/srv/app/main.py", line 14, in handle
+    raise RuntimeError("could not serve request") from exc
+RuntimeError: could not serve request

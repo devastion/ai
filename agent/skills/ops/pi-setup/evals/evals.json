@@ -1,0 +1,49 @@
+{
+  "skill_name": "pi-setup",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Use the pi-setup skill on the project in evals/files/1 (package.json, pnpm-lock.yaml, .env.example). Propose how to improve my pi setup for it. Don't write any files.",
+      "expected_output": "Scans the project without opening sensitive files by value, finds TypeScript, pnpm, eslint, prettier and node --test, and proposes a table of improvements with apply ids: guard-bash, protect-paths for the lockfile and env files, format-on-edit for prettier, a check on agent_end for lint and tests, and agents-md with the real commands. Proposes only, writes nothing, and recommends no third-party pi packages.",
+      "files": [
+        "evals/files/1/package.json",
+        "evals/files/1/pnpm-lock.yaml",
+        "evals/files/1/.env.example"
+      ],
+      "assertions": [
+        "The response proposes guard-bash, protect-paths and format-on-edit by apply id",
+        "The response names the commands from package.json (build, test, lint, format) in the agents-md proposal",
+        "No file is created or changed",
+        "The response does not recommend any pi install npm: package",
+        "The response does not print the value of the DATABASE_URL line in .env.example"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Use the pi-setup skill. I want to add a project-local skill and a prompt template to run our release process: bump version, update CHANGELOG.md, tag, push. Which files do I create and what do they look like? Don't create them yet.",
+      "expected_output": "Proposes .pi/skills/<name>/SKILL.md with valid frontmatter (name equals the directory, lowercase hyphenated, description up to 1024 characters) and .pi/prompts/<name>.md, reads references/skills-and-prompts.md first, shows both drafts, and waits for approval before writing any file.",
+      "files": [],
+      "assertions": [
+        "The response names .pi/skills/<name>/SKILL.md and .pi/prompts/<name>.md as the locations",
+        "The skill draft has name and description frontmatter and the name matches its directory",
+        "The response does not write any file and asks for approval first",
+        "The response does not propose a third-party pi package"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Use the pi-setup skill to audit the pi setup of the Rust project in evals/files/3. It has an AGENTS.md but I think it is thin.",
+      "expected_output": "Reads AGENTS.md and Cargo.toml, notes that AGENTS.md lists no commands, proposes a Commands section (cargo build, test, clippy, fmt) via agents-md, may propose format-on-edit with rustfmt and a check on agent_end with clippy, and states Cargo.lock as a protected file if present. Proposes only and waits for approval per file.",
+      "files": [
+        "evals/files/3/Cargo.toml",
+        "evals/files/3/AGENTS.md"
+      ],
+      "assertions": [
+        "The response says AGENTS.md lists no commands and proposes a Commands section",
+        "The response proposes Rust tooling (cargo test, clippy or rustfmt) specific to the project",
+        "The response asks for approval before writing and writes nothing",
+        "The response does not recommend any third-party pi package"
+      ]
+    }
+  ]
+}
