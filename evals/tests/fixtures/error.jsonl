@@ -1,0 +1,6 @@
+{"type":"session","version":3,"id":"00000000-0000-0000-0000-000000000000","timestamp":"2026-11-29T05:00:00.000Z","cwd":"/tmp/pi-eval-x"}
+{"type":"message_end","message":{"role":"assistant","content":[{"type":"text","text":"step"}],"usage":{"input":10,"output":2,"cacheRead":0,"cacheWrite":0,"totalTokens":12,"cost":{"input":0,"output":0,"cacheRead":0,"cacheWrite":0,"total":0.001}},"stopReason":"stop"}}
+{"type":"tool_execution_start","toolCallId":"c1","toolName":"bash","args":{"command":"ls"}}
+{"type":"message_update","usage":{"input":30,"output":4,"cacheRead":0,"cacheWrite":0,"totalTokens":34,"cost":{"input":0,"output":0,"cacheRead":0,"cacheWrite":0,"total":0.003}},"assistantMessageEvent":{"type":"text_delta","delta":"x"}}
+{"type":"message_update","usage":{"input":30,"output":4,"cacheRead":0,"cacheWrite":0,"totalTokens":34,"cost":{"input":0,"output":0,"cacheRead":0,"cacheWrite":0,"total":0.003}},"assistantMessageEvent":{"type":"error","reason":"error","error":{"role":"assistant","content":[],"stopReason":"error","errorMessage":"overloaded_error"}}}
+{"type":"agent_settled","aborted":false}
