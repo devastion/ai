@@ -23,5 +23,6 @@ export const planPrompt: Doc = doc(
 If the verdict is ${code('rethink')}, show why and stop.
 If the verdict is ${code('proceed with changes')}, revise the plan yourself with the critic's changes.`),
   p(`Show: a one-line outcome, then the steps, risks, acceptance criteria, open questions and the critic's verdict, condensed. Not the raw ${code('<result>')} blocks.
-End with: ${code('Implement this plan? (/implement)')}`),
+If the ${code('submit_plan')} tool is available, call it with the plan instead of showing it, and stop.
+Otherwise end with: ${code('Implement this plan? (/implement)')}`),
 );
