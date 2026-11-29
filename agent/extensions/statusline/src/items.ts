@@ -1,0 +1,160 @@
+/** Turns cached state into styled items. Pure: the clock and the statuses come in as arguments. */
+/* oxlint-disable typescript/prefer-readonly-parameter-types -- the state holds ReadonlyMap values, which the rule cannot see through */
+import type { Painter } from './colors.ts';
+import {
+  barCells,
+  contextBar,
+  formatDuration,
+  formatMoney,
+  formatReset,
+  orderStatuses,
+  shortenPath,
+  thinkingTone,
+  toneByCost,
+  toneByUsage,
+} from './format.ts';
+import { badges, branchTone } from './git.ts';
+import type { GitInfo } from './git.ts';
+import type { Item, LineSpec } from './layout.ts';
+import type { StatusState } from './store.ts';
+import { skillName } from './usage.ts';
+
+const MS_PER_SECOND = 1000;
+
+function optional(item: Item | undefined): Item[] {
+  return item === undefined ? [] : [item];
+}
+
+function badgesItem(git: GitInfo, paint: Painter): Item | undefined {
+  const shown = badges(git);
+  if (shown.length === 0) {
+    return undefined;
+  }
+  const inner = shown.map((badge) => paint(badge.tone, badge.text)).join(paint('dim', ' '));
+  return { id: 'badges', text: `${paint('dim', '[')}${inner}${paint('dim', ']')}` };
+}
+
+function diffItem(git: GitInfo, paint: Painter): Item | undefined {
+  if (git.added + git.removed <= 0) {
+    return undefined;
+  }
+  const text = `${paint('success', `+${String(git.added)}`)} ${paint('error', `-${String(git.removed)}`)}`;
+  return { id: 'diff', text };
+}
+
+function gitItems(state: StatusState, paint: Painter): Item[] {
+  const { git } = state;
+  if (git === undefined) {
+    return [];
+  }
+  return [
+    { id: 'branch', text: paint(branchTone(git), `on ⎇ ${git.branch}`) },
+    ...optional(badgesItem(git, paint)),
+    ...optional(diffItem(git, paint)),
+  ];
+}
+
+function skillsItem(state: StatusState, paint: Painter): Item | undefined {
+  if (state.skills.length === 0) {
+    return undefined;
+  }
+  const names = state.skills.slice(0, state.config.maxSkills).map((path) => skillName(path));
+  const more = state.skills.length - names.length;
+  const tail = more > 0 ? ` +${String(more)}` : '';
+  return { id: 'skills', text: paint('dim', `◆ ${names.join(', ')}${tail}`) };
+}
+
+function line1(state: StatusState, paint: Painter): LineSpec {
+  const path = shortenPath(state.cwd, state.home, state.config.pathMaxChars);
+  const [branch, ...gitRest] = gitItems(state, paint);
+  const left: Item[] = [
+    { id: 'path', text: paint('accent', path) },
+    ...optional(branch),
+    ...gitRest,
+    ...optional(skillsItem(state, paint)),
+    ...(state.sessionName === undefined
+      ? []
+      : [{ id: 'name' as const, text: paint('dim', `✎ ${state.sessionName}`) }]),
+  ];
+  const right: Item[] = [
+    ...(state.model === undefined
+      ? []
+      : [{ id: 'model' as const, text: paint('accent', `◈ ${state.model.name}`) }]),
+    ...(state.thinking === 'off'
+      ? []
+      : [
+          {
+            id: 'thinking' as const,
+            text: paint(thinkingTone(state.thinking), `✦ ${state.thinking}`),
+          },
+        ]),
+  ];
+  return { left, right };
+}
+
+function rateItem(state: StatusState, paint: Painter, now: number): Item | undefined {
+  const limit = state.model === undefined ? undefined : state.rateLimits.get(state.model.provider);
+  if (limit === undefined) {
+    return undefined;
+  }
+  const remaining = limit.resetAt === undefined ? 0 : limit.resetAt - now;
+  const reset = remaining > 0 ? ` ${formatReset(remaining)}` : '';
+  const text = `◔ ${limit.label} ${String(Math.round(limit.usedPct))}%${reset}`;
+  return { id: 'rate', text: paint(toneByUsage(limit.usedPct), text) };
+}
+
+function stopwatchItem(state: StatusState, paint: Painter, now: number): Item | undefined {
+  const { run } = state;
+  if (run === undefined) {
+    return undefined;
+  }
+  const seconds = ((run.endedAt ?? now) - run.startedAt) / MS_PER_SECOND;
+  let tone: 'warning' | 'accent' | 'dim' = run.endedAt === undefined ? 'accent' : 'dim';
+  if (seconds > state.config.stopwatchWarnSec) {
+    tone = 'warning';
+  }
+  return { id: 'stopwatch', text: paint(tone, `⏱ ${formatDuration(seconds)}`) };
+}
+
+function line2(input: ItemsInput, paint: Painter): LineSpec {
+  const { state, width, now, statuses } = input;
+  const left: Item[] = [];
+  if (state.context !== undefined) {
+    const bar = contextBar({ ...state.context, cells: barCells(width) });
+    left.push({ id: 'context', text: paint(bar.tone, `${bar.text} ${bar.numbers}`) });
+  }
+  if (state.cache !== undefined) {
+    left.push({
+      id: 'cache',
+      text: paint(state.cache.tone, `cache ${String(state.cache.percent)}%`),
+    });
+  }
+  const shownStatuses = orderStatuses(statuses, state.config.hideStatuses);
+  const right: Item[] = [
+    ...(state.cost > 0
+      ? [
+          {
+            id: 'cost' as const,
+            text: paint(toneByCost(state.cost), `◎ ${formatMoney(state.cost)}`),
+          },
+        ]
+      : []),
+    ...optional(rateItem(state, paint, now)),
+    ...optional(stopwatchItem(state, paint, now)),
+    ...(shownStatuses.length === 0
+      ? []
+      : [{ id: 'statuses' as const, text: paint('dim', shownStatuses.join(' ')) }]),
+  ];
+  return { left, right };
+}
+
+export type ItemsInput = {
+  readonly state: StatusState;
+  readonly width: number;
+  readonly now: number;
+  readonly statuses: ReadonlyMap<string, string>;
+};
+
+export function buildLines(input: ItemsInput, paint: Painter): [LineSpec, LineSpec] {
+  return [line1(input.state, paint), line2(input, paint)];
+}
