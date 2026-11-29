@@ -45,11 +45,7 @@ export const SCHEMAS = [
   },
 ] as const;
 
-export type FetchLike = (
-  url: string,
-  // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- AbortSignal is a platform class
-  init: Readonly<{ signal: AbortSignal }>,
-) => Promise<Response>;
+export type FetchLike = (url: string, init: Readonly<{ signal: AbortSignal }>) => Promise<Response>;
 
 type Output = Readonly<{ name: string; schemaText: string | undefined; types: string }>;
 type JsonObject = Readonly<Record<string, unknown>>;

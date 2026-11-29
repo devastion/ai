@@ -1,11 +1,11 @@
 # TypeScript template
 
-Node (latest in nixpkgs), npm, strict ESM TypeScript 7, Vitest, oxfmt and oxlint.
+Node (latest in nixpkgs), pnpm, strict ESM TypeScript 7, Vitest, oxfmt and oxlint.
 
 ```sh
 direnv allow
-npm install
-npm run check
+pnpm install
+pnpm run check
 ```
 
 ## Scripts
