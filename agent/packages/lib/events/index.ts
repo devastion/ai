@@ -152,3 +152,22 @@ export function parseReadonlyStatus(payload: unknown): ReadonlyStatus | undefine
   }
   return { active: payload['active'] };
 }
+
+/**
+ * The `preset` extension publishes the active preset here on every apply, and again when
+ * something publishes on {@link PRESET_REQUEST_EVENT}. Other extensions read a model by tier
+ * from it instead of hard-coding one.
+ */
+export const PRESET_CHANGED_EVENT = 'preset/changed/v1';
+export const PRESET_REQUEST_EVENT = 'preset/request/v1';
+
+export type PresetChangedV1 = {
+  readonly name: string;
+  readonly main: { readonly provider: string; readonly model: string };
+  readonly tiers: Readonly<
+    Record<
+      'strong' | 'mid' | 'cheap',
+      { readonly provider: string; readonly model: string; readonly available: boolean }
+    >
+  >;
+};

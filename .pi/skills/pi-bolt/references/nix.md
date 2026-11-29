@@ -33,7 +33,7 @@ A manifest build (`docs/PLUGINS.md`, `build-pi.sh --plugins`) makes them `builti
 
 ## Module (`programs.pi-bolt`)
 
-- Links `settings.json`, `keybindings.json`, `pi-fff.json`, `subagents.json`, `AGENTS.md`, `APPEND_SYSTEM.md` and the `agents/`, `prompts/`, `skills/` trees into `~/.config/pi/agent` with read-only store symlinks. Home Manager's `programs.pi-coding-agent` (enabled by the module) installs the package, with `bin/pi` and `bin/pi-bolt`, and exports `PI_CODING_AGENT_DIR`. `programs.pi-coding-agent.package` overrides the binary; `programs.pi-bolt.package` sets the default for both.
+- Links `settings.json`, `keybindings.json`, `pi-fff.json`, `subagents.json`, `tasks-config.json`, `AGENTS.md`, `APPEND_SYSTEM.md` and the `agents/`, `prompts/`, `skills/` trees into `~/.config/pi/agent` with read-only store symlinks. Home Manager's `programs.pi-coding-agent` (enabled by the module) installs the package, with `bin/pi` and `bin/pi-bolt`, and exports `PI_CODING_AGENT_DIR`. `programs.pi-coding-agent.package` overrides the binary; `programs.pi-bolt.package` sets the default for both.
 - `compileExtensions = true` (default): the package's compiled-in extensions. `false`: the module adds the store paths of `pi-bolt-extensions` to the `extensions` setting, and `package` must be a build without them. Checked: it evaluates, and the setting gains 13 entries.
 - `extraSkills`, `extraPrompts`: more entries under `skills/` and `prompts/`. `agentDir`, `package`, `config`, `extensions` are options too.
 - Not run: `home-manager switch`. Only evaluation and `nix build` of the files were checked.

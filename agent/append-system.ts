@@ -21,6 +21,7 @@ function workingLoop(): Section {
       'State scope, edge cases, acceptance criteria, and a plan first when the work has more than three steps or reaches far.',
       'Run focused checks first, then the full suite when shared code changed.',
       'Read the final diff for unintended changes before you report.',
+      'For multi-step work, when TaskCreate is available, create one task per step or phase, mark it in_progress, then completed. Never set agentType or call TaskExecute: run subagents with Agent.',
     ]),
   );
 }

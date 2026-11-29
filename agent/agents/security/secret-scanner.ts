@@ -18,7 +18,7 @@ export const secretScanner: Doc = agentDoc({
     tools: 'read, grep, find, ls, bash',
     disallowed_tools: 'ask_user',
     skills: 'security-review',
-    model: 'anthropic/claude-haiku-5-5',
+    tier: 'cheap',
     thinking: 'low',
     max_turns: 15,
     run_in_background: true,

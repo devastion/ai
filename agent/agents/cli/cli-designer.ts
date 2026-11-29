@@ -18,7 +18,7 @@ export const cliDesigner: Doc = agentDoc({
       "Design a CLI's commands, flags, exit codes, output modes and config precedence, without editing. Call it before building or changing a command-line interface. Not for the config file schema.",
     tools: 'read, grep, find, ls',
     disallowed_tools: 'ask_user',
-    model: 'anthropic/claude-opus-5-5',
+    tier: 'strong',
     thinking: 'high',
     max_turns: 20,
     run_in_background: false,

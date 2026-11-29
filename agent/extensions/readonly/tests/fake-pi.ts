@@ -60,6 +60,7 @@ export const ALL_TOOLS = [
   'tool_search',
   'SubagentWorkflow',
   'steer_subagent',
+  'TaskExecute',
 ];
 
 export const theme = { fg: (_color: string, text: string) => text, bold: (text: string) => text };

@@ -6,7 +6,7 @@ export const handoffWriter: Doc = doc(
     name: 'handoff-writer',
     description:
       'Use when the handoff extension needs a brief of the current session for a fresh session. Not for general summaries or code analysis.',
-    model: 'anthropic/claude-haiku-5-5',
+    tier: 'cheap',
     thinking: 'low',
     tools: 'none',
     prompt_mode: 'replace',

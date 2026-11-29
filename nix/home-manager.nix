@@ -18,6 +18,8 @@ let
     "keybindings.json"
     "pi-fff.json"
     "subagents.json"
+    "presets.json"
+    "tasks-config.json"
     "AGENTS.md"
     "APPEND_SYSTEM.md"
   ];
@@ -104,6 +106,14 @@ in
       enable = true;
       package = lib.mkDefault cfg.package;
       configDir = lib.mkDefault "${config.home.homeDirectory}/${dir}";
+    };
+
+    # Pi's real inputs, set in the login shell as well as in the package wrapper (which only
+    # sets defaults). PI_CODING_AGENT_DIR comes from `configDir` above. The session variables
+    # (PI_MODEL, PI_SESSION_ID, ...) are outputs that pi injects into tool commands; do not set them.
+    home.sessionVariables = {
+      PI_SKIP_VERSION_CHECK = lib.mkDefault "1";
+      PI_TELEMETRY = lib.mkDefault "0";
     };
 
     home.file = lib.mkMerge [

@@ -1,0 +1,4 @@
+data: {"response": {"candidates": [{"content": {"role": "model", "parts": [{"text": "Let me look.", "thought": true, "thoughtSignature": "dGhvdWdodC1zaWduYXR1cmU="}]}}], "modelVersion": "synthetic-model", "responseId": "resp-synthetic-1"}}
+
+data: {"response": {"candidates": [{"content": {"role": "model", "parts": [{"functionCall": {"name": "read", "args": {"path": "a.txt"}}, "thoughtSignature": "Y2FsbC1zaWduYXR1cmU="}]}, "finishReason": "STOP"}], "modelVersion": "synthetic-model", "responseId": "resp-synthetic-1", "usageMetadata": {"promptTokenCount": 20, "cachedContentTokenCount": 5, "candidatesTokenCount": 7, "thoughtsTokenCount": 3, "totalTokenCount": 30}}}
+

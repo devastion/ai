@@ -19,7 +19,7 @@ export const testWriter: Doc = agentDoc({
       "Write tests for a given target following the repo's test conventions. Call it only when the user asked for tests.",
     tools: 'read, write, edit, bash, grep, find, ls',
     disallowed_tools: 'ask_user',
-    model: 'anthropic/claude-sonnet-5-5',
+    tier: 'mid',
     thinking: 'medium',
     max_turns: 30,
     run_in_background: false,

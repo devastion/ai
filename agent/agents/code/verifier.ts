@@ -18,7 +18,7 @@ export const verifier: Doc = agentDoc({
       'Run typecheck, lint and tests and return only the minimised failures. Call it after an implementation to check it.',
     tools: 'read, bash',
     disallowed_tools: 'ask_user',
-    model: 'anthropic/claude-haiku-5-5',
+    tier: 'cheap',
     thinking: 'low',
     max_turns: 15,
     run_in_background: false,

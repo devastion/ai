@@ -16,7 +16,13 @@ export type ReadonlyConfig = {
 };
 
 /** Tools that can reach other tools, so one call could bypass the gate. */
-export const FORBIDDEN_TOOLS = ['codemode', 'tool_search', 'SubagentWorkflow', 'steer_subagent'];
+export const FORBIDDEN_TOOLS = [
+  'codemode',
+  'tool_search',
+  'SubagentWorkflow',
+  'steer_subagent',
+  'TaskExecute',
+];
 
 /**
  * Agents whose definitions list no `bash`, `edit` or `write` built-in. `reviewer`,

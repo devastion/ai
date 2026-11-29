@@ -19,7 +19,7 @@ export const securityReviewer: Doc = agentDoc({
     tools: 'read, grep, find, ls, bash',
     disallowed_tools: 'ask_user',
     skills: 'security-review',
-    model: 'anthropic/claude-opus-5-5',
+    tier: 'strong',
     thinking: 'high',
     max_turns: 25,
     run_in_background: true,

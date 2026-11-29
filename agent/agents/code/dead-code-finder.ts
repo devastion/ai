@@ -18,7 +18,7 @@ export const deadCodeFinder: Doc = agentDoc({
       'Find unused exports, files, dependencies and config, with evidence, and delete nothing. Call it when asked what can be removed or to audit a repo for dead code.',
     tools: 'read, grep, find, ls, bash',
     disallowed_tools: 'ask_user',
-    model: 'anthropic/claude-sonnet-5-5',
+    tier: 'mid',
     thinking: 'medium',
     max_turns: 25,
     run_in_background: true,

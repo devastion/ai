@@ -6,6 +6,8 @@ import {
   METRICS_EVENT,
   READONLY_STATUS_EVENT,
   READONLY_STATUS_REQUEST_EVENT,
+  PRESET_CHANGED_EVENT,
+  PRESET_REQUEST_EVENT,
   PROCESS_STATUS_EVENT,
   SSH_STATUS_EVENT,
   SSH_STATUS_REQUEST_EVENT,
@@ -26,6 +28,8 @@ describe('event channels', () => {
     expect(GUARD_SUPPORT_EVENT).toBe('guard/support/v1');
     expect(GUARD_SUPPORT_REQUEST_EVENT).toBe('guard/support/request/v1');
     expect(PROCESS_STATUS_EVENT).toBe('process/status/v1');
+    expect(PRESET_CHANGED_EVENT).toBe('preset/changed/v1');
+    expect(PRESET_REQUEST_EVENT).toBe('preset/request/v1');
   });
 });
 

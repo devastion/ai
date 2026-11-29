@@ -55,6 +55,17 @@ describe('ask_user registration', () => {
   });
 });
 
+async function answerWith(...keys: string[]): Promise<string | undefined> {
+  const { tool, ui, ctx } = setup();
+  const pending = run(tool, { questions: [jwt] }, ctx);
+  await vi.waitFor(() => {
+    expect(ui.dialogs).toHaveLength(1);
+  });
+  ui.dialogs[0]?.press(...keys);
+  const result = await pending;
+  return result.content[0]?.text;
+}
+
 describe('ask_user execute', () => {
   it('answers through the dialog', async () => {
     const { tool, ui, ctx } = setup();
@@ -69,6 +80,12 @@ describe('ask_user execute', () => {
     expect(result.details['status']).toBe('answered');
     expect(result.structuredContent).toStrictEqual(result.details);
     expect(result).not.toHaveProperty('isError');
+  });
+
+  it('moves with j and k as with the arrow keys', async () => {
+    const viaK = await answerWith('k', KEYS.enter, KEYS.enter);
+    expect(viaK).toBeDefined();
+    await expect(answerWith(KEYS.up, KEYS.enter, KEYS.enter)).resolves.toStrictEqual(viaK);
   });
 
   it('cancels on Escape and tells the model not to ask again', async () => {

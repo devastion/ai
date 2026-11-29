@@ -19,7 +19,7 @@ export const logSummarizer: Doc = agentDoc({
     tools: 'read, grep, bash',
     disallowed_tools: 'ask_user',
     skills: 'log-analysis',
-    model: 'anthropic/claude-haiku-5-5',
+    tier: 'cheap',
     thinking: 'low',
     max_turns: 15,
     run_in_background: false,

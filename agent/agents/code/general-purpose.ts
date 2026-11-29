@@ -19,7 +19,7 @@ export const generalPurpose: Doc = agentDoc({
       'Do one self-contained task that no specialised agent fits, with full tools, and report what changed. Call it for mixed search-and-change work.',
     tools: 'read, write, edit, bash, grep, find, ls',
     disallowed_tools: 'ask_user',
-    model: 'anthropic/claude-sonnet-5-5',
+    tier: 'mid',
     thinking: 'medium',
     max_turns: 40,
     run_in_background: false,

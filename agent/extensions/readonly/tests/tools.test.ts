@@ -33,7 +33,7 @@ describe('tool_call gate', () => {
     await expect(verdict(h, 'write', {})).resolves.toBe('block');
   });
 
-  it.each(['codemode', 'tool_search', 'SubagentWorkflow', 'steer_subagent'])(
+  it.each(['codemode', 'tool_search', 'SubagentWorkflow', 'steer_subagent', 'TaskExecute'])(
     'blocks %s even though it is registered',
     async (tool) => {
       const h = await on();

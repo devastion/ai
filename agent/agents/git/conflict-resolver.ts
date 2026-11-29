@@ -20,7 +20,7 @@ export const conflictResolver: Doc = agentDoc({
       "Resolve merge or rebase conflicts while keeping both sides' intent, and never continue, commit or push. Call it when a merge, rebase, cherry-pick or stash pop stops on conflicts.",
     tools: 'read, write, edit, bash, grep, find, ls',
     disallowed_tools: 'ask_user',
-    model: 'anthropic/claude-opus-5-5',
+    tier: 'strong',
     thinking: 'high',
     max_turns: 30,
     run_in_background: false,

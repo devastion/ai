@@ -1,3 +1,4 @@
+// oxlint-disable max-dependencies -- the script imports every generated config by design
 import { cp, mkdir, rename, rm, writeFile } from 'node:fs/promises';
 import { basename, dirname, join, relative } from 'node:path';
 
@@ -7,9 +8,11 @@ import { agentsMd } from '../agent/agents.ts';
 import { appendSystemMd } from '../agent/append-system.ts';
 import { keybindings } from '../agent/keybindings.ts';
 import { piFff } from '../agent/pi-fff.ts';
+import { presets } from '../agent/presets.ts';
 import { agents, prompts, skills } from '../agent/registry.ts';
 import { settings } from '../agent/settings.ts';
 import { subagents } from '../agent/subagents.ts';
+import { tasksConfig } from '../agent/tasks-config.ts';
 
 const ROOT = join(import.meta.dirname, '..');
 const SKILLS_SRC = join(ROOT, 'agent', 'skills');
@@ -47,6 +50,8 @@ function renderOutputs(): readonly Output[] {
     json('keybindings.json', keybindings),
     json('pi-fff.json', piFff),
     json('subagents.json', subagents),
+    json('presets.json', presets),
+    json('tasks-config.json', tasksConfig),
     { rel: 'AGENTS.md', text: agentsMd },
     { rel: 'APPEND_SYSTEM.md', text: appendSystemMd },
     // Flat: pi-subagents reads an agents directory without descending into subdirectories.

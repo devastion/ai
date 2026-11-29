@@ -19,7 +19,7 @@ export const debuggerAgent: Doc = agentDoc({
     tools: 'read, grep, find, ls, bash',
     disallowed_tools: 'ask_user',
     skills: 'bug-fix, log-analysis',
-    model: 'anthropic/claude-opus-5-5',
+    tier: 'strong',
     thinking: 'high',
     max_turns: 30,
     run_in_background: false,

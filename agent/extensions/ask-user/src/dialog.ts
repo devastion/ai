@@ -37,6 +37,14 @@ const NAVIGATION: ReadonlyArray<readonly [Parameters<KeybindingsManager['matches
     ['tui.input.tab', 'tab'],
   ];
 
+// Vim-style aliases for the arrows. They apply outside the text input, where printable keys are free.
+const VIM_NAVIGATION: ReadonlyMap<string, KeyName> = new Map([
+  ['k', 'up'],
+  ['j', 'down'],
+  ['h', 'left'],
+  ['l', 'right'],
+]);
+
 function stylesFor(theme: Theme): Styles {
   return {
     accent: (text) => theme.fg('accent', text),
@@ -80,7 +88,11 @@ function navigationKey(data: string, keybindings: KeybindingsManager): Key | und
     return { kind: 'shift-tab' };
   }
   const hit = NAVIGATION.find(([id]) => keybindings.matches(data, id));
-  return hit === undefined ? undefined : { kind: hit[1] };
+  if (hit !== undefined) {
+    return { kind: hit[1] };
+  }
+  const vim = VIM_NAVIGATION.get(data);
+  return vim === undefined ? undefined : { kind: vim };
 }
 
 function toKey(data: string, keybindings: KeybindingsManager, editing: boolean): Key | undefined {

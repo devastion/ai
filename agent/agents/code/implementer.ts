@@ -19,7 +19,7 @@ export const implementer: Doc = agentDoc({
       'Implement an approved plan step by step and keep the code working after each step. Call it once the plan is agreed.',
     tools: 'read, write, edit, bash, grep, find, ls',
     disallowed_tools: 'ask_user',
-    model: 'anthropic/claude-sonnet-5-5',
+    tier: 'mid',
     thinking: 'medium',
     max_turns: 50,
     run_in_background: false,

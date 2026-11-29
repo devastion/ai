@@ -20,7 +20,7 @@ export const architect: Doc = agentDoc({
     tools: 'read, grep, find, ls',
     disallowed_tools: 'ask_user',
     skills: 'decision-record',
-    model: 'anthropic/claude-opus-5-5',
+    tier: 'strong',
     thinking: 'high',
     max_turns: 20,
     run_in_background: false,

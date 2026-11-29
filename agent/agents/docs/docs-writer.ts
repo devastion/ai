@@ -21,7 +21,7 @@ export const docsWriter: Doc = agentDoc({
     tools: 'read, write, edit, grep, find, ls',
     disallowed_tools: 'ask_user',
     skills: 'docs-write',
-    model: 'anthropic/claude-sonnet-5-5',
+    tier: 'mid',
     thinking: 'medium',
     max_turns: 25,
     run_in_background: false,

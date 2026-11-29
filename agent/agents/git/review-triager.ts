@@ -18,7 +18,7 @@ export const reviewTriager: Doc = agentDoc({
       "Fetch a pull request's review comments and return the actionable ones grouped by file. Call it when a PR has review feedback to work through.",
     tools: 'bash',
     disallowed_tools: 'ask_user',
-    model: 'anthropic/claude-haiku-5-5',
+    tier: 'cheap',
     thinking: 'low',
     max_turns: 10,
     run_in_background: false,

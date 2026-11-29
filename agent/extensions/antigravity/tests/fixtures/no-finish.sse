@@ -1,0 +1,2 @@
+data: {"response": {"candidates": [{"content": {"role": "model", "parts": [{"text": "never finished"}]}}], "modelVersion": "synthetic-model", "responseId": "resp-synthetic-1"}}
+

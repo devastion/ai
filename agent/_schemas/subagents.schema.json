@@ -80,6 +80,11 @@
       "default": false,
       "description": "Validate each subagent's model against pi's enabledModels list (exact provider/modelId entries only)."
     },
+    "allowModelOverride": {
+      "type": "boolean",
+      "default": false,
+      "description": "Let a spawn's own model and thinking choose the subagent's (the Agent tool then offers both parameters). An agent file's own model or thinking still wins. Off: subagents run on the parent's model unless their file sets one."
+    },
     "strictAgentFiles": {
       "type": "boolean",
       "default": false,

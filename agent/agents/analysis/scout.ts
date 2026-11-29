@@ -19,7 +19,7 @@ export const scout: Doc = agentDoc({
       'Find the files, symbols and call paths relevant to a task and return paths with one-line notes, never file contents. Call it before planning or editing unfamiliar code.',
     tools: 'read, grep, find, ls',
     disallowed_tools: 'ask_user',
-    model: 'anthropic/claude-haiku-5-5',
+    tier: 'cheap',
     thinking: 'low',
     max_turns: 15,
     run_in_background: false,

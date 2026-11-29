@@ -21,7 +21,7 @@ export const researcher: Doc = agentDoc({
       'read, ext:pi-web-access/web_search, ext:pi-web-access/fetch_content, ext:pi-web-access/get_search_content, ext:pi-web-access/source_check',
     disallowed_tools: 'ask_user',
     skills: 'source-rating',
-    model: 'anthropic/claude-sonnet-5-5',
+    tier: 'mid',
     thinking: 'medium',
     max_turns: 20,
     run_in_background: true,

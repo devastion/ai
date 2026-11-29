@@ -20,7 +20,7 @@ export const packager: Doc = agentDoc({
       'Package a CLI for distribution: npm bin, Python entry points, a Nix derivation, completions. It never publishes. Call it to make a tool installable.',
     tools: 'read, write, edit, bash, grep, find, ls',
     disallowed_tools: 'ask_user',
-    model: 'anthropic/claude-sonnet-5-5',
+    tier: 'mid',
     thinking: 'medium',
     max_turns: 30,
     run_in_background: false,

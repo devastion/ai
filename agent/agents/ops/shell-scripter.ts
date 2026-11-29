@@ -20,7 +20,7 @@ export const shellScripter: Doc = agentDoc({
     tools: 'read, write, edit, bash, grep, find, ls',
     disallowed_tools: 'ask_user',
     skills: 'shell-script, makefile',
-    model: 'anthropic/claude-sonnet-5-5',
+    tier: 'mid',
     thinking: 'medium',
     max_turns: 25,
     run_in_background: false,

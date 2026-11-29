@@ -43,6 +43,11 @@ export const SCHEMAS = [
     name: 'subagents',
     typeName: 'PiSubagentsSettings',
   },
+  {
+    // Hand-written from the README and src/tasks-config.ts of https://github.com/tintinweb/pi-tasks.
+    name: 'tasks-config',
+    typeName: 'PiTasksConfig',
+  },
 ] as const;
 
 export type FetchLike = (url: string, init: Readonly<{ signal: AbortSignal }>) => Promise<Response>;

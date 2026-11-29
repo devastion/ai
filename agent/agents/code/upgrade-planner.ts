@@ -20,7 +20,7 @@ export const upgradePlanner: Doc = agentDoc({
       'read, grep, find, ls, bash, ext:pi-web-access/web_search, ext:pi-web-access/fetch_content, ext:pi-web-access/get_search_content, ext:pi-web-access/source_check',
     disallowed_tools: 'ask_user',
     skills: 'dependency-upgrade, source-rating',
-    model: 'anthropic/claude-sonnet-5-5',
+    tier: 'mid',
     thinking: 'medium',
     max_turns: 25,
     run_in_background: true,

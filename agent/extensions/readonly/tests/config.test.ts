@@ -47,12 +47,12 @@ describe('parseConfig', () => {
 
   it('rejects tools that can reach other tools, with one warning', () => {
     const { config, warnings } = parseConfig(
-      { allowTools: ['codemode', 'tool_search', 'SubagentWorkflow', 'steer_subagent', 'ok'] },
+      { allowTools: ['codemode', 'tool_search', 'SubagentWorkflow', 'steer_subagent', 'TaskExecute', 'ok'] },
       'p.json',
     );
     expect(config.allowTools).toStrictEqual(['ok']);
     expect(warnings).toHaveLength(1);
-    expect(warnings[0]).toContain('codemode, tool_search, SubagentWorkflow, steer_subagent');
+    expect(warnings[0]).toContain('codemode, tool_search, SubagentWorkflow, steer_subagent, TaskExecute');
   });
 
   it.each([

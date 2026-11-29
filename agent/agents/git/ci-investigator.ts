@@ -20,7 +20,7 @@ export const ciInvestigator: Doc = agentDoc({
     tools: 'read, grep, bash',
     disallowed_tools: 'ask_user',
     skills: 'log-analysis',
-    model: 'anthropic/claude-sonnet-5-5',
+    tier: 'mid',
     thinking: 'medium',
     max_turns: 20,
     run_in_background: false,

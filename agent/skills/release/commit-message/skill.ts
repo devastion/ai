@@ -12,7 +12,7 @@ export const commitMessage: Doc = skillDoc({
   title: 'Commit message',
   intro: [
     p(
-      `Turn the working tree into small commits with messages that explain why. The git extension's ${code('/commit')} writes messages for whole files. Use this skill when one file holds two concerns or the user wants to write the commits by hand.`,
+      `Turn the working tree into small commits with messages that explain why. ${code('/commit')} writes one message for the staged changes. ${code('/commit atomic')} splits tracked changes into commits by file, and ${code('/commit atomic hunks')} also splits files by hunk, after approval. Use this skill for manual hunk-level work or when the user wants to write the commits by hand.`,
     ),
   ],
   defaults: [

@@ -19,7 +19,7 @@ export const nixBuilder: Doc = agentDoc({
       'Write or change Nix flakes, derivations and home-manager or nix-darwin modules. Call it for a flake output, a package, a dev shell or a module change.',
     tools: 'read, write, edit, bash, grep, find, ls',
     disallowed_tools: 'ask_user',
-    model: 'anthropic/claude-opus-5-5',
+    tier: 'strong',
     thinking: 'high',
     max_turns: 40,
     run_in_background: false,

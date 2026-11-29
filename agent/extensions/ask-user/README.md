@@ -53,15 +53,15 @@ option, several defaults without `multiSelect`, and params over 8192 characters.
 
 | Key | Action |
 | --- | --- |
-| Up / Down | Move the cursor |
+| Up / Down, or k / j | Move the cursor |
 | Space | Select (single) or toggle (multi); on `Other…` opens the text input |
 | Enter | Single: choose and go to the next question. Multi: confirm when at least one option or text is set. On `Other…`: open the text input. On review: submit |
-| Left / Right, Tab / Shift+Tab | Previous / next question, answers are kept |
+| Left / Right, or h / l; Tab / Shift+Tab | Previous / next question, answers are kept |
 | Esc | In the text input: close it. Otherwise: cancel |
 
 In the text input, type, Backspace deletes, Enter saves. After the last question a review screen
 offers Submit (Enter) and Back (Left); Enter with unanswered questions jumps to the first one.
-Bindings go through pi's keybinding ids; space and shift+tab have no id and use `matchesKey`.
+Bindings go through pi's keybinding ids; space and shift+tab have no id and use `matchesKey`. `h j k l` are plain keys and work only outside the text input.
 
 ## Resolved VERIFY items (pi 1.7.0)
 

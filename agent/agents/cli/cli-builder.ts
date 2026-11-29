@@ -19,7 +19,7 @@ export const cliBuilder: Doc = agentDoc({
       "Build or change a CLI: argument parsing, help text, exit codes and JSON output, using the repo's own tools. Call it to implement a command or flag from a design or a clear request.",
     tools: 'read, write, edit, bash, grep, find, ls',
     disallowed_tools: 'ask_user',
-    model: 'anthropic/claude-sonnet-5-5',
+    tier: 'mid',
     thinking: 'medium',
     max_turns: 35,
     run_in_background: false,

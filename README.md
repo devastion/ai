@@ -19,7 +19,7 @@ pnpm run check
 | `lint` / `lint:fix` | Run oxlint with type-aware rules and type checking |
 | `format` / `format:check` | Run oxfmt |
 | `fetch-schemas` | Fetch the pi and pi-fff JSON Schemas into `agent/_schemas/*.schema.json`, then write TypeScript types to `agent/types/` |
-| `transpile` | Write `dist/` in the layout of `$PI_CODING_AGENT_DIR`: `settings.json`, `keybindings.json`, `pi-fff.json`, `subagents.json`, `AGENTS.md`, `APPEND_SYSTEM.md`, `agents/` rendered from `agent/registry.ts`, `prompts/` rendered from `agent/registry.ts`, and `skills/` (copy of `agent/skills/` with registered `SKILL.md` rendered from `skill.ts`; skill scripts and their tests stay `.ts` and run with `node`) |
+| `transpile` | Write `dist/` in the layout of `$PI_CODING_AGENT_DIR`: `settings.json`, `keybindings.json`, `pi-fff.json`, `subagents.json`, `presets.json`, `tasks-config.json`, `AGENTS.md`, `APPEND_SYSTEM.md`, `agents/` rendered from `agent/registry.ts`, `prompts/` rendered from `agent/registry.ts`, and `skills/` (copy of `agent/skills/` with registered `SKILL.md` rendered from `skill.ts`; skill scripts and their tests stay `.ts` and run with `node`) |
 | `fix` | Run `lint:fix`, then `format` |
 | `check` | Run `format:check`, `lint`, `typecheck` and `test` |
 

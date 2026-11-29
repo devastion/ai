@@ -1,0 +1,4 @@
+data: {"response": {"candidates": [{"content": {"role": "model", "parts": [{"text": "cut off"}]}}], "modelVersion": "synthetic-model", "responseId": "resp-synthetic-1"}}
+
+data: {"response": {"candidates": [{"content": {"role": "model", "parts": [{"text": " here"}]}, "finishReason": "MAX_TOKENS"}], "modelVersion": "synthetic-model", "responseId": "resp-synthetic-1", "usageMetadata": {"promptTokenCount": 20, "cachedContentTokenCount": 5, "candidatesTokenCount": 7, "thoughtsTokenCount": 3, "totalTokenCount": 30}}}
+

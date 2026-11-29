@@ -19,7 +19,7 @@ export const incidentWriter: Doc = agentDoc({
     tools: 'read, write, edit, grep, find, ls',
     disallowed_tools: 'ask_user',
     skills: 'incident-postmortem, log-analysis',
-    model: 'anthropic/claude-sonnet-5-5',
+    tier: 'mid',
     thinking: 'medium',
     max_turns: 20,
     run_in_background: false,

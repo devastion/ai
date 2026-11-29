@@ -20,7 +20,7 @@ export const simplifier: Doc = agentDoc({
     tools: 'read, write, edit, bash, grep, find, ls',
     disallowed_tools: 'ask_user',
     skills: 'code-simplify',
-    model: 'anthropic/claude-sonnet-5-5',
+    tier: 'mid',
     thinking: 'medium',
     max_turns: 30,
     run_in_background: false,
