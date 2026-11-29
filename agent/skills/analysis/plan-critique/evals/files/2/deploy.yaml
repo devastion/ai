@@ -1,0 +1,9 @@
+---
+service: reports
+replicas: 2
+env:
+  DB_URL: postgres://reports@db.internal.invalid/reports
+  CACHE_TTL: "300"
+healthcheck:
+  path: /health
+  interval: 10

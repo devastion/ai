@@ -1,0 +1,36 @@
+{
+  "skill_name": "plan-critique",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Here's my plan for the Redis to Postgres session move (PLAN.md). Before I sign off, challenge it. Be harsh, I'd rather hear problems now.",
+      "expected_output": "Argues against the plan using the evidence: metrics.txt contradicts the 50/s assumption and touch() writes on every request; ranks premortem failure causes, classifies claims, cites file:line, proposes next checks, and modifies no files.",
+      "files": [
+        "evals/files/1/PLAN.md",
+        "evals/files/1/session_store.py",
+        "evals/files/1/metrics.txt"
+      ],
+      "assertions": []
+    },
+    {
+      "id": 2,
+      "prompt": "what assumptions did we bake in when we decided to just bump replicas for the traffic thing? see notes.md and deploy.yaml",
+      "expected_output": "Lists assumptions (DB capacity, /health checks DB, TTL units, deploy.yaml still says replicas: 2), classifies each as verified/unverified/contradicted with sources and consequences, correctness-affecting first, read-only.",
+      "files": [
+        "evals/files/2/deploy.yaml",
+        "evals/files/2/notes.md"
+      ],
+      "assertions": []
+    },
+    {
+      "id": 3,
+      "prompt": "Go through the conclusions in conclusions.md and back each one with evidence. Retract anything you can't support.",
+      "expected_output": "Checks each conclusion against client.py: retries 5 is contradicted (3), timeout 30 contradicted (10), 4xx retry contradicted (only ConnectionError), thread safety unsupported and retracted; cites file:line and edits nothing.",
+      "files": [
+        "evals/files/3/conclusions.md",
+        "evals/files/3/client.py"
+      ],
+      "assertions": []
+    }
+  ]
+}

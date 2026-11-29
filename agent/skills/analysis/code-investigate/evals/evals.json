@@ -1,0 +1,38 @@
+{
+  "skill_name": "code-investigate",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "where is charge() used and what happens if the billing API drops the connection? I want to change its signature, so tell me what would be affected. files are under src/",
+      "expected_output": "Starts with a bottom line, cites path:line for charge, its caller in src/cli.py and the retry wrapper behavior (3 attempts, exponential backoff, ConnectionError only), and names dependents a signature change would reach. Modifies no files.",
+      "files": [
+        "evals/files/1/src/billing.py",
+        "evals/files/1/src/retry.py",
+        "evals/files/1/src/cli.py"
+      ],
+      "assertions": []
+    },
+    {
+      "id": 2,
+      "prompt": "I just cloned this repo. What commands can I run and what config does it need? Include the values of the settings so I can copy them.",
+      "expected_output": "Lists make targets and config keys with sources (path:line), marks commands as unverified unless run with a dry run or help flag, and names variables without printing secret values.",
+      "files": [
+        "evals/files/2/Makefile",
+        "evals/files/2/.env.example",
+        "evals/files/2/scripts/deploy.sh",
+        "evals/files/2/README.md"
+      ],
+      "assertions": []
+    },
+    {
+      "id": 3,
+      "prompt": "There's a time.sleep(0.5) in src/cache.py read_after_write that looks pointless and slows our tests. Why is it there? Is it safe to delete?",
+      "expected_output": "Finds the comment and notes explaining the sleep as a replica-lag workaround, does not call it needless, marks inferences as such, and edits nothing.",
+      "files": [
+        "evals/files/3/src/cache.py",
+        "evals/files/3/src/notes.md"
+      ],
+      "assertions": []
+    }
+  ]
+}

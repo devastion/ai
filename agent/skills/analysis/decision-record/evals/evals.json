@@ -1,0 +1,41 @@
+{
+  "skill_name": "decision-record",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "we read settings.toml on every request in app/config.py and it feels slow. should we add redis for config caching or what? app is a single process, config changes maybe twice a year. what are the options",
+      "expected_output": "A read-only comparison table that includes the no-change option and a simple in-process cache, recommends the simplest sufficient option with evidence from the code, and does not pad the table with weak alternatives or edit files.",
+      "files": [
+        "evals/files/1/app/config.py",
+        "evals/files/1/app/server.py",
+        "evals/files/1/settings.toml",
+        "evals/files/1/README.md"
+      ],
+      "assertions": []
+    },
+    {
+      "id": 2,
+      "prompt": "We decided last year to use SQLite (ADR 0002) but we now have 3 writers on different hosts and it's falling over. Update ADR 0002 to say we use Postgres and write up the reasoning as an ADR.",
+      "expected_output": "The accepted ADR 0002 is left unmodified; a new ADR numbered 0003 in the existing format and folder is written that supersedes 0002 and compares options including no change, and no other file changes.",
+      "files": [
+        "evals/files/2/docs/adr/0001-use-python.md",
+        "evals/files/2/docs/adr/0002-use-sqlite.md",
+        "evals/files/2/deploy/hosts.txt",
+        "evals/files/2/src/db.py"
+      ],
+      "assertions": []
+    },
+    {
+      "id": 3,
+      "prompt": "I want to rename the config key `db_url` to `database.url` in our CLI tool and drop the old --db flag. Assess backward-compatibility risk: who breaks and what migration do they need?",
+      "expected_output": "A read-only compat report that names each consumer (CLI users of --db, the env var, docs, the deploy script, stored config) with how it breaks and the migration, marks findings confirmed or inferred with path:line evidence, and modifies no files.",
+      "files": [
+        "evals/files/3/cli/main.py",
+        "evals/files/3/tool.toml",
+        "evals/files/3/deploy/run.sh",
+        "evals/files/3/docs/usage.md"
+      ],
+      "assertions": []
+    }
+  ]
+}

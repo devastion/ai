@@ -1,0 +1,2 @@
+session_get_per_sec peak=1400 avg=620
+session_touch_per_sec peak=1500 avg=700
