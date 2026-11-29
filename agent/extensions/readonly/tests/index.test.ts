@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 
 import { createHarness, verdict } from './fake-pi.ts';
 
-const PROMPT = `<plan_mode>
+const PROMPT = `<readonly>
 Plan mode is on. You can read and search but not change files, run builds, or start agents that write. Explore what you need, ask the user (ask_user) for decisions only they can make, then call submit_plan. Never say you changed something. Don't write code beyond short snippets that illustrate a step.
-</plan_mode>`;
+</readonly>`;
 
 describe('registration', () => {
   it('registers the flag, command, shortcut and tool', async () => {
@@ -12,7 +12,7 @@ describe('registration', () => {
     expect(h.flagNames).toStrictEqual(['plan']);
     expect(h.shortcuts.map((s) => s.shortcut)).toStrictEqual(['ctrl+alt+p']);
     expect([...h.core.tools.keys()]).toContain('submit_plan');
-    await expect(h.core.completions('plan-mode', 's')).resolves.toStrictEqual([
+    await expect(h.core.completions('readonly', 's')).resolves.toStrictEqual([
       expect.objectContaining({ value: 'status' }),
       expect.objectContaining({ value: 'show' }),
     ]);
@@ -79,7 +79,7 @@ describe('commands and shortcut', () => {
     await h.start();
     await h.command('later');
     expect(h.ui.notifications.at(-1)).toStrictEqual({
-      message: 'Usage: /plan-mode [on|off|status|show]',
+      message: 'Usage: /readonly [on|off|status|show]',
       type: 'warning',
     });
   });
@@ -126,7 +126,7 @@ describe('input event', () => {
 });
 
 describe('before_agent_start', () => {
-  it('appends the plan_mode block while on only', async () => {
+  it('appends the readonly block while on only', async () => {
     const h = await createHarness();
     await h.start();
     await expect(h.beforeStart()).resolves.toBeUndefined();
@@ -143,19 +143,19 @@ describe('status events', () => {
     const h = await createHarness();
     await h.start();
     h.statusEvents.length = 0;
-    h.core.events.emit('plan-mode/status/request/v1', {});
+    h.core.events.emit('readonly/status/request/v1', {});
     await h.command('on');
     h.statusEvents.length = 0;
-    h.core.events.emit('plan-mode/status/request/v1', {});
+    h.core.events.emit('readonly/status/request/v1', {});
     expect(h.statusEvents).toStrictEqual([{ active: true }]);
   });
 });
 
 describe('config warnings', () => {
   it('shows each warning once, on the first session_start', async () => {
-    const h = await createHarness({ warnings: ['plan-mode: bad config; using defaults'] });
+    const h = await createHarness({ warnings: ['readonly: bad config; using defaults'] });
     await h.start();
     await h.start('resume');
-    expect(h.ui.notifications).toStrictEqual([{ message: 'plan-mode: bad config; using defaults', type: 'warning' }]);
+    expect(h.ui.notifications).toStrictEqual([{ message: 'readonly: bad config; using defaults', type: 'warning' }]);
   });
 });

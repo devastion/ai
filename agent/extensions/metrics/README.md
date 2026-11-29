@@ -25,7 +25,7 @@ Emitters today (scalar fields only, never paths, commands or values):
 | `redact` | `count` | `kind`, `n` |
 | `checkpoint` | `snapshot`, `restore` | `files` |
 | `structured-output` | `result` | `schema`, `ok`, `attempts` |
-| `plan-mode` | `decision` | `decision` (`execute`, `refine`, `cancel`, `none`), `steps` |
+| `readonly` | `decision` | `decision` (`execute`, `refine`, `cancel`, `none`), `steps` |
 | `test-run` | `result` | `runner`, `failed`, `passed`, `durationMs` |
 
 `loop-guard` does not exist yet, so nothing emits `loop-guard` events.

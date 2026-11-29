@@ -81,9 +81,9 @@ describe('loadConfig', () => {
   });
 
   it('gives defaults and one warning for a file that is not JSON, none for a missing one', async () => {
-    const dir = await mkdtemp(join(tmpdir(), 'plan-mode-cfg-'));
+    const dir = await mkdtemp(join(tmpdir(), 'readonly-cfg-'));
     dirs.push(dir);
-    const path = join(dir, 'plan-mode.json');
+    const path = join(dir, 'readonly.json');
     await expect(loadConfig(path)).resolves.toStrictEqual({ config: defaultConfig(), warnings: [] });
     await writeFile(path, '{ nope');
     const loaded = await loadConfig(path);

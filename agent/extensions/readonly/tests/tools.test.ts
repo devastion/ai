@@ -138,7 +138,7 @@ describe('tool_call gate', () => {
     await expect(verdict(h, 'Agent', { subagent_type: 'planner' })).resolves.toBe('block');
   });
 
-  it('records blocked calls for /plan-mode status', async () => {
+  it('records blocked calls for /readonly status', async () => {
     const h = await on();
     await h.call('edit', {});
     await h.call('bash', { command: 'rm a' });
@@ -251,8 +251,8 @@ describe('submit_plan', () => {
     await h.submit();
     await h.submit();
     expect(h.metrics).toStrictEqual([
-      { ext: 'plan-mode', name: 'decision', data: { decision: 'cancel', steps: 1 } },
-      { ext: 'plan-mode', name: 'decision', data: { decision: 'execute', steps: 1 } },
+      { ext: 'readonly', name: 'decision', data: { decision: 'cancel', steps: 1 } },
+      { ext: 'readonly', name: 'decision', data: { decision: 'execute', steps: 1 } },
     ]);
   });
 

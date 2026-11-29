@@ -114,5 +114,5 @@ export async function writePlanFile(
       }
     }
   }
-  throw new Error(`plan-mode: no free file name for ${base} in ${dir}`);
+  throw new Error(`readonly: no free file name for ${base} in ${dir}`);
 }

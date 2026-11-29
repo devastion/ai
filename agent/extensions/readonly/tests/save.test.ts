@@ -16,7 +16,7 @@ describe('submit_plan with savePlans', () => {
   });
 
   it('writes the plan on Execute and never overwrites', async () => {
-    const cwd = await mkdtemp(join(tmpdir(), 'plan-mode-save-'));
+    const cwd = await mkdtemp(join(tmpdir(), 'readonly-save-'));
     try {
       const h = await createHarness({
         cwd,
@@ -41,7 +41,7 @@ describe('submit_plan with savePlans', () => {
   });
 
   it('does not write on Cancel or when savePlans is off', async () => {
-    const cwd = await mkdtemp(join(tmpdir(), 'plan-mode-save-'));
+    const cwd = await mkdtemp(join(tmpdir(), 'readonly-save-'));
     try {
       const off = await createHarness({ cwd, selectAnswers: ['Execute'] });
       await off.start();
@@ -62,7 +62,7 @@ describe('submit_plan with savePlans', () => {
   });
 
   it('still approves when the file cannot be written, and says so', async () => {
-    const cwd = await mkdtemp(join(tmpdir(), 'plan-mode-save-'));
+    const cwd = await mkdtemp(join(tmpdir(), 'readonly-save-'));
     try {
       const h = await createHarness({
         cwd: join(cwd, 'missing', '\0bad'),

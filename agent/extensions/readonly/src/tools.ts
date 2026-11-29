@@ -2,7 +2,7 @@ import { isRecord } from '@devastion/pi-lib';
 import type { ExtensionAPI, ToolCallEvent } from '@earendil-works/pi-coding-agent';
 
 import { isPlanSafe } from './bash.ts';
-import type { PlanModeConfig } from './config.ts';
+import type { ReadonlyConfig } from './config.ts';
 
 export const SUBMIT_TOOL = 'submit_plan';
 const MAX_COMMAND_SHOWN = 80;
@@ -37,15 +37,15 @@ export type Mode = {
   blocked: BlockedCall[];
 };
 
-/** What the gate needs from the plan-mode state. */
+/** What the gate needs from the readonly state. */
 export type GateState = {
   readonly pi: ExtensionAPI;
-  readonly config: PlanModeConfig;
+  readonly config: ReadonlyConfig;
   readonly mode: Mode;
 };
 
 /** The base tools plus `allowTools`, limited to tools that are registered. */
-export function planToolNames(pi: ExtensionAPI, config: PlanModeConfig): string[] {
+export function planToolNames(pi: ExtensionAPI, config: ReadonlyConfig): string[] {
   const registered = new Set(pi.getAllTools().map((tool) => tool.name));
   return [...new Set([...BASE_TOOLS, ...config.allowTools])].filter((name) => registered.has(name));
 }

@@ -1,7 +1,7 @@
 import {
   completeSubcommands,
-  PLAN_MODE_STATUS_EVENT,
-  PLAN_MODE_STATUS_REQUEST_EVENT,
+  READONLY_STATUS_EVENT,
+  READONLY_STATUS_REQUEST_EVENT,
   warnUser,
 } from '@devastion/pi-lib';
 import type { LoadedJson } from '@devastion/pi-lib/config';
@@ -10,7 +10,7 @@ import type { KeyId } from '@earendil-works/pi-tui';
 import { Value } from 'typebox/value';
 
 import { loadConfig } from './config.ts';
-import type { PlanModeConfig } from './config.ts';
+import type { ReadonlyConfig } from './config.ts';
 import { PlanSchema, renderPlanMarkdown } from './plan.ts';
 import type { Plan } from './plan.ts';
 import { createEnv, enter, followBranch, latestPlanEntry, leave } from './state.ts';
@@ -28,15 +28,15 @@ const SUBCOMMANDS = [
   { value: 'show', description: 'Show the latest submitted plan' },
 ] as const;
 
-const PROMPT = `<plan_mode>
+const PROMPT = `<readonly>
 Plan mode is on. You can read and search but not change files, run builds, or start agents that write. Explore what you need, ask the user (ask_user) for decisions only they can make, then call submit_plan. Never say you changed something. Don't write code beyond short snippets that illustrate a step.
-</plan_mode>`;
+</readonly>`;
 
 const SHOWN_BLOCKED = 5;
 
 export type Deps = {
-  /** Reads the global config; the default reads `<agent dir>/plan-mode.json`. */
-  readonly loadConfig: (path?: string) => Promise<LoadedJson<PlanModeConfig>>;
+  /** Reads the global config; the default reads `<agent dir>/readonly.json`. */
+  readonly loadConfig: (path?: string) => Promise<LoadedJson<ReadonlyConfig>>;
 };
 
 export function realDeps(): Deps {
@@ -107,7 +107,7 @@ function runCommand(env: Env, args: string, ctx: ExtensionContext): void {
       return;
     }
     default: {
-      ctx.ui.notify('Usage: /plan-mode [on|off|status|show]', 'warning');
+      ctx.ui.notify('Usage: /readonly [on|off|status|show]', 'warning');
     }
   }
 }
@@ -117,7 +117,7 @@ function runCommand(env: Env, args: string, ctx: ExtensionContext): void {
  * the model calls `submit_plan` and the user approves. The `tool_call` gate is the authority; the
  * active tool list only steers the model. It is a guardrail, not a sandbox.
  */
-export async function createPlanMode(pi: ExtensionAPI, deps: Deps): Promise<void> {
+export async function createReadonlyMode(pi: ExtensionAPI, deps: Deps): Promise<void> {
   const { config, warnings } = await deps.loadConfig();
   const env = createEnv(pi, config);
   let warned = false;
@@ -152,8 +152,8 @@ export async function createPlanMode(pi: ExtensionAPI, deps: Deps): Promise<void
     env.mode.active ? { systemPrompt: `${event.systemPrompt}\n\n${PROMPT}` } : undefined,
   );
 
-  pi.registerCommand('plan-mode', {
-    description: 'Plan mode: /plan-mode [on|off|status|show]',
+  pi.registerCommand('readonly', {
+    description: 'Plan mode: /readonly [on|off|status|show]',
     getArgumentCompletions: (prefix) => completeSubcommands(SUBCOMMANDS, prefix),
     handler: async (args, ctx) => {
       await Promise.resolve();
@@ -169,8 +169,8 @@ export async function createPlanMode(pi: ExtensionAPI, deps: Deps): Promise<void
     },
   });
 
-  pi.events.on(PLAN_MODE_STATUS_REQUEST_EVENT, () => {
-    pi.events.emit(PLAN_MODE_STATUS_EVENT, { active: env.mode.active });
+  pi.events.on(READONLY_STATUS_REQUEST_EVENT, () => {
+    pi.events.emit(READONLY_STATUS_EVENT, { active: env.mode.active });
   });
 
   // Last, so the gate sees a call after the other extensions' handlers have run.
@@ -179,6 +179,6 @@ export async function createPlanMode(pi: ExtensionAPI, deps: Deps): Promise<void
 
 /** Plan mode: read-only exploration, then `submit_plan` for approval. */
 // oxlint-disable-next-line import/no-default-export -- pi loads an extension through its default export
-export default async function planMode(pi: ExtensionAPI): Promise<void> {
-  await createPlanMode(pi, realDeps());
+export default async function readonlyMode(pi: ExtensionAPI): Promise<void> {
+  await createReadonlyMode(pi, realDeps());
 }

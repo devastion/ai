@@ -2,8 +2,8 @@
 import { createFakePiCore, createUiRecord, recordingUi } from '@devastion/pi-lib/testing';
 
 import { defaultConfig } from '../src/config.ts';
-import type { PlanModeConfig } from '../src/config.ts';
-import { createPlanMode } from '../src/index.ts';
+import type { ReadonlyConfig } from '../src/config.ts';
+import { createReadonlyMode } from '../src/index.ts';
 
 export type FakeTool = {
   name: string;
@@ -33,7 +33,7 @@ export type HarnessOptions = {
   /** Every registered tool; `submit_plan` is added by the extension. */
   allTools?: string[];
   activeTools?: string[];
-  config?: Partial<PlanModeConfig>;
+  config?: Partial<ReadonlyConfig>;
   warnings?: string[];
   hasUI?: boolean;
   cwd?: string;
@@ -102,7 +102,7 @@ export async function createHarness(options: HarnessOptions = {}) {
     core.flags.set(name, value);
   }
   core.events.on('metrics/event/v1', (payload) => metrics.push(payload));
-  core.events.on('plan-mode/status/v1', (payload) => statusEvents.push(payload));
+  core.events.on('readonly/status/v1', (payload) => statusEvents.push(payload));
 
   const preset = options.branch ?? [];
   function branch(): unknown[] {
@@ -129,7 +129,7 @@ export async function createHarness(options: HarnessOptions = {}) {
     };
   }
 
-  await createPlanMode(core.api, {
+  await createReadonlyMode(core.api, {
     loadConfig: async () => ({
       config: { ...defaultConfig(), ...options.config },
       warnings: options.warnings ?? [],
@@ -150,10 +150,10 @@ export async function createHarness(options: HarnessOptions = {}) {
     ctx,
     branch,
     messages: () => ui.notifications.map((n) => n.message),
-    status: () => ui.statuses.get('plan-mode'),
+    status: () => ui.statuses.get('readonly'),
     start: (reason = 'startup') => core.emit('session_start', { type: 'session_start', reason }, ctx()),
     tree: () => core.emit('session_tree', { type: 'session_tree' }, ctx()),
-    command: (args: string) => core.command('plan-mode', args, ctx()),
+    command: (args: string) => core.command('readonly', args, ctx()),
     input: (text: string) => core.emit('input', { type: 'input', text, source: 'interactive' }, ctx()),
     beforeStart: () =>
       core.emit(
@@ -172,8 +172,8 @@ export async function createHarness(options: HarnessOptions = {}) {
       }
       return tool.execute('s1', plan, undefined, (result) => updates.push(result), ctx());
     },
-    stateEntries: () => core.entries.filter((entry) => entry.type === 'plan-mode:state'),
-    planEntries: () => core.entries.filter((entry) => entry.type === 'plan-mode:plan'),
+    stateEntries: () => core.entries.filter((entry) => entry.type === 'readonly:state'),
+    planEntries: () => core.entries.filter((entry) => entry.type === 'readonly:plan'),
   };
   return harness;
 }

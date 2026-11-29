@@ -17,7 +17,7 @@ const PLAN_TOOLS = [
 ];
 
 function stateEntry(active: boolean, savedTools: string[]): unknown {
-  return { type: 'custom', customType: 'plan-mode:state', data: { active, savedTools } };
+  return { type: 'custom', customType: 'readonly:state', data: { active, savedTools } };
 }
 
 describe('enter and leave', () => {
@@ -99,7 +99,7 @@ describe('following the branch', () => {
     const h = await createHarness({ activeTools: ['read', 'edit'] });
     await h.start();
     await h.command('on');
-    // Switch the live harness to a branch that has no plan-mode entry.
+    // Switch the live harness to a branch that has no readonly entry.
     h.core.entries.length = 0;
     await h.tree();
     expect(h.core.activeTools).toStrictEqual(['read', 'edit']);
@@ -110,7 +110,7 @@ describe('following the branch', () => {
   it('turns plan mode on on session_tree to a branch where it is on', async () => {
     const h = await createHarness({ activeTools: ['read', 'edit'] });
     await h.start();
-    h.core.entries.push({ type: 'plan-mode:state', data: { active: true, savedTools: ['read', 'edit'] } });
+    h.core.entries.push({ type: 'readonly:state', data: { active: true, savedTools: ['read', 'edit'] } });
     await h.tree();
     expect(h.status()).toBe('⏸ plan');
     await expect(verdict(h, 'edit', {})).resolves.toBe('block');
@@ -131,7 +131,7 @@ describe('following the branch', () => {
 
   it('falls back to the previous valid state entry when the newest is malformed', async () => {
     const h = await createHarness({
-      branch: [stateEntry(true, ['read']), { type: 'custom', customType: 'plan-mode:state', data: { active: 'yes' } }],
+      branch: [stateEntry(true, ['read']), { type: 'custom', customType: 'readonly:state', data: { active: 'yes' } }],
     });
     await h.start('resume');
     expect(h.status()).toBe('⏸ plan');
@@ -139,7 +139,7 @@ describe('following the branch', () => {
 
   it('ignores a malformed state entry', async () => {
     const h = await createHarness({
-      branch: [{ type: 'custom', customType: 'plan-mode:state', data: { active: 'yes' } }],
+      branch: [{ type: 'custom', customType: 'readonly:state', data: { active: 'yes' } }],
     });
     await h.start('resume');
     expect(h.status()).toBeUndefined();

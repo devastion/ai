@@ -1,25 +1,25 @@
-import { isRecord, isStrings, PLAN_MODE_STATUS_EVENT } from '@devastion/pi-lib';
+import { isRecord, isStrings, READONLY_STATUS_EVENT } from '@devastion/pi-lib';
 import type { ExtensionAPI, ExtensionContext } from '@earendil-works/pi-coding-agent';
 
-import type { PlanModeConfig } from './config.ts';
+import type { ReadonlyConfig } from './config.ts';
 import { planToolNames, SUBMIT_TOOL } from './tools.ts';
 import type { GateState } from './tools.ts';
 
-export const STATE_ENTRY = 'plan-mode:state';
-export const PLAN_ENTRY = 'plan-mode:plan';
-export const STATUS_KEY = 'plan-mode';
+export const STATE_ENTRY = 'readonly:state';
+export const PLAN_ENTRY = 'readonly:plan';
+export const STATUS_KEY = 'readonly';
 export const STATUS_TEXT = '⏸ plan';
 
-export type PlanModeState = { readonly active: boolean; readonly savedTools: readonly string[] };
+export type ReadonlyState = { readonly active: boolean; readonly savedTools: readonly string[] };
 
-/** The plan-mode state. */
+/** The readonly state. */
 export type Env = GateState;
 
-export function createEnv(pi: ExtensionAPI, config: PlanModeConfig): Env {
+export function createEnv(pi: ExtensionAPI, config: ReadonlyConfig): Env {
   return { pi, config, mode: { active: false, savedTools: [], blocked: [] } };
 }
 
-function parseState(data: unknown): PlanModeState | undefined {
+function parseState(data: unknown): ReadonlyState | undefined {
   if (!isRecord(data) || typeof data['active'] !== 'boolean') {
     return undefined;
   }
@@ -27,8 +27,8 @@ function parseState(data: unknown): PlanModeState | undefined {
   return { active: data['active'], savedTools: isStrings(saved) ? saved : [] };
 }
 
-/** The newest valid `plan-mode:state` entry of the branch; undefined when the branch has none. */
-export function latestState(branch: readonly unknown[]): PlanModeState | undefined {
+/** The newest valid `readonly:state` entry of the branch; undefined when the branch has none. */
+export function latestState(branch: readonly unknown[]): ReadonlyState | undefined {
   for (const entry of branch.toReversed()) {
     if (isRecord(entry) && entry['type'] === 'custom' && entry['customType'] === STATE_ENTRY) {
       const state = parseState(entry['data']);
@@ -40,7 +40,7 @@ export function latestState(branch: readonly unknown[]): PlanModeState | undefin
   return undefined;
 }
 
-/** The newest `plan-mode:plan` entry's data of the branch. */
+/** The newest `readonly:plan` entry's data of the branch. */
 export function latestPlanEntry(branch: readonly unknown[]): Record<string, unknown> | undefined {
   for (const entry of branch.toReversed()) {
     if (isRecord(entry) && entry['type'] === 'custom' && entry['customType'] === PLAN_ENTRY) {
@@ -54,7 +54,7 @@ export function latestPlanEntry(branch: readonly unknown[]): Record<string, unkn
 export function publish(env: Env, ctx: ExtensionContext): void {
   const { active } = env.mode;
   ctx.ui.setStatus(STATUS_KEY, active ? STATUS_TEXT : undefined);
-  env.pi.events.emit(PLAN_MODE_STATUS_EVENT, { active });
+  env.pi.events.emit(READONLY_STATUS_EVENT, { active });
 }
 
 function registeredNames(pi: ExtensionAPI): Set<string> {

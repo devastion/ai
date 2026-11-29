@@ -4,8 +4,8 @@ import {
   GUARD_SUPPORT_EVENT,
   GUARD_SUPPORT_REQUEST_EVENT,
   METRICS_EVENT,
-  PLAN_MODE_STATUS_EVENT,
-  PLAN_MODE_STATUS_REQUEST_EVENT,
+  READONLY_STATUS_EVENT,
+  READONLY_STATUS_REQUEST_EVENT,
   PROCESS_STATUS_EVENT,
   SSH_STATUS_EVENT,
   SSH_STATUS_REQUEST_EVENT,
@@ -13,7 +13,7 @@ import {
   TEST_RUN_RESULT_EVENT,
   emitMetric,
   parseGuardSupport,
-  parsePlanModeStatus,
+  parseReadonlyStatus,
   parseStructuredOutputResult,
 } from './index.ts';
 
@@ -92,15 +92,15 @@ describe('parseStructuredOutputResult', () => {
   });
 });
 
-describe('plan-mode status', () => {
+describe('readonly status', () => {
   it('keeps the versioned wire names', () => {
-    expect(PLAN_MODE_STATUS_EVENT).toBe('plan-mode/status/v1');
-    expect(PLAN_MODE_STATUS_REQUEST_EVENT).toBe('plan-mode/status/request/v1');
+    expect(READONLY_STATUS_EVENT).toBe('readonly/status/v1');
+    expect(READONLY_STATUS_REQUEST_EVENT).toBe('readonly/status/request/v1');
   });
 
   it('parses a boolean active and rejects anything else', () => {
-    expect(parsePlanModeStatus({ active: true })).toStrictEqual({ active: true });
-    expect(parsePlanModeStatus({ active: 'yes' })).toBeUndefined();
-    expect(parsePlanModeStatus('x')).toBeUndefined();
+    expect(parseReadonlyStatus({ active: true })).toStrictEqual({ active: true });
+    expect(parseReadonlyStatus({ active: 'yes' })).toBeUndefined();
+    expect(parseReadonlyStatus('x')).toBeUndefined();
   });
 });

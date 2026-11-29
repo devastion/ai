@@ -138,15 +138,15 @@ export function parseSshStatus(payload: unknown): SshStatus | undefined {
   return { active: true, path: typeof path === 'string' && path !== '' ? path : '/' };
 }
 
-/** The `plan-mode` extension publishes `{ active: boolean }` here when it turns on or off. */
-export const PLAN_MODE_STATUS_EVENT = 'plan-mode/status/v1';
-/** Publishing on this channel makes the `plan-mode` extension publish its current status again. */
-export const PLAN_MODE_STATUS_REQUEST_EVENT = 'plan-mode/status/request/v1';
+/** The `readonly` extension publishes `{ active: boolean }` here when it turns on or off. */
+export const READONLY_STATUS_EVENT = 'readonly/status/v1';
+/** Publishing on this channel makes the `readonly` extension publish its current status again. */
+export const READONLY_STATUS_REQUEST_EVENT = 'readonly/status/request/v1';
 
-export type PlanModeStatus = { readonly active: boolean };
+export type ReadonlyStatus = { readonly active: boolean };
 
 /** `undefined` for any payload without a boolean `active`. */
-export function parsePlanModeStatus(payload: unknown): PlanModeStatus | undefined {
+export function parseReadonlyStatus(payload: unknown): ReadonlyStatus | undefined {
   if (!isRecord(payload) || typeof payload['active'] !== 'boolean') {
     return undefined;
   }

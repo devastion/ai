@@ -1,11 +1,11 @@
 import { isRecord, isStrings } from '@devastion/pi-lib';
 import { agentConfigPath, createConfigLoader } from '@devastion/pi-lib/config';
 
-export type PlanModeConfig = {
+export type ReadonlyConfig = {
   readonly shortcut: string;
   /** Prompt templates whose `/<name>` turns plan mode on. */
   readonly autoOnTemplates: readonly string[];
-  /** Tools added to the plan-mode tool list. */
+  /** Tools added to the readonly tool list. */
   readonly allowTools: readonly string[];
   /** Subagent types the `Agent` tool may start. */
   readonly allowAgents: readonly string[];
@@ -27,7 +27,7 @@ export const FORBIDDEN_TOOLS = ['codemode', 'tool_search', 'SubagentWorkflow', '
  */
 export const DEFAULT_AGENTS = ['scout', 'planner', 'plan-critic', 'architect', 'researcher'];
 
-export function defaultConfig(): PlanModeConfig {
+export function defaultConfig(): ReadonlyConfig {
   return {
     shortcut: 'ctrl+alt+p',
     autoOnTemplates: ['plan'],
@@ -40,7 +40,7 @@ export function defaultConfig(): PlanModeConfig {
 }
 
 export function configPath(): string {
-  return agentConfigPath('plan-mode.json');
+  return agentConfigPath('readonly.json');
 }
 
 const SHORTCUT = /^(?:(?:ctrl|shift|alt|super)\+)*[^\s+]+$/u;
@@ -97,15 +97,15 @@ function textOf(json: Record<string, unknown>, key: string, fallback: string): s
   return typeof value === 'string' ? value : fallback;
 }
 
-/** Validates a parsed `plan-mode.json`. One invalid value gives all defaults and one warning. */
+/** Validates a parsed `readonly.json`. One invalid value gives all defaults and one warning. */
 export function parseConfig(
   json: unknown,
   path: string,
-): { config: PlanModeConfig; warnings: string[] } {
+): { config: ReadonlyConfig; warnings: string[] } {
   if (!isRecord(json)) {
     return {
       config: defaultConfig(),
-      warnings: [`plan-mode: ${path} must contain a JSON object; using defaults`],
+      warnings: [`readonly: ${path} must contain a JSON object; using defaults`],
     };
   }
   const bashAdd = bashAllowOf(json);
@@ -114,7 +114,7 @@ export function parseConfig(
     const list = bad.map((check) => `${check.key} must be ${check.expects}`).join('; ');
     return {
       config: defaultConfig(),
-      warnings: [`plan-mode: ${path} is invalid (${list}); using defaults`],
+      warnings: [`readonly: ${path} is invalid (${list}); using defaults`],
     };
   }
   const base = defaultConfig();
@@ -123,7 +123,7 @@ export function parseConfig(
   const rejected = requested.filter((name) => FORBIDDEN_TOOLS.includes(name));
   if (rejected.length > 0) {
     warnings.push(
-      `plan-mode: allowTools cannot include ${rejected.join(', ')} (they can reach tools that change files); ignored`,
+      `readonly: allowTools cannot include ${rejected.join(', ')} (they can reach tools that change files); ignored`,
     );
   }
   return {
@@ -144,7 +144,7 @@ export function parseConfig(
 
 /** Reads the global config. A missing file gives the defaults; nothing here throws. */
 export const loadConfig = createConfigLoader({
-  name: 'plan-mode',
+  name: 'readonly',
   defaultPath: configPath,
   parse: parseConfig,
   defaults: defaultConfig,

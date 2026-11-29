@@ -70,7 +70,7 @@ describe('writePlanFile', () => {
   });
 
   async function tmp(): Promise<string> {
-    const dir = await mkdtemp(join(tmpdir(), 'plan-mode-'));
+    const dir = await mkdtemp(join(tmpdir(), 'readonly-'));
     dirs.push(dir);
     return dir;
   }

@@ -18,7 +18,7 @@ they pull in pi (1 400+ modules) and vitest.
 | `guards`   | `isRecord`, `isStrings`, `isCount`, `isSeconds`, `isPositive`, `readField`, `describeError` |
 | `shell`    | `segments`, `tokenize` (words, redirects and `&` of simple commands), `UNPARSABLE` |
 | `config`   | `agentConfigPath`, `readJsonFile`, `isMissingFile`, `createConfigLoader`, `createLayeredConfigLoader` |
-| `events`   | Event channel names shared between extensions (`ssh/status/v1`, `guard/support/v1`, `process/status/v1`, `plan-mode/status/v1`, `plan-mode/status/request/v1`) |
+| `events`   | Event channel names shared between extensions (`ssh/status/v1`, `guard/support/v1`, `process/status/v1`, `readonly/status/v1`, `readonly/status/request/v1`) |
 | `ansi`     | `ANSI_PATTERN`, `stripAnsi`                                                  |
 | `secrets`  | Secret globs, token regexes, `redactTokens`                                  |
 | `testing`  | `createFakePiCore`, `createUiRecord`, `recordingUi`, `deferred` (test only) |

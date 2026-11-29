@@ -45,7 +45,7 @@ function record(env: Env, plan: Plan, decision: Decision, feedback?: string): vo
     decision,
     ...(feedback === undefined ? {} : { feedback }),
   });
-  emitMetric(env.pi.events, 'plan-mode', 'decision', { decision, steps: steps.length });
+  emitMetric(env.pi.events, 'readonly', 'decision', { decision, steps: steps.length });
 }
 
 async function approve(env: Env, ctx: ExtensionContext, plan: Plan): Promise<Outcome> {
@@ -60,7 +60,7 @@ async function approve(env: Env, ctx: ExtensionContext, plan: Plan): Promise<Out
     } catch (error: unknown) {
       const reason = error instanceof Error ? error.message : String(error);
       note = `\n\nThe plan could not be saved: ${reason}`;
-      ctx.ui.notify(`plan-mode: the plan could not be saved: ${reason}`, 'warning');
+      ctx.ui.notify(`readonly: the plan could not be saved: ${reason}`, 'warning');
     }
   }
   return {
