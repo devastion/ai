@@ -1,0 +1,52 @@
+{
+  "_fixture": "HAND-WRITTEN from the documented jest --json shape; not produced by a real jest run",
+  "numTotalTests": 4,
+  "numPassedTests": 1,
+  "numFailedTests": 1,
+  "numPendingTests": 2,
+  "success": false,
+  "startTime": 1700000000000,
+  "testResults": [
+    {
+      "name": "/repo/src/sum.test.ts",
+      "status": "failed",
+      "startTime": 1700000000100,
+      "endTime": 1700000000900,
+      "message": "",
+      "assertionResults": [
+        {
+          "ancestorTitles": ["sum"],
+          "fullName": "sum adds",
+          "title": "adds",
+          "status": "passed",
+          "failureMessages": [],
+          "location": { "line": 4, "column": 3 }
+        },
+        {
+          "ancestorTitles": ["sum"],
+          "fullName": "sum adds wrongly",
+          "title": "adds wrongly",
+          "status": "failed",
+          "failureMessages": [
+            "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: 5\nReceived: 2\n    at Object.<anonymous> (/repo/src/sum.test.ts:9:19)\n    at Promise.then.completed (/repo/node_modules/jest-circus/build/utils.js:298:28)\n    at new Promise (<anonymous>)"
+          ],
+          "location": { "line": 8, "column": 3 }
+        },
+        {
+          "ancestorTitles": ["sum"],
+          "fullName": "sum todo",
+          "title": "todo",
+          "status": "todo",
+          "failureMessages": []
+        },
+        {
+          "ancestorTitles": ["sum"],
+          "fullName": "sum skipped",
+          "title": "skipped",
+          "status": "pending",
+          "failureMessages": []
+        }
+      ]
+    }
+  ]
+}

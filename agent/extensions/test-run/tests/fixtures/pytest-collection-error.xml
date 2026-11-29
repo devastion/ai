@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- HAND-WRITTEN from the documented pytest --junitxml (junit_family=xunit1) shape; not produced by a real pytest run -->
+<testsuites name="pytest tests">
+  <testsuite name="pytest" errors="1" failures="0" skipped="0" tests="1" time="0.050" timestamp="2026-01-01T00:00:00.000000" hostname="host">
+    <testcase classname="" name="tests.test_bad" time="0.000">
+      <error message="collection failure">ImportError while importing test module '/repo/tests/test_bad.py'.
+tests/test_bad.py:1: in &lt;module&gt;
+    import missing_module
+E   ModuleNotFoundError: No module named 'missing_module'</error>
+    </testcase>
+  </testsuite>
+</testsuites>

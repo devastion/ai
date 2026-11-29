@@ -1,0 +1,14 @@
+{
+  "_fixture": "HAND-WRITTEN from the documented jest --json shape; not produced by a real jest run",
+  "numTotalTests": 0,
+  "numFailedTestSuites": 1,
+  "success": false,
+  "testResults": [
+    {
+      "name": "/repo/src/broken.test.ts",
+      "status": "failed",
+      "message": "  \u001b[1m● Test suite failed to run\u001b[22m\n\n    SyntaxError: Unexpected token '}'\n\n      at Runtime.createScriptFromCode (/repo/node_modules/jest-runtime/build/index.js:1505:14)",
+      "assertionResults": []
+    }
+  ]
+}
