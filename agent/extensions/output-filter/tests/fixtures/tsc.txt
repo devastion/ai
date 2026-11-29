@@ -1,0 +1,11 @@
+src/a/file0.ts(3,5): error TS2322: Type 'string' is not assignable to type 'number'.
+src/a/file1.ts(4,6): error TS2322: Type 'string' is not assignable to type 'number'.
+src/a/file2.ts(5,7): error TS2322: Type 'string' is not assignable to type 'number'.
+src/a/file3.ts(6,8): error TS2322: Type 'string' is not assignable to type 'number'.
+src/a/file4.ts(7,9): error TS2322: Type 'string' is not assignable to type 'number'.
+src/a/file5.ts(8,10): error TS2322: Type 'string' is not assignable to type 'number'.
+src/a/file6.ts(9,11): error TS2322: Type 'string' is not assignable to type 'number'.
+src/a/file7.ts(10,12): error TS2322: Type 'string' is not assignable to type 'number'.
+src/b.ts:12:5 - error TS2304: Cannot find name 'foo'.
+
+Found 9 errors in 9 files.

@@ -1,0 +1,30 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.1, pytest-8.0.0
+collected 312 items
+
+tests/test_mod0.py .........................  [8%]
+tests/test_mod1.py .........................  [16%]
+tests/test_mod2.py .........................  [24%]
+tests/test_mod3.py .........................  [32%]
+tests/test_mod4.py .........................  [40%]
+tests/test_mod5.py .........................  [48%]
+tests/test_mod6.py .........................  [56%]
+tests/test_mod7.py .........................  [64%]
+tests/test_mod8.py .........................  [72%]
+tests/test_mod9.py .........................  [80%]
+tests/test_mod10.py .........................  [88%]
+tests/test_mod11.py .........................  [96%]
+tests/test_bad.py FF                                                      [100%]
+
+=================================== FAILURES ===================================
+______________________________ test_add ______________________________
+
+    def test_add():
+>       assert add(1, 2) == 4
+E       assert 3 == 4
+
+tests/test_bad.py:4: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_bad.py::test_add - assert 3 == 4
+FAILED tests/test_bad.py::test_sub - assert 1 == 2
+======================== 2 failed, 310 passed in 4.21s ========================

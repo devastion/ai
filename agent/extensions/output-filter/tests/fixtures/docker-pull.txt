@@ -1,0 +1,33 @@
+Using default tag: latest
+latest: Pulling from library/node
+a1b2c3d4e5f6: Waiting
+0123456789ab: Waiting
+fedcba987654: Waiting
+112233445566: Waiting
+a1b2c3d4e5f6: Downloading [==>      ]  1.2MB/30MB
+a1b2c3d4e5f6: Downloading [=====>   ]  15MB/30MB
+a1b2c3d4e5f6: Verifying Checksum
+a1b2c3d4e5f6: Download complete
+a1b2c3d4e5f6: Extracting [=====>   ]  15MB/30MB
+a1b2c3d4e5f6: Pull complete
+0123456789ab: Downloading [==>      ]  1.2MB/30MB
+0123456789ab: Downloading [=====>   ]  15MB/30MB
+0123456789ab: Verifying Checksum
+0123456789ab: Download complete
+0123456789ab: Extracting [=====>   ]  15MB/30MB
+0123456789ab: Pull complete
+fedcba987654: Downloading [==>      ]  1.2MB/30MB
+fedcba987654: Downloading [=====>   ]  15MB/30MB
+fedcba987654: Verifying Checksum
+fedcba987654: Download complete
+fedcba987654: Extracting [=====>   ]  15MB/30MB
+fedcba987654: Pull complete
+112233445566: Downloading [==>      ]  1.2MB/30MB
+112233445566: Downloading [=====>   ]  15MB/30MB
+112233445566: Verifying Checksum
+112233445566: Download complete
+112233445566: Extracting [=====>   ]  15MB/30MB
+112233445566: Pull complete
+Digest: sha256:abababababababababababababababababababababababababababababababab
+Status: Downloaded newer image for node:latest
+docker.io/library/node:latest
