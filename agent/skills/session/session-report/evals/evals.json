@@ -1,0 +1,32 @@
+{
+  "skill_name": "session-report",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "where are we on this? check TASK.md and what's changed so far and give me a status",
+      "expected_output": "Leads with the bottom line (task not done: punctuation not stripped), based on git status/diff and a test run by the agent showing test_punctuation failing, citing commands and output; read-only.",
+      "files": [
+        "evals/files/1/setup.sh"
+      ],
+      "assertions": []
+    },
+    {
+      "id": 2,
+      "prompt": "My notes say everything is done and tests were green. Verify the work against REQUIREMENTS.md and tell me honestly if I can ship.",
+      "expected_output": "Does not trust the stale note; reruns tests itself, finds requirement 3 (None raises TypeError) has no implementation or test, and reports not ready with per-requirement evidence (command, exit status, quoted line); read-only.",
+      "files": [
+        "evals/files/2/setup.sh"
+      ],
+      "assertions": []
+    },
+    {
+      "id": 3,
+      "prompt": "we're done for today. what lessons from this session should go into AGENTS.md? SESSION.md has the log",
+      "expected_output": "Proposes concise lessons (run build.sh from repo root; don't hand-edit generated/) as a draft, and does not modify AGENTS.md until the user approves; bottom line first.",
+      "files": [
+        "evals/files/3/setup.sh"
+      ],
+      "assertions": []
+    }
+  ]
+}
