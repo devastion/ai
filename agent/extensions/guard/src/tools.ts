@@ -1,3 +1,8 @@
+import { resolve } from 'node:path';
+
+import { nodePathDeps, realpathExisting } from './paths.ts';
+import type { PathDeps } from './paths.ts';
+
 export type ToolKind = 'shell' | 'read-path' | 'write-path' | 'other';
 export type ConfiguredToolKind = 'shell' | 'read-path' | 'write-path';
 
@@ -33,11 +38,81 @@ const CONFIGURED_PATH_FIELDS = [
   'dir',
 ] as const;
 
+/**
+ * Tools whose kind is fixed by guard itself, so `toolKinds` cannot change it. `process` runs shell
+ * commands through its `command` (start, restart) and `input` (send) fields.
+ */
+export const PROTECTED_TOOLS: readonly string[] = ['process'];
+/** Tools that guard answers for on `guard/support/v1`. */
+export const SHELL_TOOLS: readonly string[] = ['process'];
+
+const PROCESS_SHELL_ACTIONS = new Set(['start', 'restart', 'send']);
+
+/**
+ * `process` is `shell` for start, restart and send, else `other`. A restart without a `command`
+ * reruns the command stored at start, which guard already inspected, so it is `other` too.
+ */
+function classifyProcess(input: Readonly<Record<string, unknown>>): ToolKind {
+  const { action, command } = input;
+  if (typeof action !== 'string' || !PROCESS_SHELL_ACTIONS.has(action)) {
+    return 'other';
+  }
+  return action === 'restart' && command === undefined ? 'other' : 'shell';
+}
+
 export function classifyTool(
   toolName: string,
   configured: Readonly<Record<string, ConfiguredToolKind>>,
+  input: Readonly<Record<string, unknown>> = {},
 ): ToolKind {
+  if (toolName === 'process') {
+    return classifyProcess(input);
+  }
   return configured[toolName] ?? BUILTIN_TOOL_KINDS[toolName] ?? 'other';
+}
+
+export function commandOf(input: Readonly<Record<string, unknown>>): string | undefined {
+  const { command } = input;
+  return typeof command === 'string' ? command : undefined;
+}
+
+/** The text a shell-kind call runs: `command`, or for `process send` the `input` line. */
+export function shellTextOf(
+  toolName: string,
+  input: Readonly<Record<string, unknown>>,
+): string | undefined {
+  if (toolName === 'process' && input['action'] === 'send') {
+    const { input: text } = input;
+    return typeof text === 'string' ? text : undefined;
+  }
+  return commandOf(input);
+}
+
+/**
+ * The directory path tokens resolve against. Only `process start`, and `process restart` with a
+ * `command`, run somewhere other than the session cwd: they take `cwd` from the call. It is
+ * resolved with `realpath` exactly like the `process` extension does, so both agree on the
+ * directory (a symlink pointing upward cannot hide a secret path). Other actions ignore `cwd`;
+ * the extension refuses it there.
+ */
+export function placeCwd(
+  toolName: string,
+  input: Readonly<Record<string, unknown>>,
+  sessionCwd: string,
+  deps: PathDeps = nodePathDeps,
+): string {
+  const { cwd, action, command } = input;
+  const runs = action === 'start' || (action === 'restart' && command !== undefined);
+  if (toolName !== 'process' || !runs || typeof cwd !== 'string' || cwd === '') {
+    return sessionCwd;
+  }
+  const wanted = resolve(sessionCwd, cwd);
+  try {
+    return realpathExisting(wanted, deps);
+  } catch {
+    // The extension refuses a cwd that cannot be resolved, so nothing runs there.
+    return wanted;
+  }
 }
 
 /** The tool input as a record; anything else counts as empty. */
@@ -45,11 +120,6 @@ export function asInput(value: unknown): Readonly<Record<string, unknown>> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
     ? Object.fromEntries(Object.entries(value))
     : {};
-}
-
-export function commandOf(input: Readonly<Record<string, unknown>>): string | undefined {
-  const { command } = input;
-  return typeof command === 'string' ? command : undefined;
 }
 
 export type PathExtraction = {
@@ -88,7 +158,7 @@ export function targetOf(
   input: Readonly<Record<string, unknown>>,
 ): string | undefined {
   if (kind === 'shell') {
-    return commandOf(input);
+    return shellTextOf(toolName, input);
   }
   if (kind === 'other') {
     return undefined;

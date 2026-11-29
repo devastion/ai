@@ -1,11 +1,9 @@
+import { truncate } from '@devastion/pi-lib';
+
 const REASON_TARGET_LIMIT = 200;
 const PROMPT_TARGET_LIMIT = 500;
 
 export const NO_UI_SUFFIX = '(no UI to confirm)';
-
-export function truncate(text: string, limit: number): string {
-  return text.length <= limit ? text : `${text.slice(0, limit - 1)}…`;
-}
 
 export function promptTarget(target: string): string {
   return truncate(target, PROMPT_TARGET_LIMIT);

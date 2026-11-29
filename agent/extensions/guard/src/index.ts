@@ -1,6 +1,11 @@
 import { join } from 'node:path';
 
-import { completeSubcommands } from '@devastion/pi-lib';
+import {
+  GUARD_SUPPORT_EVENT,
+  GUARD_SUPPORT_REQUEST_EVENT,
+  completeSubcommands,
+  emitMetric,
+} from '@devastion/pi-lib';
 import { CONFIG_DIR_NAME, getAgentDir } from '@earendil-works/pi-coding-agent';
 import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
 
@@ -9,7 +14,7 @@ import { loadConfig } from './config.ts';
 import type { GuardContext } from './context.ts';
 import { Interceptor, STATUS_KEY } from './intercept.ts';
 import { GuardState } from './state.ts';
-import { asInput, findSchemaProblems } from './tools.ts';
+import { SHELL_TOOLS, asInput, findSchemaProblems } from './tools.ts';
 
 const SUBCOMMANDS = [
   { value: 'rules', description: 'List the rules' },
@@ -35,8 +40,20 @@ async function reload(state: GuardState, ctx: GuardContext): Promise<readonly st
 // oxlint-disable-next-line import/no-default-export -- pi loads an extension through its default export
 export default function guard(pi: ExtensionAPI): void {
   const state = new GuardState();
-  const interceptor = new Interceptor(state, (type, data) => {
-    pi.appendEntry(type, data);
+  const interceptor = new Interceptor(
+    state,
+    (type, data) => {
+      pi.appendEntry(type, data);
+    },
+    (ruleId, decision) => {
+      emitMetric(pi.events, 'guard', 'decision', { ruleId, decision });
+    },
+  );
+
+  // Registered at load, not in `session_start`: an extension that asks while loading or starting
+  // gets the answer synchronously whatever the load order.
+  pi.events.on(GUARD_SUPPORT_REQUEST_EVENT, () => {
+    pi.events.emit(GUARD_SUPPORT_EVENT, { shellTools: SHELL_TOOLS });
   });
 
   pi.on('session_start', async (_event, ctx) => {

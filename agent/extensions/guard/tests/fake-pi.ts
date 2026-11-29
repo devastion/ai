@@ -1,8 +1,7 @@
-import { createFakePiCore } from '@devastion/pi-lib/testing';
+import { createFakePiCore, recordingUi } from '@devastion/pi-lib/testing';
+import type { Notification } from '@devastion/pi-lib/testing';
 /* oxlint-disable typescript/promise-function-async -- test doubles record into mutable arrays, return pre-resolved promises and are partial fakes of pi's API */
-import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
-
-export type Notification = { message: string; type: string | undefined };
+import type { EventBus, ExtensionAPI } from '@earendil-works/pi-coding-agent';
 
 export type FakeUi = {
   notifications: Notification[];
@@ -26,6 +25,7 @@ export type FakeContext = {
 
 export type FakePi = {
   api: ExtensionAPI;
+  events: EventBus;
   entries: Array<{ type: string; data: unknown }>;
   emit: (name: string, event: unknown, ctx: FakeContext) => Promise<unknown>;
   command: (name: string, args: string, ctx: FakeContext) => Promise<void>;
@@ -54,12 +54,7 @@ export function createContext(
         ui.selectCalls.push({ title, options: choices, opts });
         return ui.answer(title, choices);
       },
-      notify: (message, type) => {
-        ui.notifications.push({ message, type });
-      },
-      setStatus: (key, text) => {
-        ui.statuses.set(key, text);
-      },
+      ...recordingUi(ui),
     },
   };
 }

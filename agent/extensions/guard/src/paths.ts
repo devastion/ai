@@ -50,7 +50,8 @@ export function resolveLexical(raw: string, cwd: string, deps: PathDeps): string
   return resolve(cwd, expandHome(withHome, home));
 }
 
-function realpathExisting(absolute: string, deps: PathDeps): string {
+/** Symlink-free form of an absolute path; a missing tail resolves through its deepest parent. */
+export function realpathExisting(absolute: string, deps: PathDeps): string {
   try {
     return deps.realpath(absolute);
   } catch (error: unknown) {

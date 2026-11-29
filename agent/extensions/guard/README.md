@@ -33,4 +33,15 @@ a user who wants to get around it can.
   "(no UI to confirm)". Use `allow` entries in the global file for what such runs need.
 - **Nested tool calls:** per pi's event types they fire `tool_call` with a `parentToolCallId`;
   this was not exercised against a live pi.
+- **`process` tool:** `guard` treats it as a shell tool for `start` and `restart` (the `command`)
+  and `send` (the `input` line, checked as a shell command), and allows `logs`, `list` and `stop`.
+  Path tokens resolve against the call's `cwd`, but only for `start` and for `restart` with a
+  `command` (the `process` extension takes `cwd` from those calls, default the project root, and
+  refuses it on every other action). The `cwd` is resolved with `realpath`, as the extension
+  does, so a symlink pointing upward cannot hide a secret path. The name is protected: `toolKinds` cannot change
+  it. A `restart` without `command` reruns the command stored at `start`, in its stored cwd; that command passed
+  `guard` then, so it is not inspected again. (Guard cannot see stored state, and a `tool_call`
+  handler in the `process` extension could not be ordered before guard.) `guard` answers
+  `guard/support/request/v1` with `guard/support/v1` `{ shellTools: ['process'] }` from a
+  listener registered at load; `process` refuses every action without that answer.
 - **Unknown tools:** a tool not built in and not in `toolKinds` is allowed.

@@ -1,5 +1,6 @@
+import { truncate } from '@devastion/pi-lib';
+
 import type { GuardContext } from './context.ts';
-import { truncate } from './format.ts';
 import { STATUS_KEY } from './intercept.ts';
 import type { GuardState } from './state.ts';
 

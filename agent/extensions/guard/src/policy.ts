@@ -11,7 +11,7 @@ import {
 import type { PathDeps } from './paths.ts';
 import type { Action, RuleKind } from './rules.ts';
 import { compileShellPattern, segments } from './shell.ts';
-import { classifyTool, commandOf, extractPaths } from './tools.ts';
+import { classifyTool, extractPaths, placeCwd, shellTextOf } from './tools.ts';
 
 export type ToolCall = {
   readonly toolName: string;
@@ -219,13 +219,18 @@ function resolvePlace(where: Place | string): Place {
  * Pass a cwd, or a {@link Place} to fake the file system.
  */
 export function decide(call: ToolCall, config: GuardConfig, where: Place | string): Verdict {
-  const kind = classifyTool(call.toolName, config.toolKinds);
-  const ctx: Context = { config, compiled: compile(config), place: resolvePlace(where) };
+  const kind = classifyTool(call.toolName, config.toolKinds, call.input);
+  const resolved = resolvePlace(where);
+  const place: Place = {
+    ...resolved,
+    cwd: placeCwd(call.toolName, call.input, resolved.cwd, resolved.deps),
+  };
+  const ctx: Context = { config, compiled: compile(config), place };
   if (kind === 'other') {
     return { decision: 'allow' };
   }
   if (kind === 'shell') {
-    const command = commandOf(call.input);
+    const command = shellTextOf(call.toolName, call.input);
     return command === undefined
       ? { decision: 'ask', rule: NO_COMMAND }
       : decideShell(ctx, command);

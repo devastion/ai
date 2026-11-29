@@ -1,5 +1,7 @@
+import { describeError, truncate } from '@devastion/pi-lib';
+
 import type { GuardContext } from './context.ts';
-import { NO_UI_SUFFIX, blockReason, redact, truncate } from './format.ts';
+import { NO_UI_SUFFIX, blockReason, redact } from './format.ts';
 import { decide, settle } from './policy.ts';
 import type { Verdict } from './policy.ts';
 import { createPrompter } from './prompt.ts';
@@ -18,6 +20,8 @@ const DENIED_SUFFIX = '(denied or no answer)';
 const PROCEED = undefined;
 
 export type AuditSink = (type: string, data: unknown) => void;
+/** Receives the rule id and decision label of every recorded decision (no target, no content). */
+export type DecisionSink = (ruleId: string, decision: DecisionLabel) => void;
 
 export type CallInfo = {
   readonly toolCallId: string;
@@ -39,7 +43,7 @@ type Gate =
   | { readonly kind: 'prompt' };
 
 function internalError(error: unknown): Verdict {
-  const message = error instanceof Error ? error.message : String(error);
+  const message = describeError(error);
   return {
     decision: 'deny',
     rule: {
@@ -53,11 +57,13 @@ function internalError(error: unknown): Verdict {
 export class Interceptor {
   private readonly state: GuardState;
   private readonly audit: AuditSink;
+  private readonly onDecision: DecisionSink;
   private readonly prompter = createPrompter();
 
-  public constructor(state: GuardState, audit: AuditSink) {
+  public constructor(state: GuardState, audit: AuditSink, onDecision: DecisionSink) {
     this.state = state;
     this.audit = audit;
+    this.onDecision = onDecision;
   }
 
   public async onToolCall(call: CallInfo, ctx: GuardContext): Promise<BlockResult | undefined> {
@@ -98,7 +104,7 @@ export class Interceptor {
   }
 
   private targetOf(call: CallInfo): string {
-    const kind = classifyTool(call.toolName, this.state.config.toolKinds);
+    const kind = classifyTool(call.toolName, this.state.config.toolKinds, call.input);
     return targetOf(kind, call.toolName, call.input) ?? '';
   }
 
@@ -194,5 +200,6 @@ export class Interceptor {
     };
     this.state.log.push(entry);
     this.audit(AUDIT_TYPE, entry);
+    this.onDecision(entry.ruleId, entry.decision);
   }
 }

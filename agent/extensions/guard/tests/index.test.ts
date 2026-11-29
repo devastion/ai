@@ -1,5 +1,6 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 
+import { METRICS_EVENT } from '@devastion/pi-lib';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { Harness } from './harness.ts';
@@ -134,5 +135,24 @@ describe('guard session approvals and queueing', () => {
     };
     await Promise.all([h.call('bash', { command: 'rm -rf a' }, 'a'), h.call('bash', { command: 'rm -rf a' }, 'b')]);
     expect(h.ui.selectCalls).toHaveLength(1);
+  });
+});
+
+describe('guard metrics event', () => {
+  it('emits the rule id and decision, nothing else', async () => {
+    const h = await Harness.create();
+    try {
+      await h.start();
+      const seen: unknown[] = [];
+      h.pi.api.events.on(METRICS_EVENT, (data) => {
+        seen.push(data);
+      });
+      await h.call('read', { path: '.env' });
+      expect(seen).toStrictEqual([
+        { ext: 'guard', name: 'decision', data: { ruleId: 'secret.dotenv', decision: 'deny' } },
+      ]);
+    } finally {
+      await h.dispose();
+    }
   });
 });

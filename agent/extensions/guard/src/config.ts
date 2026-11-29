@@ -4,7 +4,7 @@ import { parseConfigFile } from './config-schema.ts';
 import type { AllowEntry, ConfigFile, NonInteractive } from './config-schema.ts';
 import { DEFAULT_RULES } from './rules.ts';
 import type { Action, Rule, RuleSource } from './rules.ts';
-import { BUILTIN_TOOL_KINDS } from './tools.ts';
+import { BUILTIN_TOOL_KINDS, PROTECTED_TOOLS } from './tools.ts';
 import type { ConfiguredToolKind } from './tools.ts';
 
 export type EffectiveRule = Rule & { readonly source: RuleSource };
@@ -117,7 +117,7 @@ function splitToolKinds(
   const added: Record<string, ConfiguredToolKind> = {};
   const ignored: string[] = [];
   for (const [name, kind] of Object.entries(toolKinds)) {
-    if (name in base.toolKinds || name in BUILTIN_TOOL_KINDS) {
+    if (name in base.toolKinds || name in BUILTIN_TOOL_KINDS || PROTECTED_TOOLS.includes(name)) {
       ignored.push(`toolKinds.${name}`);
     } else {
       added[name] = kind;
