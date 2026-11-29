@@ -67,7 +67,13 @@ export const settings: PiSettings = {
     'google/gemini-4-hydrogen': 'medium',
     'google/gemini-3.8-flash': 'low',
   },
-  packages: ['pi-web-access', 'npm:@tintinweb/pi-subagents', 'npm:@ff-labs/pi-fff'],
+  packages: [
+    'npm:@ff-labs/pi-fff',
+    'npm:@tintinweb/pi-subagents',
+    'npm:@tintinweb/pi-tasks',
+    'npm:modern-web-guidance',
+    'pi-web-access',
+  ],
   piBolt: {
     packages: [
       '-npm:@tintinweb/pi-subagents',
