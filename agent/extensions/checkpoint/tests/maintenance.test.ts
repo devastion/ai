@@ -13,6 +13,8 @@ import { createWorkspace, gitAvailable, write } from './workspace.ts';
 import type { Workspace } from './workspace.ts';
 
 const DAY = 86_400;
+// The 101-commit test spawns about 500 git processes in sequence: 4.4 s alone, over the 5 s default under load.
+const SLOW_GIT_TEST_MS = 30_000;
 const workspaces: Workspace[] = [];
 
 async function setup(sessionId = 's1'): Promise<{ workspace: Workspace; shadow: Shadow }> {
@@ -51,18 +53,22 @@ describe.runIf(gitAvailable())('trimChain', () => {
     }
   });
 
-  it('rewrites 101 commits to the newest 100 with the same trees', async () => {
-    const { shadow } = await setup();
-    const trees = await addCommits(shadow, 101);
-    await expect(trimChain(shadow, 100)).resolves.toBe(true);
-    const chain = await readChain(shadow);
-    expect(chain).toHaveLength(100);
-    expect(chain.map((record) => record.tree)).toStrictEqual(trees.slice(1));
-    expect(chain.at(0)?.message).toBe(encodeMeta({ session: 's1', turn: 1, entryId: 'entry', reason: 'auto' }));
-    const roots = await shadow.gitLine(['rev-list', '--max-parents=0', shadow.ref]);
-    expect(roots.split('\n')).toHaveLength(1);
-    await expect(trimChain(shadow, 100)).resolves.toBe(false);
-  });
+  it(
+    'rewrites 101 commits to the newest 100 with the same trees',
+    async () => {
+      const { shadow } = await setup();
+      const trees = await addCommits(shadow, 101);
+      await expect(trimChain(shadow, 100)).resolves.toBe(true);
+      const chain = await readChain(shadow);
+      expect(chain).toHaveLength(100);
+      expect(chain.map((record) => record.tree)).toStrictEqual(trees.slice(1));
+      expect(chain.at(0)?.message).toBe(encodeMeta({ session: 's1', turn: 1, entryId: 'entry', reason: 'auto' }));
+      const roots = await shadow.gitLine(['rev-list', '--max-parents=0', shadow.ref]);
+      expect(roots.split('\n')).toHaveLength(1);
+      await expect(trimChain(shadow, 100)).resolves.toBe(false);
+    },
+    SLOW_GIT_TEST_MS,
+  );
 });
 
 describe.runIf(gitAvailable())('deleteStaleSessions', () => {
