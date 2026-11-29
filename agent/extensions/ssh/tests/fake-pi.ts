@@ -1,8 +1,7 @@
-import { createFakePiCore } from '@devastion/pi-lib/testing';
+import { createFakePiCore, recordingUi } from '@devastion/pi-lib/testing';
+import type { Notification } from '@devastion/pi-lib/testing';
 /* oxlint-disable typescript/promise-function-async, typescript/strict-void-return -- test doubles record into mutable arrays and are partial fakes of pi's API */
 import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
-
-export type Notification = { message: string; type: string | undefined };
 
 export type FakeUi = {
   notifications: Notification[];
@@ -59,12 +58,7 @@ export function createContext(
     hasUI: options.hasUI ?? true,
     sessionManager: { getBranch: () => options.branch ?? [] },
     ui: {
-      notify: (message, type) => {
-        ui.notifications.push({ message, type });
-      },
-      setStatus: (key, text) => {
-        ui.statuses.set(key, text);
-      },
+      ...recordingUi(ui),
       confirm: (title, message) => {
         ui.confirms.push({ title, message });
         return Promise.resolve(ui.confirmAnswer);

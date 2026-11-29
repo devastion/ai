@@ -49,9 +49,14 @@ plain bell needs no passthrough.
 ### Desktop
 
 `desktop: auto` is on unless `SSH_CONNECTION` or `SSH_TTY` is set (over SSH the notification would
-appear on the remote machine). macOS uses `osascript`, Linux uses `notify-send`; other platforms
-have no desktop channel. Title and body are separate arguments; no shell runs and nothing is
-interpolated into a script. If the binary is missing, the channel is off for the rest of the
+appear on the remote machine). macOS uses `terminal-notifier` when it is installed and
+`TERM_PROGRAM` is ghostty, iTerm.app, WezTerm, Apple_Terminal or vscode: clicking the notification
+activates that app and, inside tmux, selects pi's pane (`TMUX_PANE` must match `%<digits>`). Without
+`terminal-notifier` it falls back to `osascript`, whose notifications cannot be clicked through to
+the terminal. Other macOS terminals also use `osascript`. Linux uses `notify-send`; other platforms
+have no desktop channel. Title and body are separate arguments and nothing is interpolated into a
+script. The only shell string is the tmux `-execute` command, built from a validated pane id and a
+quoted socket path. If the binary is missing, the channel is off for the rest of the
 session (`pi.exec` reports a missing binary as `code: 1` with `ENOENT` in `stderr`).
 
 ### Push (ntfy)

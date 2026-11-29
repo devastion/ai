@@ -1,4 +1,3 @@
-/* oxlint-disable vitest/prefer-strict-boolean-matchers -- it contradicts prefer-to-be-truthy and prefer-to-be-falsy */
 import { describe, expect, it } from 'vitest';
 
 import { decide } from '../src/decide.ts';
@@ -52,7 +51,7 @@ describe('decide', () => {
 
   it('cuts the command to 80 characters', () => {
     const reason = blocked('bash', 'write', { bashCommand: 'x'.repeat(200) });
-    expect(reason?.includes(`\`${'x'.repeat(80)}\``)).toBeTruthy();
+    expect(reason).toContain(`\`${'x'.repeat(80)}\``);
   });
 
   it('blocks edit and write after an outside change, with the time', () => {

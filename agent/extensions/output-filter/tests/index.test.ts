@@ -85,7 +85,8 @@ describe('output-filter', () => {
   it('survives a broken config file with a warning', async () => {
     const { ui, run } = await setup({ config: '{nope' });
     expect(ui.notifications.at(-1)?.message).toContain('using defaults');
-    await expect(run('npm i', NOISE.join('\n'))).resolves.toBeDefined();
+    const result = await run('npm i', NOISE.join('\n'));
+    expect(result?.content?.[0]?.text).not.toContain('deprecated');
   });
 
   it('deletes its own old files at session start', async () => {

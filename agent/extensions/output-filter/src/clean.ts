@@ -1,4 +1,6 @@
 /** The cleaning steps 1–6 (output-filter spec §4). Pure: no pi imports, no I/O. */
+import { stripAnsi } from '@devastion/pi-lib';
+
 import { DEFAULT_KEEP, DEFAULT_NOISE, DEFAULT_PASS_LINES } from './patterns.ts';
 
 export type CleanOptions = {
@@ -17,15 +19,9 @@ export type CleanResult = {
 
 const PASS_RUN_MIN = 10;
 const BLANK_RUN_MIN = 3;
-// oxlint-disable-next-line eslint/no-control-regex -- matching escape sequences is the point
-const ANSI = /\u001B\[[0-?]*[ -/]*[@-~]|\u001B\][^\u0007\u001B]*(?:\u0007|\u001B\\)/gu;
 
 function isBlank(line: string): boolean {
   return line.trim() === '';
-}
-
-function stripAnsi(text: string): string {
-  return text.replaceAll(ANSI, '');
 }
 
 /**

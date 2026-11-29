@@ -1,5 +1,6 @@
-import { isCount, isSeconds, isStrings } from '@devastion/pi-lib';
-import { readJsonFile } from '@devastion/pi-lib/config';
+import { isCount, isSeconds, isStrings, readField } from '@devastion/pi-lib';
+import type { FieldSpec } from '@devastion/pi-lib';
+import { agentConfigPath, createConfigLoader } from '@devastion/pi-lib/config';
 
 export type StatuslineConfig = {
   readonly hideStatuses: readonly string[];
@@ -19,69 +20,48 @@ export function defaultConfig(): StatuslineConfig {
   };
 }
 
-export type ConfigResult = { readonly config: StatuslineConfig; readonly warnings: string[] };
+export type ConfigResult = {
+  readonly config: StatuslineConfig;
+  readonly warnings: readonly string[];
+};
 
 const MIN_PATH_CHARS = 2;
 const KNOWN_KEYS = Object.keys(defaultConfig());
 
-type Field<T> = {
-  readonly source: string;
-  readonly raw: Readonly<Record<string, unknown>>;
-  readonly warn: (message: string) => void;
-  readonly key: string;
-  readonly guard: (value: unknown) => value is T;
-  readonly expects: string;
-  readonly fallback: T;
-};
-
-function field<T>(f: Field<T>): T {
-  const value = f.raw[f.key];
-  if (value === undefined) {
-    return f.fallback;
-  }
-  if (f.guard(value)) {
-    return value;
-  }
-  f.warn(
-    `statusline: ${f.source}: "${f.key}" must be ${f.expects}; using ${JSON.stringify(f.fallback)}`,
-  );
-  return f.fallback;
-}
-
-type Base = Pick<Field<unknown>, 'source' | 'raw' | 'warn'>;
+type Base = Pick<FieldSpec<unknown>, 'raw' | 'warn' | 'label'>;
 
 function buildConfig(base: Base): StatuslineConfig {
   const defaults = defaultConfig();
   return {
-    hideStatuses: field({
+    hideStatuses: readField({
       ...base,
       key: 'hideStatuses',
       guard: isStrings,
       expects: 'an array of strings',
       fallback: defaults.hideStatuses,
     }),
-    pathMaxChars: field({
+    pathMaxChars: readField({
       ...base,
       key: 'pathMaxChars',
       guard: isCount(MIN_PATH_CHARS),
       expects: `an integer >= ${String(MIN_PATH_CHARS)}`,
       fallback: defaults.pathMaxChars,
     }),
-    maxSkills: field({
+    maxSkills: readField({
       ...base,
       key: 'maxSkills',
       guard: isCount(0),
       expects: 'an integer >= 0',
       fallback: defaults.maxSkills,
     }),
-    gitRefreshMs: field({
+    gitRefreshMs: readField({
       ...base,
       key: 'gitRefreshMs',
       guard: isCount(0),
       expects: 'an integer >= 0',
       fallback: defaults.gitRefreshMs,
     }),
-    stopwatchWarnSec: field({
+    stopwatchWarnSec: readField({
       ...base,
       key: 'stopwatchWarnSec',
       guard: isSeconds,
@@ -103,7 +83,7 @@ export function validateConfig(raw: unknown, source: string): ConfigResult {
     .filter((key) => !KNOWN_KEYS.includes(key))
     .map((key) => `statusline: ${source}: unknown key "${key}" ignored`);
   const base = {
-    source,
+    label: (name: string) => `statusline: ${source}: "${name}"`,
     raw: Object.fromEntries(Object.entries(raw)),
     warn: (message: string) => warnings.push(message),
   };
@@ -111,29 +91,9 @@ export function validateConfig(raw: unknown, source: string): ConfigResult {
 }
 
 /** Reads the global file. A missing file is normal; any other failure falls back with a warning. */
-export async function loadConfig(path: string): Promise<ConfigResult> {
-  const file = await readJsonFile(path);
-  switch (file.kind) {
-    case 'ok': {
-      return validateConfig(file.value, path);
-    }
-    case 'missing': {
-      return { config: defaultConfig(), warnings: [] };
-    }
-    case 'unreadable': {
-      return {
-        config: defaultConfig(),
-        warnings: [`statusline: cannot read ${path}: ${String(file.error)}`],
-      };
-    }
-    case 'invalid': {
-      return {
-        config: defaultConfig(),
-        warnings: [`statusline: invalid JSON in ${path}: ${String(file.error)}`],
-      };
-    }
-    default: {
-      return file satisfies never;
-    }
-  }
-}
+export const loadConfig = createConfigLoader({
+  name: 'statusline',
+  defaultPath: () => agentConfigPath('statusline.json'),
+  parse: validateConfig,
+  defaults: defaultConfig,
+});

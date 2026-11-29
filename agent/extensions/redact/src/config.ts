@@ -1,5 +1,5 @@
 import { isRecord } from '@devastion/pi-lib';
-import { describeError, readJsonFile } from '@devastion/pi-lib/config';
+import { agentConfigPath, createConfigLoader } from '@devastion/pi-lib/config';
 
 import type { Pattern } from './patterns.ts';
 
@@ -94,24 +94,9 @@ export function parseConfig(raw: unknown): LoadedConfig {
 }
 
 /** Reads the global config. A missing file means defaults; an unreadable one warns. */
-export async function loadConfig(path: string): Promise<LoadedConfig> {
-  const file = await readJsonFile(path);
-  switch (file.kind) {
-    case 'ok': {
-      return parseConfig(file.value);
-    }
-    case 'missing': {
-      return { config: DEFAULT_CONFIG, warnings: [] };
-    }
-    case 'unreadable':
-    case 'invalid': {
-      return {
-        config: DEFAULT_CONFIG,
-        warnings: [`redact: cannot use ${path}: ${describeError(file.error)}; using defaults`],
-      };
-    }
-    default: {
-      return { config: DEFAULT_CONFIG, warnings: [] };
-    }
-  }
-}
+export const loadConfig = createConfigLoader({
+  name: 'redact',
+  defaultPath: () => agentConfigPath('redact.json'),
+  parse: parseConfig,
+  defaults: () => DEFAULT_CONFIG,
+});

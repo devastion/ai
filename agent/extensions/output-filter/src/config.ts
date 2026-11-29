@@ -1,5 +1,5 @@
-import { isRecord } from '@devastion/pi-lib';
-import { agentConfigPath, describeError, readJsonFile } from '@devastion/pi-lib/config';
+import { isRecord, isSeconds } from '@devastion/pi-lib';
+import { agentConfigPath, createConfigLoader } from '@devastion/pi-lib/config';
 
 import { DEFAULT_KEEP, DEFAULT_NOISE } from './patterns.ts';
 
@@ -41,7 +41,7 @@ function section(raw: Readonly<Record<string, unknown>>, key: string): Record<st
 }
 
 function nonNegative(value: unknown, fallback: number): number {
-  return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : fallback;
+  return isSeconds(value) ? value : fallback;
 }
 
 /** Compiles sources; the invalid ones are dropped and returned for one warning. */
@@ -82,22 +82,15 @@ function parse(raw: Readonly<Record<string, unknown>>): LoadedConfig {
 }
 
 /** Reads the global config. Never throws: problems become warnings and defaults apply. */
-export async function loadConfig(path: string): Promise<LoadedConfig> {
-  const file = await readJsonFile(path);
-  if (file.kind === 'missing') {
-    return { config: DEFAULT_CONFIG, warnings: [] };
-  }
-  if (file.kind !== 'ok') {
-    return {
-      config: DEFAULT_CONFIG,
-      warnings: [`output-filter: cannot use ${path}: ${describeError(file.error)}; using defaults`],
-    };
-  }
-  if (!isRecord(file.value)) {
-    return {
-      config: DEFAULT_CONFIG,
-      warnings: [`output-filter: ${path} must hold a JSON object; using defaults`],
-    };
-  }
-  return parse(file.value);
-}
+export const loadConfig = createConfigLoader({
+  name: 'output-filter',
+  defaultPath: configPath,
+  parse: (value, path) =>
+    isRecord(value)
+      ? parse(value)
+      : {
+          config: DEFAULT_CONFIG,
+          warnings: [`output-filter: ${path} must hold a JSON object; using defaults`],
+        },
+  defaults: () => DEFAULT_CONFIG,
+});

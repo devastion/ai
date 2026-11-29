@@ -1,6 +1,7 @@
 /* oxlint-disable eslint/no-param-reassign -- the session state is a mutable holder that these helpers update */
 import {
   completeSubcommands,
+  emitMetric,
   parseSshStatus,
   SSH_STATUS_EVENT,
   SSH_STATUS_REQUEST_EVENT,
@@ -18,6 +19,14 @@ import { createTracker, realFs } from './tracker.ts';
 import type { Tracker, TrackerFs } from './tracker.ts';
 
 export const BLOCK_ENTRY = 'edit-safety:block';
+
+/** Short metric code per blocking file state; never the message or the path. */
+const BLOCK_CODES = {
+  untracked: 'unread-write',
+  bash: 'bash-change',
+  outside: 'outside-change',
+  unchanged: 'unchanged',
+} as const;
 
 const KB = 1024;
 const BYTES_PER_MB = KB * KB;
@@ -143,6 +152,7 @@ function checkCall(
   }
   state.blocks.push({ path, reason: decision.reason, at: Date.now() });
   pi.appendEntry(BLOCK_ENTRY, { path, reason: decision.reason });
+  emitMetric(pi.events, 'edit-safety', 'block', { reason: BLOCK_CODES[inspection.state] });
   return { block: true, reason: decision.reason };
 }
 

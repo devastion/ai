@@ -1,4 +1,4 @@
-import { isRecord } from '@devastion/pi-lib';
+import { describeError, isRecord } from '@devastion/pi-lib';
 /* oxlint-disable unicorn/no-null, import/max-dependencies -- pi's extension API and context types are mutable platform types; the ssh:target entry stores null for "disconnected" */
 import type {
   ExtensionAPI,
@@ -35,10 +35,6 @@ export type SessionDeps = {
   readonly spawn: SpawnFn;
   readonly controlDir: () => string;
 };
-
-function describe(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
 
 /** `undefined`: no entry on the branch; `null`: the latest entry is a disconnect. */
 export function savedTarget(ctx: ExtensionContext): string | null | undefined {
@@ -121,7 +117,7 @@ export class SshSession {
     try {
       outcome = await this.readProbe(transport, target);
     } catch (error: unknown) {
-      outcome = `ssh: cannot connect to ${target.host}: ${describe(error)}`;
+      outcome = `ssh: cannot connect to ${target.host}: ${describeError(error)}`;
     }
     if (typeof outcome === 'string') {
       ctx.ui.notify(outcome, 'error');
@@ -137,7 +133,7 @@ export class SshSession {
     try {
       target = parseTarget(input);
     } catch (error: unknown) {
-      ctx.ui.notify(describe(error), 'error');
+      ctx.ui.notify(describeError(error), 'error');
       return;
     }
     await this.disconnect(ctx, false);

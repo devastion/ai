@@ -1,3 +1,4 @@
+import { describeError } from '@devastion/pi-lib';
 import { parseFrontmatter } from '@earendil-works/pi-coding-agent';
 
 import { RULE_BODY_LIMIT, truncateWithMarker } from './format.ts';
@@ -51,7 +52,7 @@ function parseRule(fs: LoadFs, origin: Origin, file: string, out: Sink): Rule | 
   try {
     parsed = parseFrontmatter(fs.readFile(fs.join(dir, file)));
   } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error);
+    const reason = describeError(error);
     out.skipped.push(`scoped-rules: skipped ${source} rule ${file}: ${reason}`);
     return undefined;
   }
@@ -88,7 +89,7 @@ function loadDir(fs: LoadFs, dir: string, source: Rule['source'], out: Sink): Ma
   try {
     files = fs.listMarkdown(dir);
   } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error);
+    const reason = describeError(error);
     out.skipped.push(`scoped-rules: cannot read ${dir}: ${reason}`);
     return rules;
   }

@@ -1,4 +1,4 @@
-import { isRecord, isStrings } from '@devastion/pi-lib';
+import { isCount, isRecord, isStrings, orUndefined } from '@devastion/pi-lib';
 
 import type { ParserId } from './diagnostic.ts';
 import { PARSER_IDS } from './diagnostic.ts';
@@ -19,9 +19,7 @@ export type CustomChecker = {
 const KEBAB = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
 const DEFAULT_CUSTOM_TIMEOUT_MS = 30_000;
 
-export function positive(value: unknown): number | undefined {
-  return typeof value === 'number' && Number.isInteger(value) && value > 0 ? value : undefined;
-}
+export const positive = orUndefined(isCount(1));
 
 export function isNonEmptyStrings(value: unknown): value is string[] {
   return isStrings(value) && value.length > 0;

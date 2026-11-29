@@ -1,9 +1,9 @@
-/* oxlint-disable eslint/func-style, eslint/require-await, promise/param-names, unicorn/no-null, vitest/prefer-to-be-truthy -- integration scenarios drive a fake pi through several steps each, with hand-built deferred runs and JSON fixtures */
+/* oxlint-disable eslint/func-style, eslint/require-await, promise/param-names, unicorn/no-null, vitest/prefer-to-be-truthy, max-lines -- integration scenarios drive a fake pi through several steps each, with hand-built deferred runs and JSON fixtures */
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { SSH_STATUS_EVENT } from '@devastion/pi-lib';
+import { METRICS_EVENT, SSH_STATUS_EVENT } from '@devastion/pi-lib';
 import { CONFIG_DIR_NAME } from '@earendil-works/pi-coding-agent';
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -290,5 +290,19 @@ describe('project config trust', () => {
     });
     expect(h.statuses.get('diagnostics')).toBe('diag off');
     await expect(edit(h, join(cwd, 'src/a.ts'))).resolves.toBeUndefined();
+  });
+});
+
+describe('diagnostics metrics event', () => {
+  it('emits the checker, error count and duration of a run', async () => {
+    const h = await setup({ respond: () => ok(ERR_A) });
+    const seen: unknown[] = [];
+    h.core.api.events.on(METRICS_EVENT, (data) => {
+      seen.push(data);
+    });
+    await edit(h, '/repo/src/a.ts');
+    expect(seen).toHaveLength(1);
+    expect(seen[0]).toMatchObject({ ext: 'diagnostics', name: 'run', data: { checker: 'tsc', errors: 1 } });
+    expect((seen[0] as { data: { durationMs: unknown } }).data.durationMs).toBeTypeOf('number');
   });
 });

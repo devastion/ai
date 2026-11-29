@@ -1,5 +1,6 @@
 import {
   completeSubcommands,
+  describeError,
   isRecord,
   parseSshStatus,
   SSH_STATUS_EVENT,
@@ -87,10 +88,7 @@ export function createCheckpoint(deps: SessionDeps): Checkpoint {
         try {
           await state.start(ctx);
         } catch (error: unknown) {
-          ctx.ui.notify(
-            `checkpoint: startup failed (${error instanceof Error ? error.message : String(error)})`,
-            'warning',
-          );
+          ctx.ui.notify(`checkpoint: startup failed (${describeError(error)})`, 'warning');
         }
         state.updateStatus();
       });

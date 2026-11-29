@@ -1,5 +1,5 @@
-import { isRecord } from '@devastion/pi-lib';
-import { agentConfigPath, describeError, readJsonFile } from '@devastion/pi-lib/config';
+import { isCount, isRecord } from '@devastion/pi-lib';
+import { agentConfigPath, createConfigLoader } from '@devastion/pi-lib/config';
 
 export type AskUserConfig = {
   /** Milliseconds to wait for the user; 0 disables the timeout. */
@@ -30,7 +30,7 @@ function readTimeout(value: unknown): { timeoutMs: number; warnings: string[] } 
   if (value === undefined) {
     return { timeoutMs: DEFAULT_TIMEOUT_MS, warnings: [] };
   }
-  if (typeof value === 'number' && Number.isInteger(value) && value >= 0) {
+  if (isCount(0)(value)) {
     return { timeoutMs: value, warnings: [] };
   }
   const invalid = `ask-user: timeoutMs must be an integer ≥ 0 (0 disables); using ${String(DEFAULT_TIMEOUT_MS)}`;
@@ -49,27 +49,9 @@ function parse(value: unknown, path: string): LoadResult {
 }
 
 /** Never throws: a missing file gives the defaults, anything else adds a warning. */
-export async function loadConfig(path: string = configPath()): Promise<LoadResult> {
-  const file = await readJsonFile(path);
-  switch (file.kind) {
-    case 'ok': {
-      return parse(file.value, path);
-    }
-    case 'missing': {
-      return fallback();
-    }
-    case 'unreadable': {
-      return fallback(
-        `ask-user: cannot read ${path} (${describeError(file.error)}); defaults apply`,
-      );
-    }
-    case 'invalid': {
-      return fallback(
-        `ask-user: ${path} is not valid JSON (${describeError(file.error)}); defaults apply`,
-      );
-    }
-    default: {
-      return file satisfies never;
-    }
-  }
-}
+export const loadConfig = createConfigLoader({
+  name: 'ask-user',
+  defaultPath: configPath,
+  parse,
+  defaults: defaultConfig,
+});

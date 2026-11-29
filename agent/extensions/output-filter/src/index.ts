@@ -2,8 +2,7 @@
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { isRecord } from '@devastion/pi-lib';
-import { describeError } from '@devastion/pi-lib/config';
+import { describeError, isRecord, warnUser } from '@devastion/pi-lib';
 import type {
   ExtensionAPI,
   ExtensionContext,
@@ -47,16 +46,6 @@ function isActive(state: State, toolName: string): boolean {
   return (toolName === 'bash' || toolName === 'powershell') && enabled;
 }
 
-/** Warnings go to the UI, or to stderr when there is none (print and rpc-less modes). */
-function warn(ctx: ExtensionContext, message: string): void {
-  if (ctx.hasUI) {
-    ctx.ui.notify(message, 'warning');
-  } else {
-    // oxlint-disable-next-line eslint/no-console -- no UI to notify, and a warning must not be lost
-    console.error(message);
-  }
-}
-
 function piOutputPath(details: unknown): string | undefined {
   if (!isRecord(details)) {
     return undefined;
@@ -70,7 +59,7 @@ async function startSession(state: State, deps: Deps, ctx: ExtensionContext): Pr
   const loaded = await loadConfig(deps.configPath());
   state.config = loaded.config;
   for (const warning of loaded.warnings) {
-    warn(ctx, warning);
+    warnUser(ctx, warning);
   }
   await removeOldFiles(join(deps.tmpDir, DIR_NAME), deps.now());
 }
@@ -123,7 +112,7 @@ async function patchResult(
     // Without the full file the cut would lose output: keep the original.
     if (!state.warnedWrite) {
       state.warnedWrite = true;
-      warn(ctx, `output-filter: cannot save the full output: ${describeError(error)}`);
+      warnUser(ctx, `output-filter: cannot save the full output: ${describeError(error)}`);
     }
     return undefined;
   }

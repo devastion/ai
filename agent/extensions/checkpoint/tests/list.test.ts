@@ -64,7 +64,8 @@ describe('formatItem', () => {
   });
 
   it('pads the clock', () => {
-    expect(formatClock(0)).toMatch(/^\d\d:\d\d$/u);
+    // Local time, so the expectation does not depend on the machine's timezone.
+    expect(formatClock(new Date(2024, 0, 2, 3, 4).getTime() / 1000)).toBe('03:04');
   });
 });
 

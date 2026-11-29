@@ -1,5 +1,5 @@
-import { isRecord } from '@devastion/pi-lib';
-import { describeError, readJsonFile } from '@devastion/pi-lib/config';
+import { isCount, isRecord, orUndefined } from '@devastion/pi-lib';
+import { createLayeredConfigLoader } from '@devastion/pi-lib/config';
 
 import { isNonEmptyStrings, parseCustom, positive } from './custom-checker.ts';
 import type { CustomChecker } from './custom-checker.ts';
@@ -38,9 +38,7 @@ const SEVERITIES: readonly Severity[] = ['error', 'warning', 'info'];
 
 type Partial_ = { -readonly [K in keyof Config]?: Config[K] };
 
-function nonNegative(value: unknown): number | undefined {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 0 ? value : undefined;
-}
+const nonNegative = orUndefined(isCount(0));
 
 function isSeverities(value: unknown): value is Severity[] {
   return (
@@ -202,35 +200,13 @@ export function mergeConfig(base: Config, layer: Partial_): Config {
   };
 }
 
-async function loadLayer(path: string, config: Config): Promise<LoadedConfig> {
-  const file = await readJsonFile(path);
-  if (file.kind === 'missing') {
-    return { config, warnings: [] };
-  }
-  if (file.kind !== 'ok') {
-    return { config, warnings: [`diagnostics: cannot read ${path}: ${describeError(file.error)}`] };
-  }
-  const parsed = parseConfigFile(file.value, path);
-  return { config: mergeConfig(config, parsed.partial), warnings: parsed.warnings };
-}
-
 /**
  * Loads the global file, then the project file. The project file can declare commands to run, so
  * the caller passes `projectPath` only for a trusted project.
  */
-export async function loadConfig(paths: {
-  readonly globalPath: string;
-  readonly projectPath: string | undefined;
-}): Promise<LoadedConfig> {
-  let config = DEFAULT_CONFIG;
-  const warnings: string[] = [];
-  for (const path of [paths.globalPath, paths.projectPath]) {
-    if (path !== undefined) {
-      // oxlint-disable-next-line eslint/no-await-in-loop -- the project file must override the global one
-      const layer = await loadLayer(path, config);
-      ({ config } = layer);
-      warnings.push(...layer.warnings);
-    }
-  }
-  return { config, warnings };
-}
+export const loadConfig = createLayeredConfigLoader({
+  name: 'diagnostics',
+  base: DEFAULT_CONFIG,
+  parse: parseConfigFile,
+  merge: mergeConfig,
+});

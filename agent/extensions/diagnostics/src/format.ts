@@ -1,3 +1,5 @@
+import { truncate } from '@devastion/pi-lib';
+
 import type { Diagnostic } from './diagnostic.ts';
 
 export type Block =
@@ -36,7 +38,7 @@ export function formatLine(d: Diagnostic): string {
   const message = d.message.replaceAll(/\s*\r?\n\s*/gu, ' ').trim();
   const code = d.code === '' ? '' : ` ${d.code}`;
   const line = `${d.file}:${d.line}:${d.col} ${d.severity}${code} ${message}`;
-  return line.length > MAX_LINE ? `${line.slice(0, MAX_LINE - 1)}…` : line;
+  return truncate(line, MAX_LINE);
 }
 
 function compare(a: Diagnostic, b: Diagnostic): number {

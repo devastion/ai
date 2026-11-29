@@ -1,4 +1,4 @@
-import { isRecord } from '@devastion/pi-lib';
+import { describeError, emitMetric, isRecord } from '@devastion/pi-lib';
 import type { ExtensionAPI, ExtensionContext } from '@earendil-works/pi-coding-agent';
 
 import { defaultConfig } from './config.ts';
@@ -32,10 +32,6 @@ export function parentSessionId(parentSession: string | undefined): string | und
   return parentSession === undefined
     ? undefined
     : SESSION_FILE_ID.exec(parentSession)?.groups?.['id'];
-}
-
-function describe(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 
 function isReadOnlyBash(input: unknown): boolean {
@@ -220,11 +216,17 @@ export class CheckpointSession {
         prompt: this.prompt,
         skipped: outcome.skipped.slice(0, SKIPPED_KEPT),
       });
+      emitMetric(this.pi.events, 'checkpoint', 'snapshot', { files: outcome.filesChanged });
       this.count += 1;
       this.updateStatus();
       this.scheduleTrim();
     }
     return outcome;
+  }
+
+  /** Publishes the metric for a finished restore: only the number of files it changed. */
+  public reportRestore(files: number): void {
+    emitMetric(this.pi.events, 'checkpoint', 'restore', { files });
   }
 
   private scheduleTrim(): void {
@@ -239,7 +241,7 @@ export class CheckpointSession {
     try {
       await this.queue.run(trimChain, shadow, this.config.keepPerSession);
     } catch (error: unknown) {
-      this.warnFailure(describe(error));
+      this.warnFailure(describeError(error));
     }
   }
 
@@ -258,7 +260,7 @@ export class CheckpointSession {
         await gcIfDue(shadow, this.config, currentSeconds());
       });
     } catch (error: unknown) {
-      ctx.ui.notify(`checkpoint: cleanup failed (${describe(error)})`, 'warning');
+      ctx.ui.notify(`checkpoint: cleanup failed (${describeError(error)})`, 'warning');
     }
   }
 
@@ -273,7 +275,7 @@ export class CheckpointSession {
       }
       return;
     }
-    this.warnFailure(describe(error));
+    this.warnFailure(describeError(error));
   }
 
   private warnFailure(reason: string): void {

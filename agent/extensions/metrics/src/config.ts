@@ -1,5 +1,5 @@
 import { isRecord } from '@devastion/pi-lib';
-import { agentConfigPath, describeError, readJsonFile } from '@devastion/pi-lib/config';
+import { agentConfigPath, createConfigLoader } from '@devastion/pi-lib/config';
 
 export type Config = {
   readonly enabled: boolean;
@@ -53,26 +53,9 @@ export function parseConfig(value: unknown): LoadedConfig {
 }
 
 /** Reads the global config file (`<agent dir>/metrics.json`); a missing file means defaults. */
-export async function loadConfig(
-  path: string = agentConfigPath('metrics.json'),
-): Promise<LoadedConfig> {
-  const file = await readJsonFile(path);
-  switch (file.kind) {
-    case 'ok': {
-      return parseConfig(file.value);
-    }
-    case 'missing': {
-      return { config: DEFAULT_CONFIG, warnings: [] };
-    }
-    case 'unreadable':
-    case 'invalid': {
-      return {
-        config: DEFAULT_CONFIG,
-        warnings: [`metrics.json: ${describeError(file.error)}; using defaults`],
-      };
-    }
-    default: {
-      return { config: DEFAULT_CONFIG, warnings: [] };
-    }
-  }
-}
+export const loadConfig = createConfigLoader({
+  name: 'metrics.json',
+  defaultPath: () => agentConfigPath('metrics.json'),
+  parse: parseConfig,
+  defaults: () => DEFAULT_CONFIG,
+});

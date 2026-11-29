@@ -1,5 +1,5 @@
-import { isRecord } from '@devastion/pi-lib';
-import { agentConfigPath, describeError, readJsonFile } from '@devastion/pi-lib/config';
+import { isCount, isPositive, isRecord, orUndefined } from '@devastion/pi-lib';
+import { agentConfigPath, createConfigLoader } from '@devastion/pi-lib/config';
 
 export type Config = {
   readonly enabled: boolean;
@@ -23,14 +23,8 @@ export function configPath(): string {
   return agentConfigPath(CONFIG_FILE);
 }
 
-function positive(value: unknown): number | undefined {
-  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : undefined;
-}
-
-function positiveInteger(value: unknown): number | undefined {
-  const number = positive(value);
-  return number !== undefined && Number.isInteger(number) ? number : undefined;
-}
+const positive = orUndefined(isPositive);
+const positiveInteger = orUndefined(isCount(1));
 
 function bool(value: unknown): boolean | undefined {
   return typeof value === 'boolean' ? value : undefined;
@@ -68,16 +62,9 @@ export function parseConfig(raw: unknown, source: string): LoadedConfig {
   return { config: { ...DEFAULT_CONFIG, ...partial }, warnings };
 }
 
-export async function loadConfig(path: string): Promise<LoadedConfig> {
-  const file = await readJsonFile(path);
-  if (file.kind === 'missing') {
-    return { config: DEFAULT_CONFIG, warnings: [] };
-  }
-  if (file.kind !== 'ok') {
-    return {
-      config: DEFAULT_CONFIG,
-      warnings: [`edit-safety: cannot read ${path}: ${describeError(file.error)}`],
-    };
-  }
-  return parseConfig(file.value, path);
-}
+export const loadConfig = createConfigLoader({
+  name: 'edit-safety',
+  defaultPath: configPath,
+  parse: parseConfig,
+  defaults: () => DEFAULT_CONFIG,
+});

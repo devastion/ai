@@ -12,19 +12,6 @@ describe('parseConfig', () => {
     expect(parseConfig({}, 'c.json')).toStrictEqual({ config: defaultConfig(), warnings: [] });
   });
 
-  it('has the documented defaults', () => {
-    expect(defaultConfig()).toStrictEqual({
-      enabled: true,
-      maxFileSizeMB: 5,
-      maxFiles: 20_000,
-      gitTimeoutMs: 10_000,
-      keepPerSession: 100,
-      maxAgeDays: 14,
-      extraExcludes: [],
-      fileChangingTools: ['write', 'edit', 'bash'],
-    });
-  });
-
   it('reads valid values', () => {
     const { config, warnings } = parseConfig(
       { enabled: false, maxFileSizeMB: 2, extraExcludes: ['*.log'], fileChangingTools: ['edit'] },

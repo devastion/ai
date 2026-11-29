@@ -1,8 +1,13 @@
 import { copyFile, lstat, mkdir, realpath } from 'node:fs/promises';
 import { dirname, isAbsolute, join, matchesGlob, normalize, relative, sep } from 'node:path';
 
-import { CREDENTIAL_GLOBS, DOTENV_EXCEPT, DOTENV_GLOBS, KEY_GLOBS } from '@devastion/pi-lib';
-import { describeError } from '@devastion/pi-lib/config';
+import {
+  CREDENTIAL_GLOBS,
+  describeError,
+  DOTENV_EXCEPT,
+  DOTENV_GLOBS,
+  KEY_GLOBS,
+} from '@devastion/pi-lib';
 import type { ExtensionContext } from '@earendil-works/pi-coding-agent';
 
 import type { Exec } from './git.ts';

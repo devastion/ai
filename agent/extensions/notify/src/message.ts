@@ -1,8 +1,8 @@
 import { basename } from 'node:path';
 
-import { formatDuration } from '@devastion/pi-lib';
+import { formatDuration, truncate } from '@devastion/pi-lib';
 
-import { firstLine, truncate } from './format.ts';
+import { firstLine } from './format.ts';
 import type { Kind, Message } from './types.ts';
 
 const SUMMARY_MAX_CHARS = 120;

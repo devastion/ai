@@ -1,5 +1,5 @@
 import { isRecord } from '@devastion/pi-lib';
-import { agentConfigPath, describeError, readJsonFile } from '@devastion/pi-lib/config';
+import { agentConfigPath, createConfigLoader } from '@devastion/pi-lib/config';
 
 export type Config = {
   /** Empty means `<parent of repo root>/<repo name>.worktrees`. */
@@ -69,18 +69,9 @@ export function parseConfig(raw: unknown, source: string): LoadedConfig {
 }
 
 /** Reads the global config (worktree spec §7). */
-export async function loadConfig(
-  path: string = agentConfigPath(CONFIG_FILE),
-): Promise<LoadedConfig> {
-  const file = await readJsonFile(path);
-  if (file.kind === 'missing') {
-    return { config: DEFAULT_CONFIG, warnings: [] };
-  }
-  if (file.kind !== 'ok') {
-    return {
-      config: DEFAULT_CONFIG,
-      warnings: [`worktree: cannot read ${path}: ${describeError(file.error)}`],
-    };
-  }
-  return parseConfig(file.value, path);
-}
+export const loadConfig = createConfigLoader({
+  name: 'worktree',
+  defaultPath: () => agentConfigPath(CONFIG_FILE),
+  parse: parseConfig,
+  defaults: () => DEFAULT_CONFIG,
+});

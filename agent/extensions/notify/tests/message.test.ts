@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { firstLine, sanitizeForTerminal, stripControl, truncate } from '../src/format.ts';
+import { firstLine, sanitizeForTerminal, stripControl } from '../src/format.ts';
 import { buildMessage } from '../src/message.ts';
 
 describe('buildMessage', () => {
@@ -73,12 +73,6 @@ describe('format helpers', () => {
 
   it('also removes the semicolon for terminals', () => {
     expect(sanitizeForTerminal('a;b\u0007')).toBe('ab');
-  });
-
-  it('truncates by code points', () => {
-    expect(truncate('abcdef', 4)).toBe('abc…');
-    expect(truncate('abc', 4)).toBe('abc');
-    expect(truncate('😀😀😀', 2)).toBe('😀…');
   });
 
   it('finds the first non-empty line', () => {

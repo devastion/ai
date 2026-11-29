@@ -1,3 +1,4 @@
+import { describeError } from '@devastion/pi-lib';
 /* oxlint-disable max-lines-per-function, func-style -- pi's extension API and context types are mutable platform types, and one activation function wires events, commands and the failure policy */
 import { CustomEditor } from '@earendil-works/pi-coding-agent';
 import type { ExtensionAPI, ExtensionContext } from '@earendil-works/pi-coding-agent';
@@ -26,10 +27,6 @@ export function isWanted(): boolean {
 
 export function setWanted(value: boolean): void {
   Reflect.set(globalThis, WANTED_KEY, value);
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 
 export function createVimMode(pi: ExtensionAPI): void {
@@ -67,14 +64,14 @@ export function createVimMode(pi: ExtensionAPI): void {
           queueMicrotask(() => {
             remove(ctx);
             ctx.ui.notify(
-              `vim-mode: editor failed (${errorMessage(error)}); vi mode off. /vim to retry`,
+              `vim-mode: editor failed (${describeError(error)}); vi mode off. /vim to retry`,
               'warning',
             );
           });
         },
         onHighlightError: (error) => {
           ctx.ui.notify(
-            `vim-mode: highlighting failed (${errorMessage(error)}); colours off`,
+            `vim-mode: highlighting failed (${describeError(error)}); colours off`,
             'warning',
           );
         },

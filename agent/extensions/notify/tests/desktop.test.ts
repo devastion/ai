@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { desktopCommand, desktopEnabled, isMissingBinary } from '../src/channels/desktop.ts';
+import { clickTarget, desktopCommand, desktopEnabled, isMissingBinary } from '../src/channels/desktop.ts';
 
 describe('desktopCommand', () => {
   it('passes macOS title and body as separate arguments', () => {
@@ -49,5 +49,42 @@ describe('isMissingBinary', () => {
     ] as const;
     const results = replies.map((result) => isMissingBinary(result));
     expect(results).toStrictEqual([true, false, false]);
+  });
+});
+
+describe('clickTarget', () => {
+  it('names the app from TERM_PROGRAM', () => {
+    expect(clickTarget({ TERM_PROGRAM: 'ghostty' })).toStrictEqual({ bundleId: 'com.mitchellh.ghostty' });
+  });
+
+  it('has no target for an unknown terminal', () => {
+    expect(clickTarget({ TERM_PROGRAM: 'xterm' })).toBeUndefined();
+    expect(clickTarget({})).toBeUndefined();
+  });
+
+  it('selects the tmux pane and quotes the socket', () => {
+    const target = clickTarget({
+      TERM_PROGRAM: 'ghostty',
+      TMUX: "/tmp/it's/default,1,0",
+      TMUX_PANE: '%3',
+      PATH: '/bin',
+    });
+    expect(target?.execute).toContain(String.raw`tmux -S '/tmp/it'\''s/default' select-window -t %3`);
+    expect(target?.execute).toContain('select-pane -t %3');
+  });
+
+  it('ignores a TMUX_PANE that is not %digits', () => {
+    const target = clickTarget({ TERM_PROGRAM: 'ghostty', TMUX: '/s,1,0', TMUX_PANE: '%1; rm -rf ~' });
+    expect(target?.execute).toBeUndefined();
+  });
+});
+
+describe('desktopCommand with a click target', () => {
+  it('uses terminal-notifier on macOS', () => {
+    const command = desktopCommand('darwin', 'pi · x', 'Done', { bundleId: 'com.mitchellh.ghostty' });
+    expect(command).toStrictEqual({
+      command: 'terminal-notifier',
+      args: ['-title', 'pi · x', '-message', 'Done', '-group', 'pi', '-activate', 'com.mitchellh.ghostty'],
+    });
   });
 });

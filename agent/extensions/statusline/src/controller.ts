@@ -22,7 +22,10 @@ import {
 
 /** Seams for I/O that tests replace. */
 export type Deps = {
-  readonly loadConfig: () => Promise<{ config: StatuslineConfig; warnings: string[] }>;
+  readonly loadConfig: () => Promise<{
+    config: StatuslineConfig;
+    readonly warnings: readonly string[];
+  }>;
   readonly watchHead: (gitDir: string, onChange: () => void) => Closable;
   readonly home: () => string;
 };

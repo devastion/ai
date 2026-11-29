@@ -1,6 +1,7 @@
-/* oxlint-disable eslint/no-param-reassign -- the session state is a mutable holder that these helpers update */
+/* oxlint-disable eslint/no-param-reassign, import/max-dependencies -- the session state is a mutable holder that these helpers update */
 import { join } from 'node:path';
 
+import { emitMetric } from '@devastion/pi-lib';
 import type {
   AgentBeforeSettleEvent,
   BoundaryResult,
@@ -197,6 +198,11 @@ export async function gate(
   if (outcome.kind === 'none' || outcome.kind === 'aborted') {
     return undefined;
   }
+  emitMetric(env.pi.events, 'verify-gate', 'result', {
+    passed: outcome.kind === 'pass',
+    round: state.round,
+    check: outcome.kind === 'fail' ? outcome.failure.name : 'all',
+  });
   const decision = decide({ ...input, outcome: outcome.kind });
   if (outcome.kind === 'pass') {
     return undefined;

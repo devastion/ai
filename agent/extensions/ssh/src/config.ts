@@ -1,5 +1,5 @@
-import { isRecord } from '@devastion/pi-lib';
-import { agentConfigPath, describeError, readJsonFile } from '@devastion/pi-lib/config';
+import { isCount, isRecord } from '@devastion/pi-lib';
+import { agentConfigPath, createConfigLoader } from '@devastion/pi-lib/config';
 
 export type SshConfig = {
   readonly connectTimeoutSec: number;
@@ -68,7 +68,7 @@ function readInteger(json: Record<string, unknown>, key: IntegerKey, warnings: s
   if (value === undefined) {
     return fallback;
   }
-  if (typeof value === 'number' && Number.isInteger(value) && value >= min) {
+  if (isCount(min)(value)) {
     return value;
   }
   warnings.push(`ssh: ${key} must be an integer ≥ ${String(min)}; using ${String(fallback)}`);
@@ -110,30 +110,10 @@ export function parseConfig(json: unknown, path: string): LoadResult {
   };
 }
 
-function defaults(warning?: string): LoadResult {
-  return { config: defaultConfig(), warnings: warning === undefined ? [] : [warning] };
-}
-
 /** Reads the global config. A missing file gives the defaults; nothing here throws. */
-export async function loadConfig(path = configPath()): Promise<LoadResult> {
-  const file = await readJsonFile(path);
-  switch (file.kind) {
-    case 'ok': {
-      return parseConfig(file.value, path);
-    }
-    case 'missing': {
-      return defaults();
-    }
-    case 'unreadable': {
-      return defaults(`ssh: cannot read ${path} (${describeError(file.error)}); defaults apply`);
-    }
-    case 'invalid': {
-      return defaults(
-        `ssh: ${path} is not valid JSON (${describeError(file.error)}); defaults apply`,
-      );
-    }
-    default: {
-      return file satisfies never;
-    }
-  }
-}
+export const loadConfig = createConfigLoader({
+  name: 'ssh',
+  defaultPath: configPath,
+  parse: parseConfig,
+  defaults: defaultConfig,
+});

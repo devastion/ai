@@ -1,7 +1,8 @@
 /* oxlint-disable typescript/promise-function-async -- test doubles record into mutable arrays and are partial fakes of pi's API */
 /* oxlint-disable typescript/explicit-function-return-type, typescript/explicit-module-boundary-types -- the harness wires a whole fake session; its return type is inferred and exported as `Harness` */
 /* oxlint-disable eslint/no-await-in-loop -- the manual clock drains timers in order, wraps setImmediate in a promise and keys timers by number */
-import { createFakePiCore } from '@devastion/pi-lib/testing';
+import { createFakePiCore, createUiRecord, recordingUi } from '@devastion/pi-lib/testing';
+import type { ExecCall, Responder } from '@devastion/pi-lib/testing';
 import type { ExecResult } from '@earendil-works/pi-coding-agent';
 
 import type { Deps } from '../src/index.ts';
@@ -49,14 +50,6 @@ export class FakeClock {
   }
 }
 
-export type ExecCall = {
-  command: string;
-  args: string[];
-  options: { cwd?: string; signal?: AbortSignal; timeout?: number } | undefined;
-};
-
-export type Responder = (call: ExecCall) => ExecResult | Promise<ExecResult>;
-
 export function ok(stdout: string, code = stdout === '' ? 0 : 1): ExecResult {
   return { stdout, stderr: '', code, killed: false, truncated: false };
 }
@@ -76,8 +69,8 @@ export function createHarness(options: HarnessOptions = {}) {
   const clock = new FakeClock();
   const calls: ExecCall[] = [];
   const messages: Array<{ message: Record<string, unknown>; options: unknown }> = [];
-  const notifications: Array<{ message: string; type: string | undefined }> = [];
-  const statuses = new Map<string, string | undefined>();
+  const record = createUiRecord();
+  const { notifications, statuses } = record;
   const cwd = options.cwd ?? '/repo';
   const files = options.files ?? { [`${cwd}/tsconfig.json`]: '{}' };
   const bins = new Set(options.bins ?? [`${cwd}/node_modules/.bin/tsc`]);
@@ -112,12 +105,7 @@ export function createHarness(options: HarnessOptions = {}) {
       signal,
       isProjectTrusted: () => options.trusted ?? true,
       ui: {
-        notify: (message: string, type?: string) => {
-          notifications.push({ message, type });
-        },
-        setStatus: (key: string, text: string | undefined) => {
-          statuses.set(key, text);
-        },
+        ...recordingUi(record),
       },
     };
   }

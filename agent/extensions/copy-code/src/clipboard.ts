@@ -1,3 +1,5 @@
+import { describeError } from '@devastion/pi-lib';
+
 export type ClipboardDeps = {
   readonly copyToClipboard: (text: string) => Promise<void>;
 };
@@ -9,6 +11,6 @@ export async function copy(text: string, deps: ClipboardDeps): Promise<CopyResul
     await deps.copyToClipboard(text);
     return { ok: true };
   } catch (error: unknown) {
-    return { ok: false, reason: error instanceof Error ? error.message : String(error) };
+    return { ok: false, reason: describeError(error) };
   }
 }

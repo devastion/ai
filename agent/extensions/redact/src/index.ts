@@ -1,7 +1,7 @@
 /* oxlint-disable eslint/no-param-reassign -- the session state is a mutable holder that these helpers update */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 
-import { completeSubcommands } from '@devastion/pi-lib';
+import { completeSubcommands, emitMetric } from '@devastion/pi-lib';
 import { agentConfigPath } from '@devastion/pi-lib/config';
 import type { ExtensionAPI, ExtensionCommandContext } from '@earendil-works/pi-coding-agent';
 
@@ -106,6 +106,7 @@ export function createRedact(pi: ExtensionAPI, deps: Deps): void {
       if (state.reported.get(kind) !== n) {
         // Only the kind and the running count: never a value.
         pi.appendEntry(COUNT_ENTRY, { kind, n });
+        emitMetric(pi.events, 'redact', 'count', { kind, n });
         state.reported.set(kind, n);
       }
     }

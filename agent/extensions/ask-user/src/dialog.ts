@@ -3,7 +3,7 @@ import type {
   KeybindingsManager,
   Theme,
 } from '@earendil-works/pi-coding-agent';
-import { matchesKey } from '@earendil-works/pi-tui';
+import { matchesKey, visibleWidth } from '@earendil-works/pi-tui';
 import type { Component, TUI } from '@earendil-works/pi-tui';
 
 import { view } from './layout.ts';
@@ -21,7 +21,10 @@ export type DialogOptions = {
 
 type Disposable = Component & { dispose: () => void };
 
-const CONTENT_PADDING = 2;
+// Left and right border plus one space of padding on each side.
+const CONTENT_PADDING = 4;
+const MIN_INNER = 1;
+const CORNERS = 2;
 const OVERLAY_WIDTH = '80%';
 const OVERLAY_MIN_WIDTH = 40;
 
@@ -40,6 +43,18 @@ function stylesFor(theme: Theme): Styles {
     dim: (text) => theme.fg('muted', text),
     ok: (text) => theme.fg('success', text),
   };
+}
+
+/** Rounded box around the content. Each line is padded to the inner width by visible width. */
+function frame(lines: readonly string[], width: number, paint: (text: string) => string): string[] {
+  const inner = Math.max(width - CONTENT_PADDING, MIN_INNER);
+  const edge = '─'.repeat(inner + CONTENT_PADDING - CORNERS);
+  const side = paint('│');
+  const body = lines.map((line) => {
+    const pad = ' '.repeat(Math.max(inner - visibleWidth(line), 0));
+    return `${side} ${line}${pad} ${side}`;
+  });
+  return [paint(`╭${edge}╮`), ...body, paint(`╰${edge}╯`)];
 }
 
 function isPrintable(data: string): boolean {
@@ -138,8 +153,12 @@ type Parts = {
 function createComponent(parts: Parts): Disposable {
   let state = createState(parts.questions, parts.options.context);
   const styles = stylesFor(parts.theme);
+  function paint(text: string): string {
+    return parts.theme.fg('borderAccent', text);
+  }
   return {
-    render: (width) => view(state, width - CONTENT_PADDING, styles).map((line) => ` ${line}`),
+    render: (width) =>
+      frame(view(state, Math.max(width - CONTENT_PADDING, MIN_INNER), styles), width, paint),
     handleInput: (data) => {
       const key = toKey(data, parts.keybindings, isEditing(state));
       if (key === undefined) {

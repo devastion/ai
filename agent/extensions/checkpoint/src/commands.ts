@@ -74,6 +74,7 @@ async function restoreItem(
     meta: { session: shadow.sessionId, turn: item.turn, entryId: ctx.sessionManager.getLeafId() },
     ...(session.parentId === undefined ? {} : { parentSessionId: session.parentId }),
   });
+  session.reportRestore(plan.counts.modified + plan.counts.restored + plan.counts.deleted);
   ctx.ui.notify(
     `Restored checkpoint ${label} (${describeCounts(plan.counts)}). /undo to revert.`,
     'info',

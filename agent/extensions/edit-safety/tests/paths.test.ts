@@ -1,4 +1,3 @@
-/* oxlint-disable vitest/prefer-strict-boolean-matchers -- it contradicts prefer-to-be-truthy and prefer-to-be-falsy */
 import { mkdtempSync, realpathSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -50,7 +49,7 @@ describe('edit-safety path forms', () => {
     await expect(h.write('a.ts')).resolves.toBeUndefined();
     put('a.ts', 'two', 2000);
     const reply = await h.write('a.ts');
-    expect(reply?.block).toBeTruthy();
+    expect(reply).toMatchObject({ block: true });
   });
 
   it('blocks a write to `~/…` after an outside change', async () => {
@@ -60,7 +59,7 @@ describe('edit-safety path forms', () => {
     await expect(h.write(join(home, 'a.ts'))).resolves.toBeUndefined();
     put('a.ts', 'two', 2000);
     const reply = await h.write('~/a.ts');
-    expect(reply?.block).toBeTruthy();
+    expect(reply).toMatchObject({ block: true });
   });
 
   it('treats a `file://` path like the plain path', async () => {
@@ -69,7 +68,7 @@ describe('edit-safety path forms', () => {
     await h.read(`file://${path}`);
     put('a.ts', 'two', 2000);
     const reply = await h.edit(path);
-    expect(reply?.block).toBeTruthy();
+    expect(reply).toMatchObject({ block: true });
   });
 
   it('normalises Unicode spaces', async () => {
@@ -78,6 +77,6 @@ describe('edit-safety path forms', () => {
     await h.read(path.replace('my file', 'my\u00A0file'));
     put('my file.ts', 'two', 2000);
     const reply = await h.edit(path);
-    expect(reply?.block).toBeTruthy();
+    expect(reply).toMatchObject({ block: true });
   });
 });

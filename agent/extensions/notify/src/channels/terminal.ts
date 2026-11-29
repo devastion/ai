@@ -1,4 +1,6 @@
-import { sanitizeForTerminal, truncate } from '../format.ts';
+import { truncate } from '@devastion/pi-lib';
+
+import { sanitizeForTerminal } from '../format.ts';
 import type { Env, TerminalSetting } from '../types.ts';
 
 const ESC = '\u001B';

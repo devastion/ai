@@ -12,7 +12,23 @@ Records how the harness is used (runs, tools, skills, subagents, cost, failures,
 
 ## Events from other extensions
 
-Emit `metrics/event/v1` on `pi.events` with `{ ext, name, data? }` (`data` values: string, number or boolean; strings are cut to 100 characters). `/stats` reads these `ext`/`name` pairs: `guard`/`decision` (`decision`), `loop-guard`/`signal` and `stop`, `verify-gate`/`result` (`passed`, `round`), `edit-safety`/`block`, `redact`/`count` (`n`).
+Emit `metrics/event/v1` on `pi.events` with `{ ext, name, data? }` (`data` values: string, number or boolean; strings are cut to 100 characters). The channel name is `METRICS_EVENT` and `emitMetric(events, ext, name, data?)` publishes safely; both come from `@devastion/pi-lib`. `/stats` reads these `ext`/`name` pairs: `guard`/`decision` (`decision`), `loop-guard`/`signal` and `stop`, `verify-gate`/`result` (`passed`, `round`), `edit-safety`/`block`, `redact`/`count` (`n`).
+
+Emitters today (scalar fields only, never paths, commands or values):
+
+| Extension | Event | Data |
+| --- | --- | --- |
+| `guard` | `decision` | `ruleId`, `decision` |
+| `verify-gate` | `result` | `passed`, `round`, `check` |
+| `diagnostics` | `run` | `checker`, `errors`, `durationMs` |
+| `edit-safety` | `block` | `reason` (`outside-change`, `bash-change`, `unread-write`) |
+| `redact` | `count` | `kind`, `n` |
+| `checkpoint` | `snapshot`, `restore` | `files` |
+| `structured-output` | `result` | `schema`, `ok`, `attempts` |
+| `plan-mode` | `decision` | `decision` (`execute`, `refine`, `cancel`, `none`), `steps` |
+| `test-run` | `result` | `runner`, `failed`, `passed`, `durationMs` |
+
+`loop-guard` does not exist yet, so nothing emits `loop-guard` events.
 
 ## Configuration
 

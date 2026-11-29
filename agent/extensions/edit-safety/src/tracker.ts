@@ -1,8 +1,9 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, realpathSync, statSync } from 'node:fs';
 
+import { toolPath } from '@devastion/pi-lib';
+
 import type { FileState } from './decide.ts';
-import { toolPath } from './paths.ts';
 
 export type Stat = { readonly mtimeMs: number; readonly size: number; readonly isFile: boolean };
 

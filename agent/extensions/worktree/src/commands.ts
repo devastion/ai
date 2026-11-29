@@ -1,5 +1,6 @@
 import { stat } from 'node:fs/promises';
 
+import { describeError } from '@devastion/pi-lib';
 import type { ExtensionCommandContext } from '@earendil-works/pi-coding-agent';
 
 import {
@@ -101,7 +102,7 @@ async function populate(env: Env, ctx: ExtensionCommandContext, plan: Plan): Pro
       ctx.ui.notify(`Not copied (missing or not a file): ${report.skipped.join(', ')}`, 'warning');
     }
   } catch (error: unknown) {
-    const detail = error instanceof Error ? error.message : String(error);
+    const detail = describeError(error);
     return refuse(
       `Worktree ${name} was created at ${dir} (branch ${branch} from ${base}), but ${step} failed: ${detail}. Setup was skipped; fix it or run /worktree remove ${name}.`,
     );

@@ -1,7 +1,14 @@
 import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
 
 import type { Kind, Message, NotifyConfig, Env } from '../types.ts';
-import { desktopCommand, desktopEnabled, DESKTOP_TIMEOUT_MS, isMissingBinary } from './desktop.ts';
+import {
+  clickTarget,
+  desktopCommand,
+  desktopEnabled,
+  DESKTOP_TIMEOUT_MS,
+  isMissingBinary,
+} from './desktop.ts';
+import type { Command } from './desktop.ts';
 import { buildRequest, sendNtfy } from './ntfy.ts';
 import { encode, resolveSequence } from './terminal.ts';
 
@@ -21,6 +28,8 @@ export type ChannelDeps = {
 export class Channels {
   /** Set when the desktop binary is missing; stays set until the session ends. */
   public desktopFailed = false;
+  /** `terminal-notifier` is not installed: fall back to `osascript`, which cannot handle clicks. */
+  private clickerMissing = false;
   private readonly deps: ChannelDeps;
 
   public constructor(deps: ChannelDeps) {
@@ -46,21 +55,33 @@ export class Channels {
   }
 
   private async sendDesktop(message: Message): Promise<void> {
-    const { pi, env, platform, config } = this.deps;
-    const command =
-      this.desktopFailed || !desktopEnabled(config().desktop, env)
-        ? undefined
-        : desktopCommand(platform, message.title, message.body);
+    const { env, platform, config } = this.deps;
+    if (this.desktopFailed || !desktopEnabled(config().desktop, env)) {
+      return;
+    }
+    const click = this.clickerMissing ? undefined : clickTarget(env);
+    const command = desktopCommand(platform, message.title, message.body, click);
     if (command === undefined) {
       return;
     }
+    const missing = await this.exec(command);
+    if (missing && command.command === 'terminal-notifier') {
+      this.clickerMissing = true;
+      await this.sendDesktop(message);
+    } else {
+      this.desktopFailed = missing;
+    }
+  }
+
+  /** Resolves to true when the binary is missing or `pi.exec` threw. */
+  private async exec(command: Command): Promise<boolean> {
     try {
-      const result = await pi.exec(command.command, [...command.args], {
+      const result = await this.deps.pi.exec(command.command, [...command.args], {
         timeout: DESKTOP_TIMEOUT_MS,
       });
-      this.desktopFailed = isMissingBinary(result);
+      return isMissingBinary(result);
     } catch {
-      this.desktopFailed = true;
+      return true;
     }
   }
 

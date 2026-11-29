@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { SSH_STATUS_EVENT, SSH_STATUS_REQUEST_EVENT } from '@devastion/pi-lib';
+import { METRICS_EVENT, SSH_STATUS_EVENT, SSH_STATUS_REQUEST_EVENT } from '@devastion/pi-lib';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { NEWER_FILES_NOTICE } from '../src/index.ts';
@@ -553,5 +553,26 @@ describe.runIf(gitAvailable())('checkpoint extension', () => {
       });
       expect(s.pi.entries).toHaveLength(2);
     });
+  });
+});
+
+describe('checkpoint metrics event', () => {
+  it('emits snapshot and restore with a file count only', async () => {
+    const s = open();
+    const { project } = s.workspace;
+    write(project, 'a.ts', 'a1');
+    const seen: unknown[] = [];
+    s.pi.api.events.on(METRICS_EVENT, (data) => {
+      seen.push(data);
+    });
+    await s.start();
+    await turn(s, () => {
+      write(project, 'a.ts', 'a2');
+    });
+    await s.command('undo');
+    expect(seen).toStrictEqual([
+      { ext: 'checkpoint', name: 'snapshot', data: { files: 1 } },
+      { ext: 'checkpoint', name: 'restore', data: { files: 1 } },
+    ]);
   });
 });

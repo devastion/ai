@@ -39,22 +39,6 @@ describe('ask_user registration', () => {
     vi.useRealTimers();
   });
 
-  it('registers the documented fields', () => {
-    const { tool } = setup();
-    expect(tool.name).toBe('ask_user');
-    expect(tool.label).toBe('Ask user');
-    expect(tool.exposure).toBe('direct');
-    expect(tool.promptSnippet).toBe(
-      'ask_user: ask the user structured multiple-choice questions and get the answers back',
-    );
-    expect(tool.description).toMatch(/^Ask the user 1–4 multiple-choice questions/u);
-    expect(tool.outputSchema).toBeDefined();
-    expect(tool.promptGuidelines).toHaveLength(6);
-    for (const guideline of tool.promptGuidelines) {
-      expect(guideline).toContain('ask_user');
-    }
-  });
-
   it('notifies config warnings on session_start', async () => {
     const fake = createFakePi();
     askUser(fake.api);

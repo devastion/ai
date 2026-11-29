@@ -1,7 +1,7 @@
 /* oxlint-disable eslint/no-param-reassign -- the session state is a mutable holder that these helpers update */
 /* oxlint-disable unicorn/no-useless-undefined -- pi handlers return undefined to leave an event unchanged */
 /* oxlint-disable require-await -- pi types a command handler as returning a Promise */
-import { completeSubcommands, isRecord } from '@devastion/pi-lib';
+import { completeSubcommands, isRecord, warnUser } from '@devastion/pi-lib';
 import type { ExtensionAPI, ExtensionContext } from '@earendil-works/pi-coding-agent';
 
 import { realDeps } from './deps.ts';
@@ -71,15 +71,6 @@ function markBlocked(pi: ExtensionAPI, state: State, files: readonly string[]): 
   }
 }
 
-function warn(ctx: ExtensionContext, message: string): void {
-  if (ctx.hasUI) {
-    ctx.ui.notify(message, 'warning');
-  } else {
-    // oxlint-disable-next-line no-console -- without a UI there is nobody to notify; stderr keeps stdout clean
-    console.error(message);
-  }
-}
-
 function reload(state: State, ctx: ExtensionContext, deps: Deps): void {
   const loaded = loadRules(deps.fs, {
     globalDir: deps.globalDir(),
@@ -90,7 +81,7 @@ function reload(state: State, ctx: ExtensionContext, deps: Deps): void {
   state.warnings = loaded.warnings;
   state.skipped = loaded.skipped;
   for (const message of [...loaded.skipped, ...loaded.warnings]) {
-    warn(ctx, message);
+    warnUser(ctx, message);
   }
 }
 

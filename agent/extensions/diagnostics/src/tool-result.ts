@@ -1,3 +1,4 @@
+import { describeError, toolPath } from '@devastion/pi-lib';
 import type {
   ExtensionAPI,
   ExtensionContext,
@@ -8,7 +9,7 @@ import type {
 import type { Engine } from './engine.ts';
 import { formatBlocks } from './format.ts';
 import type { Block } from './format.ts';
-import { posixRelative, toolPath } from './paths.ts';
+import { posixRelative } from './paths.ts';
 import { blocksFor, limitsFor } from './report.ts';
 import type { Clock, Run } from './scheduler.ts';
 import { isEnabled, MESSAGE_TYPE } from './state.ts';
@@ -145,10 +146,7 @@ export class ToolResultHandler {
       );
       this.#deliverLate(text, job.born);
     } catch (error: unknown) {
-      job.ctx.ui.notify(
-        `diagnostics: ${error instanceof Error ? error.message : String(error)}`,
-        'warning',
-      );
+      job.ctx.ui.notify(`diagnostics: ${describeError(error)}`, 'warning');
     }
   }
 

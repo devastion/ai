@@ -1,4 +1,5 @@
-import { createFakePiCore } from '@devastion/pi-lib/testing';
+import { createFakePiCore, createUiRecord, recordingUi } from '@devastion/pi-lib/testing';
+import type { UiRecord } from '@devastion/pi-lib/testing';
 /* oxlint-disable require-await, no-empty-function, consistent-function-scoping, func-style -- test double mirroring pi's mutable, callback-heavy platform types */
 import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
 
@@ -44,8 +45,7 @@ export type PendingDialog = {
   press: (...data: string[]) => void;
 };
 
-export type FakeUi = {
-  notifications: Array<{ message: string; type: string | undefined }>;
+export type FakeUi = UiRecord & {
   selects: Array<{ title: string; options: string[]; opts: unknown }>;
   dialogs: PendingDialog[];
   /** Answers select calls in order; `undefined` dismisses. */
@@ -103,7 +103,7 @@ export type FakePi = {
 };
 
 export function createFakeUi(): FakeUi {
-  return { notifications: [], selects: [], dialogs: [], selectAnswers: [], inputAnswers: [] };
+  return { ...createUiRecord(), selects: [], dialogs: [], selectAnswers: [], inputAnswers: [] };
 }
 
 export function createContext(
@@ -116,9 +116,7 @@ export function createContext(
     mode: options.mode ?? 'tui',
     signal: options.signal,
     ui: {
-      notify: (message, type) => {
-        ui.notifications.push({ message, type });
-      },
+      ...recordingUi(ui),
       select: async (title, opts, extra) => {
         ui.selects.push({ title, options: opts, opts: extra });
         return ui.selectAnswers.shift();

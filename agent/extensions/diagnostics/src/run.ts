@@ -1,3 +1,4 @@
+import { describeError } from '@devastion/pi-lib';
 import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
 
 import type { Diagnostic, ParserId } from './diagnostic.ts';
@@ -41,7 +42,7 @@ async function tryExec(pi: Pick<ExtensionAPI, 'exec'>, request: RunRequest): Pro
     });
     return { result };
   } catch (error: unknown) {
-    return { error: firstLine(error instanceof Error ? error.message : String(error), REASON_MAX) };
+    return { error: firstLine(describeError(error), REASON_MAX) };
   }
 }
 

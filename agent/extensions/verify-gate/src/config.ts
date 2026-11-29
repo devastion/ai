@@ -1,5 +1,5 @@
-import { isRecord } from '@devastion/pi-lib';
-import { describeError, readJsonFile } from '@devastion/pi-lib/config';
+import { isPositive, isRecord, orUndefined } from '@devastion/pi-lib';
+import { createLayeredConfigLoader } from '@devastion/pi-lib/config';
 
 export type CommandSpec = {
   readonly name: string;
@@ -43,9 +43,7 @@ function integerIn(value: unknown, min: number, max: number): number | undefined
     : undefined;
 }
 
-function positiveNumber(value: unknown): number | undefined {
-  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : undefined;
-}
+const positiveNumber = orUndefined(isPositive);
 
 function isCommandLine(parts: readonly unknown[]): parts is string[] {
   return parts.length > 0 && parts.every((part) => typeof part === 'string' && part !== '');
@@ -119,35 +117,13 @@ export function parseConfigFile(
   return { partial, warnings: sections.flatMap((section) => section.warnings) };
 }
 
-async function loadLayer(path: string, config: Config): Promise<LoadedConfig> {
-  const file = await readJsonFile(path);
-  if (file.kind === 'missing') {
-    return { config, warnings: [] };
-  }
-  if (file.kind !== 'ok') {
-    return { config, warnings: [`verify-gate: cannot read ${path}: ${describeError(file.error)}`] };
-  }
-  const parsed = parseConfigFile(file.value, path);
-  return { config: { ...config, ...parsed.partial }, warnings: parsed.warnings };
-}
-
 /**
  * Loads the global file, then the project file, which overrides per key. The project file can
  * declare commands to run, so the caller passes `projectPath` only for a trusted project.
  */
-export async function loadConfig(paths: {
-  readonly globalPath: string;
-  readonly projectPath: string | undefined;
-}): Promise<LoadedConfig> {
-  let config = DEFAULT_CONFIG;
-  const warnings: string[] = [];
-  for (const path of [paths.globalPath, paths.projectPath]) {
-    if (path !== undefined) {
-      // oxlint-disable-next-line eslint/no-await-in-loop -- the project file must override the global one
-      const layer = await loadLayer(path, config);
-      ({ config } = layer);
-      warnings.push(...layer.warnings);
-    }
-  }
-  return { config, warnings };
-}
+export const loadConfig = createLayeredConfigLoader({
+  name: 'verify-gate',
+  base: DEFAULT_CONFIG,
+  parse: parseConfigFile,
+  merge: (base, layer) => ({ ...base, ...layer }),
+});

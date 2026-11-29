@@ -1,9 +1,8 @@
-/* oxlint-disable vitest/prefer-strict-boolean-matchers -- it contradicts prefer-to-be-truthy and prefer-to-be-falsy */
 import { mkdtempSync, realpathSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { SSH_STATUS_EVENT, SSH_STATUS_REQUEST_EVENT } from '@devastion/pi-lib';
+import { METRICS_EVENT, SSH_STATUS_EVENT, SSH_STATUS_REQUEST_EVENT } from '@devastion/pi-lib';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { createHarness } from './fake-pi.ts';
@@ -46,8 +45,8 @@ describe('edit-safety', () => {
     await h.read(path);
     put('a.ts', 'edited by you', 2000);
     const reply = await h.edit(path);
-    expect(reply?.block).toBeTruthy();
-    expect(reply?.reason?.includes('changed outside this session')).toBeTruthy();
+    expect(reply).toMatchObject({ block: true });
+    expect(reply?.reason).toContain('changed outside this session');
     expect(h.core.entries.map((entry) => entry.type)).toStrictEqual(['edit-safety:block']);
     await h.read(path);
     await expect(h.edit(path)).resolves.toBeUndefined();
@@ -57,7 +56,7 @@ describe('edit-safety', () => {
     const h = await started();
     const path = put('a.ts', 'one', 1000);
     const reply = await h.write(path);
-    expect(reply?.block).toBeTruthy();
+    expect(reply).toMatchObject({ block: true });
   });
 
   it('4: allows that write when requireReadBeforeWrite is false', async () => {
@@ -82,8 +81,8 @@ describe('edit-safety', () => {
     });
     await expect(h.edit(path)).resolves.toBeUndefined();
     const reply = await h.write(path);
-    expect(reply?.block).toBeTruthy();
-    expect(reply?.reason?.includes('`prettier --write a.ts`')).toBeTruthy();
+    expect(reply).toMatchObject({ block: true });
+    expect(reply?.reason).toContain('`prettier --write a.ts`');
   });
 
   it('8: blocks after a subagent edited the file', async () => {
@@ -92,7 +91,7 @@ describe('edit-safety', () => {
     await h.read(path);
     put('a.ts', 'subagent', 2000);
     const reply = await h.edit(path);
-    expect(reply?.block).toBeTruthy();
+    expect(reply).toMatchObject({ block: true });
   });
 
   it('an outside edit before bash stays outside after `pnpm test`', async () => {
@@ -102,7 +101,7 @@ describe('edit-safety', () => {
     put('a.ts', 'by you', 2000);
     await h.bash('pnpm test');
     const reply = await h.edit(path);
-    expect(reply?.reason?.includes('changed outside this session')).toBeTruthy();
+    expect(reply?.reason).toContain('changed outside this session');
   });
 
   it('an outside edit during bash is marked as bash', async () => {
@@ -128,7 +127,7 @@ describe('edit-safety', () => {
     );
     await expect(h.edit(path)).resolves.toBeUndefined();
     const reply = await h.write(path);
-    expect(reply?.reason?.includes('was changed by your command')).toBeTruthy();
+    expect(reply?.reason).toContain('was changed by your command');
   });
 
   it('/edit-safety off keeps tracking, so `on` checks against the earlier read', async () => {
@@ -139,7 +138,7 @@ describe('edit-safety', () => {
     put('a.ts', 'two', 2000);
     await h.command('on');
     const reply = await h.edit(path);
-    expect(reply?.block).toBeTruthy();
+    expect(reply).toMatchObject({ block: true });
   });
 
   it('`on` says so when the config disables the extension', async () => {
@@ -148,7 +147,7 @@ describe('edit-safety', () => {
     const h = await started(configFile);
     const path = put('a.ts', 'one', 1000);
     await h.command('on');
-    expect(h.notifications.at(-1)?.message.includes('disabled in the config')).toBeTruthy();
+    expect(h.notifications.at(-1)?.message).toContain('disabled in the config');
     await expect(h.write(path)).resolves.toBeUndefined();
   });
 
@@ -160,7 +159,7 @@ describe('edit-safety', () => {
     // oxlint-disable-next-line unicorn/no-null -- the ssh status payload uses null for no session
     h.core.events.emit(SSH_STATUS_EVENT, { active: null });
     const reply = await h.write(path);
-    expect(reply?.block).toBeTruthy();
+    expect(reply).toMatchObject({ block: true });
     await h.read(path);
     await expect(h.write(path)).resolves.toBeUndefined();
   });
@@ -186,7 +185,7 @@ describe('edit-safety', () => {
       await h.read(path);
     }
     const first = await h.write(paths[0] ?? '');
-    expect(first?.block).toBeTruthy();
+    expect(first).toMatchObject({ block: true });
     await expect(h.write(paths[1000] ?? '')).resolves.toBeUndefined();
     await expect(h.write(paths[1] ?? '')).resolves.toBeUndefined();
   });
@@ -208,7 +207,7 @@ describe('edit-safety', () => {
     const path = put('a.ts', 'one', 1000);
     await h.core.emit('tool_result', { toolName: 'read', input: { path }, isError: true, content: [] }, h.ctx);
     const reply = await h.write(path);
-    expect(reply?.block).toBeTruthy();
+    expect(reply).toMatchObject({ block: true });
   });
 
   it('9: does not track a file over the size limit', async () => {
@@ -220,7 +219,7 @@ describe('edit-safety', () => {
     put('big.ts', 'y'.repeat(100), 2000);
     await expect(h.edit(path)).resolves.toBeUndefined();
     const reply = await h.write(path);
-    expect(reply?.block).toBeTruthy();
+    expect(reply).toMatchObject({ block: true });
   });
 
   it('10: does nothing while ssh is active', async () => {
@@ -241,7 +240,7 @@ describe('edit-safety', () => {
     await h.read(b);
     await h.read(c);
     const reply = await h.write(a);
-    expect(reply?.block).toBeTruthy();
+    expect(reply).toMatchObject({ block: true });
     await expect(h.write(c)).resolves.toBeUndefined();
   });
 
@@ -250,11 +249,32 @@ describe('edit-safety', () => {
     const path = put('a.ts', 'one', 1000);
     await h.write(path);
     await h.command('');
-    expect(h.notifications.at(-1)?.message.includes('1 blocks')).toBeTruthy();
+    expect(h.notifications.at(-1)?.message).toContain('1 blocks');
     await h.command('off');
     await expect(h.write(path)).resolves.toBeUndefined();
     await h.command('on');
     const reply = await h.write(path);
-    expect(reply?.block).toBeTruthy();
+    expect(reply).toMatchObject({ block: true });
+  });
+});
+
+describe('edit-safety metrics event', () => {
+  it('emits a reason code, never the message or path', async () => {
+    const made = mkdtempSync(join(tmpdir(), 'edit-safety-metric-'));
+    try {
+      dir = realpathSync(made);
+      const h = await started();
+      const seen: unknown[] = [];
+      h.core.api.events.on(METRICS_EVENT, (data) => {
+        seen.push(data);
+      });
+      const path = put('a.ts', 'one', 1000);
+      await h.read(path);
+      put('a.ts', 'edited by you', 2000);
+      await h.edit(path);
+      expect(seen).toStrictEqual([{ ext: 'edit-safety', name: 'block', data: { reason: 'outside-change' } }]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

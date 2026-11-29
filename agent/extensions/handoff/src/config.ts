@@ -1,5 +1,5 @@
-import { isRecord } from '@devastion/pi-lib';
-import { agentConfigPath, describeError, readJsonFile } from '@devastion/pi-lib/config';
+import { isCount, isRecord } from '@devastion/pi-lib';
+import { agentConfigPath, createConfigLoader } from '@devastion/pi-lib/config';
 
 export type HandoffConfig = {
   /** Let the user edit the brief before the new session starts. */
@@ -30,10 +30,6 @@ function fallback(...warnings: readonly string[]): LoadResult {
   return { config: defaultConfig(), warnings };
 }
 
-function isPositiveInteger(value: unknown): value is number {
-  return typeof value === 'number' && Number.isInteger(value) && value > 0;
-}
-
 function readBoolean(
   source: Record<string, unknown>,
   key: 'review' | 'autoSend',
@@ -61,7 +57,7 @@ function readCount(
   if (raw === undefined) {
     return fallbackValue;
   }
-  if (isPositiveInteger(raw)) {
+  if (isCount(1)(raw)) {
     return raw;
   }
   warnings.push(`handoff: ${key} must be a positive integer; using ${String(fallbackValue)}`);
@@ -90,27 +86,9 @@ function parse(value: unknown, path: string): LoadResult {
 }
 
 /** Never throws: a missing file gives the defaults, anything else adds a warning. */
-export async function loadConfig(path: string = configPath()): Promise<LoadResult> {
-  const file = await readJsonFile(path);
-  switch (file.kind) {
-    case 'ok': {
-      return parse(file.value, path);
-    }
-    case 'missing': {
-      return fallback();
-    }
-    case 'unreadable': {
-      return fallback(
-        `handoff: cannot read ${path} (${describeError(file.error)}); defaults apply`,
-      );
-    }
-    case 'invalid': {
-      return fallback(
-        `handoff: ${path} is not valid JSON (${describeError(file.error)}); defaults apply`,
-      );
-    }
-    default: {
-      return file satisfies never;
-    }
-  }
-}
+export const loadConfig = createConfigLoader({
+  name: 'handoff',
+  defaultPath: configPath,
+  parse,
+  defaults: defaultConfig,
+});

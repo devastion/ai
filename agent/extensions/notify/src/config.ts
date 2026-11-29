@@ -1,5 +1,5 @@
-import { isCount, isRecord, isSeconds } from '@devastion/pi-lib';
-import { readJsonFile } from '@devastion/pi-lib/config';
+import { isCount, isRecord, isSeconds, readField } from '@devastion/pi-lib';
+import { agentConfigPath, createConfigLoader } from '@devastion/pi-lib/config';
 
 import { isAllowedUrl } from './channels/ntfy.ts';
 import { DESKTOP_SETTINGS, KINDS, TERMINAL_SETTINGS } from './types.ts';
@@ -18,7 +18,7 @@ export function defaultConfig(): NotifyConfig {
   };
 }
 
-export type ConfigResult = { readonly config: NotifyConfig; readonly warnings: string[] };
+export type ConfigResult = { readonly config: NotifyConfig; readonly warnings: readonly string[] };
 
 type Warn = (message: string) => void;
 
@@ -32,28 +32,6 @@ function isString(value: unknown): value is string {
 
 function oneOf<T extends string>(allowed: readonly T[]): (value: unknown) => value is T {
   return (value): value is T => typeof value === 'string' && allowed.some((item) => item === value);
-}
-
-type Field<T> = {
-  readonly raw: Readonly<Record<string, unknown>>;
-  readonly path: string;
-  readonly key: string;
-  readonly guard: (value: unknown) => value is T;
-  readonly expects: string;
-  readonly fallback: T;
-  readonly warn: Warn;
-};
-
-function field<T>(f: Field<T>): T {
-  const value = f.raw[f.key];
-  if (value === undefined) {
-    return f.fallback;
-  }
-  if (f.guard(value)) {
-    return value;
-  }
-  f.warn(`notify: "${f.path}${f.key}" must be ${f.expects}; using ${JSON.stringify(f.fallback)}`);
-  return f.fallback;
 }
 
 function section(
@@ -81,9 +59,9 @@ function buildEvents(raw: Readonly<Record<string, unknown>>, warn: Warn): Record
     }
   }
   function read(kind: Kind): boolean {
-    return field({
+    return readField({
       raw: events,
-      path: 'events.',
+      label: (name) => `notify: "events.${name}"`,
       key: kind,
       guard: isBoolean,
       expects: 'true or false',
@@ -102,8 +80,8 @@ function buildEvents(raw: Readonly<Record<string, unknown>>, warn: Warn): Record
 
 function buildNtfy(raw: Readonly<Record<string, unknown>>, warn: Warn): NotifyConfig['ntfy'] {
   const ntfy = section(raw, 'ntfy', warn);
-  const base = { raw: ntfy, path: 'ntfy.', warn };
-  const url = field({
+  const base = { raw: ntfy, label: (name: string) => `notify: "ntfy.${name}"`, warn };
+  const url = readField({
     ...base,
     key: 'url',
     guard: isString,
@@ -118,7 +96,7 @@ function buildNtfy(raw: Readonly<Record<string, unknown>>, warn: Warn): NotifyCo
   }
   return {
     url: allowed ? url : '',
-    includeSummary: field({
+    includeSummary: readField({
       ...base,
       key: 'includeSummary',
       guard: isBoolean,
@@ -132,45 +110,45 @@ const KNOWN_KEYS = Object.keys(defaultConfig());
 
 function buildConfig(raw: Readonly<Record<string, unknown>>, warn: Warn): NotifyConfig {
   const defaults = defaultConfig();
-  const base = { raw, path: '', warn };
+  const base = { raw, label: (name: string) => `notify: "${name}"`, warn };
   return {
     events: buildEvents(raw, warn),
-    minDurationSec: field({
+    minDurationSec: readField({
       ...base,
       key: 'minDurationSec',
       guard: isSeconds,
       expects: 'a number >= 0',
       fallback: defaults.minDurationSec,
     }),
-    promptDelayMs: field({
+    promptDelayMs: readField({
       ...base,
       key: 'promptDelayMs',
       guard: isCount(0),
       expects: 'an integer >= 0',
       fallback: defaults.promptDelayMs,
     }),
-    rateLimitSec: field({
+    rateLimitSec: readField({
       ...base,
       key: 'rateLimitSec',
       guard: isSeconds,
       expects: 'a number >= 0',
       fallback: defaults.rateLimitSec,
     }),
-    onlyWhenUnfocused: field({
+    onlyWhenUnfocused: readField({
       ...base,
       key: 'onlyWhenUnfocused',
       guard: isBoolean,
       expects: 'true or false',
       fallback: defaults.onlyWhenUnfocused,
     }),
-    terminal: field<TerminalSetting>({
+    terminal: readField<TerminalSetting>({
       ...base,
       key: 'terminal',
       guard: oneOf(TERMINAL_SETTINGS),
       expects: `one of ${TERMINAL_SETTINGS.join(', ')}`,
       fallback: defaults.terminal,
     }),
-    desktop: field<DesktopSetting>({
+    desktop: readField<DesktopSetting>({
       ...base,
       key: 'desktop',
       guard: oneOf(DESKTOP_SETTINGS),
@@ -199,29 +177,9 @@ export function validateConfig(raw: unknown, source: string): ConfigResult {
 }
 
 /** Reads the global file. A missing file is normal; any other failure falls back with a warning. */
-export async function loadConfig(path: string): Promise<ConfigResult> {
-  const file = await readJsonFile(path);
-  switch (file.kind) {
-    case 'ok': {
-      return validateConfig(file.value, path);
-    }
-    case 'missing': {
-      return { config: defaultConfig(), warnings: [] };
-    }
-    case 'unreadable': {
-      return {
-        config: defaultConfig(),
-        warnings: [`notify: cannot read ${path}: ${String(file.error)}`],
-      };
-    }
-    case 'invalid': {
-      return {
-        config: defaultConfig(),
-        warnings: [`notify: invalid JSON in ${path}: ${String(file.error)}`],
-      };
-    }
-    default: {
-      return file satisfies never;
-    }
-  }
-}
+export const loadConfig = createConfigLoader({
+  name: 'notify',
+  defaultPath: () => agentConfigPath('notify.json'),
+  parse: validateConfig,
+  defaults: defaultConfig,
+});

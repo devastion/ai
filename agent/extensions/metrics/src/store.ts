@@ -3,8 +3,7 @@ import { appendFile, mkdir, readdir, unlink } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 
-import { isRecord } from '@devastion/pi-lib';
-import { describeError } from '@devastion/pi-lib/config';
+import { describeError, isRecord } from '@devastion/pi-lib';
 
 import type { MetricsRecord } from './record.ts';
 

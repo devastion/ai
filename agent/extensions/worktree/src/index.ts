@@ -1,10 +1,10 @@
 import {
   completeSubcommands,
+  describeError,
   parseSshStatus,
   SSH_STATUS_EVENT,
   SSH_STATUS_REQUEST_EVENT,
 } from '@devastion/pi-lib';
-import { describeError } from '@devastion/pi-lib/config';
 import { copyToClipboard } from '@earendil-works/pi-coding-agent';
 import type { ExtensionAPI, ExtensionCommandContext } from '@earendil-works/pi-coding-agent';
 

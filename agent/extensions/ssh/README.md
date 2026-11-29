@@ -76,6 +76,7 @@ warning.
 | `header`      | The environment line describes the local machine             | Hide it (`specs/header.md` §6)                                                                                      |
 | `diagnostics` | Runs `tsc`/`ruff` locally on remote paths                    | Skip while remote, or run through `ssh` (decide in its spec)                                                        |
 | `checkpoint`  | Snapshots the local repo                                     | Skip while remote, and say so in its status                                                                         |
+| `process`     | Spawns local processes that do not belong to the remote host | Refuse every action while remote (reads `ssh/status/v1`); the tool is also taken out of the active tools            |
 
 ## Known limits
 

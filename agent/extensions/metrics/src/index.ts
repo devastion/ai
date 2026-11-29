@@ -1,6 +1,8 @@
+/* oxlint-disable import/max-dependencies -- the metrics event channel comes from the shared library */
 import { readdir } from 'node:fs/promises';
 import { basename, dirname } from 'node:path';
 
+import { METRICS_EVENT } from '@devastion/pi-lib';
 import { agentConfigPath } from '@devastion/pi-lib/config';
 import type { ExtensionAPI, ExtensionContext } from '@earendil-works/pi-coding-agent';
 
@@ -22,8 +24,6 @@ import type { Meta, MetricsRecord, ToolEnd } from './record.ts';
 import { createStore, dayOf, readRecords, realFs } from './store.ts';
 import type { Store, StoreFs } from './store.ts';
 
-/** Channel other extensions emit on (metrics spec §4). */
-export const METRICS_EVENT = 'metrics/event/v1';
 /** pi-subagents lifecycle channels (payload checked for opensec-pi-subagents 0.20.13). */
 export const SUBAGENT_EVENTS = ['subagents:completed', 'subagents:failed'] as const;
 

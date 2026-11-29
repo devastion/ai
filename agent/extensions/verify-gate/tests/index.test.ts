@@ -1,4 +1,4 @@
-import { SSH_STATUS_EVENT } from '@devastion/pi-lib';
+import { METRICS_EVENT, SSH_STATUS_EVENT } from '@devastion/pi-lib';
 import { describe, expect, it } from 'vitest';
 
 import { failing, flush, hangUntilAbort, messageOf, PACKAGE_JSON, result, scripted, started } from './fake-pi.ts';
@@ -221,5 +221,21 @@ describe('verify-gate behaviour', () => {
     await h.settle();
     await h.start();
     expect(h.status()).toBeUndefined();
+  });
+});
+
+describe('verify-gate metrics event', () => {
+  it('emits the result of a gate run', async () => {
+    const h = await started({ respond: scripted({ typecheck: failing('a.ts:1:1 error TS1\n', 2) }) });
+    const seen: unknown[] = [];
+    h.core.api.events.on(METRICS_EVENT, (data) => {
+      seen.push(data);
+    });
+    await h.prompt();
+    await h.edit();
+    await h.settle();
+    expect(seen).toStrictEqual([
+      { ext: 'verify-gate', name: 'result', data: { passed: false, round: 0, check: 'typecheck' } },
+    ]);
   });
 });

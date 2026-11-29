@@ -18,6 +18,26 @@ describe('desktop channel', () => {
     expect(notifications(fake)).toHaveLength(2);
   });
 
+  it('falls back to osascript when terminal-notifier is missing', async () => {
+    const session = await startSession({
+      platform: 'darwin',
+      env: { TERM_PROGRAM: 'ghostty' },
+      exec: (command) =>
+        command === 'terminal-notifier'
+          ? { stdout: '', stderr: 'spawn terminal-notifier ENOENT', code: 1 }
+          : { stdout: '', stderr: '', code: 0 },
+    });
+    const { fake } = session;
+    await runAgent(session, 30);
+    fake.clock.advance(60 * SECOND);
+    await runAgent(session, 30);
+    expect(fake.exec.mock.calls.map(([command]) => command)).toStrictEqual([
+      'terminal-notifier',
+      'osascript',
+      'osascript',
+    ]);
+  });
+
   it('does not run a desktop command over SSH', async () => {
     const session = await startSession({ env: { SSH_CONNECTION: '1 2 3 4' } });
     await runAgent(session, 30);

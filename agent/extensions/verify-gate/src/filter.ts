@@ -1,11 +1,11 @@
+import { stripAnsi } from '@devastion/pi-lib';
+
 const DEFAULT_MAX_BYTES = 4096;
 const CONTEXT_LINES = 2;
 const MAX_LINE_CHARS = 300;
 const MIN_DEDUPE_CHARS = 4;
 const MARKER_RESERVE_BYTES = 40;
 
-// oxlint-disable-next-line eslint/no-control-regex -- matching the ESC byte is the point
-const ANSI = /\u001B(?:\[[0-?]*[ -/]*[@-~]|\][^\u0007\u001B]*(?:\u0007|\u001B\\)|[@-Z\\-_])/gu;
 const MARKER = /error|Error|FAIL|failed|✗|×|Traceback|AssertionError|^E |[\w./\\-]+:\d+:\d+/u;
 
 export function mergeOutput(stdout: string, stderr: string): string {
@@ -16,8 +16,7 @@ export function mergeOutput(stdout: string, stderr: string): string {
 
 /** Drops ANSI sequences, and for `\r` progress redraws keeps only the last segment of the line. */
 function clean(text: string): string[] {
-  const lines = text
-    .replaceAll(ANSI, '')
+  const lines = stripAnsi(text)
     .replaceAll('\r\n', '\n')
     .split('\n')
     .map((line) => line.split('\r').findLast((part) => part !== '') ?? '');

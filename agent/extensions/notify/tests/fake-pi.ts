@@ -1,4 +1,5 @@
 import { createFakePiCore } from '@devastion/pi-lib/testing';
+import type { ExecReply } from '@devastion/pi-lib/testing';
 /* oxlint-disable typescript/promise-function-async -- test doubles record into mutable collections, return pre-resolved promises and are partial fakes of pi's API */
 import type { ExtensionContext } from '@earendil-works/pi-coding-agent';
 import { vi } from 'vitest';
@@ -10,7 +11,6 @@ import { createNotify } from '../src/index.ts';
 import type { Clock, Deps } from '../src/notifier.ts';
 import type { Env, NotifyConfig } from '../src/types.ts';
 
-export type ExecReply = { stdout: string; stderr: string; code: number };
 type InputListener = (data: string) => { consume?: boolean } | undefined;
 
 export type FakeClock = Clock & {

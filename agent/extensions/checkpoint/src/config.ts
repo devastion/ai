@@ -1,5 +1,5 @@
-import { isRecord } from '@devastion/pi-lib';
-import { agentConfigPath, describeError, readJsonFile } from '@devastion/pi-lib/config';
+import { isCount, isRecord } from '@devastion/pi-lib';
+import { agentConfigPath, createConfigLoader } from '@devastion/pi-lib/config';
 
 export type CheckpointConfig = {
   readonly enabled: boolean;
@@ -51,7 +51,7 @@ function readNumber(json: Record<string, unknown>, key: NumberKey, warnings: str
   if (value === undefined) {
     return fallback;
   }
-  if (typeof value === 'number' && Number.isInteger(value) && value >= MINIMUM[key]) {
+  if (isCount(MINIMUM[key])(value)) {
     return value;
   }
   warnings.push(
@@ -113,32 +113,10 @@ export function parseConfig(json: unknown, path: string): LoadResult {
   };
 }
 
-function defaults(warning?: string): LoadResult {
-  return { config: defaultConfig(), warnings: warning === undefined ? [] : [warning] };
-}
-
 /** Reads the global config. A missing file gives the defaults; nothing here throws. */
-export async function loadConfig(path = configPath()): Promise<LoadResult> {
-  const file = await readJsonFile(path);
-  switch (file.kind) {
-    case 'ok': {
-      return parseConfig(file.value, path);
-    }
-    case 'missing': {
-      return defaults();
-    }
-    case 'unreadable': {
-      return defaults(
-        `checkpoint: cannot read ${path} (${describeError(file.error)}); defaults apply`,
-      );
-    }
-    case 'invalid': {
-      return defaults(
-        `checkpoint: ${path} is not valid JSON (${describeError(file.error)}); defaults apply`,
-      );
-    }
-    default: {
-      return file satisfies never;
-    }
-  }
-}
+export const loadConfig = createConfigLoader({
+  name: 'checkpoint',
+  defaultPath: configPath,
+  parse: parseConfig,
+  defaults: defaultConfig,
+});

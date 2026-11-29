@@ -1,3 +1,4 @@
+import { describeError } from '@devastion/pi-lib';
 /* oxlint-disable promise/avoid-new -- the event bus and abort signals are callback APIs */
 import type { EventBus } from '@earendil-works/pi-coding-agent';
 
@@ -16,10 +17,6 @@ const PING_TIMEOUT_MS = 1000;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
-}
-
-function describe(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 
 function failure(message: string): Outcome {
@@ -67,7 +64,7 @@ export async function generateBrief(options: {
     if (options.cancel.aborted) {
       return { kind: 'cancelled' };
     }
-    return timeout.aborted ? failure('timed out') : failure(describe(error));
+    return timeout.aborted ? failure('timed out') : failure(describeError(error));
   }
 }
 

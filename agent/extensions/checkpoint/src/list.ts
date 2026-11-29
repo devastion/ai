@@ -1,3 +1,5 @@
+import { truncate } from '@devastion/pi-lib';
+
 import { parseMeta } from './summary.ts';
 import type { Reason } from './summary.ts';
 
@@ -83,7 +85,7 @@ export function formatClock(epochSeconds: number): string {
 
 function shorten(text: string): string {
   const flat = text.replaceAll(/\s+/gu, ' ').trim();
-  return flat.length > PROMPT_LIMIT ? `${flat.slice(0, PROMPT_LIMIT - 1)}…` : flat;
+  return truncate(flat, PROMPT_LIMIT);
 }
 
 /** `[n] <HH:mm> turn <t> · <prompt 50 chars> · <files> files` */

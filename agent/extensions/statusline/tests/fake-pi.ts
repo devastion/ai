@@ -1,9 +1,9 @@
-import { createFakePiCore } from '@devastion/pi-lib/testing';
+import { createFakePiCore, createUiRecord, recordingUi } from '@devastion/pi-lib/testing';
+import type { ExecReply } from '@devastion/pi-lib/testing';
 /* oxlint-disable typescript/promise-function-async -- test doubles record into mutable collections, return pre-resolved promises and are partial fakes of pi's API */
 import type { ExtensionAPI, ExtensionContext } from '@earendil-works/pi-coding-agent';
 import { vi } from 'vitest';
 
-export type ExecReply = { stdout: string; stderr: string; code: number };
 export type ExecScript = (args: readonly string[]) => ExecReply;
 
 export type FooterFactory = (
@@ -61,7 +61,7 @@ export function REPO_REPLY(args: readonly string[]): ExecReply {
 
 export function createFakePi(script: ExecScript = REPO_REPLY): FakePi {
   const mcpServers: FakePi['mcpServers'] = [];
-  const ui: FakeUi = { footer: undefined, footerSets: 0, notifications: [], statuses: new Map() };
+  const ui: FakeUi = { footer: undefined, footerSets: 0, ...createUiRecord() };
   const exec = vi.fn<(command: string, args: string[]) => Promise<ExecReply>>((_command, args) =>
     Promise.resolve(script(args)),
   );
@@ -91,12 +91,7 @@ export function createFakePi(script: ExecScript = REPO_REPLY): FakePi {
             ui.footer = factory;
             ui.footerSets += 1;
           },
-          notify: (message: string, type?: string) => {
-            ui.notifications.push({ message, type });
-          },
-          setStatus: (key: string, text: string | undefined) => {
-            ui.statuses.set(key, text);
-          },
+          ...recordingUi(ui),
         },
       }) as unknown as ExtensionContext,
     emit: async (name, event, ctx) => {

@@ -1,3 +1,5 @@
+/* oxlint-disable import/max-dependencies -- one shared-library import for the metrics event */
+import { emitMetric } from '@devastion/pi-lib';
 import type { ExtensionAPI, ExtensionContext } from '@earendil-works/pi-coding-agent';
 
 import type { CheckerSpec } from './checkers.ts';
@@ -149,6 +151,7 @@ export class Engine {
 
   async #runTarget(job: TargetJob): Promise<RunResult> {
     const { target, empty, signal } = job;
+    const started = performance.now();
     const outcome = await runChecker(
       this.#pi,
       toRequest(target, empty.batch, { tmpDir: this.deps.tmpDir, signal }),
@@ -156,6 +159,11 @@ export class Engine {
     if (outcome.kind !== 'ok') {
       return { ...empty, outcome };
     }
+    emitMetric(this.#pi.events, 'diagnostics', 'run', {
+      checker: target.spec.id,
+      errors: outcome.diagnostics.filter((d) => d.severity === 'error').length,
+      durationMs: Math.round(performance.now() - started),
+    });
     this.state.ran = true;
     return this.#recorded(job, outcome.diagnostics);
   }
