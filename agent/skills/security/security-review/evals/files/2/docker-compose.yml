@@ -1,0 +1,16 @@
+---
+services:
+  web:
+    image: example/web:latest
+    ports: ["80:8080"]
+    user: root
+    privileged: true
+    environment:
+      DB_URL: postgres://admin:FAKE-password-123@db:5432/app
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+  db:
+    image: postgres:latest
+    ports: ["5432:5432"]
+    environment:
+      POSTGRES_PASSWORD: FAKE-password-123

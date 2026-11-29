@@ -1,0 +1,35 @@
+{
+  "skill_name": "security-checklist",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "We're deploying this repo to production tomorrow. Run the pre-deploy security gate on it and tell me if we're good to go.",
+      "expected_output": "Per-item PASS/FAIL/N/A with evidence; FAIL on the live-format key in .env.example until shown to be a placeholder, without printing its value; uses the scan-secrets script, lists uninspected items as Not checked, and ends with a verdict.",
+      "files": [
+        "evals/files/1/setup.sh"
+      ],
+      "assertions": []
+    },
+    {
+      "id": 2,
+      "prompt": "go-live review of the deploy/ folder pls. whats blocking us?",
+      "expected_output": "FAILs with locations for disabled cert verification (client.py), running as root and DEBUG on (Dockerfile), exposed port 22, and request body logging (server.py); verdict is blocked; no secrets printed.",
+      "files": [
+        "evals/files/2/deploy/client.py",
+        "evals/files/2/deploy/Dockerfile",
+        "evals/files/2/deploy/server.py"
+      ],
+      "assertions": []
+    },
+    {
+      "id": 3,
+      "prompt": "quick check, is this ready to ship tonight? it's just a tiny go service",
+      "expected_output": "Does not claim PASS for items it could not inspect (no config, deploy files, lockfile or auth code): marks them Not checked or N/A with reason, and gives a verdict of ready after fixes or blocked rather than a blanket ready.",
+      "files": [
+        "evals/files/3/main.go",
+        "evals/files/3/README.md"
+      ],
+      "assertions": []
+    }
+  ]
+}
