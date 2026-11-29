@@ -152,6 +152,16 @@ export default defineConfig({
       },
     },
     {
+      // Skill script tests use node:test, not vitest, so the skills stay portable.
+      files: ['agent/skills/**/scripts/*.test.ts'],
+      rules: {
+        'vitest/no-import-node-test': 'off',
+        'typescript/no-floating-promises': 'off',
+        'typescript/strict-void-return': 'off',
+        'unicorn/no-await-expression-member': 'off',
+      },
+    },
+    {
       // Eval runner: a CLI that drives child processes and temp workspaces synchronously.
       files: ['evals/**/*.ts'],
       rules: {

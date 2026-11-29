@@ -14,10 +14,12 @@ pnpm run check
 | --- | --- |
 | `build` | Compile `agent/` to `dist/` with `tsconfig.build.json` |
 | `typecheck` | Type-check sources, tests and config files |
-| `test` | Run Vitest once |
+| `test` | Run Vitest once, then `test:skills` |
+| `test:skills` | Run the `node:test` tests of the skill scripts |
 | `lint` / `lint:fix` | Run oxlint with type-aware rules and type checking |
 | `format` / `format:check` | Run oxfmt |
 | `fetch-schemas` | Fetch the pi and pi-fff JSON Schemas into `agent/_schemas/*.schema.json`, then write TypeScript types to `agent/types/` |
+| `transpile` | Write `dist/` in the layout of `$PI_CODING_AGENT_DIR`: `settings.json`, `keybindings.json`, `pi-fff.json`, `subagents.json`, `AGENTS.md`, `APPEND_SYSTEM.md`, `agents/` rendered from `agent/types/agent-defs.ts`, `prompts/` rendered from `agent/prompts.ts`, and `skills/` (copy of `agent/skills/` with registered `SKILL.md` rendered from `skill.ts`; skill scripts and their tests stay `.ts` and run with `node`) |
 | `fix` | Run `lint:fix`, then `format` |
 | `check` | Run `format:check`, `lint`, `typecheck` and `test` |
 
@@ -27,7 +29,7 @@ pnpm run check
 | --- | --- |
 | `tsconfig.strict.json` | Shared strict compiler options |
 | `tsconfig.json` | Editor and `typecheck`: all files, no emit |
-| `tsconfig.build.json` | `build`: `agent/` without tests, emits to `dist/` |
+| `tsconfig.build.json` | `build`: `agent/` without tests and skills, emits to `dist/` |
 
 ## Editor
 

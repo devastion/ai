@@ -36,6 +36,7 @@ function environment(): Section {
       'macOS and NixOS with declarative, reproducible configuration. GNU coreutils on both.',
       `The Bash tool runs ${code('/bin/bash')} 3.2 on macOS. Avoid bash 4+ features such as ${code('declare -A')} and ${code('mapfile')}.`,
       'When you share a command, note where it differs on BSD or macOS defaults.',
+      `I prefer vim keybindings and the ${code('tokyonight-night')} color scheme. Use them in editor, terminal, and tool configuration.`,
     ]),
   );
 }

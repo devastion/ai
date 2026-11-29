@@ -40,7 +40,7 @@ stages = ["pre-commit"]
 
 [[repos.hooks]]
 id = "test"
-name = "vitest"
+name = "tests"
 language = "system"
 entry = "pnpm run -s test"
 pass_filenames = false

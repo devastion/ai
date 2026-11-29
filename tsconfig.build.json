@@ -8,5 +8,13 @@
     "noEmitOnError": true
   },
   "include": ["agent"],
-  "exclude": ["agent/**/*.test.ts", "agent/extensions/*/tests/**", "agent/packages/lib/testing/**"]
+  "exclude": [
+    "agent/agents/**",
+    "agent/config/**",
+    "agent/types/**",
+    "agent/skills/**",
+    "agent/**/*.test.ts",
+    "agent/extensions/*/tests/**",
+    "agent/packages/lib/testing/**"
+  ]
 }
