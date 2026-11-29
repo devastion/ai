@@ -48,6 +48,15 @@ export const NO_SHELL =
 export const WRITE_IN_SCOPE =
   "You write files. Create, edit or delete files only inside the task's scope.";
 
+export const GH_READ_ONLY =
+  'Use `gh` for read commands only: `view`, `list`, `diff`, `checks`, `run view`, and `api` GET. Never run `gh pr create|merge|comment`, `gh issue create|close`, `gh workflow run` or `gh release create`.';
+
+export const NO_GIT_WRITE =
+  'Never run `git commit`, `git push`, `git tag`, `git add`, `git rebase --continue` or `git merge --continue`. Tell the user which command to run.';
+
+export const NO_PUBLISH =
+  'Never publish: `npm publish`, `uv publish`, `twine upload`, `gh release create`, `nix copy`.';
+
 export const PARALLEL_EDITS =
   'If the task says other agents are editing in parallel, touch only the files the task assigns to you.';
 

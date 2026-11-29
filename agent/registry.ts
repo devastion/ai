@@ -7,16 +7,31 @@ import { planCritic } from './agents/analysis/plan-critic.ts';
 import { planner } from './agents/analysis/planner.ts';
 import { researcher } from './agents/analysis/researcher.ts';
 import { scout } from './agents/analysis/scout.ts';
+import { cliBuilder } from './agents/cli/cli-builder.ts';
+import { cliDesigner } from './agents/cli/cli-designer.ts';
+import { packager } from './agents/cli/packager.ts';
+import { deadCodeFinder } from './agents/code/dead-code-finder.ts';
 import { debuggerAgent } from './agents/code/debugger.ts';
 import { generalPurpose } from './agents/code/general-purpose.ts';
 import { implementer } from './agents/code/implementer.ts';
+import { perfProfiler } from './agents/code/perf-profiler.ts';
 import { simplifier } from './agents/code/simplifier.ts';
 import { testWriter } from './agents/code/test-writer.ts';
+import { upgradePlanner } from './agents/code/upgrade-planner.ts';
 import { verifier } from './agents/code/verifier.ts';
 import { docsWriter } from './agents/docs/docs-writer.ts';
+import { specWriter } from './agents/docs/spec-writer.ts';
+import { ciInvestigator } from './agents/git/ci-investigator.ts';
 import { committer } from './agents/git/committer.ts';
+import { conflictResolver } from './agents/git/conflict-resolver.ts';
+import { reviewTriager } from './agents/git/review-triager.ts';
+import { nixBuilder } from './agents/infra/nix-builder.ts';
+import { nixDebugger } from './agents/infra/nix-debugger.ts';
+import { incidentWriter } from './agents/ops/incident-writer.ts';
 import { logSummarizer } from './agents/ops/log-summarizer.ts';
+import { shellScripter } from './agents/ops/shell-scripter.ts';
 import { reviewer } from './agents/review/reviewer.ts';
+import { secretScanner } from './agents/security/secret-scanner.ts';
 import { securityReviewer } from './agents/security/security-reviewer.ts';
 import { critiquePrompt } from './prompts/analysis/critique.ts';
 import { designPrompt } from './prompts/analysis/design.ts';
@@ -41,13 +56,17 @@ import { upgradePrompt } from './prompts/code/upgrade.ts';
 import { docsPrompt } from './prompts/docs/docs.ts';
 import { reportPrompt } from './prompts/docs/report.ts';
 import { specPrompt } from './prompts/docs/spec.ts';
+import { ciPrompt } from './prompts/git/ci.ts';
 import { commitPrompt } from './prompts/git/commit.ts';
 import { prPrompt } from './prompts/git/pr.ts';
 import { readyPrompt } from './prompts/git/ready.ts';
 import { releaseNotesPrompt } from './prompts/git/release-notes.ts';
 import { resolveConflictsPrompt } from './prompts/git/resolve-conflicts.ts';
+import { triagePrompt } from './prompts/git/triage.ts';
+import { nixPrompt } from './prompts/infra/nix.ts';
 import { logsPrompt } from './prompts/ops/logs.ts';
 import { postmortemPrompt } from './prompts/ops/postmortem.ts';
+import { scriptPrompt } from './prompts/ops/script.ts';
 import { reviewPrompt } from './prompts/review/review.ts';
 import { verifyPrompt } from './prompts/review/verify.ts';
 import { securityPrompt } from './prompts/security/security.ts';
@@ -148,6 +167,21 @@ export const agents: readonly AgentEntry[] = [
   { file: 'ops/log-summarizer', doc: logSummarizer },
   { file: 'review/reviewer', doc: reviewer },
   { file: 'security/security-reviewer', doc: securityReviewer },
+  { file: 'code/dead-code-finder', doc: deadCodeFinder },
+  { file: 'code/perf-profiler', doc: perfProfiler },
+  { file: 'code/upgrade-planner', doc: upgradePlanner },
+  { file: 'docs/spec-writer', doc: specWriter },
+  { file: 'git/ci-investigator', doc: ciInvestigator },
+  { file: 'git/conflict-resolver', doc: conflictResolver },
+  { file: 'git/review-triager', doc: reviewTriager },
+  { file: 'infra/nix-builder', doc: nixBuilder },
+  { file: 'infra/nix-debugger', doc: nixDebugger },
+  { file: 'cli/cli-builder', doc: cliBuilder },
+  { file: 'cli/cli-designer', doc: cliDesigner },
+  { file: 'cli/packager', doc: packager },
+  { file: 'ops/incident-writer', doc: incidentWriter },
+  { file: 'ops/shell-scripter', doc: shellScripter },
+  { file: 'security/secret-scanner', doc: secretScanner },
 ];
 
 export type PromptEntry = Readonly<{ name: string; doc: Doc }>;
@@ -188,4 +222,8 @@ export const prompts: readonly PromptEntry[] = [
   { name: 'ready', doc: readyPrompt },
   { name: 'release-notes', doc: releaseNotesPrompt },
   { name: 'resolve-conflicts', doc: resolveConflictsPrompt },
+  { name: 'nix', doc: nixPrompt },
+  { name: 'ci', doc: ciPrompt },
+  { name: 'triage', doc: triagePrompt },
+  { name: 'script', doc: scriptPrompt },
 ];
