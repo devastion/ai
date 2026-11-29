@@ -25,9 +25,10 @@ export const PATTERNS: readonly Pattern[] = [
   { id: 'openai-key', regex: /\bsk-(?:proj-)?[A-Za-z0-9_-]{20,}/gu },
   { id: 'npm-token', regex: /\bnpm_[A-Za-z0-9]{36}\b/gu },
   { id: 'jwt', regex: /\beyJ[\w-]{5,}\.[\w-]{5,}\.[\w-]{5,}/gu },
-  // Only the password is the match: the lookbehind keeps `scheme://user:`, the lookahead `@`.
+  // Only the password is the match: the lookbehind keeps `scheme://user:` (the user may be empty),
+  // the lookahead `@`. Greedy, so a password with `/` ends at the last `@` before whitespace.
   {
     id: 'url-password',
-    regex: /(?<=\b[a-z][a-z0-9+.-]*:\/\/[^\s:/@]+:)(?!\[REDACTED:)[^\s@/]+(?=@)/gu,
+    regex: /(?<=\b[a-z][a-z0-9+.-]*:\/\/[^\s:/@]*:)(?!\[REDACTED:)[^\s"'`<>]+(?=@)/gu,
   },
 ];

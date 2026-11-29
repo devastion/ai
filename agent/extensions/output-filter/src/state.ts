@@ -4,7 +4,8 @@ import type { Config } from './config.ts';
 
 export type State = {
   config: Config;
-  userOff: boolean;
+  /** `/output-filter on|off`; `undefined` follows the config. */
+  override: 'on' | 'off' | undefined;
   lines: number;
   chars: number;
   hits: Map<string, number>;
@@ -14,7 +15,7 @@ export type State = {
 export function createState(): State {
   return {
     config: DEFAULT_CONFIG,
-    userOff: false,
+    override: undefined,
     lines: 0,
     chars: 0,
     hits: new Map(),
@@ -24,7 +25,7 @@ export function createState(): State {
 
 /** Per-session reset; the config is reloaded separately. */
 export function resetState(state: State): void {
-  state.userOff = false;
+  state.override = undefined;
   state.lines = 0;
   state.chars = 0;
   state.hits = new Map();

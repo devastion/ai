@@ -17,6 +17,8 @@ export type StoreFs = {
   readonly appendFile: (path: string, data: string) => Promise<void>;
   readonly mkdir: (path: string) => Promise<void>;
   readonly readdir: (path: string) => Promise<string[]>;
+  /** Streams a file line by line. */
+  readonly readLines: (path: string) => AsyncIterable<string>;
   readonly unlink: (path: string) => Promise<void>;
 };
 
@@ -31,6 +33,11 @@ export const realFs: StoreFs = {
     const names = await readdir(path);
     return names;
   },
+  readLines: (path) =>
+    createInterface({
+      input: createReadStream(path, { encoding: 'utf8' }),
+      crlfDelay: Infinity,
+    }),
   unlink: async (path) => {
     await unlink(path);
   },
@@ -62,11 +69,39 @@ export function dayOf(date: Date): string {
   return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
 }
 
+/** Records grouped by their own day, in order, so a flush after midnight splits correctly. */
+function groupByDay(
+  batch: readonly MetricsRecord[],
+  now: () => Date,
+): Array<[string, MetricsRecord[]]> {
+  const groups = new Map<string, MetricsRecord[]>();
+  for (const record of batch) {
+    const parsed = new Date(record.t);
+    const day = dayOf(Number.isNaN(parsed.getTime()) ? now() : parsed);
+    const group = groups.get(day) ?? [];
+    group.push(record);
+    groups.set(day, group);
+  }
+  return [...groups];
+}
+
 export function createStore(options: StoreOptions): Store {
   const { dir, fs, now, warn } = options;
   let buffer: MetricsRecord[] = [];
   let warned = false;
   let queue: Promise<void> = Promise.resolve();
+
+  function warnOnce(error: unknown): void {
+    if (warned) {
+      return;
+    }
+    warned = true;
+    try {
+      warn(`metrics: cannot write to ${dir}: ${describeError(error)}`);
+    } catch {
+      // A failing warning must not break the flush queue.
+    }
+  }
 
   async function writeOut(): Promise<void> {
     if (buffer.length === 0) {
@@ -74,18 +109,20 @@ export function createStore(options: StoreOptions): Store {
     }
     const batch = buffer;
     buffer = [];
-    const text = `${batch.map((record) => JSON.stringify(record)).join('\n')}\n`;
+    const groups = groupByDay(batch, now);
+    let written = 0;
     try {
-      const file = join(dir, `${dayOf(now())}.jsonl`);
       await fs.mkdir(dir);
-      await fs.appendFile(file, text);
-    } catch (error: unknown) {
-      // Keep the records, newest last; drop the oldest beyond the cap.
-      buffer = [...batch, ...buffer].slice(-MAX_BUFFER);
-      if (!warned) {
-        warned = true;
-        warn(`metrics: cannot write to ${dir}: ${describeError(error)}`);
+      for (const [day, records] of groups) {
+        const text = `${records.map((record) => JSON.stringify(record)).join('\n')}\n`;
+        // oxlint-disable-next-line eslint/no-await-in-loop -- day files are appended in order
+        await fs.appendFile(join(dir, `${day}.jsonl`), text);
+        written += records.length;
       }
+    } catch (error: unknown) {
+      // Keep the unwritten records, newest last; drop the oldest beyond the cap.
+      buffer = [...batch.slice(written), ...buffer].slice(-MAX_BUFFER);
+      warnOnce(error);
     }
   }
 
@@ -99,7 +136,11 @@ export function createStore(options: StoreOptions): Store {
     flush: async () => {
       const previous = queue;
       queue = (async () => {
-        await previous;
+        try {
+          await previous;
+        } catch {
+          // An earlier failure was already reported; this flush still runs.
+        }
         await writeOut();
       })();
       await queue;
@@ -148,10 +189,14 @@ function isRecordLine(value: unknown): value is MetricsRecord {
 }
 
 /** Streams the day files from `sinceDay` on, line by line. Lines that do not parse are skipped. */
-export async function* readRecords(dir: string, sinceDay: string): AsyncGenerator<MetricsRecord> {
+export async function* readRecords(
+  dir: string,
+  sinceDay: string,
+  fs: Pick<StoreFs, 'readdir' | 'readLines'> = realFs,
+): AsyncGenerator<MetricsRecord> {
   let names: string[];
   try {
-    names = await readdir(dir);
+    names = await fs.readdir(dir);
   } catch {
     return;
   }
@@ -162,12 +207,8 @@ export async function* readRecords(dir: string, sinceDay: string): AsyncGenerato
     })
     .toSorted();
   for (const name of files) {
-    const lines = createInterface({
-      input: createReadStream(join(dir, name), { encoding: 'utf8' }),
-      crlfDelay: Infinity,
-    });
     // oxlint-disable-next-line eslint/no-await-in-loop -- files are read in order, streaming
-    for await (const line of lines) {
+    for await (const line of fs.readLines(join(dir, name))) {
       const parsed = parseLine(line);
       if (isRecordLine(parsed)) {
         yield parsed;

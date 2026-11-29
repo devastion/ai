@@ -1,5 +1,5 @@
 /* oxlint-disable eslint/no-param-reassign -- the session state is a mutable holder that these helpers update */
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 
 import { completeSubcommands } from '@devastion/pi-lib';
 import { agentConfigPath } from '@devastion/pi-lib/config';
@@ -99,7 +99,7 @@ export function createRedact(pi: ExtensionAPI, deps: Deps): void {
 
   pi.on('tool_result', (event) => onToolResult(state, event));
   pi.on('context', (event) => onContext(state, event));
-  pi.on('tool_call', (event) => onToolCall(event));
+  pi.on('tool_call', (event) => onToolCall(state, event));
 
   pi.on('agent_settled', () => {
     for (const [kind, n] of state.counts) {
@@ -131,6 +131,15 @@ export function realDeps(): Deps {
           return readdirSync(dir);
         } catch {
           return [];
+        }
+      },
+      fileSize: (path): number | undefined => {
+        try {
+          // oxlint-disable-next-line node/no-sync -- see listDir
+          const stats = statSync(path);
+          return stats.isFile() ? stats.size : undefined;
+        } catch {
+          return undefined;
         }
       },
       readFile: (path): string | undefined => {

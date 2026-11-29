@@ -28,9 +28,14 @@ function stripAnsi(text: string): string {
   return text.replaceAll(ANSI, '');
 }
 
-function finalCarriageReturnState(line: string): string {
-  const trimmed = line.replace(/\r+$/u, '');
-  return trimmed.slice(trimmed.lastIndexOf('\r') + 1);
+/**
+ * The final state of a progress line. A protected segment that a later `\r` overwrote is kept
+ * as a line of its own, so the carriage-return step never hides an error.
+ */
+function finalCarriageReturnState(line: string, keep: readonly RegExp[]): string[] {
+  const segments = line.replace(/\r+$/u, '').split('\r');
+  const last = segments.pop() ?? '';
+  return [...segments.filter((segment) => keep.some((re) => re.test(segment))), last];
 }
 
 function removeNoise(
@@ -134,7 +139,7 @@ export function clean(input: string, options: CleanOptions = {}): CleanResult {
   record('ansi', input, noAnsi);
 
   const lines = noAnsi.split('\n');
-  const finals = lines.map((line) => finalCarriageReturnState(line));
+  const finals = lines.flatMap((line) => finalCarriageReturnState(line, keep));
   record('carriage returns', lines.join('\n'), finals.join('\n'));
 
   const denoised = removeNoise(finals, noise, keep, noiseHits);

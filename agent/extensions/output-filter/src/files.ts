@@ -7,6 +7,7 @@ const MAX_AGE_MS = DAYS * MS_PER_DAY;
 
 const DIR_MODE = 0o700;
 const FILE_MODE = 0o600;
+const MAX_ATTEMPTS = 100;
 
 function safeName(name: string): string {
   const cleaned = name.replaceAll(/[^\w.-]/gu, '_');
@@ -36,11 +37,24 @@ export function logPath(root: string, sessionId: string, toolCallId: string): st
   return join(root, safeName(sessionId), `${safeName(toolCallId)}.log`);
 }
 
-/** Writes the original output into a private (0700) tree under `root`. Throws when it cannot, so the caller keeps the output whole. */
-export async function saveFull(root: string, path: string, content: string): Promise<void> {
+/** Writes the original output into a private (0700) tree under `root` and returns the path used (a numeric suffix is added when the file exists). Throws when it cannot, so the caller keeps the output whole. */
+export async function saveFull(root: string, path: string, content: string): Promise<string> {
   await ensureOwnDirectory(root);
   await ensureOwnDirectory(dirname(path));
-  await writeFile(path, content, { encoding: 'utf8', flag: 'wx', mode: FILE_MODE });
+  const base = path.endsWith('.log') ? path.slice(0, -'.log'.length) : path;
+  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt += 1) {
+    const candidate = attempt === 0 ? path : `${base}-${String(attempt)}.log`;
+    try {
+      // oxlint-disable-next-line eslint/no-await-in-loop -- each retry depends on the previous failure
+      await writeFile(candidate, content, { encoding: 'utf8', flag: 'wx', mode: FILE_MODE });
+      return candidate;
+    } catch (error: unknown) {
+      if (!(error instanceof Error && 'code' in error && error.code === 'EEXIST')) {
+        throw error;
+      }
+    }
+  }
+  throw new Error(`${path} and its numbered variants already exist`);
 }
 
 async function removeOldLogs(dir: string, now: number): Promise<void> {

@@ -110,4 +110,33 @@ describe('clean', () => {
     const noise = [/^chatter/u];
     expect(clean('chatter 1\nchatter error 2\nx', { noise, keep: [/error/u] }).text).toBe('chatter error 2\nx');
   });
+
+  it('keeps protected text that a later carriage return overwrote', () => {
+    const out = clean('error: boom\rProgress 100%\n').text;
+    expect(out).toContain('error: boom');
+    expect(out).toContain('Progress 100%');
+  });
+
+  it('does not treat a timestamp as a path:line:col location', () => {
+    const noise = [/^12:34:56/u];
+    expect(clean('12:34:56 npm\nsrc/a.ts:1:2 x', { noise }).text).toBe('src/a.ts:1:2 x');
+  });
+
+  it('keeps a protected line placed in the input of every step', () => {
+    const keepLine = 'error: must survive';
+    const noiseRun = Array.from({ length: 30 }, () => 'npm notice x');
+    const passRun = Array.from({ length: 30 }, (_, i) => `✓ t${String(i)}`);
+    const inputs: Record<string, string[]> = {
+      ansi: [`\u001B[31m${keepLine}\u001B[0m`],
+      'carriage return': [`${keepLine}\rProgress 50%\rProgress 100%`],
+      noise: [...noiseRun, keepLine, ...noiseRun],
+      'pass run': [...passRun, keepLine, ...passRun],
+      repeats: [keepLine, keepLine, keepLine],
+      blanks: ['', '', '', '', keepLine, '', '', '', ''],
+    };
+    const missing = Object.entries(inputs).flatMap(([name, lines]) =>
+      clean(lines.join('\n')).text.includes(keepLine) ? [] : [name],
+    );
+    expect(missing).toStrictEqual([]);
+  });
 });

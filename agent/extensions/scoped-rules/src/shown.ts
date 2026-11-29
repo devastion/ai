@@ -2,26 +2,39 @@ import { isRecord } from '@devastion/pi-lib';
 
 export const SHOWN_ENTRY = 'scoped-rules:shown';
 
-const MARKER = /<rules file="(?<file>[^"]+)"/gu;
+/** The tools whose results can carry a rules block that this extension wrote. */
+const TOOLS = new Set(['read', 'grep', 'find', 'ls', 'edit', 'write']);
 
-function markers(text: string): string[] {
-  return [...text.matchAll(MARKER)].flatMap((match) =>
+const BLOCK_START = /^<rules file="(?<file>[^"\n]+)" applies-to="[^"\n]*">$/gmu;
+const REASON_START = 'Project rules apply to ';
+
+function filesIn(block: string): string[] {
+  return [...block.matchAll(BLOCK_START)].flatMap((match) =>
     match.groups?.['file'] === undefined ? [] : [match.groups['file']],
   );
 }
 
-function textOf(content: unknown): string {
+/**
+ * A text part as `formatRules` writes it: a block that starts with `<rules file="` and ends with
+ * `</rules>` (appended to a result), or a block reason (`Project rules apply to … retry:`
+ * followed by blocks).
+ */
+function isOurs(text: string): boolean {
+  return (
+    text.endsWith('</rules>') && (text.startsWith('<rules file="') || text.startsWith(REASON_START))
+  );
+}
+
+function partsOf(content: unknown): string[] {
   if (typeof content === 'string') {
-    return content;
+    return [content];
   }
   if (!Array.isArray(content)) {
-    return '';
+    return [];
   }
-  return content
-    .map((part: unknown) =>
-      isRecord(part) && typeof part['text'] === 'string' ? part['text'] : '',
-    )
-    .join('\n');
+  return content.flatMap((part: unknown) =>
+    isRecord(part) && typeof part['text'] === 'string' ? [part['text']] : [],
+  );
 }
 
 function filesOf(entry: Record<string, unknown>): string[] {
@@ -34,15 +47,23 @@ function filesOf(entry: Record<string, unknown>): string[] {
   }
   if (entry['type'] === 'message' && isRecord(entry['message'])) {
     const { message } = entry;
-    return message['role'] === 'toolResult' ? markers(textOf(message['content'])) : [];
+    // Only results of our own tools: a `bash` result can echo any text, such as a fake marker.
+    if (
+      message['role'] !== 'toolResult' ||
+      typeof message['toolName'] !== 'string' ||
+      !TOOLS.has(message['toolName'])
+    ) {
+      return [];
+    }
+    return partsOf(message['content']).flatMap((text) => (isOurs(text) ? filesIn(text) : []));
   }
   return [];
 }
 
 /**
  * The rule files already shown on a branch (root to leaf) after its latest compaction entry
- * (scoped-rules spec §5): from `<rules file="…"` markers in tool results and from the
- * `scoped-rules:shown` entries that record a block reason.
+ * (scoped-rules spec §5): from rules blocks in the results of read, grep, find, ls, edit and
+ * write, and from the `scoped-rules:shown` entries written when a rule is shown.
  */
 export function rebuildShown(branch: readonly unknown[]): Set<string> {
   const entries = branch.filter((entry): entry is Record<string, unknown> => isRecord(entry));

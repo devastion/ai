@@ -24,8 +24,6 @@ const MAX_LEADING_ASSIGNMENTS = 20;
 const WORDS_AFTER = 2;
 const RESULT_BLOCK = /<result\b[^>]*>(?<body>[\s\S]*?)<\/result>/u;
 const STATUS = /<status>\s*(?<status>[a-z-]{1,20})\s*<\/status>/u;
-/** metrics spec §3: VERIFY — pi-subagents' spawn tool is `Agent` with `subagent_type` (checked for 0.20.13). */
-export const SUBAGENT_TOOL = 'Agent';
 
 function make(meta: Meta, type: string, fields: Record<string, unknown>): MetricsRecord {
   return { v: 1, t: meta.t, session: meta.session, project: meta.project, type, ...fields };
@@ -152,7 +150,7 @@ export function skillRecord(meta: Meta, end: ToolEnd): MetricsRecord | undefined
     return undefined;
   }
   const skill = basename(dirname(path));
-  return skill === '' || skill === '.' ? undefined : make(meta, 'skill', { skill });
+  return skill === '' || skill === '.' ? undefined : make(meta, 'skill', { skill: cut(skill) });
 }
 
 /** The `status` of a `<result>` block in a subagent reply, when there is one. */
@@ -168,18 +166,24 @@ export function resultStatus(texts: readonly string[]): string | undefined {
   return undefined;
 }
 
-export function subagentRecord(meta: Meta, end: ToolEnd): MetricsRecord | undefined {
-  if (end.toolName !== SUBAGENT_TOOL || !isRecord(end.args)) {
+/**
+ * A `subagents:completed` / `subagents:failed` payload as a `subagent` record (metrics spec §3).
+ * Payload `{ id, type, status, durationMs, result, ... }` checked against opensec-pi-subagents
+ * 0.20.13 (`buildEventData` in dist-bun/core.cjs). Foreground and background runs both emit it.
+ * `status` is the `<result>` block status of the reply when there is one (VERIFY: no subagent
+ * in this repo is known to emit one for the harness agents), else pi-subagents' own status.
+ */
+export function subagentEventRecord(meta: Meta, payload: unknown): MetricsRecord | undefined {
+  if (!isRecord(payload) || typeof payload['type'] !== 'string') {
     return undefined;
   }
-  const agent = end.args['subagent_type'];
-  if (typeof agent !== 'string') {
-    return undefined;
-  }
-  const status = resultStatus(resultTexts(end.result));
+  const { result, status: rawStatus } = payload;
+  const status =
+    resultStatus(typeof result === 'string' ? [result] : []) ??
+    (typeof rawStatus === 'string' ? cut(rawStatus) : undefined);
   return make(meta, 'subagent', {
-    agent: cut(agent),
-    durationMs: finiteNumber(end.durationMs),
+    agent: cut(payload['type']),
+    durationMs: finiteNumber(payload['durationMs']),
     ...(status === undefined ? {} : { status }),
   });
 }

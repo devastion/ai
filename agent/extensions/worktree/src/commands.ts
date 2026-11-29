@@ -6,11 +6,11 @@ import {
   aheadBehind,
   branchExists,
   currentBranch,
-  git,
   gitOrThrow,
   isDirty,
   recordBase,
 } from './git.ts';
+import { mergeLocally } from './merge.ts';
 import { branchName, resumeCommand, validateName, worktreeDir } from './names.ts';
 import { baseOf, CREATED_ENTRY, findEntry, loadRepo, refuse } from './repo.ts';
 import type { Entry, Env, Repo } from './repo.ts';
@@ -19,6 +19,7 @@ import { copyFiles, copyRefusal, runSetup } from './setup.ts';
 const MS_PER_MINUTE = 60_000;
 const MINUTES_PER_HOUR = 60;
 const HOURS_PER_DAY = 24;
+const MAX_NEW_ARGS = 2;
 
 /**
  * Worktree spec §4.1 step 5. VERIFY (checked against pi 1.7.0 types): `ctx.newSession` and
@@ -49,15 +50,21 @@ async function checkCreatable(env: Env, repo: Repo, branch: string): Promise<voi
   return undefined;
 }
 
-export async function createWorktree(
+type Plan = {
+  readonly repo: Repo;
+  readonly name: string;
+  readonly branch: string;
+  readonly base: string;
+  readonly dir: string;
+};
+
+/** Validates everything that can be checked before git changes anything. */
+async function planWorktree(
   env: Env,
   ctx: ExtensionCommandContext,
-  args: readonly string[],
-): Promise<void> {
-  const [name, baseArg] = args;
-  if (name === undefined) {
-    return refuse('Usage: /worktree new <name> [base]');
-  }
+  name: string,
+  baseArg: string | undefined,
+): Promise<Plan> {
   const repo = await loadRepo(env, ctx);
   const invalid = validateName(
     name,
@@ -72,15 +79,51 @@ export async function createWorktree(
   if (base === '') {
     return refuse('HEAD is detached; pass a base: /worktree new <name> <base>');
   }
-  const dir = worktreeDir(repo.root, name);
-  await gitOrThrow(env.exec, repo.main, ['worktree', 'add', '-b', branch, dir, base]);
-  await recordBase(env.exec, repo.main, branch, base);
-  const report = await copyFiles(repo.main, dir, repo.config.copy);
-  if (report.skipped.length > 0) {
-    ctx.ui.notify(`Not copied (missing or not a file): ${report.skipped.join(', ')}`, 'warning');
+  if (base.startsWith('-') || !(await branchExists(env.exec, repo.main, base))) {
+    return refuse(`Base "${base}" is not a local branch.`);
+  }
+  return { repo, name, branch, base, dir: worktreeDir(repo.root, name) };
+}
+
+/**
+ * Steps after `git worktree add`. There is no rollback: the worktree and branch exist, so a
+ * failure here names the step and what was skipped, and leaves the worktree for the user to fix
+ * or remove with `/worktree remove`.
+ */
+async function populate(env: Env, ctx: ExtensionCommandContext, plan: Plan): Promise<void> {
+  const { repo, name, branch, base, dir } = plan;
+  let step = 'recording the base';
+  try {
+    await recordBase(env.exec, repo.main, branch, base);
+    step = 'copying files';
+    const report = await copyFiles(repo.main, dir, repo.config.copy);
+    if (report.skipped.length > 0) {
+      ctx.ui.notify(`Not copied (missing or not a file): ${report.skipped.join(', ')}`, 'warning');
+    }
+  } catch (error: unknown) {
+    const detail = error instanceof Error ? error.message : String(error);
+    return refuse(
+      `Worktree ${name} was created at ${dir} (branch ${branch} from ${base}), but ${step} failed: ${detail}. Setup was skipped; fix it or run /worktree remove ${name}.`,
+    );
   }
   await runSetup({ exec: env.exec, ctx, name, dir, commands: repo.config.setup });
+  return undefined;
+}
+
+export async function createWorktree(
+  env: Env,
+  ctx: ExtensionCommandContext,
+  args: readonly string[],
+): Promise<void> {
+  const [name, baseArg] = args;
+  if (name === undefined || args.length > MAX_NEW_ARGS) {
+    return refuse('Usage: /worktree new <name> [base]');
+  }
+  const plan = await planWorktree(env, ctx, name, baseArg);
+  const { repo, branch, base, dir } = plan;
+  await gitOrThrow(env.exec, repo.main, ['worktree', 'add', '-b', branch, dir, base]);
   env.pi.appendEntry(CREATED_ENTRY, { name, dir, branch, base });
+  await populate(env, ctx, plan);
   await openWorktree(env, ctx, dir);
 }
 
@@ -96,7 +139,9 @@ function formatAge(ms: number): string {
 async function ageOf(dir: string): Promise<string> {
   try {
     const info = await stat(dir);
-    return `, ${formatAge(info.birthtimeMs)} old`;
+    // Some filesystems report a birth time of 0; use the modification time then.
+    const born = info.birthtimeMs > 0 ? info.birthtimeMs : info.mtimeMs;
+    return `, ${formatAge(born)} old`;
   } catch {
     return '';
   }
@@ -138,7 +183,7 @@ export async function switchTo(
   args: readonly string[],
 ): Promise<void> {
   const [name] = args;
-  if (name === undefined) {
+  if (name === undefined || args.length !== 1) {
     return refuse('Usage: /worktree switch <name>');
   }
   const entry = findEntry(await loadRepo(env, ctx), name);
@@ -155,23 +200,6 @@ async function showChanges(
   const log = await gitOrThrow(env.exec, entry.dir, ['log', '--oneline', `${base}..HEAD`]);
   const text = `${entry.branch} vs ${base}\n${diff || '(no changes)'}\n\n${log || '(no commits)'}`;
   ctx.ui.notify(text, 'info');
-}
-
-async function mergeLocally(env: Env, repo: Repo, entry: Entry, base: string): Promise<void> {
-  if (await isDirty(env.exec, repo.main)) {
-    return refuse(`The main checkout (${repo.main}) has uncommitted changes; clean it first.`);
-  }
-  const onBranch = await currentBranch(env.exec, repo.main);
-  if (onBranch !== base) {
-    const where = onBranch === '' ? 'a detached HEAD' : `"${onBranch}"`;
-    return refuse(`The main checkout is on ${where}, not on ${base}; check out ${base} there.`);
-  }
-  // `--no-edit` because pi.exec has no terminal for an editor.
-  const merge = await git(env.exec, repo.main, ['merge', '--no-ff', '--no-edit', entry.branch]);
-  if (merge.code !== 0) {
-    await git(env.exec, repo.main, ['merge', '--abort']);
-    return refuse('Merge conflicts; resolve in the worktree (/resolve-conflicts) and retry.');
-  }
 }
 
 export async function finish(env: Env, ctx: ExtensionCommandContext): Promise<void> {
@@ -215,7 +243,7 @@ export async function removeWorktree(
   args: readonly string[],
 ): Promise<void> {
   const [name] = args;
-  if (name === undefined) {
+  if (name === undefined || args.length !== 1) {
     return refuse('Usage: /worktree remove <name>');
   }
   const repo = await loadRepo(env, ctx);

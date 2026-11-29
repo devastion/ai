@@ -35,13 +35,14 @@ export async function sh(cwd: string, command: string, args: string[]): Promise<
 export async function execReal(
   command: string,
   args: string[],
-  options?: { cwd?: string; timeout?: number },
+  options?: { cwd?: string; timeout?: number; signal?: AbortSignal },
 ): Promise<ExecResult> {
   try {
     const { stdout, stderr } = await run(command, args, {
       cwd: options?.cwd,
       env: GIT_ENV,
       timeout: options?.timeout,
+      signal: options?.signal,
     });
     return { stdout, stderr, code: 0, killed: false, truncated: false };
   } catch (error: unknown) {
@@ -90,12 +91,18 @@ export type HarnessOptions = {
   hasUI?: boolean;
   /** Makes the clipboard fake reject, as when no clipboard is available. */
   clipboardFails?: boolean;
+  /** The abort signal of the running command. */
+  signal?: AbortSignal;
 };
 
 export function createHarness(options: HarnessOptions) {
+  const execOptions: Array<{ cwd?: string; timeout?: number; signal?: AbortSignal } | undefined> = [];
   const core = createFakePiCore({
     api: {
-      exec: (command: string, args: string[], o: { cwd?: string; timeout?: number }) => execReal(command, args, o),
+      exec: (command: string, args: string[], o: { cwd?: string; timeout?: number; signal?: AbortSignal }) => {
+        execOptions.push(o);
+        return execReal(command, args, o);
+      },
     },
   });
   const record = createUiRecord();
@@ -120,6 +127,7 @@ export function createHarness(options: HarnessOptions) {
   function ctx(cwd = options.cwd) {
     return {
       cwd,
+      signal: options.signal,
       hasUI: options.hasUI ?? true,
       sessionManager: {
         getEntries: () =>
@@ -152,6 +160,7 @@ export function createHarness(options: HarnessOptions) {
     core,
     prompts,
     clipboard,
+    execOptions,
     notifications: record.notifications,
     last: () => record.notifications.at(-1)?.message ?? '',
     command: (args: string, cwd?: string) => core.command('worktree', args, ctx(cwd)),

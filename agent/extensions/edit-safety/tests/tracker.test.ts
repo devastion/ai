@@ -56,8 +56,9 @@ describe('tracker', () => {
     const tracker = make();
     const path = file('a.ts', 'one', 1000);
     tracker.record(path, 'read');
+    tracker.beginBash('1');
     file('a.ts', 'two!', 2000);
-    tracker.afterBash('prettier --write a.ts');
+    tracker.afterBash('1', 'prettier --write a.ts');
     const inspection = tracker.inspect(path);
     expect(inspection.state).toBe('bash');
     expect(inspection.bashCommand).toBe('prettier --write a.ts');
@@ -67,8 +68,9 @@ describe('tracker', () => {
     const tracker = make();
     const path = file('a.ts', 'one', 1000);
     tracker.record(path, 'read');
+    tracker.beginBash('1');
     file('a.ts', 'two!', 2000);
-    tracker.afterBash('fmt');
+    tracker.afterBash('1', 'fmt');
     file('a.ts', 'three', 3000);
     expect(tracker.inspect(path).state).toBe('outside');
   });
@@ -77,9 +79,49 @@ describe('tracker', () => {
     const tracker = make();
     const path = file('a.ts', 'one', 1000);
     tracker.record(path, 'read');
+    tracker.beginBash('1');
     utimesSync(path, 2000, 2000);
-    tracker.afterBash('touch a.ts');
+    tracker.afterBash('1', 'touch a.ts');
     expect(tracker.inspect(path).state).toBe('unchanged');
+  });
+
+  it('keeps a file that already differed when bash started as an outside change', () => {
+    const tracker = make();
+    const path = file('a.ts', 'one', 1000);
+    tracker.record(path, 'read');
+    file('a.ts', 'edited', 2000);
+    tracker.beginBash('1');
+    file('a.ts', 'edited by bash too', 3000);
+    tracker.afterBash('1', 'pnpm test');
+    expect(tracker.inspect(path).state).toBe('outside');
+  });
+
+  it('marks nothing for a bash call that never began', () => {
+    const tracker = make();
+    const path = file('a.ts', 'one', 1000);
+    tracker.record(path, 'read');
+    file('a.ts', 'two!', 2000);
+    tracker.afterBash('unknown', 'fmt');
+    expect(tracker.inspect(path).state).toBe('outside');
+  });
+
+  it('does not track a directory', () => {
+    const tracker = make();
+    tracker.record(dir, 'read');
+    expect(tracker.has(dir)).toBeFalsy();
+  });
+
+  it('drops a file whose bytes exceed the limit although stat said otherwise', () => {
+    const fake = createTracker(
+      {
+        stat: () => ({ mtimeMs: 1, size: 3, isFile: true }),
+        read: () => new Uint8Array(20),
+        realpath: (path) => path,
+      },
+      { maxFiles: 10, maxBytes: 10 },
+    );
+    fake.record('/x', 'read');
+    expect(fake.has('/x')).toBeFalsy();
   });
 
   it('does not attribute an outside change to bash when bash did not run', () => {

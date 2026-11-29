@@ -39,7 +39,9 @@ async function run(env: Env, args: string, ctx: ExtensionCommandContext): Promis
   if (env.ssh) {
     return refuse('/worktree is not available during an ssh session.');
   }
-  const [sub = '', ...rest] = args.trim().split(/\s+/u);
+  // oxlint-disable-next-line eslint/no-param-reassign -- the environment is the mutable holder of the running command's signal
+  env.signal = ctx.signal;
+  const [sub = '', ...rest] = args.split(/\s+/u).filter((word) => word !== '');
   switch (sub) {
     case 'new': {
       await createWorktree(env, ctx, rest);
@@ -70,7 +72,13 @@ async function run(env: Env, args: string, ctx: ExtensionCommandContext): Promis
 
 /** Runs tasks in separate git worktrees: `/worktree new | list | switch | done | remove`. */
 export function createWorktreeExtension(pi: ExtensionAPI, deps: Deps): void {
-  const env: Env = { pi, exec: bindExec(pi), deps, ssh: false };
+  const env: Env = {
+    pi,
+    exec: bindExec(pi, () => env.signal),
+    deps,
+    ssh: false,
+    signal: undefined,
+  };
   let unsubscribe: (() => void) | undefined;
 
   pi.on('session_start', () => {

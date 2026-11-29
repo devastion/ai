@@ -6,6 +6,8 @@ export type SourceDeps = {
   readonly env: Readonly<Record<string, string | undefined>>;
   /** File names in `dir`, or an empty list when it cannot be read. */
   readonly listDir: (dir: string) => readonly string[];
+  /** Size in bytes of a regular file (symlinks followed), or `undefined` for anything else. */
+  readonly fileSize: (path: string) => number | undefined;
   /** File text, or `undefined` when it cannot be read. */
   readonly readFile: (path: string) => string | undefined;
 };
@@ -30,6 +32,9 @@ export const DEFAULT_ENV_NAMES: readonly string[] = [
   'AUTH',
   'PRIVATE',
 ];
+
+/** Larger `.env` files are skipped: they are not config. */
+export const MAX_DOTENV_BYTES = 1_000_000;
 
 const DOTENV_SKIP = ['.example', '.sample', '.template'];
 const LINE = /^\s*(?:export\s+)?(?<name>[A-Za-z_][A-Za-z0-9_.-]*)\s*=\s*(?<raw>.*)$/u;
@@ -105,6 +110,21 @@ export function parseDotenv(text: string): Array<{ name: string; value: string }
   return entries;
 }
 
+function collectDotenv(deps: SourceDeps, options: SourceOptions): Secret[] {
+  const secrets: Secret[] = [];
+  for (const file of deps.listDir(options.cwd).filter((name) => isDotenvName(name))) {
+    const path = join(options.cwd, file);
+    const size = deps.fileSize(path);
+    const text = size !== undefined && size <= MAX_DOTENV_BYTES ? deps.readFile(path) : undefined;
+    for (const { name, value } of parseDotenv(text ?? '')) {
+      if (value.length >= options.minValueLength) {
+        secrets.push({ value, kind: `dotenv:${name}` });
+      }
+    }
+  }
+  return secrets;
+}
+
 /**
  * Collects secret values from the environment and `.env` files in `cwd` (redact spec §3). The
  * values are returned to the caller only; they must never be shown or stored.
@@ -123,14 +143,7 @@ export function collectSecrets(deps: SourceDeps, options: SourceOptions): Secret
     }
   }
   if (options.scanDotenv) {
-    for (const file of deps.listDir(options.cwd).filter((name) => isDotenvName(name))) {
-      const text = deps.readFile(join(options.cwd, file));
-      for (const { name, value } of parseDotenv(text ?? '')) {
-        if (value.length >= options.minValueLength) {
-          secrets.push({ value, kind: `dotenv:${name}` });
-        }
-      }
-    }
+    secrets.push(...collectDotenv(deps, options));
   }
   return secrets;
 }

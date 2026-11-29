@@ -24,9 +24,12 @@ const SUBCOMMANDS = [
   { value: 'reload', description: 'Reload rule files' },
 ] as const;
 
+const USAGE = 'Usage: /rules [check <path> | reload]';
+
 type State = {
   rules: Rule[];
   warnings: string[];
+  skipped: string[];
   shown: Set<string>;
   /** Rule files that a block showed in the current turn; the model has not seen them yet. */
   blockedThisTurn: Set<string>;
@@ -49,15 +52,31 @@ function unshown(state: State, matched: Matched[], includeBlocked = false): Rule
     .map(({ rule, glob }) => ({ file: rule.file, body: rule.body, glob }));
 }
 
-function markShown(pi: ExtensionAPI, state: State, files: readonly string[]): void {
+/** Remembers that `files` were shown. The entry keeps the state independent of how a tool result is stored. */
+function recordShown(pi: ExtensionAPI, state: State, files: readonly string[]): void {
   const fresh = files.filter((file) => !state.shown.has(file));
   for (const file of files) {
     state.shown.add(file);
-    state.blockedThisTurn.add(file);
   }
   if (fresh.length > 0) {
-    // A block reason is not kept in the session, so record it for `rebuildShown` (spec §5).
     pi.appendEntry(SHOWN_ENTRY, { files: fresh });
+  }
+}
+
+/** A block showed the rules; the model has not seen them until the next turn (see `blockedThisTurn`). */
+function markBlocked(pi: ExtensionAPI, state: State, files: readonly string[]): void {
+  recordShown(pi, state, files);
+  for (const file of files) {
+    state.blockedThisTurn.add(file);
+  }
+}
+
+function warn(ctx: ExtensionContext, message: string): void {
+  if (ctx.hasUI) {
+    ctx.ui.notify(message, 'warning');
+  } else {
+    // oxlint-disable-next-line no-console -- without a UI there is nobody to notify; stderr keeps stdout clean
+    console.error(message);
   }
 }
 
@@ -69,8 +88,9 @@ function reload(state: State, ctx: ExtensionContext, deps: Deps): void {
   });
   state.rules = loaded.rules;
   state.warnings = loaded.warnings;
-  for (const warning of loaded.warnings) {
-    ctx.ui.notify(warning, 'warning');
+  state.skipped = loaded.skipped;
+  for (const message of [...loaded.skipped, ...loaded.warnings]) {
+    warn(ctx, message);
   }
 }
 
@@ -80,7 +100,7 @@ function rebuild(state: State, ctx: ExtensionContext): void {
 }
 
 function list(state: State): string {
-  if (state.rules.length === 0 && state.warnings.length === 0) {
+  if (state.rules.length === 0 && state.skipped.length === 0 && state.warnings.length === 0) {
     return 'scoped-rules: no rules';
   }
   const lines = state.rules.map(
@@ -91,7 +111,8 @@ function list(state: State): string {
   return [
     `scoped-rules: ${String(state.rules.length)} rule(s)`,
     ...lines,
-    ...state.warnings.map((warning) => `skipped: ${warning}`),
+    ...state.warnings.map((warning) => `warning: ${warning}`),
+    ...state.skipped.map((message) => `skipped: ${message}`),
   ].join('\n');
 }
 
@@ -113,7 +134,13 @@ function check(state: State, cwd: string, path: string): string {
  * blocks the first edit or write of a matching path until the rules were shown.
  */
 export function createScopedRules(pi: ExtensionAPI, deps: Deps): void {
-  const state: State = { rules: [], warnings: [], shown: new Set(), blockedThisTurn: new Set() };
+  const state: State = {
+    rules: [],
+    warnings: [],
+    skipped: [],
+    shown: new Set(),
+    blockedThisTurn: new Set(),
+  };
 
   pi.on('session_start', (_event, ctx) => {
     reload(state, ctx, deps);
@@ -144,7 +171,7 @@ export function createScopedRules(pi: ExtensionAPI, deps: Deps): void {
       return undefined;
     }
     if (!nested) {
-      markShown(pi, state, formatted.files);
+      markBlocked(pi, state, formatted.files);
     }
     return {
       block: true,
@@ -167,7 +194,7 @@ export function createScopedRules(pi: ExtensionAPI, deps: Deps): void {
     if (formatted.files.length === 0) {
       return undefined;
     }
-    state.shown = new Set([...state.shown, ...formatted.files]);
+    recordShown(pi, state, formatted.files);
     const content = [...event.content, { type: 'text' as const, text: formatted.text }];
     // Replacing `content` without `structuredContent` would drop it.
     return event.structuredContent === undefined
@@ -179,14 +206,17 @@ export function createScopedRules(pi: ExtensionAPI, deps: Deps): void {
     description: 'List scoped rules, check a path, or reload rule files',
     getArgumentCompletions: (prefix: string) => completeSubcommands(SUBCOMMANDS, prefix),
     handler: async (args, ctx) => {
-      const [sub = '', ...rest] = args.trim().split(/\s+/u);
-      if (sub === 'reload') {
+      const text = args.trim();
+      const [sub = ''] = text.split(/\s+/u);
+      if (sub === '') {
+        ctx.ui.notify(list(state), 'info');
+      } else if (sub === 'reload') {
         reload(state, ctx, deps);
         ctx.ui.notify(`scoped-rules: reloaded ${String(state.rules.length)} rule(s)`, 'info');
       } else if (sub === 'check') {
-        ctx.ui.notify(check(state, ctx.cwd, rest.join(' ')), 'info');
+        ctx.ui.notify(check(state, ctx.cwd, text.slice('check'.length).trim()), 'info');
       } else {
-        ctx.ui.notify(list(state), 'info');
+        ctx.ui.notify(USAGE, 'info');
       }
     },
   });

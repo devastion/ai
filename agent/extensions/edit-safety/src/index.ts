@@ -50,8 +50,13 @@ function newTracker(fs: TrackerFs, config: Config): Tracker {
   });
 }
 
-function isActive(state: State): boolean {
-  return state.config.enabled && !state.userOff && !state.ssh;
+/** Tracking runs unless the config is off or ssh is active; `/edit-safety off` leaves it on. */
+function isTracking(state: State): boolean {
+  return state.config.enabled && !state.ssh;
+}
+
+function isChecking(state: State): boolean {
+  return isTracking(state) && !state.userOff;
 }
 
 function pathOf(input: Record<string, unknown>): string | undefined {
@@ -59,11 +64,24 @@ function pathOf(input: Record<string, unknown>): string | undefined {
 }
 
 function describe(state: State): string {
-  const header = `edit-safety: ${isActive(state) ? 'on' : 'off'}; tracking ${String(state.tracker.size())} files; ${String(state.blocks.length)} blocks`;
+  const header = `edit-safety: ${isChecking(state) ? 'on' : 'off'}; tracking ${String(state.tracker.size())} files; ${String(state.blocks.length)} blocks`;
   const lines = state.blocks.map(
     (block) => `  ${formatTime(block.at)} ${block.path}: ${block.reason}`,
   );
   return [header, ...lines].join('\n');
+}
+
+function describeSwitch(state: State, sub: 'on' | 'off'): string {
+  if (sub === 'off') {
+    return 'edit-safety checks off for this session (files are still tracked)';
+  }
+  if (!state.config.enabled) {
+    return 'edit-safety stays off: it is disabled in the config (enabled: false)';
+  }
+  if (state.ssh) {
+    return 'edit-safety checks on for this session, but paused while ssh is active';
+  }
+  return 'edit-safety checks on for this session';
 }
 
 function followSsh(pi: ExtensionAPI, state: State): () => void {
@@ -91,11 +109,19 @@ function resolveFor(
 function checkCall(
   pi: ExtensionAPI,
   state: State,
-  event: { readonly toolName: string; readonly input: Record<string, unknown> },
+  event: {
+    readonly toolName: string;
+    readonly toolCallId: string;
+    readonly input: Record<string, unknown>;
+  },
   ctx: ExtensionContext,
 ): Reply {
   const { toolName } = event;
-  if (!isActive(state) || (toolName !== 'edit' && toolName !== 'write')) {
+  if (toolName === 'bash' && isTracking(state)) {
+    state.tracker.beginBash(event.toolCallId);
+    return undefined;
+  }
+  if (!isChecking(state) || (toolName !== 'edit' && toolName !== 'write')) {
     return undefined;
   }
   // A path that does not resolve is a new file, which has no prior state (edit-safety spec §2).
@@ -124,17 +150,18 @@ function trackResult(
   state: State,
   event: {
     readonly toolName: string;
+    readonly toolCallId: string;
     readonly input: Record<string, unknown>;
     readonly isError: boolean;
   },
   ctx: ExtensionContext,
 ): void {
-  if (!isActive(state)) {
+  if (!isTracking(state)) {
     return;
   }
   if (event.toolName === 'bash') {
     const { command } = event.input;
-    state.tracker.afterBash(typeof command === 'string' ? command : '');
+    state.tracker.afterBash(event.toolCallId, typeof command === 'string' ? command : '');
   } else if (
     !event.isError &&
     (event.toolName === 'read' || event.toolName === 'edit' || event.toolName === 'write')
@@ -151,7 +178,7 @@ function handleCommand(state: State, args: string, ctx: ExtensionCommandContext)
   const sub = args.trim();
   if (sub === 'on' || sub === 'off') {
     state.userOff = sub === 'off';
-    ctx.ui.notify(`edit-safety ${sub} for this session`, 'info');
+    ctx.ui.notify(describeSwitch(state, sub), 'info');
   } else if (sub === '') {
     ctx.ui.notify(describe(state), 'info');
   } else {

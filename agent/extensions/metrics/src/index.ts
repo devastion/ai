@@ -1,11 +1,11 @@
 import { readdir } from 'node:fs/promises';
-import { basename, dirname, join } from 'node:path';
+import { basename, dirname } from 'node:path';
 
-import { getAgentDir } from '@earendil-works/pi-coding-agent';
+import { agentConfigPath } from '@devastion/pi-lib/config';
 import type { ExtensionAPI, ExtensionContext } from '@earendil-works/pi-coding-agent';
 
 import { aggregate, filterRecords } from './aggregate.ts';
-import type { Range } from './aggregate.ts';
+import { parseStatsArgs, show, sinceFor } from './command.ts';
 import { loadConfig } from './config.ts';
 import type { LoadedConfig } from './config.ts';
 import { formatStats } from './format.ts';
@@ -14,7 +14,7 @@ import {
   extRecord,
   runRecord,
   skillRecord,
-  subagentRecord,
+  subagentEventRecord,
   toolRecord,
   usageRecord,
 } from './record.ts';
@@ -24,12 +24,10 @@ import type { Store, StoreFs } from './store.ts';
 
 /** Channel other extensions emit on (metrics spec §4). */
 export const METRICS_EVENT = 'metrics/event/v1';
+/** pi-subagents lifecycle channels (payload checked for opensec-pi-subagents 0.20.13). */
+export const SUBAGENT_EVENTS = ['subagents:completed', 'subagents:failed'] as const;
 
 const FLUSH_INTERVAL_MS = 5000;
-const DAY_MS = 86_400_000;
-const WEEK_DAYS = 7;
-const MONTH_DAYS = 30;
-const RANGES = new Set<string>(['today', 'week', 'month', 'session']);
 
 export type Deps = {
   readonly dir: () => string;
@@ -43,7 +41,7 @@ export type Deps = {
 
 export function realDeps(): Deps {
   return {
-    dir: () => join(getAgentDir(), 'metrics'),
+    dir: () => agentConfigPath('metrics'),
     fs: realFs,
     now: () => new Date(),
     loadConfig: async () => {
@@ -52,7 +50,7 @@ export function realDeps(): Deps {
     },
     listSkills: async () => {
       try {
-        const entries = await readdir(join(getAgentDir(), 'skills'), { recursive: true });
+        const entries = await readdir(agentConfigPath('skills'), { recursive: true });
         return entries
           .filter((entry) => basename(entry) === 'SKILL.md')
           .map((entry) => basename(dirname(entry)));
@@ -72,49 +70,9 @@ type State = {
   run: Run | undefined;
   ctx: ExtensionContext | undefined;
   unsubscribe: (() => void) | undefined;
+  /** Bumped by every session_start and session_shutdown; a start that sees a change is stale. */
+  generation: number;
 };
-
-function isRange(value: string): value is Range {
-  return RANGES.has(value);
-}
-
-function sinceFor(range: Range, now: Date): Date | undefined {
-  switch (range) {
-    case 'today': {
-      return new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    }
-    case 'week': {
-      return new Date(now.getTime() - WEEK_DAYS * DAY_MS);
-    }
-    case 'month': {
-      return new Date(now.getTime() - MONTH_DAYS * DAY_MS);
-    }
-    case 'session': {
-      return undefined;
-    }
-    default: {
-      return undefined;
-    }
-  }
-}
-
-/** `/stats [range] [project]`, or `export`. `project` is `undefined` for `all`. */
-function parseStatsArgs(
-  argText: string,
-  currentProject: string,
-): 'export' | { range: Range; project: string | undefined } {
-  const words = argText.split(/\s+/u).filter((word) => word !== '');
-  const [first, second] = words;
-  if (first === 'export') {
-    return 'export';
-  }
-  const hasRange = first !== undefined && isRange(first);
-  const projectWord = hasRange ? second : first;
-  return {
-    range: hasRange ? first : 'week',
-    project: projectWord === 'all' ? undefined : (projectWord ?? currentProject),
-  };
-}
 
 /**
  * Records how the harness is used into local JSONL files and summarises it with `/stats`.
@@ -128,6 +86,7 @@ export function createMetrics(pi: ExtensionAPI, deps: Deps): void {
     run: undefined,
     ctx: undefined,
     unsubscribe: undefined,
+    generation: 0,
   };
   const store: Store = createStore({
     dir: deps.dir(),
@@ -163,6 +122,8 @@ export function createMetrics(pi: ExtensionAPI, deps: Deps): void {
 
   pi.on('session_start', async (_event, ctx) => {
     stop();
+    state.generation += 1;
+    const { generation } = state;
     state.ctx = ctx;
     state.run = undefined;
     store.resetWarning();
@@ -171,15 +132,29 @@ export function createMetrics(pi: ExtensionAPI, deps: Deps): void {
     for (const warning of loaded.warnings) {
       ctx.ui.notify(warning, 'warning');
     }
-    if (!state.config.enabled) {
+    await store.prune(state.config.retentionDays);
+    if (!state.config.enabled || generation !== state.generation) {
       return;
     }
-    await store.prune(state.config.retentionDays);
-    state.unsubscribe = pi.events.on(METRICS_EVENT, (payload) => {
-      if (state.ctx !== undefined) {
-        push(extRecord(meta(state.ctx), payload));
+    const unsubscribers = [
+      pi.events.on(METRICS_EVENT, (payload) => {
+        if (state.ctx !== undefined) {
+          push(extRecord(meta(state.ctx), payload));
+        }
+      }),
+      ...SUBAGENT_EVENTS.map((channel) =>
+        pi.events.on(channel, (payload) => {
+          if (state.ctx !== undefined) {
+            push(subagentEventRecord(meta(state.ctx), payload));
+          }
+        }),
+      ),
+    ];
+    state.unsubscribe = () => {
+      for (const unsubscribe of unsubscribers) {
+        unsubscribe();
       }
-    });
+    };
     state.timer = setInterval(() => {
       void store.flush();
     }, deps.intervalMs);
@@ -187,12 +162,14 @@ export function createMetrics(pi: ExtensionAPI, deps: Deps): void {
   });
 
   pi.on('session_shutdown', async () => {
+    state.generation += 1;
     stop();
     await store.flush();
   });
 
   pi.on('agent_start', () => {
-    state.run = { startedAt: deps.now().getTime(), turns: 0, toolCalls: 0, model: undefined };
+    // A retry starts the agent again inside the same run: keep accumulating.
+    state.run ??= { startedAt: deps.now().getTime(), turns: 0, toolCalls: 0, model: undefined };
   });
 
   pi.on('turn_end', () => {
@@ -226,7 +203,6 @@ export function createMetrics(pi: ExtensionAPI, deps: Deps): void {
     }
     push(toolRecord(m, end, state.config));
     push(skillRecord(m, end));
-    push(subagentRecord(m, end));
   });
   pi.on('tool_execution_start', (event) => {
     args.set(event.toolCallId, event.args);
@@ -259,22 +235,25 @@ export function createMetrics(pi: ExtensionAPI, deps: Deps): void {
   async function stats(argText: string, ctx: ExtensionContext): Promise<void> {
     const parsed = parseStatsArgs(argText, basename(ctx.cwd));
     if (parsed === 'export') {
-      ctx.ui.notify(deps.dir(), 'info');
+      show(ctx, deps.dir(), 'info');
       return;
     }
-    const { range, project } = parsed;
+    const { range, project, unknownRange } = parsed;
+    if (unknownRange !== undefined) {
+      show(ctx, `/stats: unknown range "${unknownRange}"; using week`, 'warning');
+    }
     const since = sinceFor(range, deps.now());
     const session = range === 'session' ? ctx.sessionManager.getSessionId() : undefined;
 
     await store.flush();
     const records: MetricsRecord[] = [];
     const sinceDay = since === undefined ? '0000-00-00' : dayOf(since);
-    for await (const record of readRecords(deps.dir(), sinceDay)) {
+    for await (const record of readRecords(deps.dir(), sinceDay, deps.fs)) {
       records.push(record);
     }
     const selected = filterRecords(records, { since, session, project });
     const result = aggregate(selected, await deps.listSkills());
-    ctx.ui.notify(formatStats(result, `Stats: ${range}, ${project ?? 'all projects'}`), 'info');
+    show(ctx, formatStats(result, `Stats: ${range}, ${project ?? 'all projects'}`), 'info');
   }
 
   pi.registerCommand('stats', {

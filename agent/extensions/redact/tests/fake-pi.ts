@@ -9,6 +9,7 @@ export type HarnessOptions = {
   files?: Record<string, string>;
   configPath?: string;
   cwd?: string;
+  hasUI?: boolean;
 };
 
 export const NO_CONFIG = '/nonexistent/redact.json';
@@ -18,7 +19,7 @@ export function createHarness(options: HarnessOptions = {}) {
   const files = options.files ?? {};
   const ui = createUiRecord();
   const core = createFakePiCore();
-  const ctx = { cwd, ui: recordingUi(ui), hasUI: true };
+  const ctx = { cwd, ui: recordingUi(ui), hasUI: options.hasUI ?? true };
   createRedact(core.api, {
     configPath: options.configPath ?? NO_CONFIG,
     source: {
@@ -27,6 +28,7 @@ export function createHarness(options: HarnessOptions = {}) {
         Object.keys(files)
           .filter((path) => path.startsWith(`${dir}/`))
           .map((path) => path.slice(dir.length + 1)),
+      fileSize: (path) => files[path]?.length,
       readFile: (path) => files[path],
     },
   });

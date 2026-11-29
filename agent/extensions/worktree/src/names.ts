@@ -1,4 +1,4 @@
-import { basename, dirname, join } from 'node:path';
+import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 
 const MAX_NAME_LENGTH = 40;
 const KEBAB = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
@@ -23,6 +23,15 @@ export function worktreeRoot(mainCheckout: string, configured: string): string {
   return configured === ''
     ? join(dirname(mainCheckout), `${basename(mainCheckout)}.worktrees`)
     : configured;
+}
+
+/** The configured `root` with a leading `~` expanded; `undefined` when it is not absolute. */
+export function expandRoot(configured: string, home: string): string | undefined {
+  const expanded =
+    configured === '~' || configured.startsWith('~/')
+      ? join(home, configured.slice(1))
+      : configured;
+  return isAbsolute(expanded) ? resolve(expanded) : undefined;
 }
 
 export function worktreeDir(root: string, name: string): string {

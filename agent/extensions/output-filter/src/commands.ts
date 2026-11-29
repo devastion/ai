@@ -11,10 +11,10 @@ const SUBCOMMANDS = [
 ] as const;
 
 function stateLabel(state: State): string {
-  if (!state.config.enabled) {
-    return 'off (config)';
+  if (state.override !== undefined) {
+    return `${state.override} (session)`;
   }
-  return state.userOff ? 'off (session)' : 'on';
+  return state.config.enabled ? 'on' : 'off (config)';
 }
 
 function describeState(state: State): string {
@@ -38,7 +38,7 @@ export function registerOutputFilterCommand(pi: ExtensionAPI, state: State): voi
     handler: async (args, ctx) => {
       const sub = args.trim();
       if (sub === 'on' || sub === 'off') {
-        state.userOff = sub === 'off';
+        state.override = sub;
         ctx.ui.notify(`output-filter ${sub} for this session`, 'info');
       } else if (sub === '') {
         ctx.ui.notify(describeState(state), 'info');

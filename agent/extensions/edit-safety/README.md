@@ -5,7 +5,8 @@ Stops the agent from overwriting changes it has not seen (your editor, a formatt
 ## Behaviour
 
 - Tracks per session, for at most `maxTrackedFiles` files (least recently used evicted), the SHA-256 of files the agent read, edited or wrote. Files over `maxFileSizeMB` are not tracked.
-- After each `bash` call, tracked files whose mtime or size changed are re-hashed; a changed one is marked as changed by the agent's command.
+- When a `bash` call starts, the tracker notes which tracked files still match their recorded state. When it ends (even with an error), those files that now differ are marked as changed by the agent's command. A file that already differed at the start stays an outside change.
+- `/edit-safety off` turns off the checks only; tracking continues. Tracking pauses only during `ssh`, or when the config sets `enabled: false`.
 
 | File state | `edit` | `write` |
 |---|---|---|

@@ -23,13 +23,13 @@ globs: ["migrations/**", "**/*.sql"]
 | `read`, `grep`, `find`, `ls` on a matching `path`, rule not yet shown | The result gets `<rules file="…" applies-to="<glob>">…</rules>` appended |
 | `edit`, `write` on a matching `path`, rule not yet shown | Blocked once with `Project rules apply to <path>. Follow them, then retry:` and the block. The retry is allowed |
 
-Several matching rules are shown together in file-name order, at most 8 KB in total; the last one that does not fit is cut, and one with no room is shown on the next match. Paths inside `bash` commands are not matched.
+Several matching rules are shown together in file-name order, at most 8 KB in total; the last one that does not fit is cut, and one with no room is shown on the next match. Paths are normalised like pi (`@`, `file://`, `~`). Paths inside `bash` commands are not matched.
 
 pi checks all tool calls of one assistant message before the model sees any result. So after a block, every other matching `edit`/`write` of the same turn is blocked too, each with the rule; retries in the next turn are allowed. Nested calls (`parentToolCallId` set) never reach the transcript: nested edits are blocked without marking the rule shown, and nested results get nothing appended.
 
 ## Shown state
 
-A rule is shown when a `<rules file="…"` marker is in a tool result, or in a `scoped-rules:shown` entry (written for a block reason), on the current branch after the latest compaction. The set is rebuilt on `session_start`, `session_tree` and `session_compact`, so a rule shows again after a compaction or after `/tree` to an earlier point.
+A rule is shown when a whole `<rules file="…">…</rules>` block, as this extension writes it, is in the result of read, grep, find, ls, edit or write (a block reason included; other tools such as bash are ignored), or in a `scoped-rules:shown` entry (written whenever a rule is shown), on the current branch after the latest compaction. The set is rebuilt on `session_start`, `session_tree` and `session_compact`, so a rule shows again after a compaction or after `/tree` to an earlier point.
 
 ## Commands
 

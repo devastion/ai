@@ -11,8 +11,13 @@ export type Filtered = {
   readonly noiseHits: ReadonlyMap<string, number>;
 };
 
+/** Lines in the text: a trailing newline ends a line, it does not start one. */
 function countLines(text: string): number {
-  return text.split('\n').length;
+  if (text === '') {
+    return 0;
+  }
+  const count = text.split('\n').length;
+  return text.endsWith('\n') ? count - 1 : count;
 }
 
 /**

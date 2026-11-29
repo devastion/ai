@@ -6,7 +6,7 @@ import {
   extRecord,
   resultStatus,
   skillRecord,
-  subagentRecord,
+  subagentEventRecord,
   toolRecord,
   usageRecord,
 } from '../src/record.ts';
@@ -100,19 +100,25 @@ describe('record', () => {
     expect(skillRecord(meta, { ...end, toolName: 'write' })).toBeUndefined();
   });
 
-  it('records a subagent with the status from the result block', () => {
-    const end = {
-      toolName: 'Agent',
-      args: { subagent_type: 'implementer', prompt: 'do the secret thing' },
-      result: { content: [{ type: 'text', text: 'x <result agent="a"><status>partial</status></result>' }] },
-      isError: false,
-      durationMs: 5,
+  it('records a subagent from a lifecycle event without prompt or result text', () => {
+    const payload = {
+      id: 'a1',
+      type: 'implementer',
+      description: 'secret task',
+      status: 'completed',
+      durationMs: 1200,
+      result: 'text\n<result agent="x"><status>partial</status></result> secret body',
     };
-    const record = subagentRecord(meta, end);
-    expect(record).toMatchObject({ agent: 'implementer', status: 'partial', durationMs: 5 });
+    const record = subagentEventRecord(meta, payload);
+    expect(record).toMatchObject({ agent: 'implementer', durationMs: 1200, status: 'partial' });
     expect(JSON.stringify(record)).not.toContain('secret');
+    expect(subagentEventRecord(meta, { ...payload, result: 'plain' })?.['status']).toBe('completed');
+    expect(subagentEventRecord(meta, { id: 'x' })).toBeUndefined();
+  });
+
+  it('reads the status of a result block', () => {
+    expect(resultStatus(['x <result agent="a"><status>blocked</status></result>'])).toBe('blocked');
     expect(resultStatus(['no block'])).toBeUndefined();
-    expect(subagentRecord(meta, { ...end, result: {} })?.['status']).toBeUndefined();
   });
 
   it('maps assistant usage and ignores other messages', () => {

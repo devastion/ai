@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createHarness } from './fake-pi.ts';
 
@@ -101,21 +101,118 @@ describe('metrics extension', () => {
     expect(h.written()).toStrictEqual([]);
   });
 
-  it('prints /stats from the files, with zero-read skills', async () => {
-    const files = new Map([
-      [
-        '/m/2026-05-10.jsonl',
-        `${JSON.stringify({ v: 1, t: '2026-05-10T09:00:00.000Z', session: 'x', project: 'my-proj', type: 'skill', skill: 'bug-fix' })}\ngarbage\n`,
-      ],
-    ]);
+  it('prints /stats from the files, skipping a malformed line', async () => {
+    const skill = {
+      v: 1,
+      t: '2026-05-10T09:00:00.000Z',
+      session: 'x',
+      project: 'my-proj',
+      type: 'skill',
+      skill: 'bug-fix',
+    };
+    const files = new Map([['/m/2026-05-10.jsonl', `${JSON.stringify(skill)}\ngarbage\n`]]);
     const h = createHarness({ files, skills: ['bug-fix', 'never-read'] });
     await h.emit('session_start');
     await h.core.command('stats', 'today', h.ctx);
     const text = h.notifications.at(-1)?.message ?? '';
     expect(text).toContain('Stats: today, my-proj');
-    expect(text).toContain('bug-fix');
-    expect(text).toContain('never-read');
+    expect(text).toContain('bug-fix  1');
+    const zero = text.split('\n').filter((line) => line.includes('never-read'));
+    expect(zero).toHaveLength(1);
+    expect(text.split('\n').filter((line) => line.includes('bug-fix') && line.includes('never-read'))).toStrictEqual(
+      [],
+    );
     await h.core.command('stats', 'export', h.ctx);
     expect(h.notifications.at(-1)?.message).toBe('/m');
+  });
+
+  it('warns about an unknown range', async () => {
+    const h = createHarness();
+    await h.emit('session_start');
+    await h.core.command('stats', 'yesterday all', h.ctx);
+    const warnings = h.notifications.filter((n) => n.type === 'warning' && n.message.includes('yesterday'));
+    expect(warnings).toHaveLength(1);
+  });
+
+  it('prints /stats to stdout when there is no UI', async () => {
+    const log = vi.spyOn(console, 'log').mockReturnValue();
+    try {
+      const h = createHarness({ hasUI: false, skills: ['never-read'] });
+      await h.emit('session_start');
+      await h.core.command('stats', 'today', h.ctx);
+      expect(h.notifications).toHaveLength(0);
+      expect(String(log.mock.calls.at(-1)?.[0])).toContain('Stats: today');
+    } finally {
+      log.mockRestore();
+    }
+  });
+
+  it('records subagents from lifecycle events only', async () => {
+    const h = createHarness();
+    await h.emit('session_start');
+    h.core.events.emit('subagents:completed', { id: '1', type: 'planner', status: 'completed', durationMs: 5 });
+    h.core.events.emit('subagents:failed', { id: '2', type: 'planner', status: 'error', durationMs: 6 });
+    await h.emit('session_shutdown');
+    const records = h.written().filter((r) => r['type'] === 'subagent');
+    expect(records.map((r) => r['status'])).toStrictEqual(['completed', 'error']);
+  });
+
+  it('keeps one run across a retried agent_start', async () => {
+    const h = createHarness();
+    await h.emit('session_start');
+    await h.emit('agent_start');
+    await h.emit('turn_end');
+    h.clock.time = new Date('2026-05-10T12:00:04Z');
+    await h.emit('agent_start');
+    await h.emit('turn_end');
+    await h.emit('agent_settled', { aborted: false });
+    await h.emit('session_shutdown');
+    expect(h.written().find((r) => r['type'] === 'run')).toMatchObject({ turns: 2, durationMs: 4000 });
+  });
+
+  it('prunes even when disabled', async () => {
+    const h = createHarness({ enabled: false, files: new Map([['/m/2026-01-01.jsonl', '']]) });
+    await h.emit('session_start');
+    expect(h.unlinked).toStrictEqual(['/m/2026-01-01.jsonl']);
+  });
+
+  it('does not start the timer or subscriptions when shutdown ran during session_start', async () => {
+    const h = createHarness();
+    const starting = h.emit('session_start');
+    await h.emit('session_shutdown');
+    await starting;
+    h.core.events.emit('metrics/event/v1', { ext: 'a', name: 'b' });
+    await h.emit('session_shutdown');
+    expect(h.written()).toStrictEqual([]);
+  });
+
+  it('splits a flush by each record’s own day', async () => {
+    const h = createHarness();
+    await h.emit('session_start');
+    h.clock.time = new Date(2026, 4, 10, 23, 59, 59);
+    await h.emit('session_compact', { reason: 'manual' });
+    h.clock.time = new Date(2026, 4, 11, 0, 0, 1);
+    await h.emit('session_compact', { reason: 'manual' });
+    await h.emit('session_shutdown');
+    expect([...h.files.keys()].toSorted()).toStrictEqual(['/m/2026-05-10.jsonl', '/m/2026-05-11.jsonl']);
+  });
+
+  describe('flush timer', () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('flushes every 5 seconds without waiting for shutdown', async () => {
+      vi.useFakeTimers();
+      const h = createHarness();
+      await h.emit('session_start');
+      await h.emit('session_compact', { reason: 'manual' });
+      expect(h.files.size).toBe(0);
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(h.written()).toHaveLength(1);
+      await h.emit('session_shutdown');
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(h.written()).toHaveLength(1);
+    });
   });
 });

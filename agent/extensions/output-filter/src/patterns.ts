@@ -38,7 +38,9 @@ export const DEFAULT_KEEP: readonly RegExp[] = [
   /warning:/u,
   /WARN(?!\s*deprecated)/u,
   // path:line:col
-  /[\w./\\-]+:\d+:\d+/u,
+  // A file name with an extension, or a path with a slash: not a `12:34:56` timestamp.
+  /[\w/\\-]+(?:\.[\w-]+)+:\d+:\d+/u,
+  /(?:[\w.-]+[/\\])+[\w.-]*\w:\d+:\d+/u,
 ];
 
 export const DEFAULT_PASS_LINES = /^\s*(?:✓|✔|PASS\b|ok \d+|\.\s*$)/u;

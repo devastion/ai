@@ -10,6 +10,7 @@ export type HarnessOptions = {
   files?: Map<string, string>;
   enabled?: boolean;
   skills?: string[];
+  hasUI?: boolean;
 };
 
 export function createHarness(options: HarnessOptions = {}) {
@@ -32,6 +33,12 @@ export function createHarness(options: HarnessOptions = {}) {
     readdir: async () => {
       await Promise.resolve();
       return [...files.keys()].map((p) => p.slice(p.lastIndexOf('/') + 1));
+    },
+    readLines: async function* readLines(path) {
+      await Promise.resolve();
+      for (const line of (files.get(path) ?? '').split('\n')) {
+        yield line;
+      }
     },
     unlink: async (path) => {
       await Promise.resolve();
@@ -60,6 +67,7 @@ export function createHarness(options: HarnessOptions = {}) {
   createMetrics(core.api, deps);
   const ctx = {
     cwd: '/work/my-proj',
+    hasUI: options.hasUI ?? true,
     sessionManager: { getSessionId: () => 'sess-1' },
     ui: recordingUi(ui),
   };

@@ -1,6 +1,8 @@
+import { homedir } from 'node:os';
+
 import { describe, expect, it } from 'vitest';
 
-import { matchRules, relativeTo } from '../src/match.ts';
+import { matchRules, relativeTo, toolPath } from '../src/match.ts';
 import type { Rule } from '../src/match.ts';
 
 function rule(file: string, ...globs: string[]): Rule {
@@ -53,5 +55,20 @@ describe('matchRules', () => {
 describe('matchRules on directories', () => {
   it('matches a directory path against a `dir/**` glob', () => {
     expect(matchRules(RULES, '/repo', 'migrations')[0]?.rule.file).toBe('sql.md');
+  });
+});
+
+describe('toolPath', () => {
+  it('drops a leading @, converts file:// and expands ~ like pi', () => {
+    expect(toolPath('@src/a.ts', '/repo')).toBe('/repo/src/a.ts');
+    expect(toolPath('file:///repo/gen/a.ts', '/other')).toBe('/repo/gen/a.ts');
+    expect(toolPath('~/x.sql', '/repo')).toBe(`${homedir()}/x.sql`);
+    expect(toolPath('~', '/repo')).toBe(homedir());
+  });
+
+  it('matches rules through those forms', () => {
+    for (const path of ['@migrations/1.sql', 'file:///repo/migrations/1.sql', '/repo/migrations/1.sql']) {
+      expect(matchRules(RULES, '/repo', path)[0]?.rule.file).toBe('sql.md');
+    }
   });
 });

@@ -1,63 +1,9 @@
-import { lstat, mkdir, mkdtemp, readFile, readdir, rm, symlink, utimes, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { lstat, mkdir, readFile, readdir, symlink, utimes, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { createFakePiCore, createUiRecord, recordingUi } from '@devastion/pi-lib/testing';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { createOutputFilter } from '../src/index.ts';
-
-const dirs: string[] = [];
-
-async function tempDir(): Promise<string> {
-  const dir = await mkdtemp(join(tmpdir(), 'output-filter-test-'));
-  dirs.push(dir);
-  return dir;
-}
-
-async function cleanup(): Promise<void> {
-  await Promise.all(
-    dirs.splice(0).map(async (dir) => {
-      await rm(dir, { recursive: true, force: true });
-    }),
-  );
-}
-
-const NOISE = Array.from({ length: 60 }, (_, i) => `npm WARN deprecated p${String(i)}@1.0.0: old`);
-
-type Result = { content?: Array<{ type: string; text: string }>; structuredContent?: unknown } | undefined;
-
-// oxlint-disable-next-line typescript/explicit-function-return-type -- the harness type is inferred
-async function setup(config?: string) {
-  const tmp = await tempDir();
-  const configFile = join(tmp, 'output-filter.json');
-  if (config !== undefined) {
-    await writeFile(configFile, config);
-  }
-  const ui = createUiRecord();
-  const core = createFakePiCore();
-  createOutputFilter(core.api, { tmpDir: tmp, configPath: () => configFile, now: () => Date.now() });
-  const ctx = { sessionManager: { getSessionId: () => 'sess' }, ui: recordingUi(ui) };
-  await core.emit('session_start', { type: 'session_start' }, ctx);
-  let n = 0;
-  async function run(command: string, text: string, isError = false): Promise<Result> {
-    n += 1;
-    return (await core.emit(
-      'tool_result',
-      {
-        type: 'tool_result',
-        toolName: 'bash',
-        toolCallId: `call-${String(n)}`,
-        input: { command },
-        content: [{ type: 'text', text }],
-        isError,
-        details: { fullOutputPath: '/x' },
-      },
-      ctx,
-    )) as Result;
-  }
-  return { tmp, core, ctx, ui, run };
-}
+import { cleanup, NOISE, setup, tempDir } from './fake-pi.ts';
 
 describe('output-filter', () => {
   afterEach(cleanup);
@@ -77,7 +23,9 @@ describe('output-filter', () => {
 
   it('filters a failed command and changes nothing but content', async () => {
     const { run } = await setup();
-    const result = await run('npm install', `${NOISE.join('\n')}\nnpm ERR! x`, true);
+    const result = await run('npm install', `${NOISE.join('\n')}\nnpm ERR! x`, {
+      isError: true,
+    });
     expect(Object.keys(result ?? {}).toSorted()).toStrictEqual(['content']);
   });
 
@@ -112,20 +60,20 @@ describe('output-filter', () => {
     await core.command('output-filter', '', ctx);
     const text = ui.notifications.at(-1)?.message ?? '';
     expect(text).toContain('output-filter: on');
-    expect(text).toContain('removed this session: 59 lines');
+    expect(text).toContain('removed this session: 60 lines');
     expect(text).toContain('60 ×');
   });
 
   it('honours config: disabled, extra passthrough, extra noise, invalid regex', async () => {
-    const off = await setup('{"enabled": false}');
+    const off = await setup({ config: '{"enabled": false}' });
     await expect(off.run('npm i', NOISE.join('\n'))).resolves.toBeUndefined();
 
-    const extra = await setup(
-      JSON.stringify({
+    const extra = await setup({
+      config: JSON.stringify({
         noise: { add: ['^chatter', '('], replaceDefaults: true },
         passthrough: { add: ['mytool'] },
       }),
-    );
+    });
     expect(extra.ui.notifications.at(-1)?.message).toContain('invalid regexes: "("');
     const chatter = Array.from({ length: 40 }, (_, i) => `chatter ${String(i)}`).join('\n');
     await expect(extra.run('mytool x', chatter)).resolves.toBeUndefined();
@@ -135,7 +83,7 @@ describe('output-filter', () => {
   });
 
   it('survives a broken config file with a warning', async () => {
-    const { ui, run } = await setup('{nope');
+    const { ui, run } = await setup({ config: '{nope' });
     expect(ui.notifications.at(-1)?.message).toContain('using defaults');
     await expect(run('npm i', NOISE.join('\n'))).resolves.toBeDefined();
   });
@@ -218,5 +166,72 @@ describe('output-filter', () => {
       ctx,
     );
     await expect(readdir(join(tmp, 'pi-output-filter', 'sess'))).resolves.toStrictEqual(['_.log']);
+  });
+
+  it('lets /output-filter on override a disabled config and reports the real state', async () => {
+    const { core, ctx, ui, run } = await setup({ config: '{"enabled": false}' });
+    await core.command('output-filter', '', ctx);
+    expect(ui.notifications.at(-1)?.message).toContain('output-filter: off (config)');
+    await core.command('output-filter', 'on', ctx);
+    await core.command('output-filter', '', ctx);
+    expect(ui.notifications.at(-1)?.message).toContain('output-filter: on (session)');
+    const result = await run('npm i', NOISE.join('\n'));
+    expect(result?.content?.[0]?.text).toContain('[output-filter: removed 60 lines');
+    await core.command('output-filter', 'off', ctx);
+    await core.command('output-filter', '', ctx);
+    expect(ui.notifications.at(-1)?.message).toContain('output-filter: off (session)');
+  });
+
+  it('writes warnings to stderr when there is no UI', async () => {
+    const errors: unknown[] = [];
+    const spy = vi.spyOn(console, 'error').mockImplementation((message: unknown) => {
+      errors.push(message);
+    });
+    try {
+      const { ui } = await setup({ config: '{nope', hasUI: false });
+      expect(ui.notifications).toStrictEqual([]);
+      expect(String(errors[0])).toContain('using defaults');
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('keeps the output and warns once when the full output cannot be saved', async () => {
+    const { tmp, ui, run } = await setup();
+    await writeFile(join(tmp, 'pi-output-filter'), 'a file, not a directory');
+    await expect(run('npm i', NOISE.join('\n'))).resolves.toBeUndefined();
+    await expect(run('npm i', NOISE.join('\n'))).resolves.toBeUndefined();
+    const warnings = ui.notifications.filter((n) => n.message.includes('cannot save'));
+    expect(warnings).toHaveLength(1);
+  });
+
+  it('filters powershell results too', async () => {
+    const { run } = await setup();
+    const result = await run('npm i', NOISE.join('\n'), { toolName: 'powershell' });
+    expect(result?.content?.[0]?.text).toContain('removed 60 lines');
+  });
+
+  it('adds a numeric suffix when the log file exists', async () => {
+    const { run } = await setup();
+    const first = await run('npm i', NOISE.join('\n'), { toolCallId: 'same' });
+    const second = await run('npm i', NOISE.join('\n'), { toolCallId: 'same' });
+    expect(first?.content?.[0]?.text).toMatch(/same\.log\]$/u);
+    expect(second?.content?.[0]?.text).toMatch(/same-1\.log\]$/u);
+  });
+
+  it('mentions the tool output file when details carry one', async () => {
+    const { run } = await setup({ details: { fullOutputPath: '/tmp/pi-bash-1.log' } });
+    const result = await run('npm i', NOISE.join('\n'));
+    expect(result?.content?.[0]?.text).toContain('Untruncated output of the tool: /tmp/pi-bash-1.log.');
+    const plain = await setup({ details: undefined });
+    const without = await plain.run('npm i', NOISE.join('\n'));
+    expect(without?.content?.[0]?.text).not.toContain('Untruncated');
+  });
+
+  it('counts an emptied output as removing every line', async () => {
+    const { run } = await setup();
+    const result = await run('npm i', `${NOISE.join('\n')}\n`);
+    const text = result?.content?.[0]?.text ?? '';
+    expect(text.slice(0, '[output-filter: removed 60 lines'.length)).toBe('[output-filter: removed 60 lines');
   });
 });

@@ -30,6 +30,13 @@ export function truncateBytes(text: string, limit: number): string {
   return cut.endsWith(REPLACEMENT) ? cut.slice(0, -1) : cut;
 }
 
+/** Cuts `text` to at most `limit` bytes, the last ones being a `[truncated]` marker. */
+export function truncateWithMarker(text: string, limit: number): string {
+  return bytes(text) <= limit
+    ? text
+    : `${truncateBytes(text, limit - bytes(TRUNCATED))}${TRUNCATED}`;
+}
+
 function open(match: RuleMatch): string {
   return `<rules file="${match.file}" applies-to="${match.glob}">\n`;
 }
@@ -40,10 +47,7 @@ function fit(match: RuleMatch, room: number): string | undefined {
   if (room < 0) {
     return undefined;
   }
-  const body =
-    bytes(match.body) <= room
-      ? match.body
-      : `${truncateBytes(match.body, room - bytes(TRUNCATED))}${TRUNCATED}`;
+  const body = truncateWithMarker(match.body, room);
   return bytes(body) <= room ? body : undefined;
 }
 

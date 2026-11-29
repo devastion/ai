@@ -12,6 +12,7 @@ export type HarnessOptions = {
   dirs?: Record<string, Record<string, string>>;
   trusted?: boolean;
   cwd?: string;
+  hasUI?: boolean;
 };
 
 export const GLOBAL_DIR = '/agent/rules';
@@ -44,6 +45,7 @@ export function createHarness(options: HarnessOptions = {}) {
 
   const ctx = {
     cwd,
+    hasUI: options.hasUI ?? true,
     isProjectTrusted: () => options.trusted ?? true,
     sessionManager: { getBranch: () => [...branch] },
     ui: recordingUi(ui),
@@ -73,7 +75,7 @@ export function createHarness(options: HarnessOptions = {}) {
         ctx,
       )) as { content?: Array<{ text: string }> } | undefined;
       const final = patch?.content ?? content;
-      branch.push({ type: 'message', message: { role: 'toolResult', content: final } });
+      branch.push({ type: 'message', message: { role: 'toolResult', toolName, content: final } });
       return final.map((part) => part.text).join('\n');
     },
     read: (path: string) => harness.result('read', { path }),

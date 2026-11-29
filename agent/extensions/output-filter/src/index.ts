@@ -2,6 +2,7 @@
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { isRecord } from '@devastion/pi-lib';
 import { describeError } from '@devastion/pi-lib/config';
 import type {
   ExtensionAPI,
@@ -14,6 +15,7 @@ import { registerOutputFilterCommand } from './commands.ts';
 import { configPath, loadConfig } from './config.ts';
 import { logPath, removeOldFiles, saveFull } from './files.ts';
 import { filterOutput } from './filter.ts';
+import type { Filtered } from './filter.ts';
 import { createState, resetState } from './state.ts';
 import type { State } from './state.ts';
 
@@ -41,9 +43,26 @@ function textOf(content: readonly Block[]): string {
 }
 
 function isActive(state: State, toolName: string): boolean {
-  return (
-    (toolName === 'bash' || toolName === 'powershell') && state.config.enabled && !state.userOff
-  );
+  const enabled = state.override === undefined ? state.config.enabled : state.override === 'on';
+  return (toolName === 'bash' || toolName === 'powershell') && enabled;
+}
+
+/** Warnings go to the UI, or to stderr when there is none (print and rpc-less modes). */
+function warn(ctx: ExtensionContext, message: string): void {
+  if (ctx.hasUI) {
+    ctx.ui.notify(message, 'warning');
+  } else {
+    // oxlint-disable-next-line eslint/no-console -- no UI to notify, and a warning must not be lost
+    console.error(message);
+  }
+}
+
+function piOutputPath(details: unknown): string | undefined {
+  if (!isRecord(details)) {
+    return undefined;
+  }
+  const path = details['fullOutputPath'];
+  return typeof path === 'string' ? path : undefined;
 }
 
 async function startSession(state: State, deps: Deps, ctx: ExtensionContext): Promise<void> {
@@ -51,9 +70,31 @@ async function startSession(state: State, deps: Deps, ctx: ExtensionContext): Pr
   const loaded = await loadConfig(deps.configPath());
   state.config = loaded.config;
   for (const warning of loaded.warnings) {
-    ctx.ui.notify(warning, 'warning');
+    warn(ctx, warning);
   }
   await removeOldFiles(join(deps.tmpDir, DIR_NAME), deps.now());
+}
+
+function buildPatch(
+  event: ToolResultEvent,
+  filtered: Filtered,
+  file: string,
+): ToolResultEventResult {
+  const piPath = piOutputPath(event.details);
+  const untruncated = piPath === undefined ? '' : ` Untruncated output of the tool: ${piPath}.`;
+  const note = `[output-filter: removed ${String(filtered.removedLines)} lines (${filtered.steps.join(', ')}).${untruncated} Full output: ${file}]`;
+  const body = filtered.text.replace(/\n+$/u, '');
+  const text = body === '' ? note : `${body}\n${note}`;
+  // Replacing `content` drops `structuredContent` unless it is returned too.
+  return {
+    content: [
+      { type: 'text' as const, text },
+      ...event.content.filter((block) => block.type !== 'text'),
+    ],
+    ...(event.structuredContent === undefined
+      ? {}
+      : { structuredContent: event.structuredContent }),
+  };
 }
 
 async function patchResult(
@@ -75,17 +116,14 @@ async function patchResult(
     return undefined;
   }
   const root = join(deps.tmpDir, DIR_NAME);
-  const file = logPath(root, ctx.sessionManager.getSessionId(), event.toolCallId);
+  let file = logPath(root, ctx.sessionManager.getSessionId(), event.toolCallId);
   try {
-    await saveFull(root, file, original);
+    file = await saveFull(root, file, original);
   } catch (error: unknown) {
     // Without the full file the cut would lose output: keep the original.
     if (!state.warnedWrite) {
       state.warnedWrite = true;
-      ctx.ui.notify(
-        `output-filter: cannot save the full output: ${describeError(error)}`,
-        'warning',
-      );
+      warn(ctx, `output-filter: cannot save the full output: ${describeError(error)}`);
     }
     return undefined;
   }
@@ -94,18 +132,7 @@ async function patchResult(
   for (const [source, count] of filtered.noiseHits) {
     state.hits.set(source, (state.hits.get(source) ?? 0) + count);
   }
-  const note = `[output-filter: removed ${String(filtered.removedLines)} lines (${filtered.steps.join(', ')}). Full output: ${file}]`;
-  const text = `${filtered.text.replace(/\n+$/u, '')}\n${note}`;
-  // Replacing `content` drops `structuredContent` unless it is returned too.
-  return {
-    content: [
-      { type: 'text' as const, text },
-      ...event.content.filter((block) => block.type !== 'text'),
-    ],
-    ...(event.structuredContent === undefined
-      ? {}
-      : { structuredContent: event.structuredContent }),
-  };
+  return buildPatch(event, filtered, file);
 }
 
 /**

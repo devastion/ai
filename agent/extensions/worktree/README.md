@@ -10,6 +10,10 @@ Runs separate tasks in separate git worktrees, each on its own branch, so parall
 - `/worktree done` runs inside a worktree session. It shows the diff stat and commits, stops when there are uncommitted changes, then offers to merge locally (`git merge --no-ff`, branch deleted with `git branch -d`), to keep the branch, or to cancel. A conflicting merge is aborted and nothing else changes.
 - `/worktree remove <name>` removes a worktree and always keeps its branch. A dirty worktree needs the typed phrase `discard <name>`.
 
+`base` must be an existing local branch. `new` takes 1-2 arguments, `switch` and `remove` exactly 1.
+
+If a step after `git worktree add` fails (recording the base, copying files), there is no rollback: the `worktree:created` entry is already recorded and the error names the step and what was skipped (setup). Remove the worktree with `/worktree remove <name>` if you do not want it. A merge failure that leaves no merge in progress shows git's own message; a real conflict is aborted, and a failing `git merge --abort` is reported.
+
 Names are kebab-case, 1-40 characters, unique. Commands are refused during an ssh session.
 
 ## Starting a session in the worktree
@@ -24,7 +28,7 @@ Global only: `worktree.json` in the agent directory.
 { "root": "", "branchPrefix": "wt/", "setup": [], "copy": [] }
 ```
 
-- `root`: empty means `<parent of repo root>/<repo name>.worktrees`.
+- `root`: empty means `<parent of repo root>/<repo name>.worktrees`. A set value must be absolute or start with `~`; it is resolved through `realpath`.
 - `setup`: commands to run in a new worktree, each an array such as `["npm", "ci"]`. Each asks for confirmation and has a 10 minute timeout. A failing command stops the rest.
 - `copy`: relative files to copy from the main checkout. Secret files (`.env*` except examples, key files, `.npmrc`, `.netrc`, `.pypirc`, `.git-credentials`, `.ssh/`; matched ignoring case and again on the resolved path), symlinks on the source or target side and paths outside the repo are refused. Static problems refuse `new` before anything is created; a symlink found while copying is refused before any file is copied, but after the worktree exists.
 

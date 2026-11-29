@@ -47,9 +47,15 @@ function compilePattern(entry: unknown, index: number): Pattern | undefined {
     return undefined;
   }
   try {
+    const regex = new RegExp(source, 'gu');
+    // A pattern that matches the empty string would insert a placeholder everywhere.
+    if (regex.test('')) {
+      return undefined;
+    }
+    regex.lastIndex = 0;
     return {
       id: typeof rawId === 'string' && rawId !== '' ? rawId : `custom-${String(index + 1)}`,
-      regex: new RegExp(source, 'gu'),
+      regex,
     };
   } catch {
     return undefined;

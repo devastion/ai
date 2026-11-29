@@ -70,6 +70,7 @@ describe('loadRules', () => {
   it('returns nothing, without a warning, when the directories are missing', () => {
     expect(loadRules(realDeps.fs, { globalDir, projectDir })).toStrictEqual({
       rules: [],
+      skipped: [],
       warnings: [],
     });
   });
@@ -85,25 +86,40 @@ describe('loadRules', () => {
   it('skips a rule without description with one warning', () => {
     put(globalDir, 'bad.md', '---\nglobs: ["**"]\n---\nbody');
     put(globalDir, 'ok.md', SQL);
-    const { rules, warnings } = loadRules(realDeps.fs, { globalDir });
+    const { rules, skipped } = loadRules(realDeps.fs, { globalDir });
     expect(rules.map((rule) => rule.file)).toStrictEqual(['ok.md']);
-    expect(warnings).toHaveLength(1);
-    expect(warnings[0]).toContain('bad.md');
-    expect(warnings[0]).toContain('missing description');
+    expect(skipped).toHaveLength(1);
+    expect(skipped[0]).toContain('bad.md');
+    expect(skipped[0]).toContain('missing description');
   });
 
   it('skips a rule with missing or invalid globs', () => {
     put(globalDir, 'none.md', '---\ndescription: d\n---\nbody');
     put(globalDir, 'num.md', '---\ndescription: d\nglobs: [1]\n---\nbody');
-    const { rules, warnings } = loadRules(realDeps.fs, { globalDir });
+    const { rules, skipped } = loadRules(realDeps.fs, { globalDir });
     expect(rules).toStrictEqual([]);
-    expect(warnings).toHaveLength(2);
+    expect(skipped).toHaveLength(2);
   });
 
   it('skips a file with invalid frontmatter instead of throwing', () => {
     put(globalDir, 'broken.md', '---\ndescription: [unclosed\n---\nbody');
-    const { rules, warnings } = loadRules(realDeps.fs, { globalDir });
+    const { rules, skipped } = loadRules(realDeps.fs, { globalDir });
     expect(rules).toStrictEqual([]);
-    expect(warnings).toHaveLength(1);
+    expect(skipped).toHaveLength(1);
+  });
+
+  it('skips a rule whose file name or glob has a quote', () => {
+    put(globalDir, 'q"x.md', SQL);
+    put(globalDir, 'g.md', "---\ndescription: d\nglobs: ['a\"b']\n---\nbody");
+    const { rules, skipped } = loadRules(realDeps.fs, { globalDir });
+    expect(rules).toStrictEqual([]);
+    expect(skipped).toHaveLength(2);
+  });
+
+  it('ends a truncated body with a marker inside the 4 KB', () => {
+    put(globalDir, 'big.md', `---\ndescription: big\nglobs: ["**"]\n---\n${'x'.repeat(5000)}`);
+    const body = loadRules(realDeps.fs, { globalDir }).rules[0]?.body ?? '';
+    expect(Buffer.byteLength(body)).toBeLessThanOrEqual(4096);
+    expect(body.slice(-11)).toBe('[truncated]');
   });
 });

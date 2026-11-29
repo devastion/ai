@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
-import { branchName, nameFromDir, resumeCommand, validateName, worktreeDir, worktreeRoot } from '../src/names.ts';
+import {
+  branchName,
+  expandRoot,
+  nameFromDir,
+  resumeCommand,
+  validateName,
+  worktreeDir,
+  worktreeRoot,
+} from '../src/names.ts';
 
 describe('validateName', () => {
   it('accepts kebab-case names', () => {
@@ -31,6 +39,14 @@ describe('paths', () => {
     expect(worktreeRoot('/work/proj', '')).toBe('/work/proj.worktrees');
     expect(worktreeRoot('/work/proj', '/elsewhere')).toBe('/elsewhere');
     expect(worktreeDir('/work/proj.worktrees', 'x')).toBe('/work/proj.worktrees/x');
+  });
+
+  it('expands ~ in the root and requires an absolute path', () => {
+    expect(expandRoot('~/wt', '/home/u')).toBe('/home/u/wt');
+    expect(expandRoot('~', '/home/u')).toBe('/home/u');
+    expect(expandRoot('/abs/wt/', '/home/u')).toBe('/abs/wt');
+    expect(expandRoot('rel/wt', '/home/u')).toBeUndefined();
+    expect(expandRoot('~other/wt', '/home/u')).toBeUndefined();
   });
 
   it('builds branch names and reads names back', () => {
