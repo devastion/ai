@@ -11,6 +11,16 @@ export {
   p,
   renderMarkdown,
   section,
+  table,
   ul,
 } from './markdown.ts';
-export type { Block, CodeBlock, Doc, List, ListItem, Paragraph, Section } from './markdown.ts';
+export type {
+  Block,
+  CodeBlock,
+  Doc,
+  List,
+  ListItem,
+  Paragraph,
+  Section,
+  Table,
+} from './markdown.ts';

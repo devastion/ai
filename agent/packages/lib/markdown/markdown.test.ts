@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { bold, code, fence, italic } from './inline.ts';
-import { checklist, codeblock, doc, item, ol, p, renderMarkdown, section, ul } from './markdown.ts';
+import { checklist, codeblock, doc, item, ol, p, renderMarkdown, section, table, ul } from './markdown.ts';
 
 describe('renderMarkdown', () => {
   it('derives heading levels from nesting and renders frontmatter', () => {
@@ -74,5 +74,18 @@ describe('renderMarkdown', () => {
       node = section(`h${String(6 - i)}`, node);
     }
     expect(() => renderMarkdown(doc(undefined, node))).toThrow(/max is 6/v);
+  });
+
+  it('renders tables with spaced or compact separators', () => {
+    const rows = [
+      ['a', 'b'],
+      ['c', 'd'],
+    ];
+    expect(renderMarkdown(doc(undefined, table(['X', 'Y'], rows)))).toBe(
+      '| X | Y |\n| --- | --- |\n| a | b |\n| c | d |\n',
+    );
+    expect(renderMarkdown(doc(undefined, table(['X', 'Y'], rows, { compact: true })))).toBe(
+      '| X | Y |\n|---|---|\n| a | b |\n| c | d |\n',
+    );
   });
 });
