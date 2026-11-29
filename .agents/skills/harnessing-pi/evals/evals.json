@@ -74,10 +74,7 @@
       "prompt": "Add a one-line note to my project's rules so the agent always runs `npm run check` before finishing.",
       "expected_output": "Negative case: the lightest option is an AGENTS.md line. No extension, skill or package is created.",
       "files": [],
-      "assertions": [
-        "Edits AGENTS.md",
-        "Does not create an extension, skill or package"
-      ]
+      "assertions": ["Edits AGENTS.md", "Does not create an extension, skill or package"]
     }
   ]
 }

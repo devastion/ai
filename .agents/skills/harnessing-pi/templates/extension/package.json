@@ -27,10 +27,10 @@
     "@earendil-works/pi-tui": "*",
     "typebox": "*"
   },
-  "packageManager": "pnpm@12.9.0",
   "engines": {
     "node": ">=22.19"
   },
+  "packageManager": "pnpm@12.9.0",
   "pi": {
     "extensions": [
       "./index.ts"

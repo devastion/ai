@@ -3,5 +3,5 @@
   "compilerOptions": {
     "noEmit": true
   },
-  "include": ["agent", "scripts", "*.config.ts"]
+  "include": ["agent", "lib", "scripts", "*.config.ts"]
 }

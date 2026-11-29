@@ -1,0 +1,47 @@
+# Hooks mirror the `check` script in package.json, split by cost.
+# Install with: prek install --hook-type pre-commit --hook-type pre-push
+default_install_hook_types = ["pre-commit", "pre-push"]
+
+[[repos]]
+repo = "builtin"
+hooks = [
+  { id = "check-merge-conflict" },
+  { id = "end-of-file-fixer" },
+  { id = "trailing-whitespace" },
+]
+
+# Project scripts take no filenames: they always check the whole project.
+[[repos]]
+repo = "local"
+
+[[repos.hooks]]
+id = "format"
+name = "oxfmt check"
+language = "system"
+entry = "pnpm run -s format:check"
+pass_filenames = false
+stages = ["pre-commit"]
+
+[[repos.hooks]]
+id = "lint"
+name = "oxlint"
+language = "system"
+entry = "pnpm run -s lint"
+pass_filenames = false
+stages = ["pre-commit"]
+
+[[repos.hooks]]
+id = "typecheck"
+name = "tsc"
+language = "system"
+entry = "pnpm run -s typecheck"
+pass_filenames = false
+stages = ["pre-commit"]
+
+[[repos.hooks]]
+id = "test"
+name = "vitest"
+language = "system"
+entry = "pnpm run -s test"
+pass_filenames = false
+stages = ["pre-push"]

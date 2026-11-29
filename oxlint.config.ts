@@ -17,7 +17,7 @@ export default defineConfig({
     typeCheck: true,
     reportUnusedDisableDirectives: 'error',
   },
-  ignorePatterns: ['dist/**', 'coverage/**', 'node_modules/**', 'agent/types/**'],
+  ignorePatterns: ['dist/**', 'coverage/**', 'node_modules/**', 'agent/types/**', '.agents/**'],
   rules: {
     'typescript/consistent-type-imports': [
       'error',

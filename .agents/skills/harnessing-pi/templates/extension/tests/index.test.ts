@@ -29,9 +29,9 @@ describe('__NAME__', () => {
 
   it('execute throws on empty input', async () => {
     const { fake, ctx } = load();
-    await expect(
-      fake.tool(TOOL).execute('call-1', { text: '  ' }, undefined, undefined, ctx),
-    ).rejects.toThrow(/must not be empty/);
+    await expect(fake.tool(TOOL).execute('call-1', { text: '  ' }, undefined, undefined, ctx)).rejects.toThrow(
+      /must not be empty/,
+    );
   });
 
   it('state is rebuilt from the branch on session_start', async () => {

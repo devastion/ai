@@ -15,18 +15,23 @@ const TYPES_DIR = fileURLToPath(new URL('../agent/types/', import.meta.url));
 export const SCHEMAS = [
   {
     name: 'settings',
-    url: 'https://pi.dev/schemas/settings.schema.json',
+    url: 'https://raw.githubusercontent.com/opensec-git/Pi-Bolt/pi-bolt/packages/coding-agent/schemas/settings.schema.json',
     typeName: 'PiSettings',
   },
   {
     name: 'keybindings',
-    url: 'https://pi.dev/schemas/keybindings.schema.json',
+    url: 'https://raw.githubusercontent.com/opensec-git/Pi-Bolt/pi-bolt/packages/coding-agent/schemas/keybindings.schema.json',
     typeName: 'PiKeybindings',
   },
   {
     name: 'models',
-    url: 'https://pi.dev/schemas/models.schema.json',
+    url: 'https://raw.githubusercontent.com/opensec-git/Pi-Bolt/pi-bolt/packages/coding-agent/schemas/models.schema.json',
     typeName: 'PiModels',
+  },
+  {
+    name: 'theme',
+    url: 'https://raw.githubusercontent.com/opensec-git/Pi-Bolt/pi-bolt/packages/coding-agent/schemas/theme.schema.json',
+    typeName: 'PiTheme',
   },
   {
     name: 'pi-fff',

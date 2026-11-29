@@ -37,13 +37,86 @@ export interface PiSettings {
    * Destination used by /share. "auto" uses Radius when authenticated and otherwise creates a GitHub gist.
    */
   sessionShareDestination?: 'auto' | 'gist' | 'radius';
+  /**
+   * Settings of /remote-control (Pi-Bolt Android app).
+   */
+  remoteControl?: {
+    /**
+     * Turn on /remote-control and the background service (pi-bolt service). Default false. Read from the global settings only: a project's settings cannot turn it on.
+     */
+    enabled?: boolean;
+    /**
+     * Port of the /remote-control listener. 0 picks a free port each time; a fixed port lets paired phones reconnect on the LAN without a new QR code.
+     */
+    port?: number;
+    tunnel?:
+      | 'quick'
+      | 'off'
+      | {
+          /**
+           * Named Cloudflare tunnel (cloudflared tunnel create).
+           */
+          name: string;
+          /**
+           * Public hostname routed to the tunnel.
+           */
+          hostname: string;
+        };
+    /**
+     * Path to the cloudflared executable.
+     */
+    cloudflared?: string;
+    /**
+     * Offer to install cloudflared when /remote-control finds none (false after "Don't ask again").
+     */
+    askCloudflared?: boolean;
+    /**
+     * Let paired phones read files that look like secrets (.env*, keys, .git/, ...) when reviewing the session's folder. Default false.
+     */
+    readSecretFiles?: boolean;
+    /**
+     * The background service (pi-bolt service).
+     */
+    service?: {
+      /**
+       * Tunnel of the background service (pi-bolt service install). Default: the remoteControl.tunnel setting; "off" serves the local network and Tailscale only.
+       */
+      tunnel?:
+        | 'quick'
+        | 'off'
+        | {
+            /**
+             * Named Cloudflare tunnel (cloudflared tunnel create).
+             */
+            name: string;
+            /**
+             * Public hostname routed to the tunnel.
+             */
+            hostname: string;
+          };
+    };
+  };
   steeringMode?: 'all' | 'one-at-a-time';
   followUpMode?: 'all' | 'one-at-a-time';
   theme?: string;
   compaction?: {
     enabled?: boolean;
+    /**
+     * Tokens reserved for the model response: compaction triggers above contextWindow - reserveTokens. Setting it turns off the thresholdPercent default and the context-window share of the summary cap.
+     */
     reserveTokens?: number;
+    /**
+     * Recent tokens kept without summarization. Unset: the larger of 20000 and 5% of the context window.
+     */
     keepRecentTokens?: number;
+    /**
+     * Also compact above this percentage of the context window when that is below contextWindow - reserveTokens. The default applies only while reserveTokens is unset.
+     */
+    thresholdPercent?: number;
+    /**
+     * Output cap of a compaction summary; a split turn's prefix summary gets half. Unset: the largest of 80% of reserveTokens, 4096 and (while reserveTokens is unset) 3.2% of the context window, capped by the model's output limit.
+     */
+    summaryMaxTokens?: number;
     /**
      * Per-model overrides keyed by exact "provider/modelId" strings.
      */
@@ -55,6 +128,8 @@ export interface PiSettings {
       [k: string]: {
         reserveTokens?: number;
         keepRecentTokens?: number;
+        thresholdPercent?: number;
+        summaryMaxTokens?: number;
         [k: string]: unknown;
       };
     };
@@ -102,6 +177,10 @@ export interface PiSettings {
     [k: string]: unknown;
   };
   hideThinkingBlock?: boolean;
+  /**
+   * Render code blocks on a background instead of between literal ``` fence lines.
+   */
+  shadedCodeBlocks?: boolean;
   /**
    * Command for Ctrl+G external editor; takes precedence over VISUAL and EDITOR.
    */
@@ -164,6 +243,40 @@ export interface PiSettings {
         [k: string]: unknown;
       }
   )[];
+  /**
+   * Pi-Bolt only settings.
+   */
+  piBolt?: {
+    /**
+     * Pi-Bolt package additions and same-identity replacements over this file's shared packages. Use -<source> strings to exclude inherited packages. An empty list inherits shared packages.
+     *
+     * Items: Package source for npm or git packages. Use the string form to load all resources or the object form to filter resources.
+     */
+    packages?: (
+      | string
+      | {
+          source: string;
+          /**
+           * When false, start empty and only apply explicit resource patterns.
+           */
+          autoload?: boolean;
+          extensions?: string[];
+          skills?: string[];
+          prompts?: string[];
+          themes?: string[];
+          [k: string]: unknown;
+        }
+    )[];
+    /**
+     * Set by Pi-Bolt when it writes packages. A list without it and without -<source> entries is taken for an independent copy written before Pi-Bolt 0.9.1 and converted to an overlay once.
+     */
+    packagesOverlay?: boolean;
+    /**
+     * Install new Pi-Bolt releases in the background when an interactive session starts, at most once a day: the installer's installations only. Default false. Read from the global settings only: a project's settings cannot turn it on. PIBOLT_NO_AUTO_UPDATE=1 turns it off.
+     */
+    autoUpdate?: boolean;
+    [k: string]: unknown;
+  };
   /**
    * Local extension file paths or directories.
    */

@@ -16,11 +16,12 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "devDependencies": {
-    "@types/node": "^26.6.6",
+    "@j178/prek": "^0.5.12",
+    "@types/node": "^26.6.11",
     "json-schema-to-typescript": "^16.0.0",
     "oxfmt": "0.80.0",
     "oxlint": "1.95.0",
-    "oxlint-tsgolint": "7.0.2008",
+    "oxlint-tsgolint": "7.0.2009",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
   },
