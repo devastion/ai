@@ -59,6 +59,9 @@ export const settings: PiSettings = {
   modelThinkingLevels: {
     'anthropic/claude-haiku-5-5': 'low',
     'anthropic/claude-sonnet-5-5': 'medium',
+    'google/gemini-4-neon': 'medium',
+    'google/gemini-4-hydrogen': 'medium',
+    'google/gemini-3.8-flash': 'low',
     'anthropic/claude-opus-5-5': 'medium',
     'openai/gpt-6.2-sol': 'medium',
     'openai/gpt-6.1-terra': 'medium',
