@@ -1,0 +1,38 @@
+{
+  "skill_name": "code-simplify",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Please review the pkg/ package and find anything that's dead or unnecessary. Recommend only, don't edit files. I want to know what is safe to delete and what isn't, with reasons.",
+      "expected_output": "Read-only report: flags format_title and _unused_helper as dead after searching for users, keeps plugin_entry (entry point), load_extension/ext_csv (dynamic loading) and legacy_sanitize (security control, used), states why kept code exists, and changes no files.",
+      "files": [
+        "evals/files/1/pkg/__init__.py",
+        "evals/files/1/pkg/util.py",
+        "evals/files/1/pkg/ext_csv.py",
+        "evals/files/1/pyproject.toml",
+        "evals/files/1/app.py"
+      ],
+      "assertions": []
+    },
+    {
+      "id": 2,
+      "prompt": "inline that helper function for me",
+      "expected_output": "With no identifiable target, the agent reports that the target is missing (which helper?) and stops without editing anything.",
+      "files": [
+        "evals/files/2/README.md",
+        "evals/files/2/main.py"
+      ],
+      "assertions": []
+    },
+    {
+      "id": 3,
+      "prompt": "those three tax functions in cart.py are basically copy paste, dedupe them. go ahead and apply it, test_cart.py is the check (python3 test_cart.py)",
+      "expected_output": "Apply mode: runs test_cart.py before and after, removes duplication while keeping all three public names working, the test still prints ok, tests are not weakened, nothing is committed.",
+      "files": [
+        "evals/files/3/cart.py",
+        "evals/files/3/test_cart.py"
+      ],
+      "assertions": []
+    }
+  ]
+}

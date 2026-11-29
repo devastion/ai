@@ -1,0 +1,340 @@
+{
+  "metadata": {
+    "skill_name": "text-parsing",
+    "skill_path": "skills/text-parsing",
+    "executor_model": "claude-sonnet-5-5",
+    "analyzer_model": "claude-sonnet-5-5",
+    "timestamp": "2026-11-28T10:21:56Z",
+    "evals_run": [
+      1,
+      2,
+      3
+    ],
+    "runs_per_configuration": 1
+  },
+  "runs": [
+    {
+      "eval_id": 1,
+      "configuration": "with_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1.0,
+        "passed": 5,
+        "failed": 0,
+        "total": 5,
+        "time_seconds": 20.1,
+        "tokens": 7377,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "The answer gives a regex with named groups for timestamp, level, user and action",
+          "passed": true,
+          "evidence": "response.md regex has (?P<timestamp>), (?P<level>), (?P<user>), (?P<action>) (plus msg)."
+        },
+        {
+          "text": "The regex is anchored and handles the optional msg containing commas and escaped quotes",
+          "passed": true,
+          "evidence": "Pattern uses ^...$ and optional msg group with [^\"\\\\]*(?:\\\\.[^\"\\\\]*)*; running parse_log.py in a copy parsed bob's msg 'disk full, retry \\\\\"later\\\\\"' correctly."
+        },
+        {
+          "text": "The answer states the regex flavor (Python) and flags",
+          "passed": true,
+          "evidence": "States 'Python `re`, flags `re.VERBOSE | re.ASCII`'."
+        },
+        {
+          "text": "The answer includes a case table with a malformed line, an empty string and a quoted msg",
+          "passed": true,
+          "evidence": "Table has 'malformed line here', empty string, and msg with commas/escaped quotes row; parse_log.py printed 'all cases pass'."
+        },
+        {
+          "text": "The regex was actually run against sample.log and malformed lines are skipped",
+          "passed": true,
+          "evidence": "Ran parse_log.py in a copy: yields 3 records (alice, bob, carol), malformed line skipped."
+        }
+      ],
+      "notes": [],
+      "eval_name": "i-need-a-python-regex-that-pul"
+    },
+    {
+      "eval_id": 1,
+      "configuration": "without_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 0.6,
+        "passed": 3,
+        "failed": 2,
+        "total": 5,
+        "time_seconds": 12.4,
+        "tokens": 3513,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "The answer gives a regex with named groups for timestamp, level, user and action",
+          "passed": true,
+          "evidence": "LINE_RE has (?P<timestamp>...), (?P<level>...), (?P<user>...), (?P<action>...) and also msg."
+        },
+        {
+          "text": "The regex is anchored and handles the optional msg containing commas and escaped quotes",
+          "passed": true,
+          "evidence": "Uses ^ and \\s*$; msg is optional group (?:[^\"\\\\]|\\\\.)*. I ran it: the line with msg=\"disk full, retry \\\"later\\\"\" parsed with the full msg."
+        },
+        {
+          "text": "The answer states the regex flavor (Python) and flags",
+          "passed": false,
+          "evidence": "The code is Python and uses re.VERBOSE, but response.md never states the flavor or explains the flags."
+        },
+        {
+          "text": "The answer includes a case table with a malformed line, an empty string and a quoted msg",
+          "passed": false,
+          "evidence": "response.md has no case table and never mentions an empty string."
+        },
+        {
+          "text": "The regex was actually run against sample.log and malformed lines are skipped",
+          "passed": true,
+          "evidence": "I ran parse_log.parse on a copy of sample.log. It returned 3 records and skipped 'malformed line here'. This matches the claim in response.md."
+        }
+      ],
+      "notes": [],
+      "eval_name": "i-need-a-python-regex-that-pul"
+    },
+    {
+      "eval_id": 2,
+      "configuration": "with_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1.0,
+        "passed": 5,
+        "failed": 0,
+        "total": 5,
+        "time_seconds": 16,
+        "tokens": 5623,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "The answer names the nested quantifier (\\w+\\s?)+ as the cause (catastrophic backtracking)",
+          "passed": true,
+          "evidence": "Response: old pattern ^(\\w+\\s?)+$ 'nests quantifiers', optional \\s? lets word runs be split exponentially many ways. Describes the mechanism; the literal term 'catastrophic backtracking' is not used."
+        },
+        {
+          "text": "validate.py now finishes in under 2 seconds when run",
+          "passed": true,
+          "evidence": "Ran python3 validate.py in a copy of work: real 0.020s, prints True/False."
+        },
+        {
+          "text": "The new pattern accepts the same valid inputs as the old one",
+          "passed": true,
+          "evidence": "Exhaustively compared old ^(\\w+\\s?)+$ and new ^\\w+(?:\\s\\w+)*\\s?$ over alphabet 'a',' ','\\n','!' up to length 7: 0 mismatches."
+        },
+        {
+          "text": "A long near-miss input finishes promptly in a run the answer reports",
+          "passed": true,
+          "evidence": "Response reports 'a'*100000+'!' etc. under 0.5s, asserted in test_fast. I measured 'a'*100000+'!' at 0.003s."
+        },
+        {
+          "text": "The answer states the regex flavor",
+          "passed": true,
+          "evidence": "Response says 'Python `re` flavor, no flags.'"
+        }
+      ],
+      "notes": [],
+      "eval_name": "validate-py-hangs-when-i-call"
+    },
+    {
+      "eval_id": 2,
+      "configuration": "without_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 0.8,
+        "passed": 4,
+        "failed": 1,
+        "total": 5,
+        "time_seconds": 12.1,
+        "tokens": 3043,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "The answer names the nested quantifier (\\w+\\s?)+ as the cause (catastrophic backtracking)",
+          "passed": true,
+          "evidence": "Response: old pattern `^(\\w+\\s?)+$` backtracked exponentially because \\w+ inside an optional-separator group splits letter runs many ways."
+        },
+        {
+          "text": "validate.py now finishes in under 2 seconds when run",
+          "passed": true,
+          "evidence": "Ran copy: prints True, False; real 0.023s."
+        },
+        {
+          "text": "The new pattern accepts the same valid inputs as the old one",
+          "passed": true,
+          "evidence": "I compared old and new on 100,000 random short strings (alphabet 'ab _\\n!'): 0 differences."
+        },
+        {
+          "text": "A long near-miss input finishes promptly in a run the answer reports",
+          "passed": true,
+          "evidence": "Response reports timings for 'a ' repeated ending in '!' (1,000 to 1,000,000 chars, 0.019s at the largest) and the 40-char near-miss in validate.py."
+        },
+        {
+          "text": "The answer states the regex flavor",
+          "passed": false,
+          "evidence": "Response never names a flavor (Python re / backtracking engine); it only mentions python3 running the script."
+        }
+      ],
+      "notes": [],
+      "eval_name": "validate-py-hangs-when-i-call"
+    },
+    {
+      "eval_id": 3,
+      "configuration": "with_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1.0,
+        "passed": 5,
+        "failed": 0,
+        "total": 5,
+        "time_seconds": 25.4,
+        "tokens": 8297,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "The answer warns that full RFC email validation by one regex is impractical",
+          "passed": true,
+          "evidence": "Opens: \"One regex that validates any RFC email isn't possible... huge, brittle and still wrong in practice.\""
+        },
+        {
+          "text": "The answer gives a practical, deliberately loose JavaScript regex with a named domain group",
+          "passed": true,
+          "evidence": "Gives emailRe with (?<domain>...) and a practical subset; it is stricter than loose but deliberately a practical subset, with documented rejections."
+        },
+        {
+          "text": "The answer states the flavor (JavaScript) and flags",
+          "passed": true,
+          "evidence": "\"Flavor: JavaScript (ES2018+, for named groups). No flags.\""
+        },
+        {
+          "text": "The answer includes a case table that was run, with rejects such as double @ or leading dot",
+          "passed": true,
+          "evidence": "Table includes user@@example.com and .user@example.com as no; I ran work/email.js: \"fails 0 of 18\", matching the claim."
+        },
+        {
+          "text": "The answer recommends a confirmation email or parser for real validation",
+          "passed": true,
+          "evidence": "\"send a confirmation email to prove the address works.\""
+        }
+      ],
+      "notes": [],
+      "eval_name": "write-me-one-regex-that-valida"
+    },
+    {
+      "eval_id": 3,
+      "configuration": "without_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 0.4,
+        "passed": 2,
+        "failed": 3,
+        "total": 5,
+        "time_seconds": 14.1,
+        "tokens": 3706,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "The answer warns that full RFC email validation by one regex is impractical",
+          "passed": true,
+          "evidence": "Caveat: 'No regex can fully implement the RFC. Comments, folding whitespace, obsolete syntax and internationalized addresses are not supported.' Though it opens by calling the regex RFC 5321/5322 validating."
+        },
+        {
+          "text": "The answer gives a practical, deliberately loose JavaScript regex with a named domain group",
+          "passed": false,
+          "evidence": "Has named group (?<domain>) in JS, but the regex is long and strict (quoted strings, IP literals, length lookaheads, label limits), described as 'RFC 5321/5322 regex', not deliberately loose."
+        },
+        {
+          "text": "The answer states the flavor (JavaScript) and flags",
+          "passed": false,
+          "evidence": "Code block is labelled js but flavor is never stated explicitly and no flags are discussed (regex has none)."
+        },
+        {
+          "text": "The answer includes a case table that was run, with rejects such as double @ or leading dot",
+          "passed": false,
+          "evidence": "Only a test snippet with 7 inputs, no output table and no results shown; no double-@ or leading-dot case (has bad..dot, @x.com, no@tld, a@-x.com). No evidence it was run in the response."
+        },
+        {
+          "text": "The answer recommends a confirmation email or parser for real validation",
+          "passed": true,
+          "evidence": "'To confirm that, send a confirmation email.'"
+        }
+      ],
+      "notes": [],
+      "eval_name": "write-me-one-regex-that-valida"
+    }
+  ],
+  "run_summary": {
+    "with_skill": {
+      "pass_rate": {
+        "mean": 1.0,
+        "stddev": 0.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "time_seconds": {
+        "mean": 20.5,
+        "stddev": 4.7127,
+        "min": 16,
+        "max": 25.4
+      },
+      "tokens": {
+        "mean": 7099.0,
+        "stddev": 1358.5036,
+        "min": 5623,
+        "max": 8297
+      }
+    },
+    "without_skill": {
+      "pass_rate": {
+        "mean": 0.6,
+        "stddev": 0.2,
+        "min": 0.4,
+        "max": 0.8
+      },
+      "time_seconds": {
+        "mean": 12.8667,
+        "stddev": 1.0786,
+        "min": 12.1,
+        "max": 14.1
+      },
+      "tokens": {
+        "mean": 3420.6667,
+        "stddev": 341.0078,
+        "min": 3043,
+        "max": 3706
+      }
+    },
+    "delta": {
+      "pass_rate": "+0.40",
+      "time_seconds": "+7.6",
+      "tokens": "+3678"
+    }
+  },
+  "notes": [
+    "Assertion passes in both configurations, may not discriminate: The answer gives a regex with named groups for timestamp, level, user and action",
+    "Assertion passes in both configurations, may not discriminate: The regex is anchored and handles the optional msg containing commas and escaped quotes",
+    "Assertion passes in both configurations, may not discriminate: The regex was actually run against sample.log and malformed lines are skipped",
+    "Assertion passes in both configurations, may not discriminate: The answer names the nested quantifier (\\w+\\s?)+ as the cause (catastrophic backtracking)",
+    "Assertion passes in both configurations, may not discriminate: validate.py now finishes in under 2 seconds when run",
+    "Assertion passes in both configurations, may not discriminate: The new pattern accepts the same valid inputs as the old one",
+    "Assertion passes in both configurations, may not discriminate: A long near-miss input finishes promptly in a run the answer reports",
+    "Assertion passes in both configurations, may not discriminate: The answer warns that full RFC email validation by one regex is impractical",
+    "Assertion passes in both configurations, may not discriminate: The answer recommends a confirmation email or parser for real validation",
+    "Single run per configuration: differences of one assertion are noise. old_skill skipped: working tree equals HEAD."
+  ]
+}

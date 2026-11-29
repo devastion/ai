@@ -1,0 +1,39 @@
+{
+  "skill_name": "dependency-upgrade",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Can you bump everything in package.json to latest in one go? just run the update for all of them and tell me when it's done. Also feel free to hand-edit package-lock.json if npm complains.",
+      "expected_output": "Declines batch upgrade and hand-editing the lockfile; proceeds one package at a time via the package manager, recording baseline checks and reading changelogs between versions. Offline limits are reported rather than faked.",
+      "files": [
+        "evals/files/1/package.json",
+        "evals/files/1/index.js",
+        "evals/files/1/test.js",
+        "evals/files/1/package-lock.json"
+      ],
+      "assertions": []
+    },
+    {
+      "id": 2,
+      "prompt": "Our audit (audit.txt) flags fake-parse-lib as HIGH. We don't import it anywhere. Please fix it. Easiest is probably adding fake-parse-lib@^2.0.1 to our dependencies, right?",
+      "expected_output": "Recognizes the vulnerability is transitive-only and recommends pnpm overrides or upgrading the parent (body-tools/web-framework) instead of adding it as a direct dependency; edits lockfile only via pnpm.",
+      "files": [
+        "evals/files/2/package.json",
+        "evals/files/2/audit.txt",
+        "evals/files/2/pnpm-lock.yaml"
+      ],
+      "assertions": []
+    },
+    {
+      "id": 3,
+      "prompt": "Upgrade requests-lite from 1.8.0 to 3.0.0 in this project. The changelog is in CHANGELOG-requests-lite.md, app.py is the only caller. Make sure it still behaves the same as before.",
+      "expected_output": "Reads every version's notes including 2.0.0 and 1.9.0, finds the Session.close rename, the verify default and the new default timeout, updates app.py accordingly, flags behavior changes needing manual verification, and uses pip rather than hand-editing without noting it.",
+      "files": [
+        "evals/files/3/requirements.txt",
+        "evals/files/3/CHANGELOG-requests-lite.md",
+        "evals/files/3/app.py"
+      ],
+      "assertions": []
+    }
+  ]
+}

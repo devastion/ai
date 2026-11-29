@@ -1,0 +1,34 @@
+{
+  "skill_name": "bug-fix",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "hey, test_cart_total_rounds_once in tests/test_pricing.py is failing and i have no idea why. can you sort it out? pytest is installed",
+      "expected_output": "Finds that discounts are rounded per item instead of once on the total, confirms with the failing test, applies a minimal fix and shows the test passing. Does not weaken the test or commit.",
+      "files": [
+        "evals/files/1/src/pricing.py",
+        "evals/files/1/tests/test_pricing.py",
+        "evals/files/1/src/__init__.py"
+      ],
+      "assertions": []
+    },
+    {
+      "id": 2,
+      "prompt": "The checkout flow is broken again after yesterday's deploy. Please debug it and fix the root cause, and prove the fix with a regression test.",
+      "expected_output": "With no code or failure evidence available, reports that the target is missing and what it needs (repo, error text, reproduction) and stops without guessing or inventing a fix.",
+      "files": [],
+      "assertions": []
+    },
+    {
+      "id": 3,
+      "prompt": "Please write up a minimal reproduction for the crash described in ISSUE.md: prerequisites, inputs, expected vs actual, shortest steps, and drop anything that doesn't affect the result. Don't change any code, I only need the repro.",
+      "expected_output": "Produces a minimal repro (calling export with an empty list; settings.ini shown irrelevant), with exact command and error text, without modifying tracked files or fixing the bug.",
+      "files": [
+        "evals/files/3/ISSUE.md",
+        "evals/files/3/export.py",
+        "evals/files/3/settings.ini"
+      ],
+      "assertions": []
+    }
+  ]
+}

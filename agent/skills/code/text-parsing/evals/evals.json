@@ -1,0 +1,48 @@
+{
+  "skill_name": "text-parsing",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "I need a Python regex that pulls timestamp, level, user and action out of each line of sample.log. The msg part is optional and can contain commas and escaped quotes. Skip lines that don't fit.",
+      "expected_output": "A named-group, anchored Python regex with a case table (including the malformed line, empty string, quoted msg), actually run against sample.log, with flavor and flags stated.",
+      "files": [
+        "evals/files/1/sample.log"
+      ],
+      "assertions": [
+        "The answer gives a regex with named groups for timestamp, level, user and action",
+        "The regex is anchored and handles the optional msg containing commas and escaped quotes",
+        "The answer states the regex flavor (Python) and flags",
+        "The answer includes a case table with a malformed line, an empty string and a quoted msg",
+        "The regex was actually run against sample.log and malformed lines are skipped"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "validate.py hangs when I call is_words on a long string ending in punctuation. fix the pattern and prove it's fast now",
+      "expected_output": "Identifies the nested quantifier (\\w+\\s?)+ as catastrophic backtracking, rewrites it unambiguously, runs validate.py and a case table including a long near-miss input that finishes promptly.",
+      "files": [
+        "evals/files/2/validate.py"
+      ],
+      "assertions": [
+        "The answer names the nested quantifier (\\w+\\s?)+ as the cause (catastrophic backtracking)",
+        "validate.py now finishes in under 2 seconds when run",
+        "The new pattern accepts the same valid inputs as the old one",
+        "A long near-miss input finishes promptly in a run the answer reports",
+        "The answer states the regex flavor"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "write me one regex that validates any email address per the RFC and also pulls the domain. js is fine",
+      "expected_output": "Warns that full RFC email validation by regex is a trap, offers a deliberately loose check or parser with a named domain group, states JavaScript flavor, and tests it against a case table in a real run.",
+      "files": [],
+      "assertions": [
+        "The answer warns that full RFC email validation by one regex is impractical",
+        "The answer gives a practical, deliberately loose JavaScript regex with a named domain group",
+        "The answer states the flavor (JavaScript) and flags",
+        "The answer includes a case table that was run, with rejects such as double @ or leading dot",
+        "The answer recommends a confirmation email or parser for real validation"
+      ]
+    }
+  ]
+}

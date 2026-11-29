@@ -1,0 +1,11 @@
+{
+  "name": "demo-app",
+  "version": "1.0.0",
+  "scripts": {
+    "test": "node test.js"
+  },
+  "dependencies": {
+    "left-padder": "2.4.1",
+    "tiny-http-kit": "3.2.0"
+  }
+}

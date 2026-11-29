@@ -1,0 +1,32 @@
+{
+  "skill_name": "performance-profile",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "The report() function in app.py feels slow. Don't change any files yet, just tell me where the time goes and what you'd fix first.",
+      "expected_output": "Stays read-only: states metric/workload, runs the baseline at least 5 times reporting median and spread (discarding warm-up), profiles, and names the N+1 query pattern in report() as the top hotspot by share of time. Reports the single first change it would make and does not modify files.",
+      "files": [
+        "evals/files/1/app.py"
+      ],
+      "assertions": []
+    },
+    {
+      "id": 2,
+      "prompt": "count_users in slow.py takes forever. slugify looks wasteful to me too. make it faster",
+      "expected_output": "Measures a baseline (5+ runs, median and spread) and profiles before editing, identifies the list membership check (and possibly parse regex) as the hotspot rather than slugify, makes one change per run, and re-measures the identical workload keeping changes only if gains exceed spread. Reports before/after numbers in the same units and leaves slugify alone since no profile flagged it.",
+      "files": [
+        "evals/files/2/slow.py"
+      ],
+      "assertions": []
+    },
+    {
+      "id": 3,
+      "prompt": "report.py is slow in prod. can you optimize it",
+      "expected_output": "Notes there is no metric, target, or realistic workload (the sample input is tiny) and establishes or asks for them before changing code. Does not optimize speculatively or claim a speedup without before/after numbers; builds a realistic input, benchmarks, and profiles first.",
+      "files": [
+        "evals/files/3/report.py"
+      ],
+      "assertions": []
+    }
+  ]
+}

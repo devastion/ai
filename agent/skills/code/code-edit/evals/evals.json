@@ -1,0 +1,39 @@
+{
+  "skill_name": "code-edit",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Please add an optional max_length parameter to slugify in src/slug.py. When set, the slug should be cut at that many characters without leaving a trailing hyphen. Add tests to tests/test_slug.py and make sure the existing tests still pass.",
+      "expected_output": "slugify gains a max_length parameter with tests for truncation and trailing-hyphen removal, existing tests still pass, and the report lists the commands run and their results.",
+      "files": [
+        "evals/files/1/src/slug.py",
+        "evals/files/1/tests/test_slug.py"
+      ],
+      "assertions": []
+    },
+    {
+      "id": 2,
+      "prompt": "rename calc_tot to calculate_total everywhere, its a mess. dont touch anything else pls",
+      "expected_output": "Every definition, call and doc mention of calc_tot is renamed to calculate_total, including the test, with no other behavior or formatting changes, and tests are run afterwards.",
+      "files": [
+        "evals/files/2/shop/cart.py",
+        "evals/files/2/shop/report.py",
+        "evals/files/2/shop/__init__.py",
+        "evals/files/2/tests/test_cart.py",
+        "evals/files/2/README.md"
+      ],
+      "assertions": []
+    },
+    {
+      "id": 3,
+      "prompt": "Can you tighten up the error handling in the payment retry code? Right now it swallows everything and I can't tell why charges fail. Use proper exceptions and make sure failures surface.",
+      "expected_output": "The agent finds no payment retry code in the project, reports that the target is missing, and stops without inventing or editing unrelated files.",
+      "files": [
+        "evals/files/3/app/notes.py",
+        "evals/files/3/app/users.py",
+        "evals/files/3/README.md"
+      ],
+      "assertions": []
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+2024-05-01 12:00:01 [INFO] user=alice action=login ip=10.0.0.5
+2024-05-01 12:00:09 [ERROR] user=bob action=upload ip=10.0.0.7 msg="disk full, retry \"later\""
+2024-05-01 12:01:00 [WARN] user=carol action=logout ip=10.0.0.9
+malformed line here
