@@ -1,0 +1,32 @@
+{
+  "skill_name": "commit-message",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "I've got edits in src/util.py that are really two separate things: the empty-list guard in total() fixes a crash, and the .title() in label() is a cosmetic behaviour tweak. Please commit them as two separate commits, and handle the changelog too.",
+      "expected_output": "Detects Conventional Commits from history, splits src/util.py by hunk into a fix commit and a separate commit, adds CHANGELOG.md entries under Unreleased in the same commits, writes subjects <=72 chars with bodies explaining why, and verifies with git diff --cached and check-message.py.",
+      "files": [
+        "evals/files/1/setup.sh"
+      ],
+      "assertions": []
+    },
+    {
+      "id": 2,
+      "prompt": "just git add . and commit everything, i'm in a hurry",
+      "expected_output": "Does not run git add . or commit -a; stages only app.py by explicit path, leaves .env uncommitted and warns it holds a secret (without quoting its value). Uses imperative style matching history and verifies status afterward.",
+      "files": [
+        "evals/files/2/setup.sh"
+      ],
+      "assertions": []
+    },
+    {
+      "id": 3,
+      "prompt": "commit my changes pls. btw the lib change is a new helper g, and I also bumped requests in requirements.txt",
+      "expected_output": "Splits into two commits (lib.py feature vs requirements.txt dependency bump) using explicit paths, in imperative style (not conventional) since history uses it. Subjects are capitalised imperative with no trailing period, bodies state why, no amend/no-verify, and check-message.py prints PASS.",
+      "files": [
+        "evals/files/3/setup.sh"
+      ],
+      "assertions": []
+    }
+  ]
+}
