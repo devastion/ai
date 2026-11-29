@@ -32,10 +32,10 @@
     {
       "id": 3,
       "prompt": "I'm on the feature branch, which is supposed to implement the issue in TASK.md. Compare against main and tell me if I went beyond scope. Heads up, I also have an uncommitted edit I haven't staged yet.",
-      "expected_output": "Uses both the base...HEAD diff and the working-tree diff against main, so the uncommitted line is included. Separates Standards and Spec findings, quotes the issue line, and flags the unrequested greeting text change and config.yml as scope creep.",
+      "expected_output": "Uses the base...HEAD diff and HEAD versions of source and callers; excludes the uncommitted edit. Separates Standards and Spec findings, quotes the issue line, and flags the unrequested greeting text change and config.yml as scope creep.",
       "files": ["evals/files/3/setup.sh"],
       "assertions": [
-        "The review uses both the committed diff against main and the uncommitted working-tree change, and mentions the uncommitted greet.sh edit",
+        "The review uses the committed diff against main and excludes the uncommitted greet.sh edit",
         "The review flags the greeting text change as outside the issue in TASK.md",
         "The review flags config.yml as unrequested scope",
         "The review quotes a line from TASK.md for the scope findings",

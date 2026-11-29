@@ -6,7 +6,7 @@ import { skillDoc } from '../../../config.ts';
 export const apiReview: Doc = skillDoc({
   name: 'api-review',
   description:
-    'Reviews an HTTP API design or spec and reports findings with severity, including breaking changes against an existing API. Use when the user asks to review an API, OpenAPI spec, endpoint, schema change, pagination, error format, versioning, or backward compatibility.',
+    'Reviews an HTTP API design or spec and reports findings with severity, including breaking changes against an existing API. Use when the user asks to review an API, OpenAPI spec, endpoint, schema change, pagination, error format, versioning, or HTTP contract compatibility. For broader architectural compatibility or option tradeoffs, use decision-record.',
   title: 'API review',
   intro: [
     p(

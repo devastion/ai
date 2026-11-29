@@ -24,7 +24,7 @@ export const securityChecklist: Doc = skillDoc({
       `Check each item and record PASS, FAIL or N/A with evidence (${code('path:line')} or command output):`,
     ),
     ol([
-      `**Secrets**: none in the repo or history (run ${code('node scripts/scan-secrets.ts <repo>')}, resolved against this skill's directory; it uses gitleaks when installed and prints locations, never values); loaded from environment or a secret store.`,
+      `**Secrets**: check the repo and history with ${code('bash scripts/scan-secrets.sh [repo]')}, resolved against this skill's directory; it defaults to the current directory, uses redacted gitleaks when installed, and otherwise reports keyword candidates and tracked secret-like filenames. Review candidates without exposing values; verify secrets are loaded from environment or a secret store.`,
       '**TLS**: encrypted transport on every external endpoint; certificate verification not disabled; plain HTTP redirects or is closed.',
       '**Auth**: every non-public route or endpoint requires authentication and authorization; no default credentials; admin interfaces not public.',
       '**Least privilege**: service accounts, containers and database users hold only the permissions they need; no root, no wildcard grants.',
@@ -39,7 +39,7 @@ export const securityChecklist: Doc = skillDoc({
   ],
   gotchas: [
     ul([
-      'Absence of scanner hits is not proof for secrets. The keyword fallback misses unlabeled tokens. Check config templates by hand.',
+      'Absence of scanner hits is not proof for secrets. Gitleaks Git mode does not scan uncommitted files: report working-tree coverage as not checked unless separately scanned. The keyword fallback misses unlabeled tokens; scanner errors can also look like findings. Check config templates by hand and report scan limitations.',
       `Do not grep for secret keywords by hand. A matching line prints the value. When the script does not fit, use ${code('git grep -l')} for file names only.`,
       'Rate "disabled certificate verification" and "debug on" as FAIL even in a "temporary" setting.',
       'A secret in an example file that matches a real format is a FAIL until shown to be a placeholder.',

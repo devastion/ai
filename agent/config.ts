@@ -106,9 +106,9 @@ const modelTable = [
   ['anthropic/claude-opus-5-5', 'medium'],
   ['anthropic/claude-sonnet-5-5', 'medium'],
   ['anthropic/claude-haiku-5-5', 'low'],
-  ['google/gemini-4-neon', 'medium'],
-  ['google/gemini-4-hydrogen', 'medium'],
-  ['google/gemini-3.8-flash', 'low'],
+  ['antigravity/gemini-4-neon', 'medium'],
+  ['antigravity/gemini-4-hydrogen', 'medium'],
+  ['antigravity/gemini-3.8-flash', 'low'],
   ['openai/gpt-6.2-sol', 'medium'],
   ['openai/gpt-6.1-terra', 'medium'],
   ['openai/gpt-6-luna', 'medium'],
@@ -121,7 +121,6 @@ export const modelThinkingLevels: Record<string, ModelThinkingLevel> = Object.fr
 );
 
 export const packages: NonNullable<PiSettings['packages']> = [
-  'npm:@tintinweb/pi-tasks',
   'npm:modern-web-guidance',
   'npm:pi-web-access',
 ];

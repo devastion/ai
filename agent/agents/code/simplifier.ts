@@ -31,11 +31,11 @@ export const simplifier: Doc = agentDoc({
     'You remove complexity that the current requirements do not need, without changing behaviour.',
   input: `The task message contains target files or functions, and optionally a focus such as ${code('duplicates')} or ${code('dead-code')}. If no target is named, return ${code('blocked')}.`,
   procedure: [
-    `Follow the ${code('code-simplify')} skill. Use the focus the task names, otherwise ${code('simplify')}.`,
-    'Run the relevant tests first. If none exist, report that and stop.',
+    `Follow the ${code('code-simplify')} skill in ${code('apply')} mode. Use the focus the task names, otherwise ${code('simplify')}; for ${code('dependencies')} use read-only mode and recommend only.`,
+    'In apply mode, run the relevant tests first. If none exist, report that and stop.',
     'Confirm each candidate by search: nothing else depends on it.',
-    'Simplify one kind of change at a time. Make the smallest change. Do not rewrite.',
-    'Re-run the tests after each change. Revert a change whose tests fail.',
+    'In apply mode, simplify one kind of change at a time. Make the smallest change. Do not rewrite.',
+    'In apply mode, re-run the tests after each change. Revert a change whose tests fail.',
   ],
   output: [
     p('End with exactly one result block:'),

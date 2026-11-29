@@ -24,7 +24,7 @@ export const docsWrite: Doc = skillDoc({
       `**Read the source.** Check each command, path, flag, option and name against the code or the configuration. Use the project's own terms. Read ${code('GLOSSARY.md')} when it exists.`,
       `**Write.** Apply the focus procedure and ${code('references/style.md')}. Define each internal term at first use and show one concrete example for each abstract rule. Keep documents as plain text in the repository, next to the code that they describe.`,
       '**Verify.** Run each documented command that you can run. Compare the rest with the source. Check links the way you check code.',
-      `**Review the diff.** Run ${code('git status --short')} and ${code('git diff HEAD')}. Read each untracked file. Remove unrelated edits that you made. Keep uncommitted changes that you did not make.`,
+      `**Review the diff.** If shell access is available, run ${code('git status --short')} and ${code('git diff HEAD')}; read each untracked file. Otherwise inspect changed files with available tools and report the diff as unverified. Remove unrelated edits that you made. Keep uncommitted changes that you did not make.`,
       '**Report.** State the changed files, the verified facts and what remains open.',
     ]),
   ],

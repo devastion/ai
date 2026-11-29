@@ -1,6 +1,6 @@
 # Shipping with Nix
 
-Verified on aarch64-darwin with Pi-Bolt 1.3.2 on 2026-11-29. Not built on x86_64-linux: the release URLs exist, but the runtime hash and the build are untested there.
+Verified on aarch64-darwin with Pi-Bolt 1.4.0 on 2026-11-29. Not built on x86_64-linux: the release URLs exist, but the runtime hash and the build are untested there.
 
 ## Files
 
@@ -19,7 +19,7 @@ Verified on aarch64-darwin with Pi-Bolt 1.3.2 on 2026-11-29. Not built on x86_64
 - From the store install it fails with `EACCES` (it copies the read-only install and cannot remove it). From a writable copy it works: 13 extensions in 13 s.
 - The result loads the extensions only from the exact path it compiled. With an empty agent directory, or a copy of `extensions/` elsewhere, they fall back to files and fail with `Cannot find module '@devastion/pi-lib'`.
 
-A manifest build (`docs/PLUGINS.md`, `build-pi.sh --plugins`) makes them `builtin:<name>`. Checked: `pi-bolt doctor` with an empty agent directory lists all 13 as compiled in.
+A manifest build (`docs/PLUGINS.md`, `build-pi.sh --plugins`) makes them `builtin:<name>`. Checked: `pi-bolt doctor` with an empty agent directory lists all 27 repo extensions as compiled in.
 
 ## Build facts (`nix/pi-bolt.nix`)
 

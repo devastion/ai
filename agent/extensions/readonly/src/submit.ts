@@ -50,6 +50,11 @@ function record(env: Env, plan: Plan, decision: Decision, feedback?: string): vo
 
 async function approve(env: Env, ctx: ExtensionContext, plan: Plan): Promise<Outcome> {
   leave(env, ctx);
+  const pending: Array<Promise<boolean>> = [];
+  env.pi.events.emit('plan-mode/approved/v1', { goal: plan.goal, steps: plan.steps, pending });
+  const results = await Promise.all(pending);
+  const seeded = results.includes(true);
+  const todoNote = seeded ? '\n\nThe plan steps are in the todo list.' : '';
   const markdown = renderPlanMarkdown(plan);
   let saved: string | undefined;
   let note = '';
@@ -64,7 +69,7 @@ async function approve(env: Env, ctx: ExtensionContext, plan: Plan): Promise<Out
     }
   }
   return {
-    content: textOf(`${APPROVED_TEXT}\n\n${markdown}${note}`),
+    content: textOf(`${APPROVED_TEXT}${todoNote}\n\n${markdown}${note}`),
     details:
       saved === undefined ? { decision: 'execute', plan } : { decision: 'execute', plan, saved },
   };

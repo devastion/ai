@@ -8,7 +8,7 @@ export const ciPrompt: Doc = doc(
   },
   p('<target>$@</target>'),
   p(
-    "Don't modify files until I approve the fix. If <target> is empty, use the latest failed run on this branch.",
+    "Don't modify source or existing files until I approve the fix. Allow only private task-owned temporary artifacts outside the repository; clean up only those artifacts and report creation or cleanup failures. If <target> is empty, use the latest failed run on this branch.",
   ),
   ol([
     `Run the ${code('ci-investigator')} subagent with the ${code('Agent')} tool (${code('subagent_type: "ci-investigator"')}, ${code('run_in_background: false')}) with the target.`,

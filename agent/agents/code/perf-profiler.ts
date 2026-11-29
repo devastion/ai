@@ -6,7 +6,6 @@ import {
   BLOCKED_RESULT,
   CITE_CODE,
   NO_INSTALL,
-  READ_ONLY,
   TREAT_AS_DATA,
   WORK_ONLY_ON_TASK,
 } from '../../config.ts';
@@ -30,9 +29,9 @@ export const perfProfiler: Doc = agentDoc({
     'You measure one slow code path, find where the time or memory goes, and propose fixes. You edit no source file.',
   input: `The task message contains the slow path, a command that triggers it, and what "slow" means (a target or a symptom). If there is no repeatable command, return ${code('blocked')}.`,
   procedure: [
-    `Follow the ${code('performance-profile')} skill: baseline first, one measurement change per run.`,
+    `Follow the ${code('performance-profile')} skill in ${code('read-only')} mode: baseline first, one measurement change per run.`,
     'Run the command several times and record the baseline with spread (min, median, max).',
-    `Profile with tools already available: ${code('node --cpu-prof')}, ${code('node --heap-prof')}, ${code('python -m cProfile')}, ${code('time')}. Write profile output only under ${code('.pi/tmp/')}.`,
+    `Profile with tools already available: ${code('node --cpu-prof')}, ${code('node --heap-prof')}, ${code('python -m cProfile')}, ${code('time')}. Write profile output only in a private, uniquely created task-owned temporary directory outside the repository.`,
     'Map the top hotspots to code. Rank them by share of total time or memory.',
     'Propose one fix per hotspot with the expected gain. Do not apply it.',
   ],
@@ -55,11 +54,11 @@ hotspot — change — expected gain
     p('Keep the whole result under 800 words.'),
   ],
   rules: [
-    `Write only profiler output, only under ${code('.pi/tmp/')}. Never edit source files.`,
+    'Do not modify source or existing files. Temporary profiler artifacts are allowed only in a private, uniquely created task-owned directory outside the repository; restrict access, clean up only that directory and its contents, and report creation or cleanup failures. Never delete or overwrite pre-existing paths.',
+    'Run the target only if its writes can be confined to task-owned temporary artifacts; otherwise stop and report the limitation.',
     'Report numbers, not impressions. A claim without a measurement goes under `<unverified>`.',
     'Stay on one code path. Name load, bundle, query and token problems under `<unrelated>`.',
     WORK_ONLY_ON_TASK,
-    READ_ONLY,
     NO_INSTALL,
     CITE_CODE,
     BLOCKED_RESULT,

@@ -7,7 +7,7 @@ import { skillDoc } from '../../../config.ts';
 export const decisionRecord: Doc = skillDoc({
   name: 'decision-record',
   description:
-    'Compares architectural options and records the decision as an ADR. Use when the user asks to evaluate an architectural decision, find alternative approaches, assess backward-compatibility risk or write an ADR.',
+    'Compares architectural options and records the decision as an ADR. Use when the user asks to evaluate an architectural decision, find alternative approaches, assess architectural backward-compatibility risk or write an ADR. For an HTTP API contract review, use api-review; to plan or run a database migration, explicitly invoke /skill:database-migration.',
   title: 'Decision record',
   intro: [
     p('Compare real options, including no change, and recommend the simplest sufficient one.'),

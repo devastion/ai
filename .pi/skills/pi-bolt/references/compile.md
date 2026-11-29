@@ -1,6 +1,6 @@
 # `pi-bolt compile`
 
-Pi-Bolt 1.3.2. It builds Pi-Bolt again with the extensions installed on this machine compiled in. It needs no checkout and no tools. It works in installer-made installations on macOS and Linux. On Windows, Termux and the npm package, build in a checkout of the Pi-Bolt repository instead.
+Pi-Bolt 1.4.0. It builds Pi-Bolt again with the extensions installed on this machine compiled in. It needs no checkout and no tools. It works in installer-made installations on macOS and Linux. On Windows, Termux and the npm package, build in a checkout of the Pi-Bolt repository instead.
 
 ## What it takes
 

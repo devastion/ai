@@ -18,7 +18,7 @@ const ROWS: ReadonlyArray<readonly [string, string, string]> = [
 export const codeEdit: Doc = skillDoc({
   name: 'code-edit',
   description:
-    'Changes code in small, verified steps. Covers new behavior, tests, type and error-handling improvements, refactors and renames. Use when the user asks to implement, test, refactor, rename, resolve TODOs, resolve merge conflicts, or improve types or error handling. To only remove complexity or dead code, use code-simplify.',
+    'Changes code in small, verified steps. Covers new behavior, tests, type and error-handling improvements, refactors and renames. Use when the user asks to implement, test, refactor, rename, resolve TODOs, resolve merge conflicts, or improve types or error handling. For behavior-preserving complexity or dead-code removal, use code-simplify; for a measured performance bottleneck, use performance-profile. To plan or run a database migration, explicitly invoke /skill:database-migration.',
   title: 'Code edit',
   intro: [p('Change code in small steps. Prove each step with a check that you ran.')],
   defaults: [

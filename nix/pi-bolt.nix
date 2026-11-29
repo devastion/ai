@@ -3,7 +3,7 @@
 {
   pkgs,
   extensions,
-  version ? "1.3.2",
+  version ? "1.4.0",
   runtimeHashes,
   # Matches the `-jit` release the machine runs today; `false` is the smaller default build.
   jit ? true,
@@ -21,7 +21,7 @@ let
     owner = "opensec-git";
     repo = "Pi-Bolt";
     rev = "bolt-v${version}";
-    hash = "sha256-74ABafuGdhZQDPAyLKvOetj+52ooNA1ZRBXCUzNlAPo=";
+    hash = "sha256-USvSg7UzGeqc3mI0WZPSetwJ+FXPInVqJyAHug/Rd5M=";
   };
 in
 stdenv.mkDerivation {
@@ -57,6 +57,15 @@ stdenv.mkDerivation {
 
     cp -rL ${extensions} "$TMPDIR/plugins"
     chmod -R u+w "$TMPDIR/plugins"
+    # The standalone binary has no importable Pi package at runtime; bundle its own renderers.
+    cat > "$TMPDIR/plugins/extensions/tool-renderer/index.ts" <<'EOF'
+    import { createAllToolRenderers } from '../../../../dist/core/tools/renderers/index.js';
+    import { createToolRendererExtension } from './src/index.ts';
+
+    export default createToolRendererExtension({
+      loadBuiltIns: async () => createAllToolRenderers(),
+    });
+    EOF
     scripts/build-pi.sh --plugins "$TMPDIR/plugins/plugins.ts" --jit ${if jit then "on" else "off"} --out "$TMPDIR/out"
     runHook postBuild
   '';

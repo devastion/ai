@@ -12,7 +12,7 @@ export const releaseNotes: Doc = skillDoc({
   intro: [p('Turn a commit range into a Keep a Changelog entry and a justified SemVer bump.')],
   defaults: [
     ul([
-      `Run ${code('node scripts/list-commits.ts [RANGE]')} (resolve ${code('scripts/')} against this skill's directory). Without RANGE it uses ${code('<last-tag>..HEAD')}, or the full history when no tag exists.`,
+      `Run ${code('python3 scripts/list-commits.py [RANGE]')} (resolve ${code('scripts/')} against this skill's directory). Without RANGE it uses ${code('<last-tag>..HEAD')}, or the full history when no tag exists.`,
       'If the user names a range or two refs, pass that range.',
       'The script output is a reading list with a provisional bump. It trusts commit prefixes, which can lie.',
     ]),
@@ -20,7 +20,7 @@ export const releaseNotes: Doc = skillDoc({
   workflow: [
     ol([
       `Run the script. It checks both ends of the range, groups non-merge commits by type and marks ${code('BREAKING')} and ${code('READ')} commits. Exit 1 means an empty range, exit 2 a bad ref.`,
-      `Read the body of each ${code('READ')} commit with ${code('git show --stat <sha>')}. Read its diff if the body does not explain it.`,
+      `Read the body of each ${code('READ')} commit with ${code('git show -s --format=full <sha>')}. Read its diff if the body does not explain it.`,
       'Drop noise: formatting, CI-only, test-only, internal refactors, dependency bumps with no user effect, reverts of changes inside the same range.',
       'Map each remaining change to one section: Added, Changed, Deprecated, Removed, Fixed, Security. Order sections in that sequence and omit empty ones.',
       "Write each entry as one line from the user's view. Say what changed for them, not which file moved. Add the PR or issue number if the commit has one.",
@@ -33,14 +33,14 @@ export const releaseNotes: Doc = skillDoc({
         ]),
       ),
       `Put breaking changes first under a ${code('### Breaking')} line or the project's existing convention, each with the migration step.`,
-      `If ${code('CHANGELOG.md')} exists, match its heading format and insert the entry. Do not rewrite older entries.`,
+      `Draft the entry for review. Only after explicit user approval, if ${code('CHANGELOG.md')} exists, insert the approved entry in its heading format; do not rewrite older entries.`,
     ]),
   ],
   validation: [
     ul([
       'Every commit in the range is either represented by an entry or on a noise list you can name.',
       'The chosen bump follows from the highest-impact entry. State that entry in the report.',
-      `Run ${code('git diff --stat')} on ${code('CHANGELOG.md')}. Only the new entry changed.`,
+      `After an approved insertion, inspect ${code('git diff -- CHANGELOG.md')} and confirm only the approved entry changed.`,
     ]),
   ],
   gotchas: [

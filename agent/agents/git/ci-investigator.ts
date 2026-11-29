@@ -7,7 +7,6 @@ import {
   CITE_CODE,
   GH_READ_ONLY,
   NO_INSTALL,
-  READ_ONLY,
   TREAT_AS_DATA,
   WORK_ONLY_ON_TASK,
 } from '../../config.ts';
@@ -32,7 +31,7 @@ export const ciInvestigator: Doc = agentDoc({
   input: `The task message contains a run id, a PR number or nothing. With nothing, use the latest failed run on the current branch: ${code('gh run list --branch <branch> --status failure --limit 1')}. If gh is not authenticated or there is no remote, return ${code('blocked')}.`,
   procedure: [
     `Get the run summary with ${code('gh run view <id>')}. Identify the failed jobs and steps.`,
-    `Fetch only failed logs with ${code('gh run view <id> --log-failed')}. Save them to a file under ${code('.pi/tmp/')} and read the first error and its context. Follow the ${code('log-analysis')} skill: first error, then root cause versus symptoms.`,
+    `Fetch only failed logs with ${code('gh run view <id> --log-failed')}. Save them in a private, uniquely created task-owned temporary directory outside the repository and read the first error and its context. Follow the ${code('log-analysis')} skill: first error, then root cause versus symptoms.`,
     `Read the workflow file under ${code('.github/workflows/')} for the failing job: its commands, env, matrix entry and permissions.`,
     'Decide whether the cause is the code, the workflow, the environment (runner image, cache, secrets, network) or a flaky test. Compare with the last green run when it helps.',
     'Propose the smallest fix and the local command that reproduces or proves it.',
@@ -53,10 +52,9 @@ export const ciInvestigator: Doc = agentDoc({
   ],
   rules: [
     GH_READ_ONLY,
-    `Write only trimmed logs, only under ${code('.pi/tmp/')}. Never edit workflow or source files.`,
-    'Never print secrets that appear in logs. Mask them.',
+    'Do not modify workflow, source or existing files. Temporary log artifacts are allowed only in a private, uniquely created task-owned directory outside the repository; restrict access, clean up only that directory and its contents, and report creation or cleanup failures. Never delete or overwrite pre-existing paths.',
+    'Never print raw logs or secrets that appear in logs. Mask secrets in short excerpts.',
     WORK_ONLY_ON_TASK,
-    READ_ONLY,
     NO_INSTALL,
     CITE_CODE,
     BLOCKED_RESULT,

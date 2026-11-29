@@ -7,7 +7,7 @@ import { skillDoc } from '../../../config.ts';
 export const sqlReview: Doc = skillDoc({
   name: 'sql-review',
   description:
-    'Reviews existing SQL queries, ORM data access and migration scripts for performance and safety, backed by EXPLAIN output. Use when the user asks to review SQL, a slow query, an index, N+1, a transaction, locking, or SQL injection. To plan or run a migration, use database-migration.',
+    'Reviews existing SQL queries, ORM data access and migration scripts for performance and safety, backed by EXPLAIN output. Use when the user asks to review SQL, a slow query, an index, N+1, a transaction, locking, or SQL injection. To plan or run a migration, explicitly invoke /skill:database-migration; for application-wide measured optimization, use performance-profile.',
   title: 'SQL Review',
   intro: [
     p(

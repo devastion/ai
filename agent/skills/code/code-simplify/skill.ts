@@ -17,7 +17,7 @@ const ROWS: ReadonlyArray<readonly [string, string, string, string]> = [
 export const codeSimplify: Doc = skillDoc({
   name: 'code-simplify',
   description:
-    'Removes complexity the current requirements do not need, without changing behavior. Use when the user asks to simplify, dedupe, inline, find or remove dead code, find unused dependencies, tidy comments or find speculative code. For renames and general refactors, use code-edit.',
+    'Removes complexity the current requirements do not need, without changing behavior. Use when the user asks to simplify, dedupe, inline, find or remove dead code, find unused dependencies, tidy comments or find speculative code. For renames, behavior changes and general refactors, use code-edit; for measured performance optimization, use performance-profile.',
   title: 'Code simplify',
   intro: [
     p('Remove complexity that the current requirements do not need. Keep behavior unchanged.'),

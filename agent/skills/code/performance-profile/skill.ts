@@ -6,7 +6,7 @@ import { skillDoc } from '../../../config.ts';
 export const performanceProfile: Doc = skillDoc({
   name: 'performance-profile',
   description:
-    'Finds and fixes performance bottlenecks by measuring first, with a baseline and one change per run. Use when the user says something is slow, asks to profile, benchmark or optimize, or reports high CPU, memory use or latency.',
+    'Finds and fixes performance bottlenecks by measuring first, with a baseline and one change per run. Use when the user says something is slow, asks to profile, benchmark or optimize, or reports high CPU, memory use or latency. For SQL query plans and database-specific review, use sql-review; for behavior-preserving cleanup without a performance goal, use code-simplify.',
   title: 'Performance profile',
   intro: [
     p(
@@ -15,7 +15,7 @@ export const performanceProfile: Doc = skillDoc({
   ],
   defaults: [
     ul([
-      `Mode ${code('apply')} runs the whole Workflow. Mode ${code('read-only')} stops after step 3: report the baseline, the hotspots by share of time and the change you would make first. Never modify files in mode ${code('read-only')}.`,
+      `Mode ${code('apply')} runs the whole Workflow. Mode ${code('read-only')} stops after step 3: report the baseline, the hotspots by share of time and the change you would make first. Do not modify existing files in read-only mode. Create a private, uniquely named task-owned scratch directory outside the repository using exclusive creation before measurement; direct all temporary artifacts and tool outputs there. If creation fails or a tool would write elsewhere, stop and report it. Clean up only that directory and report cleanup failures. In apply mode, confine persistent writes to the approved target; use the same scratch rules for measurement artifacts. Obey stricter caller restrictions.`,
       `Use the language's standard profiler or the project's benchmark tool. Fall back to repeated wall-clock timing with ${code('time')} only when no profiler exists.`,
       'Agree on one metric and one target (for example p95 latency under 200 ms) before changing code.',
     ]),

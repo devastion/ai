@@ -21,7 +21,7 @@
         };
 
       runtimeHashes = {
-        aarch64-darwin = "sha256-ad0S3DiYGmC1tb2sbILlJGQQGR4RBnVrsLa1BuJoqyY=";
+        aarch64-darwin = "sha256-0ZlfJHm/8LFVOOyxB/+UbU5wv9/tc/CHBrs3Yk3DX8Q=";
       };
     in
     {

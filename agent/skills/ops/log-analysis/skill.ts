@@ -11,15 +11,15 @@ export const logAnalysis: Doc = skillDoc({
   intro: [p('Find what failed first and why, with exact log lines as evidence.')],
   defaults: [
     ul([
-      `Start with ${code('node scripts/summarize-log.ts FILE')} (resolve ${code('scripts/')} against this skill's directory). Never print a whole log.`,
-      `The script reads ${code('.gz')} files, masks common secret values and exits 1 when no line matches. Run ${code('node scripts/summarize-log.ts -h')} for options.`,
-      `Escape hatch: for structured logs, use ${code('jq')} to filter fields before reading, then pass the result to the script.`,
+      `Start with ${code('bash scripts/summarize-log.sh FILE')} (resolve ${code('scripts/')} against this skill's directory). Never print a whole log.`,
+      `The script reads ${code('.gz')} files, masks common secret values and exits 1 when no line matches. It creates a temporary copy: set ${code('TMPDIR')} to the task-owned directory when the caller restricts scratch files. Run ${code('bash scripts/summarize-log.sh -h')} for options.`,
+      `Escape hatch: for structured logs, use ${code('jq')} to filter fields into a temporary file, then pass its path to the script. Redaction is best-effort; check excerpts for secrets.`,
     ]),
   ],
   workflow: [
     ol([
       'Run the script. It prints size, first and last lines (format, timezone, time range), the first match with context and the repeated signatures ranked by count.',
-      `Find the first error, not the loudest. When the default pattern misses the format, rerun with ${code('-p REGEX')} (a JavaScript regular expression, case-insensitive).`,
+      `Find the first error, not the loudest. When the default pattern misses the format, rerun with ${code('-p REGEX')} (an extended regular expression, case-insensitive).`,
       `Read more context with ${code("sed -n 'START,ENDp' FILE")} when the trigger lies outside the printed window. Lines before the first hit show the trigger, lines after show the spread.`,
       'Use the repeated signatures to rank noise.',
       'Correlate across files and services using timestamps. Normalize timezones first.',

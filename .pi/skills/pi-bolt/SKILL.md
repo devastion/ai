@@ -2,7 +2,7 @@
 name: pi-bolt
 description: Compiles pi extensions into the Pi-Bolt executable with `pi-bolt compile`, writes AOT-friendly extension code, fixes compile failures, and ships a compiled build plus the generated `dist/` config through a Nix flake and home-manager module. Use when asked to compile, bundle or speed up extensions in pi-bolt, to fix "not compiled in", AOT, `maximumAOTCandidateBytecodeSize` or ENOENT-after-compile errors, or to package pi-bolt, `dist/` or a home-manager module for this repo. To write the extension itself, use pi-extension.
 metadata:
-  pi-bolt-version: "1.3.2"
+  pi-bolt-version: "1.4.0"
   pi-version: "1.7.0"
   sources: "docs/PLUGINS.md, docs/TROUBLESHOOTING.md of the installed pi-bolt"
 ---
@@ -11,7 +11,7 @@ metadata:
 
 Pi-Bolt is pi compiled ahead of time. Extensions that are compiled in cost nothing to load and run as machine code. Extensions that are not compiled in still work: they load from their files on every start (jiti, then the interpreter on the default JIT-off build).
 
-Facts were checked against Pi-Bolt 1.3.2 (Pi 1.7.0). Run `pi-bolt --version`. If it differs, read the installed `docs/PLUGINS.md` and `docs/TROUBLESHOOTING.md` (find them with `readlink -f "$(command -v pi-bolt)"`, then `../libexec/pi-bolt/docs/`).
+This guide targets Pi-Bolt 1.4.0 (Pi 1.7.0). Run `pi-bolt --version`. If it differs, read the installed `docs/PLUGINS.md` and `docs/TROUBLESHOOTING.md` (find them with `readlink -f "$(command -v pi-bolt)"`, then `../libexec/pi-bolt/docs/`).
 
 ## Decide
 

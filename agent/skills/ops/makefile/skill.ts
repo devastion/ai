@@ -33,7 +33,7 @@ export const makefile: Doc = skillDoc({
       [false, '4. Run the validation below.'],
     ]),
     p(
-      `When auditing, run ${code('node scripts/audit-makefile.ts <Makefile>')} (resolve ${code('scripts/')} against this skill's directory). It exits 1 on any FAIL and prints one line per check with line numbers:`,
+      `When auditing, run ${code('python3 scripts/audit-makefile.py [Makefile]')} (resolve ${code('scripts/')} against this skill's directory). It defaults to ${code('Makefile')}, exits 1 on any FAIL and 2 on usage or read error, and prints check results with line numbers where applicable:`,
     ),
     ul([
       `FAIL: no ${code('.DEFAULT_GOAL := help')}; no ${code('help')} target or no awk ${code('##')} pattern; a target with a recipe and no ${code('##')}.`,

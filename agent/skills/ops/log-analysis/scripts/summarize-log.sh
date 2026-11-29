@@ -17,7 +17,7 @@ Masks values after password, secret, token, key and authorization.
   -C LINES  context lines around the first match (default: 10)
   -n TOP    number of repeated signatures to show (default: 10)
 
-Exit codes: 0 match found, 1 no match, 2 usage or read error.
+Exit codes: 0 match found, 1 no match, 2 usage, read, or regex error.
 EOF
 }
 
@@ -76,9 +76,14 @@ main() {
   trap 'rm -f "$tmp"' EXIT
   read_log "$file" >"$tmp" || die "cannot decompress: $file"
 
-  local total matches
+  local total matches grep_status
   total=$(wc -l <"$tmp" | tr -d ' ')
-  matches=$(grep -c -i -E -e "$pattern" "$tmp" || true)
+  if matches=$(grep -c -i -E -e "$pattern" "$tmp"); then
+    :
+  else
+    grep_status=$?
+    [[ $grep_status -eq 1 ]] || die "grep failed (invalid pattern or read error)"
+  fi
 
   section "size"
   printf '%s: %s lines, %s matching /%s/i\n' "$file" "$total" "$matches" "$pattern"

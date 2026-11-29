@@ -25,14 +25,14 @@ export const changeReview: Doc = skillDoc({
   ],
   defaults: [
     ul([
-      'Target: the current changes, staged and unstaged. A base or range in the prompt replaces it.',
+      'Target: the working tree, staged and unstaged, including relevant untracked files. An explicit branch base, range or diff replaces it.',
       'The prompt can name one focus from Pointers. Read its section of the reference before you start. With no focus, follow the Workflow and read no reference.',
       'If the target is missing and the focus has no default target, report that and stop.',
     ]),
   ],
   workflow: [
     ol([
-      `**Prepare.** Get the change: ${code('git diff HEAD')} for the working tree, ${code('git diff <base>...HEAD')} plus ${code('git diff <base>')} for a base. If the target is code and not a change, read it directly. Read each changed file in full, not only the hunks.`,
+      `**Prepare.** Get the change: ${code('git diff HEAD')} for the working tree, ${code('git diff <base>...HEAD')} for committed branch changes against a base, or the supplied range or diff. For a working-tree target, use ${code('git status --short --untracked-files=all')} to identify relevant untracked files and inspect them; report any not inspected. If the target is code and not a change, read it directly. Read each changed file in full, not only the hunks. For branch targets use HEAD versions of source, callers, tests and instructions (for example ${code('git show HEAD:<path>')}); discover callers in the HEAD tree, not the dirty checkout. For deleted files inspect the base or merge-base version and label it. Report any context you cannot inspect.`,
       '**Inspect.** Apply the focus procedure. Trace callers of each changed interface and check each against its preconditions, postconditions and invariants. Check that tests cover the changed behavior and that no test or check was weakened.',
       '**Classify.** Mark each finding **confirmed** (you traced it) or **risk** (you inferred it, with the check that would confirm it). Give it a severity: blocker, major or minor.',
       `**Report.** Fill ${code('templates/report.md')}, findings ordered by severity.`,
@@ -60,7 +60,7 @@ export const changeReview: Doc = skillDoc({
     ul([
       'Do not report style preferences that tooling already enforces.',
       'Do not drop an axis silently.',
-      `${code('git diff <base>...HEAD')} misses uncommitted work. Add ${code('git diff <base>')}.`,
+      `${code('git diff <base>...HEAD')} excludes uncommitted work; use a working-tree target when that is intended. ${code('git diff HEAD')} excludes untracked files.`,
     ]),
   ],
   pointers: [

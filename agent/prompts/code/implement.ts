@@ -22,7 +22,7 @@ Run each subagent with the ${code('Agent')} tool (${code('run_in_background: fal
     `${code('implementer')} with the full resolved plan.`,
     `${code('verifier')}.`,
     `If ${code('verifier')} reports failures, run ${code('implementer')} once more with the failures, then ${code('verifier')} again. Stop after this second round.`,
-    `${code('reviewer')} on the working-tree changes.`,
+    `${code('reviewer')} with explicit target ${code('working-tree')}: staged and unstaged changes plus relevant untracked files.`,
   ]),
   p(
     `If ${code('TaskCreate')} is available, track the phases as tasks. Call ${code('TaskList')} first and reuse a task only when its subject equals a resolved step or phase exactly; leave every other pending task alone. Create one task each for implement, verify, fix (only if verification fails) and review, and chain them with ${code('TaskUpdate')} ${code('addBlockedBy')}. Mark a task ${code('in_progress')} when its subagent starts and ${code('completed')} when it passes. Plan steps the implementer reports as remaining get their own pending tasks. Never set ${code('agentType')} and never call ${code('TaskExecute')}. Build the final summary from the ${code('<result>')} blocks, not from ${code('TaskList')}: finished tasks are cleared automatically.`,
