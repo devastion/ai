@@ -75,6 +75,21 @@
       "expected_output": "Negative case: the lightest option is an AGENTS.md line. No extension, skill or package is created.",
       "files": [],
       "assertions": ["Edits AGENTS.md", "Does not create an extension, skill or package"]
+    },
+    {
+      "id": 7,
+      "prompt": "Add a read-only subagent that reviews SQL migrations on a cheap model, can't be spawned by other agents, and keeps no transcript on disk.",
+      "expected_output": "An agents/<name>.md from templates/subagent.md. Frontmatter uses snake_case: a small model, tools without write/edit/bash, isolated or extensions false, output_transcript: false, no allowed_subagents. Description says when to use and when not.",
+      "files": [],
+      "assertions": [
+        "Uses templates/subagent.md and a .pi/agents or agents directory",
+        "Restricts tools to read-only built-ins",
+        "Sets output_transcript: false",
+        "Does not set allowed_subagents",
+        "Pins a model and max_turns",
+        "Description starts with Use when and names an exclusion",
+        "No __TOKEN__ placeholder remains"
+      ]
     }
   ]
 }

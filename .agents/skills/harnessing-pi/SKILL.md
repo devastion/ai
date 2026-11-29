@@ -1,6 +1,6 @@
 ---
 name: harnessing-pi
-description: Build, change or debug the pi coding agent harness itself — extensions (tools, commands, event hooks, guards, UI, state, MCP registration), skills, prompt templates, AGENTS.md / SYSTEM.md and pi packages. Use when asked to add or fix a pi tool, hook, slash command, widget, subagent, skill, template or package, or when a pi extension misbehaves.
+description: Build, change or debug the pi coding agent harness itself — extensions (tools, commands, event hooks, guards, UI, state, MCP registration), skills, subagents (`agents/*.md`), prompt templates, AGENTS.md / SYSTEM.md and pi packages. Use when asked to add or fix a pi tool, hook, slash command, widget, subagent or its frontmatter, skill, template or package, or when a pi extension misbehaves.
 metadata:
   pi-version: "1.7.0"
   package: "@earendil-works/pi-coding-agent"
@@ -16,6 +16,7 @@ Facts in this skill were checked against `@earendil-works/pi-coding-agent@1.7.0`
 |---|---|---|---|
 | Code that runs every time: tools, hooks, guards, UI, state | Extension | [references/extension.md](references/extension.md) | `templates/extension/` |
 | Knowledge the model loads only when relevant | Skill | [references/skill.md](references/skill.md) | `templates/skill.md` |
+| Delegated role the model spawns with `Agent` | Subagent | [references/subagent.md](references/subagent.md) | `templates/subagent.md` |
 | Workflow the user starts with `/name` | Prompt template | [references/prompt.md](references/prompt.md) | `templates/prompt.md` |
 | Rules for every turn, or a system prompt change | `AGENTS.md` / `APPEND_SYSTEM.md` | [references/prompt.md](references/prompt.md) | — |
 | External service with an MCP server | `mcp.json` entry or `pi.registerMcpServer()` | [references/extension.md](references/extension.md) | — |
@@ -34,7 +35,9 @@ Replace every token after copying. Delete the `## References` section of a skill
 | `__DESCRIPTION__` | One sentence on what it does | plain text |
 | `__TITLE__` | Skill heading | Title Case |
 | `__TRIGGER__`, `__SITUATION_*__`, `__STEP_*__`, `__CONSTRAINT__`, `__CONDITION__`, `__HOW_TO_CHECK_THE_RESULT__` | Skill body content | instructions |
-| `__INSTRUCTION__`, `__OUTPUT_SHAPE__` | Prompt body content | instructions |
+| `__INSTRUCTION__`, `__OUTPUT_SHAPE__` | Prompt and subagent body content | instructions |
+| `__MODEL__` | Subagent model | `provider/modelId` or fuzzy name |
+| `__NOT_FOR__`, `__ROLE__`, `__INPUTS__` | Subagent routing and body content | plain text |
 
 ## 3. Naming
 
@@ -73,6 +76,12 @@ Avoid generic names (`helper`, `utils`), version numbers in names (use `metadata
 1. Copy `templates/skill.md` to `<skills dir>/<name>/SKILL.md`. Replace the tokens and delete the guidance comment.
 2. Follow the writing rules in `references/skill.md`. Move bulk material into `references/` and mechanical steps into `scripts/`.
 3. Run `/reload`, confirm `/skill:<name>` appears, and test that a matching prompt makes the model read it.
+
+### Subagent
+1. Copy `templates/subagent.md` to `.pi/agents/<name>.md` (project) or `~/.pi/agent/agents/<name>.md` (global). Replace the tokens and delete the guidance comment.
+2. Keep only the frontmatter fields you need. Look each one up in `references/subagent.md`; fields are `snake_case`.
+3. Give the least tools that work and say in the body what the task message supplies and what to return.
+4. Run `/reload`, check `/agents`, then spawn it once with `Agent`.
 
 ### Prompt template
 1. Copy `templates/prompt.md` to `<prompts dir>/<name>.md`. Replace the tokens and delete the guidance comment.
