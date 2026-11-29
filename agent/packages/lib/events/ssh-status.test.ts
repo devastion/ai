@@ -1,7 +1,7 @@
 /* oxlint-disable unicorn/no-null, vitest/prefer-strict-equal -- test doubles and assertions favour readable cases over these style rules */
 import { describe, expect, it } from 'vitest';
 
-import { parseSshStatus } from '../src/ssh.ts';
+import { parseSshStatus } from './index.ts';
 
 describe('parseSshStatus', () => {
   it('is active with the default path when the path is missing', () => {

@@ -1,5 +1,5 @@
-import { doc, p, renderMarkdown, section, ul } from '../lib/markdown/index.ts';
-import type { Doc, Section } from '../lib/markdown/index.ts';
+import { doc, p, renderMarkdown, section, ul } from '@devastion/pi-lib';
+import type { Doc, Section } from '@devastion/pi-lib';
 
 const APPROVAL_REQUIRED = [
   'Deleting unrelated files or data.',

@@ -1,6 +1,6 @@
 // oxlint-disable max-nested-calls -- the builder DSL nests by design
-import { code, doc, p, renderMarkdown, section, ul } from '../lib/markdown/index.ts';
-import type { Doc, Section } from '../lib/markdown/index.ts';
+import { code, doc, p, renderMarkdown, section, ul } from '@devastion/pi-lib';
+import type { Doc, Section } from '@devastion/pi-lib';
 
 function profile(): Section {
   return section(
