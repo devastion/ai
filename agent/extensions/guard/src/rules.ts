@@ -1,3 +1,5 @@
+import { CREDENTIAL_GLOBS, DOTENV_EXCEPT, DOTENV_GLOBS, KEY_GLOBS } from '@devastion/pi-lib';
+
 export type Action = 'allow' | 'ask' | 'deny';
 /** `path` applies to both `read-path` and `write-path` calls. */
 export type RuleKind = 'shell' | 'read-path' | 'write-path' | 'path';
@@ -21,28 +23,6 @@ export type Rule = {
 };
 
 const GIT = String.raw`\bgit(?:\s+(?:-[Cc]\s+\S+|--?[\w-]+(?:=\S+)?))*\s+`;
-
-export const DOTENV_GLOBS = ['**/.env', '**/.env.*'] as const;
-export const DOTENV_EXCEPT = ['**/.env.example', '**/.env.sample', '**/.env.template'] as const;
-export const KEY_GLOBS = [
-  '**/*.pem',
-  '**/*.key',
-  '**/id_rsa*',
-  '**/id_ed25519*',
-  '**/*.p12',
-  '**/*.pfx',
-] as const;
-export const CREDENTIAL_GLOBS = [
-  '~/.ssh',
-  '~/.ssh/**',
-  '~/.aws',
-  '~/.aws/**',
-  '~/.config/gh/hosts.yml',
-  '**/.npmrc',
-  '**/.pypirc',
-  '**/.netrc',
-  '**/.git-credentials',
-] as const;
 
 export const UNPARSABLE_RULE_ID = 'shell.unparsable';
 
