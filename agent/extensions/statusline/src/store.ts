@@ -2,7 +2,7 @@ import { defaultConfig } from './config.ts';
 import type { StatuslineConfig } from './config.ts';
 import type { GitInfo } from './git.ts';
 import type { RateLimit } from './ratelimit.ts';
-import type { CacheRate, ContextInfo } from './usage.ts';
+import type { CacheRate, ContextInfo, TokenTotals } from './usage.ts';
 
 export type RunState = {
   readonly startedAt: number;
@@ -24,6 +24,7 @@ export type StatusState = {
   readonly context: ContextInfo | undefined;
   readonly cache: CacheRate | undefined;
   readonly cost: number;
+  readonly tokens: TokenTotals;
   readonly rateLimits: ReadonlyMap<string, RateLimit>;
   readonly run: RunState | undefined;
 };
@@ -41,6 +42,7 @@ export function initialState(): StatusState {
     context: undefined,
     cache: undefined,
     cost: 0,
+    tokens: { input: 0, output: 0 },
     rateLimits: new Map(),
     run: undefined,
   };

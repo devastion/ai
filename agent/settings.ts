@@ -1,4 +1,4 @@
-import { enabledModels, modelThinkingLevels, packages, piBolt } from './constants.ts';
+import { enabledModels, modelThinkingLevels, packages, piBolt } from './config.ts';
 import type { PiSettings } from './types/settings.ts';
 
 export const settings: PiSettings = {

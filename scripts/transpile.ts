@@ -1,5 +1,5 @@
 import { cp, mkdir, rename, rm, writeFile } from 'node:fs/promises';
-import { dirname, join, relative } from 'node:path';
+import { basename, dirname, join, relative } from 'node:path';
 
 import { renderMarkdown } from '@devastion/pi-lib';
 
@@ -49,8 +49,9 @@ function renderOutputs(): readonly Output[] {
     json('subagents.json', subagents),
     { rel: 'AGENTS.md', text: agentsMd },
     { rel: 'APPEND_SYSTEM.md', text: appendSystemMd },
+    // Flat: pi-subagents reads an agents directory without descending into subdirectories.
     ...agents.map((entry) => ({
-      rel: join('agents', `${entry.file}.md`),
+      rel: join('agents', `${basename(entry.file)}.md`),
       text: renderMarkdown(entry.doc),
     })),
     // Flat: pi reads a prompts directory without descending into subdirectories.

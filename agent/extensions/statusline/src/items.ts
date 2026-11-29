@@ -5,6 +5,7 @@ import type { Painter } from './colors.ts';
 import {
   barCells,
   contextBar,
+  formatTokens,
   formatMoney,
   formatReset,
   orderStatuses,
@@ -116,6 +117,17 @@ function stopwatchItem(state: StatusState, paint: Painter, now: number): Item | 
   return { id: 'stopwatch', text: paint(tone, `⏱ ${formatDuration(seconds)}`) };
 }
 
+function tokensItem(state: StatusState, paint: Painter): Item | undefined {
+  const { input, output } = state.tokens;
+  if (input + output <= 0) {
+    return undefined;
+  }
+  return {
+    id: 'tokens',
+    text: paint('dim', `↑${formatTokens(input)} ↓${formatTokens(output)}`),
+  };
+}
+
 function line2(input: ItemsInput, paint: Painter): LineSpec {
   const { state, width, now, statuses } = input;
   const left: Item[] = [];
@@ -131,6 +143,7 @@ function line2(input: ItemsInput, paint: Painter): LineSpec {
   }
   const shownStatuses = orderStatuses(statuses, state.config.hideStatuses);
   const right: Item[] = [
+    ...optional(tokensItem(state, paint)),
     ...(state.cost > 0
       ? [
           {

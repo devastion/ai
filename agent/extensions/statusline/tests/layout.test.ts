@@ -107,6 +107,10 @@ describe('items', () => {
     expect(clean).not.toContain('[');
   });
 
+  it('shows the branch token totals before the cost', () => {
+    expect(render(fullState(), WIDE)[1]).toContain('↑12k ↓3.4k ◎ $0.42');
+  });
+
   it('shows at most maxSkills names and a +N tail', () => {
     const state: StatusState = {
       ...fullState(),
@@ -125,12 +129,13 @@ describe('items', () => {
     const state: StatusState = {
       ...fullState(),
       cost: 0,
+      tokens: { input: 0, output: 0 },
       model: { name: 'm', provider: 'openai' },
       run: undefined,
       cache: undefined,
     };
     const line2 = lineAt(state, WIDE, 1);
-    for (const gone of ['◎', '◔', '⏱', 'cache']) {
+    for (const gone of ['◎', '↑', '◔', '⏱', 'cache']) {
       expect(line2).not.toContain(gone);
     }
   });

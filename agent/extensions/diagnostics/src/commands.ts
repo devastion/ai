@@ -1,5 +1,6 @@
 import { join, resolve } from 'node:path';
 
+import { completeSubcommands } from '@devastion/pi-lib';
 import type { ExtensionAPI, ExtensionContext } from '@earendil-works/pi-coding-agent';
 
 import type { Engine } from './engine.ts';
@@ -10,6 +11,12 @@ import { findRoot } from './roots.ts';
 import type { Run } from './scheduler.ts';
 import { isEnabled, updateStatus } from './state.ts';
 import type { RunResult, Target } from './state.ts';
+
+const SUBCOMMANDS = [
+  { value: 'on', description: 'Enable diagnostics' },
+  { value: 'off', description: 'Disable diagnostics' },
+  { value: 'checkers', description: 'List the checkers' },
+] as const;
 
 type Job = { readonly target: Target; readonly run: Run<RunResult> };
 
@@ -109,6 +116,7 @@ async function handleCommand(engine: Engine, args: string, ctx: ExtensionContext
 export function registerDiagnosticsCommand(pi: ExtensionAPI, engine: Engine): void {
   pi.registerCommand('diagnostics', {
     description: 'Run the checkers on the changed files; subcommands: on, off, checkers',
+    getArgumentCompletions: (prefix) => completeSubcommands(SUBCOMMANDS, prefix),
     handler: async (args, ctx) => {
       await handleCommand(engine, args, ctx);
     },

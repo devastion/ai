@@ -41,6 +41,19 @@ export function branchCost(entries: readonly EntryLike[]): number {
   }, 0);
 }
 
+export type TokenTotals = { readonly input: number; readonly output: number };
+
+/** Sum of `usage.input` and `usage.output` over every assistant message on the branch. */
+export function branchTokens(entries: readonly EntryLike[]): TokenTotals {
+  return assistantUsages(entries).reduce<TokenTotals>(
+    (sum, usage) => ({
+      input: sum.input + numberAt(usage, 'input'),
+      output: sum.output + numberAt(usage, 'output'),
+    }),
+    { input: 0, output: 0 },
+  );
+}
+
 export type CacheRate = { readonly percent: number; readonly tone: Tone };
 
 /** `cacheRead / (input + cacheRead + cacheWrite)` of the last assistant message; hidden at 0. */

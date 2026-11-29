@@ -20,8 +20,8 @@ Requires Node 26 (built-in TypeScript type stripping), git and pi on `PATH`.
 ## Run
 
 ```sh
-pnpm run evals --root .agents/skills --model sonnet:high --judge-model haiku
-pnpm run evals --root .agents/skills --include harnessing-pi --keep-workspaces
+pnpm run evals --root .pi/skills --model sonnet:high --judge-model haiku
+pnpm run evals --root .pi/skills --include pi-extension --keep-workspaces
 pnpm run evals --help
 ```
 
@@ -63,7 +63,7 @@ Cost: every eval case costs two full agent runs plus two judge calls. Start with
 The test fixtures in `tests/fixtures/` are synthetic, built from the pi JSON docs. Before trusting results, capture one real run and compare:
 
 ```sh
-echo "list the files" | pi --mode json --no-session --no-skills --skill .agents/skills/harnessing-pi > tests/fixtures/real.jsonl
+echo "list the files" | pi --mode json --no-session --no-skills --skill .pi/skills/pi-extension > tests/fixtures/real.jsonl
 ```
 
 Open items, each marked `VERIFY` in the code:

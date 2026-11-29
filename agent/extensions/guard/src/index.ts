@@ -1,5 +1,6 @@
 import { join } from 'node:path';
 
+import { completeSubcommands } from '@devastion/pi-lib';
 import { CONFIG_DIR_NAME, getAgentDir } from '@earendil-works/pi-coding-agent';
 import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
 
@@ -9,6 +10,14 @@ import type { GuardContext } from './context.ts';
 import { Interceptor, STATUS_KEY } from './intercept.ts';
 import { GuardState } from './state.ts';
 import { asInput, findSchemaProblems } from './tools.ts';
+
+const SUBCOMMANDS = [
+  { value: 'rules', description: 'List the rules' },
+  { value: 'log', description: 'Show recent decisions [n]' },
+  { value: 'reload', description: 'Reload the config' },
+  { value: 'pause', description: 'Pause for <minutes>' },
+  { value: 'resume', description: 'Resume the guard' },
+] as const;
 
 async function reload(state: GuardState, ctx: GuardContext): Promise<readonly string[]> {
   const result = await loadConfig({
@@ -50,6 +59,7 @@ export default function guard(pi: ExtensionAPI): void {
 
   pi.registerCommand('guard', {
     description: 'Guard status; subcommands: rules, log [n], reload, pause <minutes>, resume',
+    getArgumentCompletions: (prefix) => completeSubcommands(SUBCOMMANDS, prefix),
     handler: async (args, ctx) => {
       await runGuardCommand(state, {
         args,

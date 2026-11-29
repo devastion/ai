@@ -11,6 +11,7 @@ export type ItemId =
   | 'thinking'
   | 'context'
   | 'cache'
+  | 'tokens'
   | 'cost'
   | 'rate'
   | 'stopwatch'
@@ -30,6 +31,7 @@ export type Measure = {
 export const DROP_ORDER: readonly ItemId[] = [
   'statuses',
   'stopwatch',
+  'tokens',
   'rate',
   'skills',
   'name',

@@ -1,9 +1,16 @@
+import { completeSubcommands } from '@devastion/pi-lib';
 import type { ExtensionCommandContext } from '@earendil-works/pi-coding-agent';
 
 import { execute, resolveCommands } from './gate.ts';
 import type { Env, Resolved } from './gate.ts';
 import { isActive, updateStatus } from './state.ts';
 import type { State } from './state.ts';
+
+const SUBCOMMANDS = [
+  { value: 'run', description: 'Run the verify commands now' },
+  { value: 'on', description: 'Enable the gate' },
+  { value: 'off', description: 'Disable the gate' },
+] as const;
 
 function onOff(state: State): string {
   if (state.ssh) {
@@ -67,6 +74,7 @@ async function handleCommand(env: Env, args: string, ctx: ExtensionCommandContex
 export function registerVerifyGateCommand(env: Env): void {
   env.pi.registerCommand('verify-gate', {
     description: 'Show the verify-gate state; subcommands: run, on, off',
+    getArgumentCompletions: (prefix) => completeSubcommands(SUBCOMMANDS, prefix),
     handler: async (args, ctx) => {
       await handleCommand(env, args, ctx);
     },

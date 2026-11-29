@@ -1,5 +1,6 @@
 import { platform } from 'node:process';
 
+import { completeSubcommands } from '@devastion/pi-lib';
 import { agentConfigPath } from '@devastion/pi-lib/config';
 import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
 
@@ -7,6 +8,13 @@ import { runCommand } from './commands.ts';
 import { loadConfig } from './config.ts';
 import { Notifier } from './notifier.ts';
 import type { Deps } from './notifier.ts';
+
+const NOTIFY_SUBCOMMANDS = [
+  { value: 'test', description: 'Send a test notification' },
+  { value: 'on', description: 'Enable notifications' },
+  { value: 'off', description: 'Disable notifications' },
+  { value: 'mute', description: 'Mute for <minutes>' },
+] as const;
 
 export function defaultDeps(): Deps {
   return {
@@ -54,6 +62,7 @@ export function createNotify(pi: ExtensionAPI, deps: Deps): Notifier {
   });
   pi.registerCommand('notify', {
     description: 'Notifications: test | on | off | mute <minutes>',
+    getArgumentCompletions: (prefix) => completeSubcommands(NOTIFY_SUBCOMMANDS, prefix),
     handler: async (args, ctx) => {
       await runCommand(args, ctx, notifier);
     },

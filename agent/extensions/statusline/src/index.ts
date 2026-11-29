@@ -2,12 +2,17 @@ import { watch } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
+import { completeSubcommands } from '@devastion/pi-lib';
 import { getAgentDir } from '@earendil-works/pi-coding-agent';
 import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
 
 import { loadConfig } from './config.ts';
 import { Controller } from './controller.ts';
 import type { Deps } from './controller.ts';
+
+const SUBCOMMANDS = [
+  { value: 'reload', description: 'Reload the config and refresh git' },
+] as const;
 
 /** Watches the git dir, not the HEAD file: git replaces HEAD by rename, which ends a file watch. */
 function watchHead(gitDir: string, onChange: () => void): { close: () => void } {
@@ -81,6 +86,7 @@ function onRun(pi: ExtensionAPI, controller: Controller): void {
   });
   pi.registerCommand('statusline', {
     description: 'Footer; subcommand: reload (reload the config and refresh git)',
+    getArgumentCompletions: (prefix) => completeSubcommands(SUBCOMMANDS, prefix),
     handler: async (args, ctx) => {
       const message =
         args.trim() === 'reload'

@@ -1,4 +1,5 @@
 import {
+  completeSubcommands,
   isRecord,
   parseSshStatus,
   SSH_STATUS_EVENT,
@@ -15,6 +16,13 @@ import type { SessionDeps } from './session.ts';
 import { realGitRunner } from './shadow.ts';
 import type { Shadow } from './shadow.ts';
 import { captureTree } from './snapshot.ts';
+
+const SUBCOMMANDS = [
+  { value: 'list', description: 'List checkpoints' },
+  { value: 'diff', description: 'Diff against checkpoint <n>' },
+  { value: 'restore', description: 'Restore checkpoint <n>' },
+  { value: 'save', description: 'Save a checkpoint now' },
+] as const;
 
 export { realGitRunner } from './shadow.ts';
 export type { GitResult, GitRun, GitRunner } from './shadow.ts';
@@ -124,6 +132,7 @@ export function createCheckpoint(deps: SessionDeps): Checkpoint {
       });
       pi.registerCommand('checkpoint', {
         description: 'File checkpoints: /checkpoint [list] | diff <n> | restore <n> | save',
+        getArgumentCompletions: (prefix) => completeSubcommands(SUBCOMMANDS, prefix),
         handler: async (args, ctx) => {
           await runCheckpoint(pi, state, args, ctx);
         },

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   branchCost,
+  branchTokens,
   cacheRate,
   contextInfo,
   projectSkillPath,
@@ -39,6 +40,22 @@ describe('cacheRate', () => {
   it('hides the item when the denominator is 0 or there is no reply', () => {
     expect(cacheRate([assistant({ input: 0, cacheRead: 0, cacheWrite: 0 })])).toBeUndefined();
     expect(cacheRate([])).toBeUndefined();
+  });
+});
+
+describe('branchTokens', () => {
+  it('sums input and output of the assistant messages and skips other entries', () => {
+    const branch = [
+      { type: 'message', message: { role: 'user' } },
+      assistant({ input: 100, output: 20 }),
+      assistant({ input: 50, output: 5 }),
+      { type: 'compaction' },
+    ];
+    expect(branchTokens(branch)).toStrictEqual({ input: 150, output: 25 });
+  });
+
+  it('is zero for an empty branch', () => {
+    expect(branchTokens([])).toStrictEqual({ input: 0, output: 0 });
   });
 });
 

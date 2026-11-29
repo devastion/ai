@@ -11,7 +11,14 @@ import { parseRateLimit } from './ratelimit.ts';
 import { Repo } from './repo.ts';
 import type { Closable } from './repo.ts';
 import { Store } from './store.ts';
-import { branchCost, cacheRate, contextInfo, projectSkillPath, skillsRead } from './usage.ts';
+import {
+  branchCost,
+  branchTokens,
+  cacheRate,
+  contextInfo,
+  projectSkillPath,
+  skillsRead,
+} from './usage.ts';
 
 /** Seams for I/O that tests replace. */
 export type Deps = {
@@ -255,6 +262,7 @@ export class Controller {
       context: contextInfo(ctx.getContextUsage(), this.pi.getSettings(), ctx.model),
       cache: cacheRate(branch),
       cost: branchCost(branch),
+      tokens: branchTokens(branch),
     });
   }
 
