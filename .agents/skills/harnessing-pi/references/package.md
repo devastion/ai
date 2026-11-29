@@ -34,7 +34,7 @@ A pi package bundles extensions, skills, prompts and themes for installing throu
 
 ## Dependencies
 
-- Runtime imports go in `dependencies`. Git installs install dependencies on install (exact npm flags unverified), so keep dev-only tools in `devDependencies`.
+- Runtime imports go in `dependencies`. Pi installs package dependencies when it installs an npm or git source, so keep dev-only tools in `devDependencies`.
 - Host packages (`@earendil-works/pi-ai`, `pi-agent-core`, `pi-coding-agent`, `pi-tui`, `typebox`) go in `peerDependencies` with `"*"`. Never put them in `dependencies`; pi warns if you do.
 
 ## Install and manage
