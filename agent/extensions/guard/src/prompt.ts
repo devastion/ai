@@ -1,4 +1,3 @@
-/* oxlint-disable typescript/prefer-readonly-parameter-types -- pi UI handles and abort signals are mutable platform types */
 import { promptTarget } from './format.ts';
 
 export type Choice = 'once' | 'session' | 'deny';

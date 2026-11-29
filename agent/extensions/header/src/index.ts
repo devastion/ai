@@ -1,4 +1,3 @@
-/* oxlint-disable typescript/prefer-readonly-parameter-types -- pi's extension API and context types are mutable platform types */
 import { readFile } from 'node:fs/promises';
 import { release, type as osType } from 'node:os';
 

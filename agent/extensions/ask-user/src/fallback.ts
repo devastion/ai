@@ -1,4 +1,3 @@
-/* oxlint-disable typescript/prefer-readonly-parameter-types -- pi's UI handles and abort signals are mutable platform types */
 import type { AnswerDetail, Collected, Option, Question } from './types.ts';
 
 /**

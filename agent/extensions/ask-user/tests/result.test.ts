@@ -1,4 +1,3 @@
-/* oxlint-disable typescript/prefer-readonly-parameter-types -- map callbacks over mutable detail arrays */
 import { describe, expect, it } from 'vitest';
 
 import { buildResult, defaultAnswers, noAnswers } from '../src/result.ts';

@@ -1,4 +1,3 @@
-/* oxlint-disable typescript/prefer-readonly-parameter-types -- the transport is a mutable class instance */
 import type { BashOperations } from '@earendil-works/pi-coding-agent';
 
 import { TimeoutError } from '../errors.ts';

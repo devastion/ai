@@ -1,4 +1,3 @@
-/* oxlint-disable eslint/no-magic-numbers, typescript/prefer-readonly-parameter-types -- fixture data and a state object that holds a ReadonlyMap */
 import { makePainter } from '../src/colors.ts';
 import { PI_TUI_MEASURE } from '../src/footer.ts';
 import type { GitInfo } from '../src/git.ts';
@@ -76,10 +75,7 @@ export const ansiPaint = makePainter({
 export const plainPaint = makePainter({ fg: (_color, text) => text });
 
 export function render(state: StatusState, width: number, plain = true): string[] {
-  const lines = buildLines(
-    { state, width, now: NOW, statuses: STATUSES },
-    plain ? plainPaint : ansiPaint,
-  );
+  const lines = buildLines({ state, width, now: NOW, statuses: STATUSES }, plain ? plainPaint : ansiPaint);
   return layout(lines, width, PI_TUI_MEASURE);
 }
 
@@ -95,10 +91,7 @@ export function firstGoneAt(marker: string, line: 0 | 1, from: number): number {
 
 /** The rendered stopwatch item for a run, painted with ANSI codes. */
 export function stopwatchText(base: StatusState, run: StatusState['run']): string {
-  const [, line2] = buildLines(
-    { state: { ...base, run }, width: 200, now: NOW, statuses: STATUSES },
-    ansiPaint,
-  );
+  const [, line2] = buildLines({ state: { ...base, run }, width: 200, now: NOW, statuses: STATUSES }, ansiPaint);
   return line2.right.find((item) => item.id === 'stopwatch')?.text ?? '';
 }
 

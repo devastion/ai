@@ -1,4 +1,3 @@
-/* oxlint-disable typescript/prefer-readonly-parameter-types -- OpsContext holds a Transport, a mutable class instance */
 import { posix } from 'node:path';
 
 import type { LsOperations } from '@earendil-works/pi-coding-agent';

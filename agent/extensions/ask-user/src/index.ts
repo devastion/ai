@@ -1,4 +1,3 @@
-/* oxlint-disable typescript/prefer-readonly-parameter-types -- pi's extension API and context types are mutable platform types */
 import type { ExtensionAPI, ExtensionToolContext } from '@earendil-works/pi-coding-agent';
 
 import { defaultConfig, loadConfig } from './config.ts';
@@ -120,7 +119,6 @@ export default function askUser(pi: ExtensionAPI): void {
       return result;
     },
     renderCall: (args, theme) => renderCall(args, theme, TOOL_NAME),
-    // oxlint-disable-next-line max-params -- the callback signature is fixed by pi
     renderResult: (result, options, theme, context) =>
       renderOutcome(result, options, { theme, args: context.args }),
   });

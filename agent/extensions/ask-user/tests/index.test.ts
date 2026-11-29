@@ -1,4 +1,4 @@
-/* oxlint-disable max-statements, max-params, vitest/max-expects, require-await, typescript/require-await, typescript/prefer-readonly-parameter-types -- integration scenarios drive a fake pi through several steps each */
+/* oxlint-disable require-await, typescript/require-await -- integration scenarios drive a fake pi through several steps each */
 import { setTimeout as sleep } from 'node:timers/promises';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';

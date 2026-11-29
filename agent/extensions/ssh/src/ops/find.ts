@@ -1,4 +1,3 @@
-/* oxlint-disable typescript/prefer-readonly-parameter-types -- OpsContext holds a Transport, a mutable class instance */
 import type { FindOperations } from '@earendil-works/pi-coding-agent';
 
 import { quote, quotePath } from '../quote.ts';

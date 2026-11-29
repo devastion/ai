@@ -1,4 +1,4 @@
-/* oxlint-disable vitest/prefer-to-be-truthy, vitest/prefer-to-be-falsy, typescript/prefer-readonly-parameter-types, vitest/no-conditional-in-test, unicorn/no-useless-undefined -- fixture builder takes a plain array; the Probe union needs a narrowing check */
+/* oxlint-disable vitest/prefer-to-be-truthy, vitest/prefer-to-be-falsy, unicorn/no-useless-undefined -- fixture builder takes a plain array; the Probe union needs a narrowing check */
 import { describe, expect, it } from 'vitest';
 
 import { buildProbe, parseProbe } from '../src/probe.ts';

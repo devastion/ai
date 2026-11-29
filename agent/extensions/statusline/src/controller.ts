@@ -1,4 +1,3 @@
-/* oxlint-disable typescript/prefer-readonly-parameter-types -- pi's extension API, event and context types are mutable platform types */
 import type {
   ExtensionAPI,
   ExtensionContext,

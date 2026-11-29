@@ -1,4 +1,4 @@
-/* oxlint-disable require-await, typescript/require-await, typescript/prefer-readonly-parameter-types, unicorn/no-useless-promise-resolve-reject -- UI fake with canned answers */
+/* oxlint-disable require-await, typescript/require-await, unicorn/no-useless-promise-resolve-reject -- UI fake with canned answers */
 import { setTimeout as sleep } from 'node:timers/promises';
 
 import { describe, expect, it } from 'vitest';

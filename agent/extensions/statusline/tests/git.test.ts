@@ -1,5 +1,4 @@
 /* oxlint-disable typescript/promise-function-async -- exec doubles return pre-resolved promises, as pi's exec does */
-/* oxlint-disable typescript/prefer-readonly-parameter-types -- test doubles record calls into mutable arrays */
 import { describe, expect, it } from 'vitest';
 
 import { badges, branchTone, parseNumstat, parseStashCount, parseStatusV2, runGitRefresh } from '../src/git.ts';

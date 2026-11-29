@@ -1,4 +1,4 @@
-/* oxlint-disable vitest/prefer-to-be-truthy, typescript/prefer-readonly-parameter-types, vitest/no-conditional-in-test, vitest/max-expects, typescript/strict-void-return, no-unused-expressions, unicorn/no-await-expression-member -- tests build mutable fakes; fake responders branch on the attempt number */
+/* oxlint-disable vitest/prefer-to-be-truthy, typescript/strict-void-return, no-unused-expressions, unicorn/no-await-expression-member -- tests build mutable fakes; fake responders branch on the attempt number */
 import { describe, expect, it } from 'vitest';
 
 import { defaultConfig } from '../src/config.ts';

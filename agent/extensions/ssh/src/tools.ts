@@ -1,4 +1,3 @@
-/* oxlint-disable typescript/prefer-readonly-parameter-types -- pi's extension and tool types are mutable platform types; the built-in tool factories type `details` as any, and each remote tool returns the same shape as the definition it replaces */
 import {
   createBashTool,
   createBashToolDefinition,

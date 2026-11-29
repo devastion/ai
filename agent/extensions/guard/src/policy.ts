@@ -1,4 +1,3 @@
-/* oxlint-disable typescript/prefer-readonly-parameter-types -- compiled RegExp objects and per-decision memo Maps are mutable by nature */
 import type { AllowEntry } from './config-schema.ts';
 import type { EffectiveRule, GuardConfig } from './config.ts';
 import {

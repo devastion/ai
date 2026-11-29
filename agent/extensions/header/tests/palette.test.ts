@@ -1,4 +1,4 @@
-/* oxlint-disable vitest/no-conditional-in-test, vitest/prefer-strict-equal -- test doubles and assertions favour readable cases over these style rules */
+/* oxlint-disable vitest/prefer-strict-equal -- test doubles and assertions favour readable cases over these style rules */
 import { describe, expect, it } from 'vitest';
 
 import { nearestIndex, paletteToRgb, rgbToHex } from '../src/palette.ts';

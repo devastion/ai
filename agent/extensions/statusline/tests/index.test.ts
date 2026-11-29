@@ -1,6 +1,5 @@
-/* oxlint-disable typescript/promise-function-async, eslint/max-statements, eslint/max-lines, vitest/max-expects, vitest/no-conditional-in-test -- wiring tests script a whole session per case and assert on several outputs; the fake exec script branches on the git sub-command */
+/* oxlint-disable typescript/promise-function-async, eslint/max-lines -- wiring tests script a whole session per case and assert on several outputs; the fake exec script branches on the git sub-command */
 import type { ExtensionContext } from '@earendil-works/pi-coding-agent';
-/* oxlint-disable typescript/prefer-readonly-parameter-types -- test doubles record calls into mutable collections */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { defaultConfig } from '../src/config.ts';

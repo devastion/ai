@@ -1,10 +1,10 @@
 /** Turns cached state into styled items. Pure: the clock and the statuses come in as arguments. */
-/* oxlint-disable typescript/prefer-readonly-parameter-types -- the state holds ReadonlyMap values, which the rule cannot see through */
+import { formatDuration } from '@devastion/pi-lib';
+
 import type { Painter } from './colors.ts';
 import {
   barCells,
   contextBar,
-  formatDuration,
   formatMoney,
   formatReset,
   orderStatuses,

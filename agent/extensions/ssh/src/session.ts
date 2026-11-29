@@ -1,4 +1,5 @@
-/* oxlint-disable typescript/prefer-readonly-parameter-types, unicorn/no-null -- pi's extension API and context types are mutable platform types; the ssh:target entry stores null for "disconnected" */
+import { isRecord } from '@devastion/pi-lib';
+/* oxlint-disable unicorn/no-null, import/max-dependencies -- pi's extension API and context types are mutable platform types; the ssh:target entry stores null for "disconnected" */
 import type {
   ExtensionAPI,
   ExtensionContext,
@@ -34,10 +35,6 @@ export type SessionDeps = {
   readonly spawn: SpawnFn;
   readonly controlDir: () => string;
 };
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 function describe(error: unknown): string {
   return error instanceof Error ? error.message : String(error);

@@ -1,4 +1,3 @@
-/* oxlint-disable typescript/prefer-readonly-parameter-types -- mirrors pi's mutable UI and AbortSignal types */
 /** The slice of pi's `ExtensionContext` that `guard` uses. */
 export type GuardUi = {
   readonly select: (

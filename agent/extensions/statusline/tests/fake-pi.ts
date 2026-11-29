@@ -1,9 +1,7 @@
-/* oxlint-disable typescript/prefer-readonly-parameter-types, typescript/promise-function-async, typescript/no-unsafe-type-assertion, eslint/max-lines-per-function -- test doubles record into mutable collections, return pre-resolved promises and are partial fakes of pi's API */
+import { createFakePiCore } from '@devastion/pi-lib/testing';
+/* oxlint-disable typescript/promise-function-async -- test doubles record into mutable collections, return pre-resolved promises and are partial fakes of pi's API */
 import type { ExtensionAPI, ExtensionContext } from '@earendil-works/pi-coding-agent';
 import { vi } from 'vitest';
-
-type Handler = (event: unknown, ctx: unknown) => unknown;
-type CommandHandler = (args: string, ctx: unknown) => Promise<void>;
 
 export type ExecReply = { stdout: string; stderr: string; code: number };
 export type ExecScript = (args: readonly string[]) => ExecReply;
@@ -48,8 +46,7 @@ function out(stdout: string): ExecReply {
   return { stdout, stderr: '', code: 0 };
 }
 
-const STATUS_REPLY =
-  '# branch.oid abc\n# branch.head main\n# branch.ab +1 -0\n1 M. N... a b c d e f x\n';
+const STATUS_REPLY = '# branch.oid abc\n# branch.head main\n# branch.ab +1 -0\n1 M. N... a b c d e f x\n';
 
 /** A repository on `main`, one ahead, with one staged file and a 10/2 line diff. */
 export function REPO_REPLY(args: readonly string[]): ExecReply {
@@ -63,28 +60,22 @@ export function REPO_REPLY(args: readonly string[]): ExecReply {
 }
 
 export function createFakePi(script: ExecScript = REPO_REPLY): FakePi {
-  const handlers = new Map<string, Handler[]>();
-  const commands = new Map<string, CommandHandler>();
   const mcpServers: FakePi['mcpServers'] = [];
   const ui: FakeUi = { footer: undefined, footerSets: 0, notifications: [], statuses: new Map() };
   const exec = vi.fn<(command: string, args: string[]) => Promise<ExecReply>>((_command, args) =>
     Promise.resolve(script(args)),
   );
-  const api = {
-    on: (name: string, handler: Handler): void => {
-      handlers.set(name, [...(handlers.get(name) ?? []), handler]);
+  const core = createFakePiCore({
+    api: {
+      exec,
+      getThinkingLevel: (): string => 'high',
+      getSessionName: (): string | undefined => 'auth-refactor',
+      getSettings: (): object => ({}),
+      getMcpServers: () => mcpServers,
     },
-    registerCommand: (name: string, options: { handler: CommandHandler }): void => {
-      commands.set(name, options.handler);
-    },
-    exec,
-    getThinkingLevel: (): string => 'high',
-    getSessionName: (): string | undefined => 'auth-refactor',
-    getSettings: (): object => ({}),
-    getMcpServers: () => mcpServers,
-  } as unknown as ExtensionAPI;
+  });
   const fake: FakePi = {
-    api,
+    api: core.api,
     ui,
     exec,
     mcpServers,
@@ -92,13 +83,9 @@ export function createFakePi(script: ExecScript = REPO_REPLY): FakePi {
       ({
         mode: options.mode ?? 'tui',
         cwd: options.cwd ?? '/repo',
-        model:
-          'model' in options
-            ? options.model
-            : { name: 'claude-opus-5-5', id: 'opus', provider: 'anthropic' },
+        model: 'model' in options ? options.model : { name: 'claude-opus-5-5', id: 'opus', provider: 'anthropic' },
         sessionManager: { getBranch: () => options.branch ?? [] },
-        getContextUsage: () =>
-          'usage' in options ? options.usage : { tokens: 42_000, contextWindow: 200_000 },
+        getContextUsage: () => ('usage' in options ? options.usage : { tokens: 42_000, contextWindow: 200_000 }),
         ui: {
           setFooter: (factory: FooterFactory | undefined) => {
             ui.footer = factory;
@@ -113,18 +100,9 @@ export function createFakePi(script: ExecScript = REPO_REPLY): FakePi {
         },
       }) as unknown as ExtensionContext,
     emit: async (name, event, ctx) => {
-      for (const handler of handlers.get(name) ?? []) {
-        // oxlint-disable-next-line eslint/no-await-in-loop -- handlers run one after another, as pi runs them
-        await handler(event, ctx);
-      }
+      await core.emit(name, event, ctx);
     },
-    command: async (name, args, ctx) => {
-      const handler = commands.get(name);
-      if (handler === undefined) {
-        throw new Error(`no command ${name}`);
-      }
-      await handler(args, ctx);
-    },
+    command: core.command,
     mountFooter: (statuses = new Map()) => {
       if (ui.footer === undefined) {
         throw new Error('no footer was set');

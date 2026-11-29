@@ -42,9 +42,7 @@ export type FakeContext = {
   sessionManager: { getBranch: () => unknown[]; getEntries: () => unknown[] };
 };
 
-export function createFakeContext(
-  opts: { branch?: unknown[]; hasUI?: boolean; confirm?: boolean } = {},
-): FakeContext {
+export function createFakeContext(opts: { branch?: unknown[]; hasUI?: boolean; confirm?: boolean } = {}): FakeContext {
   const notifications: FakeContext['notifications'] = [];
   return {
     hasUI: opts.hasUI ?? false,

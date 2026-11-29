@@ -1,8 +1,5 @@
-/* oxlint-disable typescript/prefer-readonly-parameter-types -- `warnings` is an output accumulator and parsed JSON objects are mutable */
-import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
-
-import { getAgentDir } from '@earendil-works/pi-coding-agent';
+import { isRecord } from '@devastion/pi-lib';
+import { agentConfigPath, describeError, readJsonFile } from '@devastion/pi-lib/config';
 
 export type SshConfig = {
   readonly connectTimeoutSec: number;
@@ -27,11 +24,7 @@ export function defaultConfig(): SshConfig {
 }
 
 export function configPath(): string {
-  return join(getAgentDir(), 'ssh.json');
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
+  return agentConfigPath('ssh.json');
 }
 
 const WEAKENS_HOST_CHECKS = [
@@ -117,28 +110,30 @@ export function parseConfig(json: unknown, path: string): LoadResult {
   };
 }
 
-function describe(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
-
 function defaults(warning?: string): LoadResult {
   return { config: defaultConfig(), warnings: warning === undefined ? [] : [warning] };
 }
 
 /** Reads the global config. A missing file gives the defaults; nothing here throws. */
 export async function loadConfig(path = configPath()): Promise<LoadResult> {
-  let text: string;
-  try {
-    text = await readFile(path, 'utf8');
-  } catch (error: unknown) {
-    const missing = error instanceof Error && 'code' in error && error.code === 'ENOENT';
-    return defaults(
-      missing ? undefined : `ssh: cannot read ${path} (${describe(error)}); defaults apply`,
-    );
-  }
-  try {
-    return parseConfig(JSON.parse(text), path);
-  } catch (error: unknown) {
-    return defaults(`ssh: ${path} is not valid JSON (${describe(error)}); defaults apply`);
+  const file = await readJsonFile(path);
+  switch (file.kind) {
+    case 'ok': {
+      return parseConfig(file.value, path);
+    }
+    case 'missing': {
+      return defaults();
+    }
+    case 'unreadable': {
+      return defaults(`ssh: cannot read ${path} (${describeError(file.error)}); defaults apply`);
+    }
+    case 'invalid': {
+      return defaults(
+        `ssh: ${path} is not valid JSON (${describeError(file.error)}); defaults apply`,
+      );
+    }
+    default: {
+      return file satisfies never;
+    }
   }
 }

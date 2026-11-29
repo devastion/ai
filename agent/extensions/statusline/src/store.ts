@@ -1,4 +1,3 @@
-/* oxlint-disable typescript/prefer-readonly-parameter-types -- the state holds ReadonlyMap values, which the rule cannot see through */
 import { defaultConfig } from './config.ts';
 import type { StatuslineConfig } from './config.ts';
 import type { GitInfo } from './git.ts';

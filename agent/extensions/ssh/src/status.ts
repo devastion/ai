@@ -1,9 +1,9 @@
-/* oxlint-disable typescript/prefer-readonly-parameter-types -- EventBus is pi's mutable platform type */
+import { SSH_STATUS_EVENT, SSH_STATUS_REQUEST_EVENT } from '@devastion/pi-lib';
 /* oxlint-disable unicorn/no-null -- the ssh/status/v1 payload uses null for "not connected" */
 import type { EventBus } from '@earendil-works/pi-coding-agent';
 
-export const STATUS_EVENT = 'ssh/status/v1';
-export const STATUS_REQUEST_EVENT = 'ssh/status/request/v1';
+export const STATUS_EVENT = SSH_STATUS_EVENT;
+export const STATUS_REQUEST_EVENT = SSH_STATUS_REQUEST_EVENT;
 export const STATUS_KEY = 'ssh';
 
 export type RemoteState = {

@@ -1,7 +1,6 @@
-/* oxlint-disable typescript/prefer-readonly-parameter-types, max-params, require-await, no-empty-function, avoid-new, no-await-in-loop, consistent-function-scoping, func-style, typescript/no-unsafe-type-assertion -- test double mirroring pi's mutable, callback-heavy platform types */
+import { createFakePiCore } from '@devastion/pi-lib/testing';
+/* oxlint-disable require-await, no-empty-function, consistent-function-scoping, func-style -- test double mirroring pi's mutable, callback-heavy platform types */
 import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
-
-type Handler = (event: unknown, ctx: unknown) => unknown;
 
 export type Registered = {
   name: string;
@@ -24,11 +23,7 @@ export type Registered = {
     structuredContent?: unknown;
     isError?: boolean;
   }>;
-  renderCall: (
-    args: unknown,
-    theme: unknown,
-    context: unknown,
-  ) => { render: (width: number) => string[] };
+  renderCall: (args: unknown, theme: unknown, context: unknown) => { render: (width: number) => string[] };
   renderResult: (
     result: unknown,
     options: { expanded: boolean; isPartial: boolean },
@@ -68,12 +63,7 @@ export type FakeContext = {
     select: (title: string, options: string[], opts?: unknown) => Promise<string | undefined>;
     input: (title: string, placeholder?: string, opts?: unknown) => Promise<string | undefined>;
     custom: (
-      factory: (
-        tui: unknown,
-        theme: unknown,
-        kb: unknown,
-        done: (value: unknown) => void,
-      ) => Component,
+      factory: (tui: unknown, theme: unknown, kb: unknown, done: (value: unknown) => void) => Component,
       options?: unknown,
     ) => Promise<unknown>;
   };
@@ -157,18 +147,16 @@ export function createContext(
 }
 
 export function createFakePi(): FakePi {
-  const handlers = new Map<string, Handler[]>();
   let registered: Registered | undefined;
-  const api = {
-    on: (name: string, handler: Handler): void => {
-      handlers.set(name, [...(handlers.get(name) ?? []), handler]);
+  const core = createFakePiCore({
+    api: {
+      registerTool: (tool: Registered): void => {
+        registered = tool;
+      },
     },
-    registerTool: (tool: Registered): void => {
-      registered = tool;
-    },
-  } as unknown as ExtensionAPI;
+  });
   return {
-    api,
+    api: core.api,
     tool: () => {
       if (registered === undefined) {
         throw new Error('no tool registered');
@@ -176,9 +164,7 @@ export function createFakePi(): FakePi {
       return registered;
     },
     emit: async (name, event, ctx) => {
-      for (const handler of handlers.get(name) ?? []) {
-        await handler(event, ctx);
-      }
+      await core.emit(name, event, ctx);
     },
   };
 }

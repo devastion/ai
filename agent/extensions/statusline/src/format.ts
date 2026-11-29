@@ -1,4 +1,3 @@
-/* oxlint-disable typescript/prefer-readonly-parameter-types -- orderStatuses takes a ReadonlyMap, which the rule cannot see through */
 import type { Tone } from './colors.ts';
 import {
   CACHE_GOOD_PCT,
@@ -49,24 +48,6 @@ export function formatTokens(count: number): string {
     return thousands < THOUSAND ? `${String(thousands)}k` : '1.0M';
   }
   return `${(count / MILLION).toFixed(1)}M`;
-}
-
-function pad2(value: number): string {
-  return String(value).padStart(PAD_WIDTH, '0');
-}
-
-/** Stopwatch duration from seconds: `9s`, `3m 05s`, `1h 20m`. */
-export function formatDuration(totalSeconds: number): string {
-  const seconds = Math.floor(totalSeconds);
-  if (seconds < SECONDS_PER_MINUTE) {
-    return `${String(seconds)}s`;
-  }
-  if (seconds < SECONDS_PER_HOUR) {
-    const minutes = Math.floor(seconds / SECONDS_PER_MINUTE);
-    return `${String(minutes)}m ${pad2(seconds % SECONDS_PER_MINUTE)}s`;
-  }
-  const hours = Math.floor(seconds / SECONDS_PER_HOUR);
-  return `${String(hours)}h ${pad2(Math.floor((seconds % SECONDS_PER_HOUR) / SECONDS_PER_MINUTE))}m`;
 }
 
 /** Time until a reset, from milliseconds: `45m`, `1h 20m`, `2d 3h`. */

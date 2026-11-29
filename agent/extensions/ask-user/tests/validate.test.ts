@@ -1,4 +1,3 @@
-/* oxlint-disable max-statements -- one `it` per validation rule keeps the describe flat */
 import { describe, expect, it } from 'vitest';
 
 import type { AskUserParams, Option, Question } from '../src/types.ts';

@@ -1,4 +1,3 @@
-/* oxlint-disable typescript/prefer-readonly-parameter-types -- pi context and Map/Set state are mutable by nature */
 import type { GuardContext } from './context.ts';
 import { NO_UI_SUFFIX, blockReason, redact, truncate } from './format.ts';
 import { decide, settle } from './policy.ts';

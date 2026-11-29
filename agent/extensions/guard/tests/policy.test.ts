@@ -1,4 +1,3 @@
-/* oxlint-disable typescript/prefer-readonly-parameter-types -- test callbacks and fixtures use plain mutable records */
 import { describe, expect, it } from 'vitest';
 
 import { parseConfigFile } from '../src/config-schema.ts';
@@ -53,7 +52,6 @@ function bash(n: number, command: string, expected: Expected): Row {
   return row({ n, tool: 'bash', input: { command }, expected });
 }
 
-// oxlint-disable-next-line eslint/max-params -- a table-row builder reads best positionally
 function path(n: number, tool: string, input: Record<string, unknown>, expected: Expected): Row {
   return row({ n, tool, input, expected });
 }

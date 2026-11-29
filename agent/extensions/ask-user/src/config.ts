@@ -1,7 +1,5 @@
-import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
-
-import { getAgentDir } from '@earendil-works/pi-coding-agent';
+import { isRecord } from '@devastion/pi-lib';
+import { agentConfigPath, describeError, readJsonFile } from '@devastion/pi-lib/config';
 
 export type AskUserConfig = {
   /** Milliseconds to wait for the user; 0 disables the timeout. */
@@ -21,31 +19,11 @@ export function defaultConfig(): AskUserConfig {
 }
 
 export function configPath(): string {
-  return join(getAgentDir(), 'ask-user.json');
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function describe(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
+  return agentConfigPath('ask-user.json');
 }
 
 function fallback(...warnings: readonly string[]): LoadResult {
   return { config: defaultConfig(), warnings };
-}
-
-function parseJson(text: string, path: string): { json: Record<string, unknown> } | LoadResult {
-  let json: unknown;
-  try {
-    json = JSON.parse(text);
-  } catch (error: unknown) {
-    return fallback(`ask-user: ${path} is not valid JSON (${describe(error)}); defaults apply`);
-  }
-  return isRecord(json)
-    ? { json }
-    : fallback(`ask-user: ${path} must contain a JSON object; defaults apply`);
 }
 
 function readTimeout(value: unknown): { timeoutMs: number; warnings: string[] } {
@@ -59,27 +37,39 @@ function readTimeout(value: unknown): { timeoutMs: number; warnings: string[] } 
   return { timeoutMs: DEFAULT_TIMEOUT_MS, warnings: [invalid] };
 }
 
-function parse(text: string, path: string): LoadResult {
-  const parsed = parseJson(text, path);
-  if (!('json' in parsed)) {
-    return parsed;
+function parse(value: unknown, path: string): LoadResult {
+  if (!isRecord(value)) {
+    return fallback(`ask-user: ${path} must contain a JSON object; defaults apply`);
   }
-  const { json } = parsed;
-  const warnings = Object.keys(json)
+  const warnings = Object.keys(value)
     .filter((key) => key !== 'timeoutMs')
     .map((key) => `ask-user: unknown key ${key} in ${path} is ignored`);
-  const timeout = readTimeout(json['timeoutMs']);
+  const timeout = readTimeout(value['timeoutMs']);
   return { config: { timeoutMs: timeout.timeoutMs }, warnings: [...warnings, ...timeout.warnings] };
 }
 
 /** Never throws: a missing file gives the defaults, anything else adds a warning. */
 export async function loadConfig(path: string = configPath()): Promise<LoadResult> {
-  try {
-    return parse(await readFile(path, 'utf8'), path);
-  } catch (error: unknown) {
-    if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
-      return { config: defaultConfig(), warnings: [] };
+  const file = await readJsonFile(path);
+  switch (file.kind) {
+    case 'ok': {
+      return parse(file.value, path);
     }
-    return fallback(`ask-user: cannot read ${path} (${describe(error)}); defaults apply`);
+    case 'missing': {
+      return fallback();
+    }
+    case 'unreadable': {
+      return fallback(
+        `ask-user: cannot read ${path} (${describeError(file.error)}); defaults apply`,
+      );
+    }
+    case 'invalid': {
+      return fallback(
+        `ask-user: ${path} is not valid JSON (${describeError(file.error)}); defaults apply`,
+      );
+    }
+    default: {
+      return file satisfies never;
+    }
   }
 }

@@ -1,4 +1,3 @@
-/* oxlint-disable typescript/prefer-readonly-parameter-types -- the Scanner instance and the output Set are mutable accumulators */
 /**
  * Heuristic command segmenting. It is not a shell parser: it splits on common operators outside
  * quotes, descends into `$(…)`, backticks and `sh -c` style payloads, and flags what it cannot

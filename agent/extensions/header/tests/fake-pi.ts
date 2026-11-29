@@ -1,12 +1,12 @@
-/* oxlint-disable typescript/prefer-readonly-parameter-types, typescript/no-unsafe-type-assertion, typescript/promise-function-async, eslint/func-style, eslint/max-lines-per-function, promise/avoid-new, promise/param-names, typescript/explicit-function-return-type, typescript/explicit-module-boundary-types, typescript/strict-void-return, unicorn/consistent-function-scoping, vitest/require-mock-type-parameters -- test doubles are partial, mutable fakes of pi's API */
-import type { ExtensionAPI, ExtensionContext } from '@earendil-works/pi-coding-agent';
+import { createFakePiCore } from '@devastion/pi-lib/testing';
+/* oxlint-disable typescript/promise-function-async, eslint/func-style, typescript/explicit-function-return-type, typescript/explicit-module-boundary-types, typescript/strict-void-return, vitest/require-mock-type-parameters -- test doubles are partial, mutable fakes of pi's API */
+import type { EventBus, ExtensionContext } from '@earendil-works/pi-coding-agent';
 import { vi } from 'vitest';
 
 import type { ColorMode, ThemeLike } from '../src/colors.ts';
 import type { Deps } from '../src/controller.ts';
 import type { DetectDeps } from '../src/detect/deps.ts';
 
-type Handler = (event: unknown, ctx: unknown) => unknown;
 type Listener = (data: unknown) => void;
 type HeaderFactory = (
   tui: { requestRender: () => void },
@@ -24,10 +24,7 @@ const TOKEN_ANSI: Readonly<Record<string, string>> = {
 };
 
 /** A theme that paints with real escapes so `visibleWidth` sees the same text as in pi. */
-export function fakeTheme(
-  overrides: Readonly<Record<string, string>> = {},
-  mode: ColorMode = 'truecolor',
-): ThemeLike {
+export function fakeTheme(overrides: Readonly<Record<string, string>> = {}, mode: ColorMode = 'truecolor'): ThemeLike {
   const ansi = (token: string): string => overrides[token] ?? TOKEN_ANSI[token] ?? `${ESC}[39m`;
   return {
     fg: (color, text) => `${ansi(color)}${text}${ESC}[39m`,
@@ -43,7 +40,6 @@ export type FakeUi = {
 };
 
 export function createFakePi(options: { sshReply?: unknown } = {}) {
-  const handlers = new Map<string, Handler[]>();
   const listeners = new Map<string, Set<Listener>>();
   const ui: FakeUi = { header: undefined, headerSets: [] };
   const emit = (channel: string, data: unknown): void => {
@@ -67,12 +63,11 @@ export function createFakePi(options: { sshReply?: unknown } = {}) {
       };
     }),
   };
-  const api = {
-    on: (name: string, handler: Handler): void => {
-      handlers.set(name, [...(handlers.get(name) ?? []), handler]);
-    },
-    events,
-  } as unknown as ExtensionAPI;
+  const core = createFakePiCore({
+    // The header tests spy on `on` and count listeners, which pi's real bus does not offer.
+    events: events as unknown as EventBus,
+  });
+  const { api } = core;
 
   const context = (mode = 'tui'): ExtensionContext =>
     ({
@@ -94,10 +89,7 @@ export function createFakePi(options: { sshReply?: unknown } = {}) {
     publish: emit,
     listenerCount: (channel: string): number => listeners.get(channel)?.size ?? 0,
     fire: async (name: string, ctx: ExtensionContext): Promise<void> => {
-      for (const handler of handlers.get(name) ?? []) {
-        // oxlint-disable-next-line eslint/no-await-in-loop -- handlers run one after another, as pi runs them
-        await handler({ reason: 'startup' }, ctx);
-      }
+      await core.emit(name, { reason: 'startup' }, ctx);
     },
     mount: (theme: ThemeLike = fakeTheme()) => {
       if (ui.header === undefined) {
@@ -110,17 +102,7 @@ export function createFakePi(options: { sshReply?: unknown } = {}) {
   };
 }
 
-export type Deferred<T> = { promise: Promise<T>; resolve: (value: T) => void };
-
-export function deferred<T>(): Deferred<T> {
-  let resolve: (value: T) => void = () => {
-    // Replaced below by the promise executor.
-  };
-  const promise = new Promise<T>((done) => {
-    resolve = done;
-  });
-  return { promise, resolve };
-}
+export { deferred } from '@devastion/pi-lib/testing';
 
 export function detectDeps(overrides: Partial<DetectDeps> = {}): DetectDeps {
   return {

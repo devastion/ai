@@ -1,4 +1,4 @@
-/* oxlint-disable typescript/prefer-readonly-parameter-types, unicorn/no-null -- pi's context type is a mutable platform type; getArgumentCompletions returns null for "no suggestions" */
+/* oxlint-disable unicorn/no-null -- pi's context type is a mutable platform type; getArgumentCompletions returns null for "no suggestions" */
 import type { ExtensionContext } from '@earendil-works/pi-coding-agent';
 import type { AutocompleteItem } from '@earendil-works/pi-tui';
 

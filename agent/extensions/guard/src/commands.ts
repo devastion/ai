@@ -1,4 +1,3 @@
-/* oxlint-disable typescript/prefer-readonly-parameter-types -- GuardState is a mutable holder and the context is pi's */
 import type { GuardContext } from './context.ts';
 import { truncate } from './format.ts';
 import { STATUS_KEY } from './intercept.ts';

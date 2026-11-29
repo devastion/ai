@@ -1,4 +1,4 @@
-/* oxlint-disable vitest/prefer-to-be-truthy, vitest/prefer-to-be-falsy, typescript/prefer-readonly-parameter-types, max-statements, max-lines, vitest/no-conditional-in-test, unicorn/no-null, unicorn/no-useless-undefined, typescript/require-await, require-await, typescript/strict-void-return -- integration scenarios drive a fake pi through several steps each; fake responders branch on the script; the payloads under test use null */
+/* oxlint-disable vitest/prefer-to-be-truthy, vitest/prefer-to-be-falsy, max-lines, unicorn/no-null, unicorn/no-useless-undefined, typescript/require-await, require-await, typescript/strict-void-return -- integration scenarios drive a fake pi through several steps each; fake responders branch on the script; the payloads under test use null */
 import { describe, expect, it } from 'vitest';
 
 import { parseConfig } from '../src/config.ts';

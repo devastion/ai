@@ -46,7 +46,6 @@ export const CREDENTIAL_GLOBS = [
 
 export const UNPARSABLE_RULE_ID = 'shell.unparsable';
 
-// oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- a rest parameter is always a fresh array
 function shell(id: string, reason: string, ...match: string[]): Rule {
   return { id, kind: 'shell', action: 'ask', match, reason };
 }

@@ -1,4 +1,4 @@
-/* oxlint-disable typescript/prefer-readonly-parameter-types, typescript/no-unsafe-type-assertion, typescript/promise-function-async -- test harness holds mutable fakes and casts the untyped fake result */
+/* oxlint-disable typescript/promise-function-async -- test harness holds mutable fakes and casts the untyped fake result */
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -56,11 +56,7 @@ export class Harness {
     await this.pi.emit('session_start', { type: 'session_start', reason: 'startup' }, this.ctx);
   }
 
-  public async call(
-    toolName: string,
-    input: Record<string, unknown>,
-    toolCallId = 'call-1',
-  ): Promise<Result> {
+  public async call(toolName: string, input: Record<string, unknown>, toolCallId = 'call-1'): Promise<Result> {
     const event = { type: 'tool_call', toolCallId, toolName, input };
     const result = await this.pi.emit('tool_call', event, this.ctx);
     return result as Result;

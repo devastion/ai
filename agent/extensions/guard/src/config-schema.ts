@@ -1,3 +1,5 @@
+import { isRecord } from '@devastion/pi-lib';
+
 import { DEFAULT_RULES } from './rules.ts';
 import type { Action, Rule, RuleKind } from './rules.ts';
 import { compileShellPattern } from './shell.ts';
@@ -44,10 +46,6 @@ const RULE_ID = /^[\w.-]+$/u;
 
 function fail(message: string): never {
   throw new ConfigError(message);
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function asRecord(value: unknown, label: string): Record<string, unknown> {

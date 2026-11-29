@@ -1,4 +1,4 @@
-/* oxlint-disable eslint/func-style, eslint/max-statements, eslint/require-await, promise/avoid-new, typescript/explicit-function-return-type, typescript/prefer-readonly-parameter-types, unicorn/no-array-callback-reference, unicorn/no-null, unicorn/no-useless-promise-resolve-reject, vitest/prefer-called-with -- test doubles and assertions favour readable cases over these style rules */
+/* oxlint-disable eslint/func-style, eslint/require-await, typescript/explicit-function-return-type, unicorn/no-array-callback-reference, unicorn/no-null, unicorn/no-useless-promise-resolve-reject, vitest/prefer-called-with -- test doubles and assertions favour readable cases over these style rules */
 import { describe, expect, it } from 'vitest';
 
 import { createHeaderExtension } from '../src/index.ts';

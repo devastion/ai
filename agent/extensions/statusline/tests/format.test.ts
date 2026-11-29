@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import {
   barCells,
   contextBar,
-  formatDuration,
   formatMoney,
   formatReset,
   formatTokens,
@@ -43,14 +42,6 @@ describe('number and time formats', () => {
     [999_999, '1.0M'],
   ])('formats %d tokens as %s', (count, expected) => {
     expect(formatTokens(count)).toBe(expected);
-  });
-
-  it.each([
-    [9, '9s'],
-    [185, '3m 05s'],
-    [4800, '1h 20m'],
-  ])('formats %d s as %s', (seconds, expected) => {
-    expect(formatDuration(seconds)).toBe(expected);
   });
 
   it.each([

@@ -1,5 +1,4 @@
 import { randomBytes } from 'node:crypto';
-/* oxlint-disable typescript/prefer-readonly-parameter-types -- OpsContext holds a Transport, a mutable class instance */
 import { posix } from 'node:path';
 
 import type { EditOperations, WriteOperations } from '@earendil-works/pi-coding-agent';

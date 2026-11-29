@@ -1,4 +1,3 @@
-/* oxlint-disable typescript/prefer-readonly-parameter-types -- pi's extension API and context types are mutable platform types */
 import type { ExtensionAPI, ExtensionContext } from '@earendil-works/pi-coding-agent';
 
 import type { DetectDeps } from './detect/deps.ts';
@@ -118,7 +117,6 @@ export class Controller {
     key: 'os' | 'editor' | 'piBolt',
     pending: Promise<Part | undefined>,
   ): void {
-    // oxlint-disable-next-line no-void -- fire and forget: detection must not delay startup
     void this.settle(tag, key, pending);
   }
 

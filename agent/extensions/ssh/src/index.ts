@@ -1,4 +1,3 @@
-/* oxlint-disable typescript/prefer-readonly-parameter-types -- pi's extension API and context types are mutable platform types */
 import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
 
 import { completeSshArguments, runSshCommand } from './commands.ts';

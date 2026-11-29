@@ -1,4 +1,5 @@
-import { readFile } from 'node:fs/promises';
+import { isCount, isSeconds, isStrings } from '@devastion/pi-lib';
+import { readJsonFile } from '@devastion/pi-lib/config';
 
 export type StatuslineConfig = {
   readonly hideStatuses: readonly string[];
@@ -22,19 +23,6 @@ export type ConfigResult = { readonly config: StatuslineConfig; readonly warning
 
 const MIN_PATH_CHARS = 2;
 const KNOWN_KEYS = Object.keys(defaultConfig());
-
-function isStrings(value: unknown): value is string[] {
-  return Array.isArray(value) && value.every((item) => typeof item === 'string');
-}
-
-function isCount(min: number): (value: unknown) => value is number {
-  return (value): value is number =>
-    typeof value === 'number' && Number.isInteger(value) && value >= min;
-}
-
-function isSeconds(value: unknown): value is number {
-  return typeof value === 'number' && Number.isFinite(value) && value >= 0;
-}
 
 type Field<T> = {
   readonly source: string;
@@ -122,27 +110,30 @@ export function validateConfig(raw: unknown, source: string): ConfigResult {
   return { config: buildConfig(base), warnings };
 }
 
-function isMissing(error: unknown): boolean {
-  return error instanceof Error && 'code' in error && error.code === 'ENOENT';
-}
-
 /** Reads the global file. A missing file is normal; any other failure falls back with a warning. */
 export async function loadConfig(path: string): Promise<ConfigResult> {
-  let text: string;
-  try {
-    text = await readFile(path, 'utf8');
-  } catch (error) {
-    return {
-      config: defaultConfig(),
-      warnings: isMissing(error) ? [] : [`statusline: cannot read ${path}: ${String(error)}`],
-    };
-  }
-  try {
-    return validateConfig(JSON.parse(text), path);
-  } catch (error) {
-    return {
-      config: defaultConfig(),
-      warnings: [`statusline: invalid JSON in ${path}: ${String(error)}`],
-    };
+  const file = await readJsonFile(path);
+  switch (file.kind) {
+    case 'ok': {
+      return validateConfig(file.value, path);
+    }
+    case 'missing': {
+      return { config: defaultConfig(), warnings: [] };
+    }
+    case 'unreadable': {
+      return {
+        config: defaultConfig(),
+        warnings: [`statusline: cannot read ${path}: ${String(file.error)}`],
+      };
+    }
+    case 'invalid': {
+      return {
+        config: defaultConfig(),
+        warnings: [`statusline: invalid JSON in ${path}: ${String(file.error)}`],
+      };
+    }
+    default: {
+      return file satisfies never;
+    }
   }
 }

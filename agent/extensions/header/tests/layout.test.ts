@@ -1,4 +1,4 @@
-/* oxlint-disable eslint/func-style, eslint/max-statements, vitest/no-conditional-in-test, vitest/prefer-strict-equal, vitest/prefer-to-be-falsy -- test doubles and assertions favour readable cases over these style rules */
+/* oxlint-disable eslint/func-style, vitest/prefer-strict-equal, vitest/prefer-to-be-falsy -- test doubles and assertions favour readable cases over these style rules */
 import { truncateToWidth, visibleWidth } from '@earendil-works/pi-tui';
 import { describe, expect, it } from 'vitest';
 

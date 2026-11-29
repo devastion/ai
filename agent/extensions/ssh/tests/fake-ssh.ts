@@ -1,4 +1,4 @@
-/* oxlint-disable typescript/prefer-readonly-parameter-types, typescript/no-unsafe-type-assertion, max-statements, no-param-reassign, func-style, unicorn/prefer-event-target, unicorn/no-null, strict-void-return, typescript/strict-void-return -- the fake records into mutable objects and is a partial stand-in for ChildProcess, which is an EventEmitter that reports a null exit code for a signal */
+/* oxlint-disable no-param-reassign, func-style, unicorn/prefer-event-target, unicorn/no-null, strict-void-return, typescript/strict-void-return -- the fake records into mutable objects and is a partial stand-in for ChildProcess, which is an EventEmitter that reports a null exit code for a signal */
 import type { ChildProcess, SpawnOptions } from 'node:child_process';
 import { EventEmitter } from 'node:events';
 import { PassThrough } from 'node:stream';

@@ -1,8 +1,6 @@
-/* oxlint-disable typescript/prefer-readonly-parameter-types, typescript/promise-function-async, typescript/no-unsafe-type-assertion -- test doubles record into mutable arrays, return pre-resolved promises and are partial fakes of pi's API */
+import { createFakePiCore } from '@devastion/pi-lib/testing';
+/* oxlint-disable typescript/promise-function-async -- test doubles record into mutable arrays, return pre-resolved promises and are partial fakes of pi's API */
 import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
-
-type Handler = (event: unknown, ctx: unknown) => unknown;
-type CommandHandler = (args: string, ctx: unknown) => Promise<void>;
 
 export type Notification = { message: string; type: string | undefined };
 
@@ -67,42 +65,5 @@ export function createContext(
 }
 
 export function createFakePi(): FakePi {
-  const handlers = new Map<string, Handler[]>();
-  const commands = new Map<string, CommandHandler>();
-  const entries: Array<{ type: string; data: unknown }> = [];
-  const api = {
-    on: (name: string, handler: Handler): (() => void) => {
-      handlers.set(name, [...(handlers.get(name) ?? []), handler]);
-      return () => {
-        handlers.delete(name);
-      };
-    },
-    registerCommand: (name: string, options: { handler: CommandHandler }): void => {
-      commands.set(name, options.handler);
-    },
-    appendEntry: (type: string, data: unknown): void => {
-      entries.push({ type, data });
-    },
-    getAllTools: (): unknown[] => [],
-  } as unknown as ExtensionAPI;
-  return {
-    api,
-    entries,
-    emit: async (name, event, ctx) => {
-      let result: unknown;
-      for (const handler of handlers.get(name) ?? []) {
-        // Handlers run one after another, as pi runs them.
-        // oxlint-disable-next-line eslint/no-await-in-loop -- sequential by design
-        result = (await handler(event, ctx)) ?? result;
-      }
-      return result;
-    },
-    command: async (name, args, ctx) => {
-      const handler = commands.get(name);
-      if (handler === undefined) {
-        throw new Error(`no command ${name}`);
-      }
-      await handler(args, ctx);
-    },
-  };
+  return createFakePiCore();
 }

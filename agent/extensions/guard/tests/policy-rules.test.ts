@@ -1,4 +1,3 @@
-/* oxlint-disable typescript/prefer-readonly-parameter-types -- test callbacks and fixtures use plain mutable records */
 import { describe, expect, it } from 'vitest';
 
 import { parseConfigFile } from '../src/config-schema.ts';

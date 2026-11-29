@@ -1,4 +1,3 @@
-/* oxlint-disable typescript/prefer-readonly-parameter-types -- pi's extension API and context types are mutable platform types */
 import { watch } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';

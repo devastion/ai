@@ -1,4 +1,3 @@
-/* oxlint-disable typescript/prefer-readonly-parameter-types -- test fixtures are plain mutable records */
 import { describe, expect, it } from 'vitest';
 
 import {

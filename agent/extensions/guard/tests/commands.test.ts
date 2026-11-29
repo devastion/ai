@@ -1,4 +1,3 @@
-/* oxlint-disable typescript/prefer-readonly-parameter-types -- test callbacks and fixtures use plain mutable records */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { Harness } from './harness.ts';

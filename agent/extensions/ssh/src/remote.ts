@@ -1,4 +1,3 @@
-/* oxlint-disable typescript/prefer-readonly-parameter-types -- Remote holds a Transport, a mutable class instance */
 import type { OpsContext } from './ops/context.ts';
 import { mapPath } from './paths.ts';
 import type { RemoteState } from './status.ts';

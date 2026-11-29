@@ -1,4 +1,3 @@
-/* oxlint-disable typescript/prefer-readonly-parameter-types -- child processes, streams and buffers are mutable platform types */
 import type { ChildProcess } from 'node:child_process';
 
 import { TimeoutError } from './errors.ts';

@@ -1,4 +1,3 @@
-/* oxlint-disable typescript/prefer-readonly-parameter-types -- pi's UI, theme and keybinding types are mutable platform types */
 import type {
   ExtensionUIContext,
   KeybindingsManager,
@@ -173,7 +172,6 @@ export async function askDialog(
     return { status: 'cancelled' };
   }
   const collected = await ui.custom<Collected>(
-    // oxlint-disable-next-line max-params -- the callback signature is fixed by pi
     (tui, theme, keybindings, done) => {
       const session = new Session(done, options);
       return createComponent({ questions, options, tui, theme, keybindings, session });
