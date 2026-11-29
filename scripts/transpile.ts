@@ -1,4 +1,3 @@
-// oxlint-disable max-dependencies -- the script imports every generated source
 import { cp, mkdir, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, relative } from 'node:path';
 
@@ -8,11 +7,9 @@ import { agentsMd } from '../agent/agents.ts';
 import { appendSystemMd } from '../agent/append-system.ts';
 import { keybindings } from '../agent/keybindings.ts';
 import { piFff } from '../agent/pi-fff.ts';
-import { prompts } from '../agent/prompts.ts';
+import { agents, prompts, skills } from '../agent/registry.ts';
 import { settings } from '../agent/settings.ts';
 import { subagents } from '../agent/subagents.ts';
-import { agentDefs } from '../agent/types/agent-defs.ts';
-import { skills } from '../agent/types/skill-defs.ts';
 
 const ROOT = join(import.meta.dirname, '..');
 const SKILLS_SRC = join(ROOT, 'agent', 'skills');
@@ -52,7 +49,7 @@ function renderOutputs(): readonly Output[] {
     json('subagents.json', subagents),
     { rel: 'AGENTS.md', text: agentsMd },
     { rel: 'APPEND_SYSTEM.md', text: appendSystemMd },
-    ...agentDefs.map((entry) => ({
+    ...agents.map((entry) => ({
       rel: join('agents', `${entry.file}.md`),
       text: renderMarkdown(entry.doc),
     })),
