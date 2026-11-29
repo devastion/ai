@@ -19,3 +19,18 @@ export function formatDuration(totalSeconds: number): string {
   const hours = Math.floor(seconds / SECONDS_PER_HOUR);
   return `${String(hours)}h ${pad2(Math.floor((seconds % SECONDS_PER_HOUR) / SECONDS_PER_MINUTE))}m`;
 }
+
+const ELLIPSIS = '…';
+
+/** Cuts to at most `max` characters (code points), ending in `…` when it cut. */
+export function truncate(text: string, max: number): string {
+  // UTF-16 length is never below the code point count, so a short string needs no cut.
+  if (text.length <= max) {
+    return text;
+  }
+  const chars: string[] = [];
+  for (const char of text) {
+    chars.push(char);
+  }
+  return chars.length <= max ? text : `${chars.slice(0, max - 1).join('')}${ELLIPSIS}`;
+}

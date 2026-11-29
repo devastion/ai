@@ -15,9 +15,12 @@ they pull in pi (1 400+ modules) and vitest.
 | Module     | Contents                                                                     |
 | ---------- | ---------------------------------------------------------------------------- |
 | `markdown` | Markdown document builder and frontmatter renderer                           |
-| `guards`   | `isRecord`, `isStrings`, `isCount`, `isSeconds`                              |
-| `config`   | `agentConfigPath`, `readJsonFile`, `isMissingFile`, `describeError`          |
-| `events`   | Event channel names shared between extensions (`ssh/status/v1`)              |
+| `guards`   | `isRecord`, `isStrings`, `isCount`, `isSeconds`, `isPositive`, `readField`, `describeError` |
+| `shell`    | `segments`, `tokenize` (words, redirects and `&` of simple commands), `UNPARSABLE` |
+| `config`   | `agentConfigPath`, `readJsonFile`, `isMissingFile`, `createConfigLoader`, `createLayeredConfigLoader` |
+| `events`   | Event channel names shared between extensions (`ssh/status/v1`, `guard/support/v1`, `process/status/v1`, `plan-mode/status/v1`, `plan-mode/status/request/v1`) |
+| `ansi`     | `ANSI_PATTERN`, `stripAnsi`                                                  |
+| `secrets`  | Secret globs, token regexes, `redactTokens`                                  |
 | `testing`  | `createFakePiCore`, `createUiRecord`, `recordingUi`, `deferred` (test only) |
 
 `testing` imports `vitest`. Production code must not import it. `tsconfig.build.json` excludes it.

@@ -4,7 +4,11 @@
  * follow with {@link UNPARSABLE}. Known limits: heredocs, aliases, functions, variable indirection,
  * process substitution and `{a,b}` brace expansion are not understood.
  */
-export const UNPARSABLE = '__UNPARSABLE__';
+import { UNPARSABLE } from './unparsable.ts';
+
+export { UNPARSABLE } from './unparsable.ts';
+export { tokenize } from './tokenize.ts';
+export type { Operator, SimpleCommand, Word } from './tokenize.ts';
 
 const MAX_DEPTH = 3;
 const PAIR = 2;

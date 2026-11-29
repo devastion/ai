@@ -16,6 +16,8 @@ export type FakePiCore<Tool extends { name: string } = { name: string }> = {
   /** Tools registered through `registerTool`, by name. */
   readonly tools: Map<string, Tool>;
   readonly flags: Map<string, string | boolean>;
+  /** Resolvers registered through `registerToolRenderer`, in registration order. */
+  readonly toolRenderers: unknown[];
   readonly events: EventBus;
   activeTools: string[];
   /** Runs the handlers for `name` one after another, as pi does. Returns the last defined result. */
@@ -50,6 +52,7 @@ export function createFakePiCore<Tool extends { name: string } = { name: string 
     entries: [],
     tools: new Map(),
     flags: new Map(),
+    toolRenderers: [],
     events,
     activeTools: [],
     emit: async (name, event, ctx) => {
@@ -91,6 +94,9 @@ export function createFakePiCore<Tool extends { name: string } = { name: string 
     },
     registerTool: (tool: Tool): void => {
       core.tools.set(tool.name, tool);
+    },
+    registerToolRenderer: (resolver: unknown): void => {
+      core.toolRenderers.push(resolver);
     },
     registerFlag: (): void => undefined,
     getFlag: (name: string) => core.flags.get(name),
