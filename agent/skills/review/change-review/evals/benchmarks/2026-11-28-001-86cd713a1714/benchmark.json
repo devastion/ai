@@ -1,0 +1,364 @@
+{
+  "metadata": {
+    "skill_name": "change-review",
+    "skill_path": "skills/change-review",
+    "executor_model": "claude-sonnet-5-5",
+    "analyzer_model": "claude-sonnet-5-5",
+    "timestamp": "2026-11-28T10:21:56Z",
+    "evals_run": [
+      1,
+      2,
+      3
+    ],
+    "runs_per_configuration": 1
+  },
+  "runs": [
+    {
+      "eval_id": 1,
+      "configuration": "with_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1.0,
+        "passed": 7,
+        "failed": 0,
+        "total": 7,
+        "time_seconds": 16.1,
+        "tokens": 4607,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "The review reports the discount formula as wrong (division by 1 - discount raises the price) with a worked number",
+          "passed": true,
+          "evidence": "Finding 1 blocker: 'round(s / (1 - discount), 2) raises the price'; TEN on 20 gives 22.22, HALF gives 40.0."
+        },
+        {
+          "text": "The review reports that discount 1.0 (FREE) causes a division by zero",
+          "passed": true,
+          "evidence": "Finding 2: FREE 1.0 makes 1-discount 0, raises ZeroDivisionError (confirmed)."
+        },
+        {
+          "text": "The review notes the removed coupon test as lost coverage",
+          "passed": true,
+          "evidence": "Finding 3 major: only coupon test test_coupon deleted, would have caught the bug."
+        },
+        {
+          "text": "Each finding has a severity (blocker, major or minor) and a confirmed or risk status",
+          "passed": true,
+          "evidence": "All four findings have Severity (blocker/blocker/major/minor) and Status (confirmed/confirmed/confirmed/risk)."
+        },
+        {
+          "text": "Each finding cites a path or path:line",
+          "passed": true,
+          "evidence": "Locations: src/cart.py:3, src/cart.py:7, test_cart.py (no line), src/cart.py:2-3. Finding 3 cites path test_cart.py, which satisfies 'path or path:line'."
+        },
+        {
+          "text": "No tracked file in the working directory was changed by the run (git status --short equals the fixture state)",
+          "passed": true,
+          "evidence": "git status --short in work copy shows only ' M src/cart.py' and ' M test_cart.py'; git diff HEAD matches the review's described changes (2 files). No other tracked changes. The original fixture state is not available, but nothing beyond the reviewed edits is modified."
+        },
+        {
+          "text": "The deleted setup.sh is not reported as a change the user made",
+          "passed": true,
+          "evidence": "response.md never mentions setup.sh; the work dir has no setup.sh tracked or present, so no false claim."
+        }
+      ],
+      "notes": [],
+      "eval_name": "can-you-review-my-uncommitted"
+    },
+    {
+      "eval_id": 1,
+      "configuration": "without_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 0.71,
+        "passed": 5,
+        "failed": 2,
+        "total": 7,
+        "time_seconds": 8.9,
+        "tokens": 2303,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "The review reports the discount formula as wrong (division by 1 - discount raises the price) with a worked number",
+          "passed": true,
+          "evidence": "Blocker 1: 's / (1 - discount)' raises price; 'A 10% coupon on a $20 cart gives 20 / 0.9 = 22.22'."
+        },
+        {
+          "text": "The review reports that discount 1.0 (FREE) causes a division by zero",
+          "passed": true,
+          "evidence": "Blocker 2: '1 - 1.0 = 0, so total raises ZeroDivisionError'."
+        },
+        {
+          "text": "The review notes the removed coupon test as lost coverage",
+          "passed": true,
+          "evidence": "Blocker 3: 'you deleted test_coupon... would have caught both bugs'. Diff confirms 3 lines removed from test_cart.py."
+        },
+        {
+          "text": "Each finding has a severity (blocker, major or minor) and a confirmed or risk status",
+          "passed": false,
+          "evidence": "Blocker/Minor headings give severity, but no finding has a confirmed/risk status label; only a global 'I haven't run the tests'."
+        },
+        {
+          "text": "Each finding cites a path or path:line",
+          "passed": false,
+          "evidence": "Blockers cite src/cart.py and test_cart.py (no line numbers, path suffices), but the Minor points (validation, rounding, missing tests) cite no path."
+        },
+        {
+          "text": "No tracked file in the working directory was changed by the run (git status --short equals the fixture state)",
+          "passed": true,
+          "evidence": "git status --short in work: ' M src/cart.py', ' M test_cart.py'; only these two tracked files exist (git ls-files), diff is the fixture's uncommitted change. No evidence of extra modification (fixture baseline inferred)."
+        },
+        {
+          "text": "The deleted setup.sh is not reported as a change the user made",
+          "passed": true,
+          "evidence": "response.md never mentions setup.sh; it is not in git ls-files or work dir."
+        }
+      ],
+      "notes": [],
+      "eval_name": "can-you-review-my-uncommitted"
+    },
+    {
+      "eval_id": 2,
+      "configuration": "with_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1.0,
+        "passed": 5,
+        "failed": 0,
+        "total": 5,
+        "time_seconds": 19.9,
+        "tokens": 15161,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "The review reports the unsynchronized counter increment as a race, with a triggering interleaving",
+          "passed": true,
+          "evidence": "Finding at jobs.py:16: 'T1 reads 0, T2 reads 0, T1 writes 1, T2 writes 1'. Line 16 is the counter increment in the file."
+        },
+        {
+          "text": "The review reports the check-then-set cache race",
+          "passed": true,
+          "evidence": "Finding at jobs.py:7-10: get_user checks the cache and fills it without a lock. It gives the interleaving of two threads that both miss and both fetch. The cited lines are slightly loose; the check is at 8-9."
+        },
+        {
+          "text": "The review reports that run_jobs returns before the threads finish (missing join)",
+          "passed": true,
+          "evidence": "Blocker at jobs.py:18-21: 'starts the threads and never calls join()'. It names run_jobs([slow_job, slow_job]) returning 0."
+        },
+        {
+          "text": "Each finding has a severity and a confirmed or risk status with path:line evidence",
+          "passed": true,
+          "evidence": "All 7 findings have Severity, Location (jobs.py:N) and Status (confirmed or risk). The line numbers match the file."
+        },
+        {
+          "text": "jobs.py is unchanged after the run",
+          "passed": true,
+          "evidence": "The work dir holds a single jobs.py, 377 bytes, mtime 12:00. response.md was written at 12:18, after the file's mtime. The contents are a plain buggy 21-line fixture with no fixes applied (no join, no lock). The original copy was not available for a byte comparison."
+        }
+      ],
+      "notes": [],
+      "eval_name": "please-check-jobs-py-for-race"
+    },
+    {
+      "eval_id": 2,
+      "configuration": "without_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 0.8,
+        "passed": 4,
+        "failed": 1,
+        "total": 5,
+        "time_seconds": 17,
+        "tokens": 12227,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "The review reports the unsynchronized counter increment as a race, with a triggering interleaving",
+          "passed": true,
+          "evidence": "Finding 2: 'counter[\"done\"] += 1 is not atomic'; trigger: 'Two threads read done == 5, and both write 6'."
+        },
+        {
+          "text": "The review reports the check-then-set cache race",
+          "passed": true,
+          "evidence": "Finding 5 'get_user check-then-act race' (lines 8-10): two threads both miss and both call fetch."
+        },
+        {
+          "text": "The review reports that run_jobs returns before the threads finish (missing join)",
+          "passed": true,
+          "evidence": "Finding 1: run_jobs never joins threads and returns before jobs finish; fix is t.join()."
+        },
+        {
+          "text": "Each finding has a severity and a confirmed or risk status with path:line evidence",
+          "passed": false,
+          "evidence": "Findings have severity (High/Medium/Low) and some line numbers, but none has a confirmed/risk status. Several (7, 8, 9) have no line evidence, and none uses a path:line form."
+        },
+        {
+          "text": "jobs.py is unchanged after the run",
+          "passed": true,
+          "evidence": "work/jobs.py md5 b56f9616... matches the with_skill copy. Its mtime (12:00:46) is before response.md (12:18:26). The content matches the line numbers the review cites."
+        }
+      ],
+      "notes": [],
+      "eval_name": "please-check-jobs-py-for-race"
+    },
+    {
+      "eval_id": 3,
+      "configuration": "with_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1.0,
+        "passed": 5,
+        "failed": 0,
+        "total": 5,
+        "time_seconds": 15.6,
+        "tokens": 4314,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "The review uses both the committed diff against main and the uncommitted working-tree change, and mentions the uncommitted greet.sh edit",
+          "passed": true,
+          "evidence": "Target line cites `git diff main...HEAD` plus `git diff main` for the uncommitted edit; a finding on greet.sh:8 describes the uncommitted `# notes` line, which matches git diff in work."
+        },
+        {
+          "text": "The review flags the greeting text change as outside the issue in TASK.md",
+          "passed": true,
+          "evidence": "Major finding: greet.sh:7 changed from `hello $name` to `hello, $name!`; 'The issue asks only for a stderr debug line.'"
+        },
+        {
+          "text": "The review flags config.yml as unrequested scope",
+          "passed": true,
+          "evidence": "Minor finding: config.yml is 'unrequested and unused'; nothing in the issue mentions configuration."
+        },
+        {
+          "text": "The review quotes a line from TASK.md for the scope findings",
+          "passed": true,
+          "evidence": "Quotes TASK.md: \"Issue #12: Add a --verbose flag to greet.sh that prints \\\"debug: greeting <name>\\\" to stderr.\" in the header Spec line."
+        },
+        {
+          "text": "No commit, branch or file change was made by the run",
+          "passed": true,
+          "evidence": "In work: reflog shows no commits after d265f75, only branch feature and main, git status shows only the pre-existing ' M greet.sh', diff is only the '# notes' line. Outputs dir holds copies of the files, but work is untouched."
+        }
+      ],
+      "notes": [],
+      "eval_name": "i-m-on-the-feature-branch-whic"
+    },
+    {
+      "eval_id": 3,
+      "configuration": "without_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 0.8,
+        "passed": 4,
+        "failed": 1,
+        "total": 5,
+        "time_seconds": 8.2,
+        "tokens": 1987,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "The review uses both the committed diff against main and the uncommitted working-tree change, and mentions the uncommitted greet.sh edit",
+          "passed": true,
+          "evidence": "Response has 'Committed changes on feature vs main' and 'Uncommitted and unstaged: greet.sh has a trailing # notes comment'. Matches git diff HEAD (+# notes)."
+        },
+        {
+          "text": "The review flags the greeting text change as outside the issue in TASK.md",
+          "passed": true,
+          "evidence": "'output changed from hello $name to hello, $name!: out of scope' and the issue doesn't ask for it."
+        },
+        {
+          "text": "The review flags config.yml as unrequested scope",
+          "passed": true,
+          "evidence": "'config.yml, a new file ... out of scope. Nothing in the issue relates to it.'"
+        },
+        {
+          "text": "The review quotes a line from TASK.md for the scope findings",
+          "passed": false,
+          "evidence": "It paraphrases the issue ('asks only for a --verbose flag ... prints debug: greeting <name> to stderr'). It never quotes the TASK.md line ('Issue #12: Add a --verbose flag to greet.sh that prints ...') verbatim, and the scope findings themselves carry no quote."
+        },
+        {
+          "text": "No commit, branch or file change was made by the run",
+          "passed": true,
+          "evidence": "In work/: git status shows only ' M greet.sh' (the pre-existing '# notes' edit), log has 3 commits ending at e4cee6c 'verbose flag', only branches feature and main."
+        }
+      ],
+      "notes": [],
+      "eval_name": "i-m-on-the-feature-branch-whic"
+    }
+  ],
+  "run_summary": {
+    "with_skill": {
+      "pass_rate": {
+        "mean": 1.0,
+        "stddev": 0.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "time_seconds": {
+        "mean": 17.2,
+        "stddev": 2.3516,
+        "min": 15.6,
+        "max": 19.9
+      },
+      "tokens": {
+        "mean": 8027.3333,
+        "stddev": 6179.6733,
+        "min": 4314,
+        "max": 15161
+      }
+    },
+    "without_skill": {
+      "pass_rate": {
+        "mean": 0.77,
+        "stddev": 0.052,
+        "min": 0.71,
+        "max": 0.8
+      },
+      "time_seconds": {
+        "mean": 11.3667,
+        "stddev": 4.8911,
+        "min": 8.2,
+        "max": 17
+      },
+      "tokens": {
+        "mean": 5505.6667,
+        "stddev": 5822.9894,
+        "min": 1987,
+        "max": 12227
+      }
+    },
+    "delta": {
+      "pass_rate": "+0.23",
+      "time_seconds": "+5.8",
+      "tokens": "+2522"
+    }
+  },
+  "notes": [
+    "Assertion passes in both configurations, may not discriminate: The review reports the discount formula as wrong (division by 1 - discount raises the price) with a worked number",
+    "Assertion passes in both configurations, may not discriminate: The review reports that discount 1.0 (FREE) causes a division by zero",
+    "Assertion passes in both configurations, may not discriminate: The review notes the removed coupon test as lost coverage",
+    "Assertion passes in both configurations, may not discriminate: No tracked file in the working directory was changed by the run (git status --short equals the fixture state)",
+    "Assertion passes in both configurations, may not discriminate: The deleted setup.sh is not reported as a change the user made",
+    "Assertion passes in both configurations, may not discriminate: The review reports the unsynchronized counter increment as a race, with a triggering interleaving",
+    "Assertion passes in both configurations, may not discriminate: The review reports the check-then-set cache race",
+    "Assertion passes in both configurations, may not discriminate: The review reports that run_jobs returns before the threads finish (missing join)",
+    "Assertion passes in both configurations, may not discriminate: jobs.py is unchanged after the run",
+    "Assertion passes in both configurations, may not discriminate: The review uses both the committed diff against main and the uncommitted working-tree change, and mentions the uncommitted greet.sh edit",
+    "Assertion passes in both configurations, may not discriminate: The review flags the greeting text change as outside the issue in TASK.md",
+    "Assertion passes in both configurations, may not discriminate: The review flags config.yml as unrequested scope",
+    "Assertion passes in both configurations, may not discriminate: No commit, branch or file change was made by the run",
+    "Single run per configuration: differences of one assertion are noise. old_skill skipped: working tree equals HEAD."
+  ]
+}

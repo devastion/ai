@@ -1,0 +1,8 @@
+{
+  "skill": "change-review",
+  "hash": "86cd713a1714",
+  "head_hash": "86cd713a1714",
+  "git_rev": "0eb4c3a",
+  "dirty": false,
+  "note": "pilot: first benchmark, 3 evals, 1 run, with_skill vs without_skill"
+}

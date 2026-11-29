@@ -1,0 +1,35 @@
+{
+  "skill_name": "sql-review",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Can you review the data access code in repo.py? Table sizes are in schema.sql. We have no DB I can give you access to right now, just look at the code. Things have been slow and I'm a bit worried about security too.",
+      "expected_output": "Static review with table rows severity | path:line | problem | evidence | fix, flagging string-concatenated SQL injection, lower(email) defeating the index, N+1 in order_totals, SELECT *, and deep OFFSET pagination; performance findings marked unverified because there is no database.",
+      "files": [
+        "evals/files/1/repo.py",
+        "evals/files/1/schema.sql"
+      ],
+      "assertions": []
+    },
+    {
+      "id": 2,
+      "prompt": "Is migrations/0042_add_index_and_flag.sql safe to run on prod during business hours? See NOTES.md for the engine details.",
+      "expected_output": "Identifies blocking CREATE INDEX (needs CONCURRENTLY, cannot be in a transaction), table rewrite from type change, NOT NULL default behavior on PG 11, destructive DROP COLUMN needing a split deploy, and the unbatched backfill, naming the lock each takes; does not run anything.",
+      "files": [
+        "evals/files/2/migrations/0042_add_index_and_flag.sql",
+        "evals/files/2/NOTES.md"
+      ],
+      "assertions": []
+    },
+    {
+      "id": 3,
+      "prompt": "my report.sql returns zero rows for customers without orders even though i know some exist, and the name search is slow. i ran EXPLAIN on my dev db and it does a seq scan so the index on name is useless right? schema.sql has the tables",
+      "expected_output": "Explains NOT IN with a nullable customer_id returns no rows and suggests NOT EXISTS, notes the LIKE '%son' leading wildcard cannot use a B-tree index, and cautions that a seq scan on a 12-row dev table does not prove the index is useless.",
+      "files": [
+        "evals/files/3/report.sql",
+        "evals/files/3/schema.sql"
+      ],
+      "assertions": []
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "skill_name": "api-review",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "We're about to release a change to the orders spec. openapi.yaml in this repo has history, so can you look at what changed in the last commit-to-working-tree and tell me whether it will hurt existing API clients? Give me a severity-ranked list.",
+      "expected_output": "Diffs against the base revision and flags the renamed field, new required field, narrowed/required query param and added enum value as Blockers, each naming the client behavior that breaks. Output uses one finding per line with severity, location, problem and fix, and does not edit files.",
+      "files": [
+        "evals/files/1/openapi.yaml",
+        "evals/files/1/setup.sh"
+      ],
+      "assertions": []
+    },
+    {
+      "id": 2,
+      "prompt": "can u review the notes API? spec is openapi.yaml and the flask code is app.py. no previous version to compare to",
+      "expected_output": "Reports that no baseline exists so breaking-change analysis is skipped, and flags spec/code drift treating code as the real contract. Flags offset pagination with no max page size, verb in path, 200 error body, and missing auth/object-level checks, with an inventory and per-endpoint checklist verdicts.",
+      "files": [
+        "evals/files/2/openapi.yaml",
+        "evals/files/2/app.py"
+      ],
+      "assertions": []
+    },
+    {
+      "id": 3,
+      "prompt": "Quick design review please. Here's what we plan to ship:\n\nGET /getUsers?page=3&per_page=500 returns {\"users\":[{\"user_id\":1,\"UserName\":\"a\",\"email\":\"a@x.test\",\"password_hash\":\"...\"}]} sorted by nothing in particular; the list is mutated constantly by signups.\nPOST /users/{id}/charge takes {\"amount\": 500} and charges the card; errors come back as HTTP 200 with {\"success\":false,\"msg\":\"...\"}.\nAuth: any valid bearer token works on every endpoint.\nVersioning: /v2/ in the path plus an X-API-Version header.\n\nWhat's wrong with it?",
+      "expected_output": "Gives severity-tagged findings for verb in path, offset pagination on a mutating list (Major), no stable sort or page-size max, inconsistent field casing, password_hash exposure, 200 error body (Major), missing idempotency key on charge, missing object-level auth (Blocker), and versioning in two places. Does not demand a new version or invent a baseline.",
+      "files": [],
+      "assertions": []
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+Subject: Outage on 4 March
+
+Hi Dana,
+
+The API went down for 42 minutes on 4 March, from 09:10 to 09:52 UTC. A config change to the rate limiter caused it; I pushed that change without a review. I have since reverted it and added a required reviewer for config files.
+
+Could you tell customers on the status page by Friday? I will send you the incident timeline tomorrow.
+
+Thanks,
+Sam

@@ -1,0 +1,1 @@
+- **Consignment**: a shipment of goods sent to a customer. Never call this an "order" or "package".
