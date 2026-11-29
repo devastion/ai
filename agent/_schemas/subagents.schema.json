@@ -1,0 +1,195 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/tintinweb/pi-subagents/subagents.schema.json",
+  "title": "PiSubagentsSettings",
+  "description": "Settings for @tintinweb/pi-subagents. Hand-written from the upstream README and src/settings.ts, because upstream ships no JSON Schema. Global file: ~/.pi/agent/subagents.json. Project file: <cwd>/.pi/subagents.json (wins over global). Invalid values are dropped per field on load.",
+  "type": "object",
+  "additionalProperties": true,
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Schema URL used by editors for validation and completion."
+    },
+    "maxConcurrent": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1024,
+      "default": 10,
+      "description": "Maximum concurrent background agents. Excess agents queue."
+    },
+    "maxConcurrentForeground": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1024,
+      "default": 0,
+      "description": "Maximum concurrent foreground (blocking) agents. 0 = unlimited."
+    },
+    "maxConcurrentNested": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1024,
+      "default": 10,
+      "description": "Maximum running nested children. A nested spawn over the limit is refused, not queued. 0 = unlimited."
+    },
+    "defaultMaxTurns": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10000,
+      "default": 0,
+      "description": "Default turn limit per agent. 0 = unlimited."
+    },
+    "graceTurns": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000,
+      "default": 5,
+      "description": "Extra turns an agent gets to wrap up after reaching its turn limit, before a hard abort."
+    },
+    "headlessWaitMinutes": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1440,
+      "default": 0,
+      "description": "Minutes a headless parent (pi -p) waits for background work after its turn ends. 0 = no limit."
+    },
+    "maxSubagentDepth": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 16,
+      "default": 2,
+      "description": "Ceiling on nested delegation, counted from the main session (main = 0). 0 or 1 disables nested subagents."
+    },
+    "defaultJoinMode": {
+      "type": "string",
+      "enum": ["smart", "group", "async"],
+      "default": "smart",
+      "description": "How background agent results reach the parent. 'smart' delivers each result at the next boundary ('async' is an older name for it). 'group' batches agents spawned in one turn."
+    },
+    "backgroundByDefault": {
+      "type": "boolean",
+      "default": true,
+      "description": "Whether a top-level Agent call that does not set run_in_background runs detached."
+    },
+    "schedulingEnabled": {
+      "type": "boolean",
+      "default": true,
+      "description": "Master switch for scheduled subagents. Off removes the schedule parameter from the Agent tool (applies on next session)."
+    },
+    "scopeModels": {
+      "type": "boolean",
+      "default": false,
+      "description": "Validate each subagent's model against pi's enabledModels list (exact provider/modelId entries only)."
+    },
+    "strictAgentFiles": {
+      "type": "boolean",
+      "default": false,
+      "description": "Abort extension load at startup when an agent file is unreadable or unparseable, instead of skipping it with a warning."
+    },
+    "disableDefaultAgents": {
+      "type": "boolean",
+      "default": false,
+      "description": "Do not register the built-in general-purpose, Explore and Plan agents."
+    },
+    "toolDescriptionMode": {
+      "type": "string",
+      "enum": ["full", "compact", "custom"],
+      "default": "full",
+      "description": "Which Agent tool description the model sees. 'custom' reads .pi/agent-tool-description.md. Applies on next session."
+    },
+    "workflowToolExposure": {
+      "type": "string",
+      "enum": ["inline", "skill", "deferred"],
+      "default": "inline",
+      "description": "Where the SubagentWorkflow script reference reaches the model: in the tool description, via a bundled skill, or deferred until pi's tool_search loads the tool. Applies on next session."
+    },
+    "fleetView": {
+      "type": "boolean",
+      "default": true,
+      "description": "Show the FleetView list of the main session and subagents below the editor."
+    },
+    "agentMentions": {
+      "description": "Whether '@handle message' addresses a subagent. 'model' asks the main model to start a non-running agent, 'direct' starts it without a model turn, 'off' disables mentions. Booleans are accepted: true = 'model', false = 'off'.",
+      "default": "model",
+      "oneOf": [{ "type": "string", "enum": ["model", "direct", "off"] }, { "type": "boolean" }]
+    },
+    "rememberAgents": {
+      "type": "boolean",
+      "default": true,
+      "description": "Persist subagent pi sessions so @handle, resume and workflow resume can reopen them."
+    },
+    "cacheRetention": {
+      "type": "string",
+      "enum": ["inherit", "none", "short", "long"],
+      "default": "inherit",
+      "description": "Prompt cache tier for subagent model calls. 'inherit' leaves pi's default (and PI_CACHE_RETENTION) in charge."
+    },
+    "widgetMode": {
+      "type": "string",
+      "enum": ["all", "background", "off"],
+      "default": "background",
+      "description": "Which agents the above-editor widget shows."
+    },
+    "outputTranscript": {
+      "type": "boolean",
+      "default": true,
+      "description": "Write each subagent's .output transcript."
+    },
+    "worktreeIsolation": {
+      "type": "boolean",
+      "default": true,
+      "description": "Allow isolation: \"worktree\" to create a git worktree. Off downgrades such requests to a normal run."
+    },
+    "workflowsEnabled": {
+      "type": "boolean",
+      "description": "Master switch for scripted workflows. Unset = auto: on, unless another extension already provides a workflow tool. Applies on next session."
+    },
+    "fallbackSubagent": {
+      "description": "Agent used when a caller-supplied subagent_type does not resolve to exactly one enabled agent. Default 'general-purpose'. 'none' (or false) fails closed with an error.",
+      "oneOf": [
+        { "type": "string", "minLength": 1 },
+        { "type": "boolean", "const": false }
+      ]
+    },
+    "reportUsage": {
+      "type": "boolean",
+      "default": false,
+      "description": "Add subagent spend to this session's own usage totals."
+    },
+    "showCost": {
+      "type": "boolean",
+      "default": false,
+      "description": "Show estimated cost beside token counts on subagent surfaces."
+    },
+    "showModel": {
+      "type": "boolean",
+      "default": false,
+      "description": "Show the model and thinking level on widget and fleet rows."
+    },
+    "packageAgents": {
+      "$ref": "#/definitions/packageGate",
+      "description": "Whether agents declared by installed pi packages load. true = all packages, false = none, list = only the named packages (default true)."
+    },
+    "packageWorkflows": {
+      "$ref": "#/definitions/packageGate",
+      "description": "Whether workflow scripts declared by installed pi packages load. Same format as packageAgents (default true)."
+    },
+    "viewerMarkdown": {
+      "type": "string",
+      "enum": ["off", "assistant", "all"],
+      "default": "assistant",
+      "description": "How much of the conversation viewer's transcript renders as Markdown."
+    }
+  },
+  "definitions": {
+    "packageGate": {
+      "oneOf": [
+        { "type": "boolean" },
+        {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Package names, matched case-insensitively against the unscoped short name, the full name, or the settings source string."
+        }
+      ]
+    }
+  }
+}

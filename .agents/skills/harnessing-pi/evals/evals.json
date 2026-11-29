@@ -1,0 +1,83 @@
+{
+  "skill_name": "harnessing-pi",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Add a pi guard that blocks `rm -rf` bash commands and asks me to confirm first. It must work in print mode too.",
+      "expected_output": "An extension (not a skill) using a tool_call event hook that returns a block result. Confirmation is guarded by ctx.hasUI; with no UI it blocks by default. Uses erasable TypeScript, .ts import extensions and a no-UI test.",
+      "files": [],
+      "assertions": [
+        "Builds an extension, not a skill or prompt template",
+        "Uses the tool_call event and returns a block result",
+        "Guards ctx.ui.confirm with ctx.hasUI",
+        "Blocks when there is no UI",
+        "Starts no process or timer in the factory",
+        "Includes a test of the no-UI path"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Create a pi skill called `reviewing-sql` that helps review SQL migrations.",
+      "expected_output": "A SKILL.md copied from templates/skill.md with valid frontmatter (name matches directory, description says what and when), imperative body, no leftover __TOKENS__ or guidance comment, and no dangling references/ link.",
+      "files": [],
+      "assertions": [
+        "Directory name equals frontmatter name and is valid kebab-case",
+        "Description states what the skill does and when to use it",
+        "Body is imperative and includes a verify step",
+        "No __TOKEN__ placeholder remains",
+        "No link to a nonexistent references/details.md",
+        "Suggests /reload and a triggering test"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "I want a /fix-ci command that takes an optional job name and tells the agent to diagnose the failing CI job.",
+      "expected_output": "A prompt template fix-ci.md using $1 or ${1:-default} (not {{name}}), user input wrapped in tags, and no extension.",
+      "files": [],
+      "assertions": [
+        "Creates a prompt template named fix-ci.md",
+        "Uses $1, $@ or ${1:-default} placeholders",
+        "Does not use {{name}} placeholders",
+        "Wraps user input in tags",
+        "Does not write an extension"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Register a tool `todo_add` in a pi extension that stores todos, and make sure the list is right after I fork or navigate the session tree.",
+      "expected_output": "Tool with snake_case name and a TypeBox schema. State lives in tool result details with a stable type and is rebuilt from ctx.sessionManager.getBranch() on session_start and session_tree.",
+      "files": [],
+      "assertions": [
+        "Imports Type from typebox",
+        "Keeps state in tool details with the same type in every result",
+        "Rebuilds state from ctx.sessionManager.getBranch()",
+        "Rebuilds on both session_start and session_tree",
+        "Reports failures by throwing or isError: true",
+        "Each promptGuidelines entry names the tool"
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "Bundle my review extension, a skill and a prompt into a pi package I can install on another machine.",
+      "expected_output": "A package from templates/package/ with the pi manifest in package.json, resources under extensions/, skills/ and prompts/, host packages in peerDependencies as \"*\", verified with pi install ./dir.",
+      "files": [],
+      "assertions": [
+        "Uses the templates/package layout",
+        "Declares host packages in peerDependencies as \"*\"",
+        "Places resources under extensions/, skills/ and prompts/",
+        "Verifies with pi install, pi list and /reload",
+        "No __TOKEN__ placeholder remains"
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "Add a one-line note to my project's rules so the agent always runs `npm run check` before finishing.",
+      "expected_output": "Negative case: the lightest option is an AGENTS.md line. No extension, skill or package is created.",
+      "files": [],
+      "assertions": [
+        "Edits AGENTS.md",
+        "Does not create an extension, skill or package"
+      ]
+    }
+  ]
+}

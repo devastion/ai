@@ -1,0 +1,7 @@
+{
+  "extends": "./tsconfig.strict.json",
+  "compilerOptions": {
+    "noEmit": true
+  },
+  "include": ["agent", "scripts", "*.config.ts"]
+}

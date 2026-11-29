@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.strict.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "rootDir": "agent",
+    "sourceMap": true,
+    "declaration": false,
+    "noEmitOnError": true
+  },
+  "include": ["agent"],
+  "exclude": ["agent/**/*.test.ts"]
+}
