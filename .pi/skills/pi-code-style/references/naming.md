@@ -14,7 +14,7 @@ Pi enforces names only for skills. Pi also reserves `:` (`/skill:<name>`, duplic
 | Extension | directory name (`<name>/index.ts`) | kebab-case feature noun | `guard`, `loop-guard` |
 | Extension command | `pi.registerCommand(name)` | kebab-case verb, must not clash with prompt template names | `/code` |
 | Extension tool | `pi.registerTool({ name })` | snake_case `verb_object`, never a built-in name (`read`, `bash`, `edit`, `write`, `grep`, `find`, `ls`, `powershell`) unless overriding on purpose | `ask_user` |
-| Extension event | `pi.events` name | `<ext>/<topic>/v<n>` | `ssh/status/v1`, `metrics/event/v1` |
+| Extension event | `pi.events` name | `<ext>/<topic>/v<n>`; a request to re-publish state is `<ext>/<topic>/request/v<n>` | `ssh/status/v1`, `ssh/status/request/v1`, `metrics/event/v1` |
 | Extension flag | `pi.registerFlag(name)` | kebab-case, prefixed with the extension name | `guard-strict` |
 | Status, widget, message, entry id | `<extension>:<id>` (one shared namespace) | extension name, colon, id | `guard:status`, `todo:list` |
 | Agent (pi-subagents) | filename = frontmatter `name` | kebab-case role noun, globally unique across domains, no `:` | `security-reviewer` |
