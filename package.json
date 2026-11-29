@@ -11,6 +11,7 @@
     "fix": "npm run -s lint:fix && npm run -s format",
     "format": "oxfmt .",
     "format:check": "oxfmt --check .",
+    "knip": "knip",
     "lint": "oxlint --deny-warnings .",
     "lint:fix": "oxlint --fix .",
     "test": "vitest run --passWithNoTests && npm run -s test:skills",
