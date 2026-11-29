@@ -1,3 +1,5 @@
+import { enabledModels, modelThinkingLevels } from './settings/models.ts';
+import { packages, piBolt } from './settings/packages.ts';
 import type { PiSettings } from './types/settings.ts';
 
 export const settings: PiSettings = {
@@ -44,45 +46,11 @@ export const settings: PiSettings = {
   },
   defaultTools: ['read', 'bash', 'edit', 'write', 'grep', 'find', 'codemode'],
   enableInstallTelemetry: false,
-  enabledModels: [
-    'anthropic/claude-opus-5-5',
-    'anthropic/claude-sonnet-5-5',
-    'anthropic/claude-haiku-5-5',
-    'openai/gpt-6.2-sol',
-    'openai/gpt-6.1-terra',
-    'openai/gpt-6-luna',
-    'google/gemini-4-neon',
-    'google/gemini-4-hydrogen',
-    'google/gemini-3.8-flash',
-  ],
+  enabledModels,
   extensions: ['-builtin:mcp'],
-  modelThinkingLevels: {
-    'anthropic/claude-haiku-5-5': 'low',
-    'anthropic/claude-sonnet-5-5': 'medium',
-    'anthropic/claude-opus-5-5': 'medium',
-    'openai/gpt-6.2-sol': 'medium',
-    'openai/gpt-6.1-terra': 'medium',
-    'openai/gpt-6-luna': 'medium',
-    'google/gemini-4-neon': 'medium',
-    'google/gemini-4-hydrogen': 'medium',
-    'google/gemini-3.8-flash': 'low',
-  },
-  packages: [
-    'npm:@ff-labs/pi-fff',
-    'npm:@tintinweb/pi-subagents',
-    'npm:@tintinweb/pi-tasks',
-    'npm:modern-web-guidance',
-    'pi-web-access',
-  ],
-  piBolt: {
-    packages: [
-      '-npm:@tintinweb/pi-subagents',
-      'npm:opensec-pi-subagents@0.20.13',
-      '-npm:@ff-labs/pi-fff',
-      'npm:opensec-pi-fff@0.11.2',
-    ],
-    packagesOverlay: true,
-  },
+  modelThinkingLevels,
+  packages,
+  piBolt,
   prompts: ['prompts'],
   remoteControl: { enabled: true, tunnel: 'off' },
   theme: 'tokyonight',
