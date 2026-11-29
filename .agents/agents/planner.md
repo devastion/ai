@@ -1,0 +1,1 @@
+../../agent/agents/planning/planner.md
