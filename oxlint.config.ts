@@ -17,7 +17,16 @@ export default defineConfig({
     typeCheck: true,
     reportUnusedDisableDirectives: 'error',
   },
-  ignorePatterns: ['dist/**', 'coverage/**', 'node_modules/**', 'agent/types/**', '.agents/**'],
+  // Eval fixtures and scaffolding templates are sample content copied elsewhere, not repo code.
+  ignorePatterns: [
+    'dist/**',
+    'coverage/**',
+    'node_modules/**',
+    'agent/types/**',
+    '.agents/**',
+    '**/evals/files/**',
+    '.pi/skills/*/templates/**',
+  ],
   rules: {
     'typescript/consistent-type-imports': [
       'error',

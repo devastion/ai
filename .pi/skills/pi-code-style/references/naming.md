@@ -22,7 +22,7 @@ Pi enforces names only for skills. Pi also reserves `:` (`/skill:<name>`, duplic
 | Theme | filename (without `.json`) | kebab-case | `devastion-dark` |
 | Package | `package.json` `name` | `@devastion/pi-<thing>`, with the `pi-package` keyword | `@devastion/pi-header` |
 
-> **Repo override.** The workspace root is `@devastion/ai` (private, not a pi package). The shared library is `@devastion/pi-lib`. Pi shares one namespace for status, widget, message and entry ids, hence the `<extension>:<id>` shape.
+> **Repo override.** The workspace root is `@devastion/ai` (private, not a pi package). The shared library is `@devastion/pi-lib`. `@devastion/agent` (`agent/package.json`) is the planned published single binary, an exception to the `pi-<thing>` rule. Pi shares one namespace for status, widget, message and entry ids, hence the `<extension>:<id>` shape.
 
 ## Frontmatter and config keys (follow the consumer)
 

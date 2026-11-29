@@ -84,7 +84,7 @@ export function createFakePi() {
   const pi = new Proxy(api, {
     get(target, prop) {
       if (typeof prop !== 'string') {
-        return undefined;
+        return;
       } // symbols from inspect/await probes
       if (prop in target) {
         return target[prop as keyof typeof target];

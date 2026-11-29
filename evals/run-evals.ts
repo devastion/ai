@@ -13,6 +13,8 @@ import type { Provider, SkillsEvent } from 'agent-skills-eval';
 import type { ExtensionsOption } from './src/argv.ts';
 import { PiJudgeProvider } from './src/pi-judge.ts';
 import { PiProvider } from './src/pi-provider.ts';
+import { aggregate, casePassed, formatRates } from './src/runs.ts';
+import type { CaseOutcome } from './src/runs.ts';
 
 const USAGE_EXIT_CODE = 2;
 const MS_PER_SECOND = 1000;
@@ -36,6 +38,7 @@ const USAGE = `Usage: node run-evals.ts --root <skills dir> [options]
   --exclude <glob>         Skill path filter; repeatable
   --extensions <v>         none | default | comma-separated paths (default none)
   --agent-dir <dir>        PI_CODING_AGENT_DIR for every pi run (default: inherit)
+  --runs <n>               Repeat the whole suite n times (own iteration each) and print a pass rate per case (default 1)
   --timeout <s>            Per pi run (default 600)
   --force-skill            Prefix the with_skill prompt with /skill:<name>
   --no-diff                Judge sees only the final text, not the workspace diff
@@ -112,6 +115,7 @@ async function main(): Promise<number> {
       exclude: { type: 'string', multiple: true },
       extensions: { type: 'string', default: 'none' },
       'agent-dir': { type: 'string' },
+      runs: { type: 'string', default: '1' },
       timeout: { type: 'string', default: '600' },
       'force-skill': { type: 'boolean', default: false },
       'no-diff': { type: 'boolean', default: false },
@@ -131,6 +135,7 @@ async function main(): Promise<number> {
   }
 
   const concurrency = positiveInt(values.concurrency, '--concurrency');
+  const runs = positiveInt(values.runs, '--runs');
   const timeoutMs = positiveInt(values.timeout, '--timeout') * MS_PER_SECOND;
   const extensions = parseExtensions(values.extensions);
   const judgeModel = values['judge-model'] ?? values.model;
@@ -193,7 +198,16 @@ async function main(): Promise<number> {
   // as opposed to running and failing its assertions.
   const reporter = consoleReporter();
   const errored: string[] = [];
+  const outcomes: CaseOutcome[] = [];
   function onEvent(event: SkillsEvent): void {
+    if (event.type === 'eval-end') {
+      outcomes.push({
+        skill: event.skill,
+        evalSlug: event.evalSlug,
+        mode: event.mode,
+        passed: casePassed(event.grading.summary),
+      });
+    }
     if (event.type === 'eval-end' && event.output.startsWith('ERROR:')) {
       errored.push(
         `${event.skill}/${event.evalSlug}/${event.mode}: ${event.output.slice(ERROR_PREFIX_CHARS, ERROR_PREVIEW_END)}`,
@@ -203,26 +217,43 @@ async function main(): Promise<number> {
   }
 
   const extensionsLabel = typeof extensions === 'string' ? extensions : extensions.join(',');
-  const result = await evaluateSkills({
-    root: values.root,
-    workspace: values.workspace,
-    baseline: true,
-    target: { model: values.model, provider: target },
-    judge: { model: judgeModel, provider: judge },
-    ...(values.include === undefined ? {} : { include: values.include }),
-    ...(values.exclude === undefined ? {} : { exclude: values.exclude }),
-    concurrency,
-    strict: true,
-    workspaceLayout: 'iteration',
-    report: true,
-    // Records which context the agent ran with (spec §10 Q1).
-    reportTitle: `pi ${piVersion} · ${values.model} · extensions: ${extensionsLabel} · agent dir: ${agentDir ?? 'inherited'}`,
-    onEvent,
-  });
+  let passed = 0;
+  let failed = 0;
+  let reportPath: string | undefined;
+  // Sequential on purpose: each run gets its own iteration-N and report, and concurrency
+  // inside a run is already bounded by --concurrency.
+  for (let run = 1; run <= runs; run += 1) {
+    if (runs > 1) {
+      process.stderr.write(`\nskill-evals: run ${run}/${runs}\n`);
+    }
+    // oxlint-disable-next-line no-await-in-loop -- runs are sequential by design (own iteration-N each)
+    const result = await evaluateSkills({
+      root: values.root,
+      workspace: values.workspace,
+      baseline: true,
+      target: { model: values.model, provider: target },
+      judge: { model: judgeModel, provider: judge },
+      ...(values.include === undefined ? {} : { include: values.include }),
+      ...(values.exclude === undefined ? {} : { exclude: values.exclude }),
+      concurrency,
+      strict: true,
+      workspaceLayout: 'iteration',
+      report: true,
+      // Records which context the agent ran with (spec §10 Q1).
+      reportTitle: `pi ${piVersion} · ${values.model} · extensions: ${extensionsLabel} · agent dir: ${agentDir ?? 'inherited'}`,
+      onEvent,
+    });
+    passed += result.passed;
+    failed += result.failed;
+    ({ reportPath } = result);
+  }
 
-  process.stderr.write(`\nskill-evals: ${result.passed} passed, ${result.failed} failed\n`);
-  if (result.reportPath !== undefined && result.reportPath !== '') {
-    process.stderr.write(`skill-evals: report ${result.reportPath}\n`);
+  process.stderr.write(`\nskill-evals: ${passed} passed, ${failed} failed\n`);
+  if (reportPath !== undefined && reportPath !== '') {
+    process.stderr.write(`skill-evals: report ${reportPath}\n`);
+  }
+  if (runs > 1) {
+    process.stderr.write(formatRates(aggregate(outcomes)));
   }
   if (errored.length > 0) {
     process.stderr.write(

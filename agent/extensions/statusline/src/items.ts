@@ -128,12 +128,34 @@ function tokensItem(state: StatusState, paint: Painter): Item | undefined {
   };
 }
 
+const BAR_GLYPH = { filled: '▰', empty: '▱', marker: '┃' } as const;
+const PERCENT = 100;
+
+/** Filled cells take the usage tone, empty cells recede, the compaction marker stands out. */
+function renderBar(
+  bar: ReturnType<typeof contextBar>,
+  context: { readonly used: number | undefined; readonly window: number },
+  paint: Painter,
+): string {
+  const cells = Array.from(bar.text, (_char, index) => {
+    if (index === bar.marker) {
+      return paint('warning', BAR_GLYPH.marker);
+    }
+    return index < bar.filled ? paint(bar.tone, BAR_GLYPH.filled) : paint('dim', BAR_GLYPH.empty);
+  }).join('');
+  const percent =
+    context.used === undefined
+      ? ''
+      : ` ${String(Math.round((context.used / context.window) * PERCENT))}%`;
+  return `${cells}${paint(bar.tone, percent)} ${paint('muted', bar.numbers)}`;
+}
+
 function line2(input: ItemsInput, paint: Painter): LineSpec {
   const { state, width, now, statuses } = input;
   const left: Item[] = [];
   if (state.context !== undefined) {
     const bar = contextBar({ ...state.context, cells: barCells(width) });
-    left.push({ id: 'context', text: paint(bar.tone, `${bar.text} ${bar.numbers}`) });
+    left.push({ id: 'context', text: renderBar(bar, state.context, paint) });
   }
   if (state.cache !== undefined) {
     left.push({

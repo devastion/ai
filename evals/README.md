@@ -36,6 +36,7 @@ pnpm run evals --help
 | `--agent-dir` | inherit | Sets `PI_CODING_AGENT_DIR`, e.g. a minimal dir holding only auth |
 | `--force-skill` | off | Prefixes the with_skill prompt with `/skill:<name>`: tests following, not triggering |
 | `--no-diff` | off | Judge sees only the final text |
+| `--runs` | `1` | Repeats the suite N times (an `iteration-N/` and report each) and prints a pass rate per case and mode. Triggering is probabilistic, so use 3+ before changing a description. A case passes a run when it has assertions and none fail. Cost scales linearly |
 | `--timeout` | `600` | Seconds per pi run; the whole process group is killed |
 
 Exit codes: `0` all runs completed (assertions may still fail), `1` at least one run errored (listed on stderr), `2` usage or setup error.
@@ -80,6 +81,7 @@ Open items, each marked `VERIFY` in the code:
 ```
 run-evals.ts        CLI over evaluateSkills()
 src/argv.ts         pi argv and prompt (pure)
+src/runs.ts         pass-rate aggregation for --runs (pure)
 src/events.ts       JSON event stream → text, tool calls, usage, error (pure)
 src/jsonl.ts        LF-only JSONL splitter (pure)
 src/workspace.ts    temp dir, safe attachment writes, base commit, diff
