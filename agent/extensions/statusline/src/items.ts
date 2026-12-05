@@ -17,6 +17,7 @@ import {
 import { badges, branchTone } from './git.ts';
 import type { GitInfo } from './git.ts';
 import type { Item, LineSpec } from './layout.ts';
+import type { RateLimit } from './ratelimit.ts';
 import type { StatusState } from './store.ts';
 import { skillName } from './usage.ts';
 
@@ -93,15 +94,31 @@ function line1(state: StatusState, paint: Painter): LineSpec {
   return { left, right };
 }
 
-function rateItem(state: StatusState, paint: Painter, now: number): Item | undefined {
-  const limit = state.model === undefined ? undefined : state.rateLimits.get(state.model.provider);
-  if (limit === undefined) {
-    return undefined;
-  }
+function windowText(limit: RateLimit, now: number): string {
   const remaining = limit.resetAt === undefined ? 0 : limit.resetAt - now;
   const reset = remaining > 0 ? ` ${formatReset(remaining)}` : '';
-  const text = `◔ ${limit.label} ${String(Math.round(limit.usedPct))}%${reset}`;
-  return { id: 'rate', text: paint(toneByUsage(limit.usedPct), text) };
+  return `${limit.label} ${String(Math.round(limit.usedPct))}%${reset}`;
+}
+
+/**
+ * The most used window comes first as `rate`; the others follow as `rate-extra`, which the layout
+ * drops first on a narrow line. A window past a reset that clears it is stale and left out.
+ */
+function rateItems(state: StatusState, paint: Painter, now: number): Item[] {
+  const windows =
+    state.model === undefined ? undefined : state.rateLimits.get(state.model.provider);
+  const live = (windows ?? []).filter(
+    (limit) => limit.expiresAtReset !== true || limit.resetAt === undefined || limit.resetAt > now,
+  );
+  return live
+    .toSorted((a, b) => b.usedPct - a.usedPct)
+    .map((limit, index) => {
+      const tone = toneByUsage(limit.usedPct);
+      const text = windowText(limit, now);
+      return index === 0
+        ? { id: 'rate' as const, text: paint(tone, `◔ ${text}`) }
+        : { id: 'rate-extra' as const, text: `${paint('dim', '·')} ${paint(tone, text)}` };
+    });
 }
 
 function stopwatchItem(state: StatusState, paint: Painter, now: number): Item | undefined {
@@ -174,7 +191,7 @@ function line2(input: ItemsInput, paint: Painter): LineSpec {
           },
         ]
       : []),
-    ...optional(rateItem(state, paint, now)),
+    ...rateItems(state, paint, now),
     ...optional(stopwatchItem(state, paint, now)),
     ...(shownStatuses.length === 0
       ? []

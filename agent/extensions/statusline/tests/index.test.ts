@@ -1,25 +1,27 @@
-/* oxlint-disable typescript/promise-function-async, eslint/max-lines -- wiring tests script a whole session per case and assert on several outputs; the fake exec script branches on the git sub-command */
+import { deferred } from '@devastion/pi-lib/testing';
+/* oxlint-disable eslint/max-lines -- wiring tests script a whole session per case and assert on several outputs; the fake exec script branches on the git sub-command */
 import type { ExtensionContext } from '@earendil-works/pi-coding-agent';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { defaultConfig } from '../src/config.ts';
-import type { Deps } from '../src/controller.ts';
+import type { Controller, Deps } from '../src/controller.ts';
 import { createStatusline } from '../src/index.ts';
 import { createFakePi } from './fake-pi.ts';
 import type { ExecScript, FakePi } from './fake-pi.ts';
 
 type Setup = {
   fake: FakePi;
+  controller: Controller;
   watchers: Array<{ dir: string; onChange: () => void; closed: boolean }>;
   warnings: string[];
 };
 
-function setup(script?: ExecScript, config = defaultConfig()): Setup {
+function setup(script?: ExecScript, config = defaultConfig(), loadConfig?: Deps['loadConfig']): Setup {
   const fake = createFakePi(script);
   const watchers: Setup['watchers'] = [];
   const warnings: string[] = [];
   const deps: Deps = {
-    loadConfig: () => Promise.resolve({ config, warnings }),
+    loadConfig: loadConfig ?? (() => Promise.resolve({ config, warnings })),
     watchHead: (dir, onChange) => {
       const watcher = { dir, onChange, closed: false };
       watchers.push(watcher);
@@ -31,8 +33,8 @@ function setup(script?: ExecScript, config = defaultConfig()): Setup {
     },
     home: () => '/home/u',
   };
-  createStatusline(fake.api, deps);
-  return { fake, watchers, warnings };
+  const controller = createStatusline(fake.api, deps);
+  return { fake, controller, watchers, warnings };
 }
 
 function statusCalls(fake: FakePi): number {
@@ -45,10 +47,22 @@ async function start(fake: FakePi, ctx: ExtensionContext = fake.context()): Prom
   await vi.advanceTimersByTimeAsync(0);
 }
 
+const NOW_SECONDS = 1_000_000_000;
+
+const CODEX_HEADERS = {
+  'x-codex-primary-used-percent': '82',
+  'x-codex-primary-window-minutes': '300',
+  'x-codex-primary-reset-at': String(NOW_SECONDS + 3600),
+  'x-codex-secondary-used-percent': '40',
+  'x-codex-secondary-window-minutes': '10080',
+  'x-codex-secondary-reset-at': String(NOW_SECONDS + 72 * 3600),
+};
+
 describe('statusline wiring', () => {
   beforeEach(() => {
     vi.useFakeTimers({ now: 1_000_000_000_000 });
   });
+
   afterEach(() => {
     vi.useRealTimers();
   });
@@ -60,6 +74,7 @@ describe('statusline wiring', () => {
     const callsBefore = fake.exec.mock.calls.length;
     const [line1 = '', line2 = ''] = footer.render(120);
     footer.render(80);
+
     expect(fake.exec).toHaveBeenCalledTimes(callsBefore);
     expect(line1).toContain('/repo');
     expect(line1).toContain('on ⎇ main');
@@ -72,7 +87,9 @@ describe('statusline wiring', () => {
     const { fake } = setup();
     await start(fake);
     const calls = fake.exec.mock.calls.filter(([, args]) => !(args as string[]).includes('rev-parse'));
+
     expect(calls).toHaveLength(3);
+
     for (const [command, , options] of calls) {
       expect(command).toBe('git');
       expect(options).toStrictEqual({ cwd: '/repo', timeout: 2000 });
@@ -85,12 +102,11 @@ describe('statusline wiring', () => {
     await start(fake, ctx);
     const before = statusCalls(fake);
     for (let i = 0; i < 10; i += 1) {
-      // oxlint-disable-next-line eslint/no-await-in-loop -- events arrive one after another
       await fake.emit('tool_result', { toolName: 'bash', isError: false, input: {} }, ctx);
-      // oxlint-disable-next-line eslint/no-await-in-loop -- time passes between events
       await vi.advanceTimersByTimeAsync(400);
     }
     await vi.advanceTimersByTimeAsync(5000);
+
     expect(statusCalls(fake) - before).toBeLessThanOrEqual(2);
     expect(statusCalls(fake) - before).toBeGreaterThanOrEqual(1);
   });
@@ -102,18 +118,24 @@ describe('statusline wiring', () => {
     const before = statusCalls(fake);
     await fake.emit('tool_result', { toolName: 'grep', isError: false, input: {} }, ctx);
     await vi.advanceTimersByTimeAsync(6000);
+
     expect(statusCalls(fake)).toBe(before);
+
     await fake.emit('agent_settled', { aborted: false }, ctx);
+
     expect(statusCalls(fake)).toBe(before + 1);
   });
 
   it('refreshes when .git/HEAD changes and watches the git dir from rev-parse', async () => {
     const { fake, watchers } = setup();
     await start(fake);
+
     expect(watchers.map((w) => w.dir)).toStrictEqual(['/repo/.git']);
+
     const before = statusCalls(fake);
     watchers[0]?.onChange();
     await vi.advanceTimersByTimeAsync(0);
+
     expect(statusCalls(fake)).toBe(before + 1);
   });
 
@@ -122,8 +144,11 @@ describe('statusline wiring', () => {
     const ctx = fake.context();
     await start(fake, ctx);
     await fake.emit('agent_start', {}, ctx);
+
     expect(vi.getTimerCount()).toBeGreaterThan(0);
+
     await fake.emit('session_shutdown', { reason: 'quit' }, ctx);
+
     expect(vi.getTimerCount()).toBe(0);
     expect(watchers.map((w) => w.closed)).toStrictEqual(watchers.map(() => true));
   });
@@ -135,10 +160,13 @@ describe('statusline wiring', () => {
     const footer = fake.mountFooter();
     await fake.emit('agent_start', {}, ctx);
     await vi.advanceTimersByTimeAsync(65_000);
+
     expect(footer.render(200)[1]).toContain('⏱ 1m 05s');
+
     await fake.emit('agent_settled', { aborted: false }, ctx);
     const [, settled] = footer.render(200);
     await vi.advanceTimersByTimeAsync(10_000);
+
     expect(footer.render(200)[1]).toBe(settled);
   });
 
@@ -150,6 +178,7 @@ describe('statusline wiring', () => {
     await fake.emit('tool_result', { toolName: 'bash', isError: false, input: {} }, ctx);
     await fake.emit('agent_settled', { aborted: false }, ctx);
     await fake.emit('mcp_servers_change', { servers: [{ name: 'a', config: {} }] }, ctx);
+
     expect(fake.ui.footerSets).toBe(0);
     expect(fake.exec).not.toHaveBeenCalled();
     expect(vi.getTimerCount()).toBe(0);
@@ -159,10 +188,13 @@ describe('statusline wiring', () => {
   it('shows no git item and no error outside a repository', async () => {
     const { fake } = setup(() => ({ stdout: '', stderr: 'fatal: not a git repository', code: 128 }));
     await start(fake);
+
     expect(fake.mountFooter().render(120)[0]).not.toContain('⎇');
     expect(fake.ui.notifications).toStrictEqual([]);
+
     const before = statusCalls(fake);
     await fake.emit('agent_settled', { aborted: false }, fake.context());
+
     expect(statusCalls(fake)).toBe(before);
   });
 
@@ -180,6 +212,7 @@ describe('statusline wiring', () => {
     await start(fake, ctx);
     failing = true;
     await fake.emit('agent_settled', { aborted: false }, ctx);
+
     expect(fake.mountFooter().render(120)[0]).toContain('on ⎇ main');
     expect(fake.ui.notifications).toStrictEqual([]);
   });
@@ -193,6 +226,7 @@ describe('statusline wiring', () => {
       ['mcp', '⬡ 2'],
       ['checkpoint', '⎌ 3'],
     ]);
+
     expect(fake.mountFooter(statuses).render(200)[1]).toContain('⎌ 3 ⬡ 2 Z');
   });
 
@@ -201,8 +235,11 @@ describe('statusline wiring', () => {
     fake.mcpServers.push({ name: 'a', config: {} }, { name: 'b', config: { enabled: false } });
     const ctx = fake.context();
     await start(fake, ctx);
+
     expect(fake.ui.statuses.get('mcp')).toBe('⬡ 1');
+
     await fake.emit('mcp_servers_change', { servers: [] }, ctx);
+
     expect(fake.ui.statuses.get('mcp')).toBeUndefined();
   });
 
@@ -211,7 +248,9 @@ describe('statusline wiring', () => {
     const ctx = fake.context();
     await start(fake, ctx);
     const footer = fake.mountFooter();
+
     expect(footer.render(200)[1]).not.toContain('◔');
+
     await fake.emit(
       'after_provider_response',
       {
@@ -223,7 +262,102 @@ describe('statusline wiring', () => {
       },
       ctx,
     );
+
     expect(footer.render(200)[1]).toContain('◔ 5h 50% 1h 0m');
+  });
+
+  it('shows both Codex windows with their own countdowns from reset-at headers', async () => {
+    const { fake } = setup();
+    const ctx = fake.context({ model: { name: 'gpt-5.5', id: 'gpt-5.5', provider: 'openai-codex' } });
+    await start(fake, ctx);
+    const footer = fake.mountFooter();
+    await fake.emit('after_provider_response', { status: 200, headers: CODEX_HEADERS }, ctx);
+
+    expect(footer.render(200)[1]).toContain('◔ 5h 82% 1h 0m · 7d 40% 3d 0h');
+  });
+
+  it('re-renders countdowns while idle and hides a Codex window once it resets', async () => {
+    const { fake, controller } = setup();
+    const ctx = fake.context({ model: { name: 'gpt-5.5', id: 'gpt-5.5', provider: 'openai-codex' } });
+    await start(fake, ctx);
+    const footer = fake.mountFooter();
+    const renders = vi.fn<() => void>();
+    controller.store.subscribe(renders);
+    await vi.advanceTimersByTimeAsync(60_000);
+
+    expect(renders).not.toHaveBeenCalled();
+
+    await fake.emit('after_provider_response', { status: 200, headers: CODEX_HEADERS }, ctx);
+    renders.mockClear();
+    await vi.advanceTimersByTimeAsync(15_000);
+
+    // oxlint-disable-next-line vitest/prefer-called-times -- the two rules contradict each other
+    expect(renders).toHaveBeenCalledOnce();
+
+    await vi.advanceTimersByTimeAsync(3_600_000);
+    const [, line2 = ''] = footer.render(200);
+
+    expect([line2.includes('5h'), line2.includes('◔ 7d 40% 2d 22h')]).toStrictEqual([false, true]);
+  });
+
+  it('renders once after a reset that a stalled idle check passed by hours', async () => {
+    const { fake, controller } = setup();
+    const ctx = fake.context({ model: { name: 'gpt-5.5', id: 'gpt-5.5', provider: 'openai-codex' } });
+    await start(fake, ctx);
+    const footer = fake.mountFooter();
+    const headers = Object.fromEntries(Object.entries(CODEX_HEADERS).filter(([key]) => key.includes('primary')));
+    await fake.emit('after_provider_response', { status: 200, headers }, ctx);
+    const renders = vi.fn<() => void>();
+    controller.store.subscribe(renders);
+    // The machine sleeps for two hours: the clock jumps, no timer fires in between.
+    vi.setSystemTime(Date.now() + 2 * 3_600_000);
+    await vi.advanceTimersByTimeAsync(15_000);
+
+    // oxlint-disable-next-line vitest/prefer-called-times -- the two rules contradict each other
+    expect(renders).toHaveBeenCalledOnce();
+    expect(footer.render(200)[1]).not.toContain('◔');
+
+    await vi.advanceTimersByTimeAsync(60_000);
+
+    // oxlint-disable-next-line vitest/prefer-called-times -- the two rules contradict each other
+    expect(renders).toHaveBeenCalledOnce();
+  });
+
+  it('leaves no timer when the session shuts down while start awaits the config', async () => {
+    const gate = deferred<boolean>();
+    const { fake } = setup(undefined, defaultConfig(), async () => {
+      await gate.promise;
+      return { config: defaultConfig(), warnings: [] };
+    });
+    const ctx = fake.context();
+    const starting = fake.emit('session_start', { reason: 'startup' }, ctx);
+    await fake.emit('session_shutdown', { reason: 'quit' }, ctx);
+    gate.resolve(true);
+    await starting;
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('leaves no timer behind when a second session_start overtakes the first', async () => {
+    const gate = deferred<boolean>();
+    let calls = 0;
+    const { fake } = setup(undefined, defaultConfig(), async () => {
+      calls += 1;
+      if (calls === 1) {
+        await gate.promise;
+      }
+      return { config: defaultConfig(), warnings: [] };
+    });
+    const ctx = fake.context();
+    const first = fake.emit('session_start', { reason: 'startup' }, ctx);
+    await fake.emit('session_start', { reason: 'reload' }, ctx);
+    gate.resolve(true);
+    await first;
+    await vi.advanceTimersByTimeAsync(0);
+    await fake.emit('session_shutdown', { reason: 'quit' }, ctx);
+
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it('updates the model, thinking level and session name from events', async () => {
@@ -235,6 +369,7 @@ describe('statusline wiring', () => {
     await fake.emit('thinking_level_select', { level: 'off' }, ctx);
     await fake.emit('session_info_changed', { name: undefined }, ctx);
     const [line1 = ''] = footer.render(200);
+
     expect(line1).toContain('◈ gpt-x');
     expect(line1).not.toContain('✦');
     expect(line1).not.toContain('✎');
@@ -252,6 +387,7 @@ describe('statusline wiring', () => {
     });
     await fake.emit('message_end', {}, ctx);
     await vi.advanceTimersByTimeAsync(0);
+
     expect(footer.render(200)[1]).toContain('cache 90%');
     expect(footer.render(200)[1]).toContain('◎ $0.50');
   });
@@ -272,9 +408,12 @@ describe('statusline wiring', () => {
       { toolName: 'read', isError: true, input: { path: '/repo/.agents/skills/bad/SKILL.md' } },
       ctx,
     );
+
     expect(footer.render(200)[0]).toContain('◆ tdd');
     expect(footer.render(200)[0]).not.toContain('bad');
+
     await fake.emit('session_tree', {}, ctx);
+
     expect(footer.render(200)[0]).not.toContain('◆');
   });
 
@@ -283,9 +422,12 @@ describe('statusline wiring', () => {
     warnings.push('statusline: bad key');
     const ctx = fake.context();
     await start(fake, ctx);
+
     expect(fake.ui.notifications).toStrictEqual([{ message: 'statusline: bad key', type: 'warning' }]);
+
     const before = statusCalls(fake);
     await fake.command('statusline', 'reload', ctx);
+
     expect(statusCalls(fake)).toBe(before + 1);
     expect(fake.ui.notifications.at(-1)?.message).toContain('reloaded with 1 warning');
   });
@@ -294,6 +436,7 @@ describe('statusline wiring', () => {
     const { fake } = setup();
     const ctx = fake.context({ mode: 'rpc' });
     await fake.command('statusline', 'reload', ctx);
+
     expect(fake.ui.notifications.at(-1)?.message).toContain('TUI only');
     expect(fake.exec).not.toHaveBeenCalled();
   });
@@ -303,6 +446,7 @@ describe('statusline wiring', () => {
     const ctx = fake.context();
     await start(fake, ctx);
     await fake.emit('session_start', { reason: 'reload' }, ctx);
+
     expect(watchers.map((w) => w.closed)).toStrictEqual([true, false]);
   });
 });

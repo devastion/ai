@@ -1,6 +1,7 @@
 /**
  * Rate limit parsers, one per provider. Each reads response headers from
- * `after_provider_response` and returns the most relevant window.
+ * `after_provider_response`. Anthropic and the OpenAI API return their most relevant window;
+ * Codex returns both plan windows.
  *
  * Header names SOURCE: ported from the previous footer extension (compiled copy found at
  * `~/.config/pi/agent/cache/jiti/src-ratelimit.273656b4.mjs`). pi-bolt and `node_modules` hold no
@@ -8,7 +9,10 @@
  * - Anthropic subscription: `anthropic-ratelimit-unified-{5h,7d}-{utilization,reset}` and
  *   `anthropic-ratelimit-unified-representative-claim` (`five_hour` | `seven_day`).
  *   Utilization is a 0 to 1 fraction, reset is a Unix time in seconds.
- * - Codex plan: `x-codex-{primary,secondary}-{used-percent,window-minutes,reset-after-seconds}`.
+ * - Codex plan: `x-codex-{primary,secondary}-{used-percent,window-minutes,reset-at}`, with
+ *   `reset-at` a Unix time in seconds. VERIFIED against the Codex CLI parser
+ *   (`codex-rs/codex-api/src/rate_limits.rs` in openai/codex). The older
+ *   `x-codex-{primary,secondary}-reset-after-seconds` (a duration) is kept as a fallback.
  * - OpenAI API: `x-ratelimit-{limit,remaining,reset}-{requests,tokens}`, documented at
  *   https://platform.openai.com/docs/guides/rate-limits#rate-limits-in-headers (reset is a duration
  *   such as `6m0s`).
@@ -19,6 +23,8 @@ export type RateLimit = {
   readonly usedPct: number;
   /** Unix time in milliseconds. */
   readonly resetAt?: number;
+  /** The usage starts again from zero at `resetAt`, so the window is stale and hidden after it. */
+  readonly expiresAtReset?: boolean;
 };
 
 type HeaderMap = Readonly<Record<string, string>>;
@@ -93,24 +99,41 @@ export function parseAnthropic(raw: HeaderMap): RateLimit | undefined {
   return windows.find((w) => w.label === claimed) ?? mostUsed(windows);
 }
 
-export function parseCodex(raw: HeaderMap, now: number): RateLimit | undefined {
+/**
+ * A valid `reset-at` (a positive Unix time) wins, even when it is already past: the window has
+ * reset and is hidden. `reset-after-seconds` is read only when `reset-at` is missing or invalid.
+ */
+function codexReset(h: HeaderMap, name: string, now: number): number | undefined {
+  const at = num(h[`x-codex-${name}-reset-at`]);
+  if (at !== undefined && at > 0) {
+    return at * MS_PER_SECOND;
+  }
+  const after = num(h[`x-codex-${name}-reset-after-seconds`]);
+  return after !== undefined && after >= 0 ? now + after * MS_PER_SECOND : undefined;
+}
+
+/** Both plan windows in header order (primary first), each with its own reset. */
+export function parseCodex(raw: HeaderMap, now: number): readonly RateLimit[] {
   const h = lower(raw);
-  const windows = ['primary', 'secondary'].flatMap((name): RateLimit[] => {
+  return ['primary', 'secondary'].flatMap((name): RateLimit[] => {
     const used = num(h[`x-codex-${name}-used-percent`]);
     if (used === undefined) {
       return [];
     }
     const minutes = num(h[`x-codex-${name}-window-minutes`]);
-    const after = num(h[`x-codex-${name}-reset-after-seconds`]);
+    const resetAt = codexReset(h, name, now);
+    // Same rule as the Codex CLI: a zero window with no length and no reset carries no data.
+    if (used === 0 && (minutes === undefined || minutes === 0) && resetAt === undefined) {
+      return [];
+    }
     return [
       {
-        label: minutes === undefined ? name : windowLabel(minutes),
+        label: minutes === undefined || minutes <= 0 ? name : windowLabel(minutes),
         usedPct: used,
-        ...(after === undefined ? {} : { resetAt: now + after * MS_PER_SECOND }),
+        ...(resetAt === undefined ? {} : { resetAt, expiresAtReset: true }),
       },
     ];
   });
-  return mostUsed(windows);
 }
 
 export function parseOpenAi(raw: HeaderMap, now: number): RateLimit | undefined {
@@ -133,24 +156,40 @@ export function parseOpenAi(raw: HeaderMap, now: number): RateLimit | undefined 
   return mostUsed(windows);
 }
 
-/** Provider ids as pi names them; any other provider gets no rate limit item. */
+/**
+ * True when a window resets after `since`, the time of the previous check: its countdown still
+ * runs, or it reset since then and one render must update or hide it. However late the check
+ * runs (sleep, a stalled event loop), a reset is seen exactly once after it passes.
+ */
+export function resetAfter(windows: readonly RateLimit[], since: number): boolean {
+  return windows.some((limit) => limit.resetAt !== undefined && limit.resetAt > since);
+}
+
+function single(limit: RateLimit | undefined): readonly RateLimit[] {
+  return limit === undefined ? [] : [limit];
+}
+
+/**
+ * The windows to show, in display order. Provider ids as pi names them; any other provider, or a
+ * response without rate limit headers, gives an empty list.
+ */
 export function parseRateLimit(
   provider: string,
   headers: HeaderMap,
   now: number,
-): RateLimit | undefined {
+): readonly RateLimit[] {
   switch (provider) {
     case 'anthropic': {
-      return parseAnthropic(headers);
+      return single(parseAnthropic(headers));
     }
     case 'openai-codex': {
       return parseCodex(headers, now);
     }
     case 'openai': {
-      return parseOpenAi(headers, now);
+      return single(parseOpenAi(headers, now));
     }
     default: {
-      return undefined;
+      return [];
     }
   }
 }

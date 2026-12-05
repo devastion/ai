@@ -14,6 +14,7 @@ export type ItemId =
   | 'tokens'
   | 'cost'
   | 'rate'
+  | 'rate-extra'
   | 'stopwatch'
   | 'statuses';
 
@@ -29,6 +30,7 @@ export type Measure = {
 
 /** Lowest priority first. Everything else is never removed. */
 export const DROP_ORDER: readonly ItemId[] = [
+  'rate-extra',
   'statuses',
   'stopwatch',
   'tokens',

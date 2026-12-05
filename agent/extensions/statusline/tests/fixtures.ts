@@ -37,7 +37,7 @@ export function fullState(): StatusState {
     cache: { percent: 81, tone: 'success' },
     cost: 0.42,
     tokens: { input: 12_300, output: 3400 },
-    rateLimits: new Map([['anthropic', { label: '5h', usedPct: 37, resetAt: NOW + 80 * 60_000 }]]),
+    rateLimits: new Map([['anthropic', [{ label: '5h', usedPct: 37, resetAt: NOW + 80 * 60_000 }]]]),
     run: { startedAt: NOW - 185_000, endedAt: NOW },
   };
 }

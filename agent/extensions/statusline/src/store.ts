@@ -25,7 +25,8 @@ export type StatusState = {
   readonly cache: CacheRate | undefined;
   readonly cost: number;
   readonly tokens: TokenTotals;
-  readonly rateLimits: ReadonlyMap<string, RateLimit>;
+  /** Per provider, the windows to show in display order. */
+  readonly rateLimits: ReadonlyMap<string, readonly RateLimit[]>;
   readonly run: RunState | undefined;
 };
 

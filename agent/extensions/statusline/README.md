@@ -50,8 +50,9 @@ Resolved, with the code that records them:
 
 Still open:
 
-- Rate limit header names are ported from the previous footer extension and are not checked against
-  live responses (`src/ratelimit.ts`).
+- Anthropic and OpenAI API rate limit header names are ported from the previous footer extension and
+  are not checked against live responses (`src/ratelimit.ts`). The Codex names match the Codex CLI
+  parser (`codex-rs/codex-api/src/rate_limits.rs`); a live response is still unchecked.
 - Manual checks in a real session: 80, 120 and 200 columns; branch switch within 1 s; `/compact`
   resets the bar to `?`; `/reload` shows no diagnostics.
 
@@ -67,7 +68,15 @@ Still open:
 - **Immediate git refreshes** (session start, settle, HEAD change) ignore the throttle window; they
   never overlap a running refresh but coalesce into one rerun.
 - **Rate limits** appear only for `anthropic` (subscription headers), `openai-codex` and `openai`.
-  The reset time is computed when the response arrives and re-rendered, not re-fetched.
+  Anthropic and the OpenAI API show their most relevant window. Codex shows both plan windows, most
+  used first, each with its own countdown (`◔ 5h 82% 1h 0m · 7d 40% 3d 0h`); a narrow line drops
+  the less used one before anything else. Codex reads `reset-at` (Unix seconds), even when it is
+  already past, and falls back to `reset-after-seconds` only when `reset-at` is missing or invalid.
+  Values are not re-fetched: the countdown re-renders every 15 s while idle (every second during a
+  run), and a Codex window disappears once its reset has passed, because its usage is no longer
+  known. The idle check renders once after any reset since the previous check, so a late check
+  (sleep, a stalled event loop) still hides the window. Anthropic and OpenAI API windows past their reset stay, without a
+  countdown.
 - **Widths.** A line that cannot fit even without droppable items truncates its left group with `…`.
 - Statuses keep ANSI colour codes; the group is wrapped in `dim`, so a status that resets colours
   ends the dim early.

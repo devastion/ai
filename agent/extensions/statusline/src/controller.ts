@@ -8,17 +8,11 @@ import { defaultConfig } from './config.ts';
 import type { StatuslineConfig } from './config.ts';
 import { createFooter } from './footer.ts';
 import { parseRateLimit } from './ratelimit.ts';
+import { startRateTicker } from './ratetick.ts';
 import { Repo } from './repo.ts';
 import type { Closable } from './repo.ts';
 import { Store } from './store.ts';
-import {
-  branchCost,
-  branchTokens,
-  cacheRate,
-  contextInfo,
-  projectSkillPath,
-  skillsRead,
-} from './usage.ts';
+import { branchUsage, contextInfo, projectSkillPath, skillsRead } from './usage.ts';
 
 /** Seams for I/O that tests replace. */
 export type Deps = {
@@ -67,6 +61,9 @@ export class Controller {
   private cwd = '';
   private ticker: NodeJS.Timeout | undefined;
   private usageTimer: NodeJS.Timeout | undefined;
+  private rateTicker: NodeJS.Timeout | undefined;
+  /** Bumped by `stop`, so an awaited `start` can tell that its session is gone. */
+  private session = 0;
 
   public constructor(pi: ExtensionAPI, deps: Deps) {
     this.pi = pi;
@@ -78,11 +75,20 @@ export class Controller {
     if (ctx.mode !== 'tui') {
       return;
     }
+    const { session } = this;
     this.active = true;
     this.cwd = ctx.cwd;
     this.repo = this.createRepo(ctx);
     await this.loadConfig(ctx);
+    // A shutdown or another `session_start` during an await owns the controller now.
+    if (session !== this.session) {
+      return;
+    }
     await this.initialise(ctx, this.repo);
+    if (session === this.session) {
+      clearInterval(this.rateTicker);
+      this.rateTicker = startRateTicker(this.store, () => this.ticker !== undefined);
+    }
   }
 
   private async initialise(ctx: ExtensionContext, repo: Repo): Promise<void> {
@@ -96,11 +102,14 @@ export class Controller {
   }
 
   public stop(): void {
+    this.session += 1;
     this.active = false;
     clearInterval(this.ticker);
     clearTimeout(this.usageTimer);
+    clearInterval(this.rateTicker);
     this.ticker = undefined;
     this.usageTimer = undefined;
+    this.rateTicker = undefined;
     this.repo?.stop();
     this.repo = undefined;
   }
@@ -201,9 +210,9 @@ export class Controller {
     if (!this.active || provider === undefined) {
       return;
     }
-    const limit = parseRateLimit(provider, headers, Date.now());
-    if (limit !== undefined) {
-      this.store.update({ rateLimits: new Map(this.store.state.rateLimits).set(provider, limit) });
+    const limits = parseRateLimit(provider, headers, Date.now());
+    if (limits.length > 0) {
+      this.store.update({ rateLimits: new Map(this.store.state.rateLimits).set(provider, limits) });
     }
   }
 
@@ -261,12 +270,9 @@ export class Controller {
 
   private refreshUsage(ctx: ExtensionContext): void {
     const branch = ctx.sessionManager.getBranch();
-    this.store.update({
-      context: contextInfo(ctx.getContextUsage(), this.pi.getSettings(), ctx.model),
-      cache: cacheRate(branch),
-      cost: branchCost(branch),
-      tokens: branchTokens(branch),
-    });
+    const context = contextInfo(ctx.getContextUsage(), this.pi.getSettings(), ctx.model);
+    const { cache, cost, tokens } = branchUsage(branch);
+    this.store.update({ context, cache, cost, tokens });
   }
 
   private rebuildSkills(ctx: ExtensionContext): void {

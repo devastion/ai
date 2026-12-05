@@ -56,9 +56,7 @@ export function branchTokens(entries: readonly EntryLike[]): TokenTotals {
 
 export type CacheRate = { readonly percent: number; readonly tone: Tone };
 
-/** `cacheRead / (input + cacheRead + cacheWrite)` of the last assistant message; hidden at 0. */
-export function cacheRate(entries: readonly EntryLike[]): CacheRate | undefined {
-  const usage = assistantUsages(entries).at(-1);
+function usageCacheRate(usage: unknown): CacheRate | undefined {
   const read = numberAt(usage, 'cacheRead');
   const total = numberAt(usage, 'input') + read + numberAt(usage, 'cacheWrite');
   if (total <= 0) {
@@ -66,6 +64,38 @@ export function cacheRate(entries: readonly EntryLike[]): CacheRate | undefined 
   }
   const percent = Math.round((read / total) * PERCENT);
   return { percent, tone: toneByCache(percent) };
+}
+
+/** `cacheRead / (input + cacheRead + cacheWrite)` of the last assistant message; hidden at 0. */
+export function cacheRate(entries: readonly EntryLike[]): CacheRate | undefined {
+  return usageCacheRate(assistantUsages(entries).at(-1));
+}
+
+/** Read the three usage items together without repeatedly extracting branch messages. */
+export function branchUsage(entries: readonly EntryLike[]): {
+  readonly cost: number;
+  readonly tokens: TokenTotals;
+  readonly cache: CacheRate | undefined;
+} {
+  let cost = 0;
+  let input = 0;
+  let output = 0;
+  let lastUsage: unknown;
+  for (const entry of entries) {
+    if (
+      entry.type === 'message' &&
+      isDict(entry.message) &&
+      entry.message['role'] === 'assistant'
+    ) {
+      const { usage } = entry.message;
+      const usageCost = isDict(usage) ? usage['cost'] : undefined;
+      cost += numberAt(usageCost, 'total');
+      input += numberAt(usage, 'input');
+      output += numberAt(usage, 'output');
+      lastUsage = usage;
+    }
+  }
+  return { cost, tokens: { input, output }, cache: usageCacheRate(lastUsage) };
 }
 
 /** The slice of pi's settings that sets the compaction point. */

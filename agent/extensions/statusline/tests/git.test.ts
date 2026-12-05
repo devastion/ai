@@ -1,4 +1,3 @@
-/* oxlint-disable typescript/promise-function-async -- exec doubles return pre-resolved promises, as pi's exec does */
 import { describe, expect, it } from 'vitest';
 
 import { badges, branchTone, parseNumstat, parseStashCount, parseStatusV2, runGitRefresh } from '../src/git.ts';
@@ -42,6 +41,7 @@ describe('parseStatusV2', () => {
 
   it('counts unmerged entries as conflicts and flags a repository without commits', () => {
     const parsed = parseStatusV2('# branch.oid (initial)\n# branch.head main\nu UU N... 1 2 3 4 a b c f\n');
+
     expect(parsed).toMatchObject({ conflicts: 1, staged: 0, initial: true });
   });
 });
@@ -64,6 +64,7 @@ describe('badges and branch colour', () => {
 
   it('lists the non-zero badges in the specified order', () => {
     const shown = badges({ ...GIT, conflicts: 1, stashes: 3, behind: 2 });
+
     expect(shown.map((badge) => badge.text)).toStrictEqual(['+2', '!3', '?1', '=1', '*3', '⇡1', '⇣2']);
     expect(shown.find((badge) => badge.text === '=1')?.tone).toBe('error');
     expect(shown.find((badge) => badge.text === '!3')?.tone).toBe('dim');
@@ -93,6 +94,7 @@ describe('runGitRefresh', () => {
       execWith({ status: { stdout: STATUS }, stash: { stdout: 'a\n' }, HEAD: { stdout: '5\t1\tx\n' } }),
       '/repo',
     );
+
     expect(outcome).toMatchObject({ kind: 'ok', info: { staged: 2, stashes: 1, added: 5, removed: 1 } });
   });
 
@@ -109,6 +111,7 @@ describe('runGitRefresh', () => {
       ),
       '/repo',
     );
+
     expect(outcome).toMatchObject({ kind: 'ok', info: { added: 7, removed: 0 } });
     expect(calls.flat()).toContain('--cached');
   });
@@ -118,12 +121,14 @@ describe('runGitRefresh', () => {
       execWith({ status: { code: 128, stderr: 'fatal: not a git repository (or any parent)' } }),
       '/tmp',
     );
+
     expect(outcome).toStrictEqual({ kind: 'not-repo' });
   });
 
   it('reports failed for a timeout and for a spawn error', async () => {
     const timedOut = await runGitRefresh(execWith({ status: { code: 143 } }), '/repo');
     const broken = await runGitRefresh(() => Promise.reject(new Error('ENOENT')), '/repo');
+
     expect(timedOut).toStrictEqual({ kind: 'failed' });
     expect(broken).toStrictEqual({ kind: 'failed' });
   });
@@ -134,6 +139,7 @@ describe('runGitRefresh', () => {
       seen.push({ ...options });
       return Promise.resolve({ stdout: '', stderr: '', code: 0 });
     }, '/repo');
+
     expect(seen).toStrictEqual(Array.from({ length: 3 }, () => ({ cwd: '/repo', timeout: 2000 })));
   });
 });

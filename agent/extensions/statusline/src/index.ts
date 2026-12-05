@@ -107,7 +107,6 @@ export function createStatusline(pi: ExtensionAPI, deps: Deps): Controller {
 }
 
 /** The footer: two lines of session state and resource use. */
-// oxlint-disable-next-line import/no-default-export -- pi loads an extension through its default export
 export default function statusline(pi: ExtensionAPI): void {
   createStatusline(pi, defaultDeps());
 }
