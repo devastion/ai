@@ -14,11 +14,6 @@ pnpm run check
 
 ## Repo-local Pi-Bolt
 
-**Hammerspoon cutover:** Builds that include `agent/extensions/hammerspoon/` load the bridge
-automatically. Before using one, disable any legacy `hs-bridge` loader and restart existing Pi
-sessions; running both clients can disrupt registration and events. See the
-[cutover and rollback checklist](agent/extensions/hammerspoon/README.md).
-
 The native build is separate from the Nix-installed binary and does not require a system switch.
 It currently supports Apple Silicon macOS only. It needs Node 26, pnpm, npm, Git, Python, tar,
 rsync, Bash 4 or newer and the macOS build tools, plus the workspace dependencies and network
