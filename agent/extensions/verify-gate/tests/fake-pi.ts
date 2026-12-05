@@ -75,9 +75,10 @@ export function createHarness(options: HarnessOptions = {}) {
     env: { PATH: '/usr/bin' },
     tmpDir: '/tmp',
     globalConfigPath: options.globalConfigPath ?? '/nonexistent/verify-gate.json',
-    writeLog: (path, content) => {
+    writeLog: (content) => {
+      const path = `/tmp/log-${String(logs.size)}.log`;
       logs.set(path, content);
-      return Promise.resolve();
+      return Promise.resolve(path);
     },
   };
 

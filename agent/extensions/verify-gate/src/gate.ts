@@ -1,6 +1,3 @@
-/* oxlint-disable import/max-dependencies -- the session state is a mutable holder that these helpers update */
-import { join } from 'node:path';
-
 import { emitMetric } from '@devastion/pi-lib';
 import type {
   AgentBeforeSettleEvent,
@@ -50,25 +47,24 @@ function abortSignal(state: State, ctx: ExtensionContext): AbortSignal {
     : AbortSignal.any([ctx.signal, state.controller.signal]);
 }
 
-function logPath(env: Env, ctx: ExtensionContext, name: string): string {
-  const safe = name.replaceAll(/[^\w.-]/gu, '_');
-  const id = ctx.sessionManager.getSessionId();
-  return join(env.deps.tmpDir, 'pi-verify-gate', `${id}-${String(env.state.round)}-${safe}.log`);
-}
-
 function noteOutcome(state: State, outcome: RunOutcome): void {
   if (outcome.kind === 'pass') {
     state.last = `✓ ${String(outcome.ran)} checks passed`;
+  } else if (outcome.kind === 'partial') {
+    state.last = `partial: ${String(outcome.ran)} checks passed; skipped: ${outcome.skipped.join(', ')}`;
   } else if (outcome.kind === 'fail') {
     const { name, exit, log } = outcome.failure;
-    state.last = `✗ ${name} failed (exit ${String(exit)}); log: ${log}`;
+    const skipped = outcome.skipped.length === 0 ? '' : `; skipped: ${outcome.skipped.join(', ')}`;
+    state.last = `✗ ${name} failed (exit ${String(exit)}); log: ${log}${skipped}`;
   } else {
     state.last = outcome.kind === 'none' ? 'no checks ran' : 'aborted';
   }
 }
 
-function phaseOf(outcome: RunOutcome): 'pass' | 'fail' | undefined {
-  return outcome.kind === 'pass' || outcome.kind === 'fail' ? outcome.kind : undefined;
+function phaseOf(outcome: RunOutcome): 'pass' | 'partial' | 'fail' | undefined {
+  return outcome.kind === 'pass' || outcome.kind === 'partial' || outcome.kind === 'fail'
+    ? outcome.kind
+    : undefined;
 }
 
 /** Runs the checks with the status line and the last result kept up to date. */
@@ -98,7 +94,6 @@ export async function execute(
       notify: (message) => {
         ctx.ui.notify(message, 'info');
       },
-      logPath: (name) => logPath(env, ctx, name),
       writeLog: deps.writeLog,
     });
   } finally {
@@ -126,12 +121,25 @@ export async function beginRun(env: Env, ctx: ExtensionContext): Promise<void> {
   const { state } = env;
   state.ctx = ctx;
   state.edited = false;
+  state.bashRan = false;
   state.baseline = isActive(state) ? await snapshot(env, ctx) : undefined;
 }
 
 async function detectChange(env: Env, ctx: ExtensionContext): Promise<boolean> {
   const { state } = env;
   const after = state.edited ? undefined : await snapshot(env, ctx);
+  if (
+    !state.edited &&
+    state.bashRan &&
+    !state.snapshotNoticed &&
+    (state.baseline === undefined || after === undefined)
+  ) {
+    state.snapshotNoticed = true;
+    ctx.ui.notify(
+      'verify-gate: Git snapshot unavailable; bash changes cannot be detected',
+      'warning',
+    );
+  }
   return hasChanges(state.edited, state.baseline, after);
 }
 
@@ -144,6 +152,7 @@ async function continueWith(
   const { state } = env;
   state.round += 1;
   state.edited = false;
+  state.bashRan = false;
   state.baseline = await snapshot(env, ctx);
   const content = buildMessage({ round: state.round, maxRounds: state.config.maxRounds, failure });
   return {
@@ -174,6 +183,7 @@ function noticeNoChecks(state: State, ctx: ExtensionContext, due: boolean): void
  * - The give-up message is a display-only `ctx.ui.notify`, never a `custom_message`, so the model
  *   does not see it.
  */
+// oxlint-disable-next-line eslint/complexity -- the gate handles distinct runtime outcomes and decisions
 export async function gate(
   env: Env,
   event: AgentBeforeSettleEvent,
@@ -185,17 +195,26 @@ export async function gate(
   const input = {
     enabled: isActive(state),
     aborted: event.outcome === 'aborted',
-    changed: isActive(state) && (await detectChange(env, ctx)),
+    changed: isActive(state) && event.outcome !== 'aborted' && (await detectChange(env, ctx)),
     checks: commands.length,
     round: state.round,
     maxRounds: state.config.maxRounds,
   } as const;
   noticeNoChecks(state, ctx, input.changed && !input.aborted && commands.length === 0);
   if (decide({ ...input, outcome: undefined }) !== 'run') {
+    if (
+      input.enabled &&
+      !input.aborted &&
+      !input.changed &&
+      state.round > 0 &&
+      state.phase === 'fail'
+    ) {
+      ctx.ui.notify(`verify-gate: checks remain unresolved; ${state.last}`, 'warning');
+    }
     return undefined;
   }
   const outcome = await execute(env, ctx, commands);
-  if (outcome.kind === 'none' || outcome.kind === 'aborted') {
+  if (outcome.kind === 'none' || outcome.kind === 'aborted' || outcome.kind === 'partial') {
     return undefined;
   }
   emitMetric(env.pi.events, 'verify-gate', 'result', {

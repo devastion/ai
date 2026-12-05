@@ -75,6 +75,9 @@ export function createVerifyGate(pi: ExtensionAPI, deps: Deps): void {
     if ((event.toolName === 'edit' || event.toolName === 'write') && !event.isError) {
       state.edited = true;
     }
+    if (event.toolName === 'bash') {
+      state.bashRan = true;
+    }
   });
   pi.on('agent_before_settle', async (event, ctx) => {
     const result = await gate(env, event, ctx);

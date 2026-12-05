@@ -66,7 +66,7 @@ describe('verify-gate behaviour', () => {
     expect(text).toContain('<verify-gate round="1/2">');
     expect(text).toContain('exit="2"');
     expect(text).toContain('a.ts:1:1 error TS1');
-    expect(h.logs.get('/tmp/pi-verify-gate/sess-0-typecheck.log')).toBe('a.ts:1:1 error TS1\n');
+    expect(h.logs.get('/tmp/log-0.log')).toBe('a.ts:1:1 error TS1\n');
     expect(h.notifications).toStrictEqual([]);
   });
 
@@ -103,8 +103,7 @@ describe('verify-gate behaviour', () => {
     expect(h.status()).toBe('✗ checks');
     expect(h.notifications).toStrictEqual([
       {
-        message:
-          'verify-gate: checks still failing after 2 rounds (typecheck). Last output: /tmp/pi-verify-gate/sess-2-typecheck.log',
+        message: 'verify-gate: checks still failing after 2 rounds (typecheck). Last output: /tmp/log-2.log',
         type: 'warning',
       },
     ]);
@@ -118,6 +117,7 @@ describe('verify-gate behaviour', () => {
 
     await expect(h.settle()).resolves.toBeUndefined();
     expect(h.ran()).toStrictEqual(['typecheck']);
+    expect(h.notifications.at(-1)?.message).toContain('checks remain unresolved');
   });
 
   it('shows ✓ after one failure and resets the round on the next user prompt', async () => {
@@ -213,7 +213,7 @@ describe('verify-gate behaviour', () => {
     ]);
     expect(h.calls.map((c) => c.command)).toStrictEqual(['/repo/.venv/bin/ruff', '/repo/.venv/bin/ruff']);
     expect(h.calls[0]?.args).toStrictEqual(['check', '--no-fix']);
-    expect(h.status()).toBe('✓ checks');
+    expect(h.status()).toBe('⚠ checks skipped');
   });
 
   it('does nothing while an ssh session is active', async () => {

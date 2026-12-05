@@ -25,6 +25,59 @@ describe('detectCommands', () => {
     ]);
   });
 
+  it.each([
+    ['npm@10.0.0', ['npm', 'run', '-s', 'lint']],
+    ['pnpm@9.0.0', ['pnpm', 'run', '-s', 'lint']],
+    ['yarn@4.0.0', ['yarn', 'run', 'lint']],
+    ['pnpm@9.0.0; touch /tmp/unsafe', ['npm', 'run', '-s', 'lint']],
+    ['other@1.0.0', ['npm', 'run', '-s', 'lint']],
+  ])('selects a fixed command for packageManager %s', (packageManager, cmd) => {
+    const fs = fsOf({ '/p/package.json': JSON.stringify({ packageManager, scripts: { lint: 'x' } }) });
+
+    expect(detectCommands('/p', fs, BOTH)).toStrictEqual([{ name: 'lint', cmd }]);
+  });
+
+  it('prefers check to individual package scripts while retaining Python checks', () => {
+    const fs = fsOf(
+      {
+        '/p/package.json': JSON.stringify({
+          packageManager: 'pnpm@9.0.0',
+          scripts: { check: 'all', lint: 'x', test: 'y' },
+        }),
+        '/p/ruff.toml': '',
+      },
+      ['/p/.venv/bin/ruff'],
+    );
+
+    expect(detectCommands('/p', fs, BOTH)).toStrictEqual([
+      { name: 'check', cmd: ['pnpm', 'run', '-s', 'check'] },
+      { name: 'ruff', cmd: ['.venv/bin/ruff', 'check', '--no-fix'] },
+    ]);
+    expect(detectCommands('/p', fs, { includeTests: false })).toStrictEqual([
+      { name: 'lint', cmd: ['pnpm', 'run', '-s', 'lint'] },
+      { name: 'ruff', cmd: ['.venv/bin/ruff', 'check', '--no-fix'] },
+    ]);
+  });
+
+  it('retains the make fallback when tests are excluded and only a package check exists', () => {
+    const fs = fsOf({
+      '/p/package.json': JSON.stringify({ scripts: { check: 'all' } }),
+      '/p/Makefile': 'check:\n\ttrue\n',
+    });
+
+    expect(detectCommands('/p', fs, { includeTests: false })).toStrictEqual([
+      { name: 'check', cmd: ['make', 'check'] },
+    ]);
+  });
+
+  it('skips an empty or non-string check script', () => {
+    for (const check of ['', '  ', 42, 'echo Error: no test specified && exit 1']) {
+      const fs = fsOf({ '/p/package.json': JSON.stringify({ scripts: { check, lint: 'x' } }) });
+
+      expect(detectCommands('/p', fs, BOTH)).toStrictEqual([{ name: 'lint', cmd: ['npm', 'run', '-s', 'lint'] }]);
+    }
+  });
+
   it('skips the npm placeholder test script', () => {
     const scripts = { test: 'echo Error: no test specified && exit 1', lint: 'x' };
     const fs = fsOf({ '/p/package.json': JSON.stringify({ scripts }) });

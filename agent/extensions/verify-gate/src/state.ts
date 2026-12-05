@@ -6,7 +6,7 @@ import type { Config } from './config.ts';
 export const STATUS_KEY = 'verify-gate';
 export const MESSAGE_TYPE = 'verify-gate';
 
-export type Phase = 'running' | 'pass' | 'fail' | undefined;
+export type Phase = 'running' | 'pass' | 'partial' | 'fail' | undefined;
 
 /** Mutable state of one pi session. `resetState` clears it on `session_start`. */
 export type State = {
@@ -18,10 +18,12 @@ export type State = {
   round: number;
   /** A successful `edit` or `write` ran since the last baseline. */
   edited: boolean;
+  bashRan: boolean;
   baseline: string | undefined;
-  /** Checks whose binary is missing; skipped for the rest of the session. */
+  /** Missing command/binary pairs already reported this session. */
   skipped: Set<string>;
   noChecksNoticed: boolean;
+  snapshotNoticed: boolean;
   last: string;
   ctx: ExtensionContext | undefined;
   unsubscribeSsh: (() => void) | undefined;
@@ -36,9 +38,11 @@ export function createState(): State {
     phase: undefined,
     round: 0,
     edited: false,
+    bashRan: false,
     baseline: undefined,
     skipped: new Set(),
     noChecksNoticed: false,
+    snapshotNoticed: false,
     last: 'no run yet',
     ctx: undefined,
     unsubscribeSsh: undefined,
@@ -52,9 +56,11 @@ export function resetState(state: State): void {
   state.phase = undefined;
   state.round = 0;
   state.edited = false;
+  state.bashRan = false;
   state.baseline = undefined;
   state.skipped = new Set();
   state.noChecksNoticed = false;
+  state.snapshotNoticed = false;
   state.last = 'no run yet';
   state.controller.abort();
   state.controller = new AbortController();
@@ -71,7 +77,12 @@ function statusText(state: State): string | undefined {
   if (!state.config.enabled || state.userOff) {
     return 'checks off';
   }
-  const texts = { running: '… checks', pass: '✓ checks', fail: '✗ checks' } as const;
+  const texts = {
+    running: '… checks',
+    pass: '✓ checks',
+    partial: '⚠ checks skipped',
+    fail: '✗ checks',
+  } as const;
   return state.phase === undefined ? undefined : texts[state.phase];
 }
 

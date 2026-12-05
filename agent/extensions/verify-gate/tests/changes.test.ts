@@ -32,6 +32,29 @@ function stat(path: string): ReturnType<StatFn> {
   }
 }
 
+function truncated(): Promise<ExecResult> {
+  return Promise.resolve({ stdout: '?? a\0', stderr: '', code: 0, killed: false, truncated: true });
+}
+
+function many(_command: string, args: string[]): Promise<ExecResult> {
+  return Promise.resolve({
+    stdout: args.includes('rev-parse')
+      ? '/repo\n'
+      : Array.from({ length: 10_001 }, (_, i) => `?? ${String(i)}\0`).join(''),
+    stderr: '',
+    code: 0,
+    killed: false,
+    truncated: false,
+  });
+}
+
+describe('snapshot limits', () => {
+  it('rejects truncated output and snapshots with too many paths', async () => {
+    await expect(fingerprint(truncated, '/repo', stat)).resolves.toBeUndefined();
+    await expect(fingerprint(many, '/repo', stat)).resolves.toBeUndefined();
+  });
+});
+
 describe('parsePorcelain', () => {
   it('returns both paths of a rename and skips nothing else', () => {
     expect(parsePorcelain('R  new.ts\0old.ts\0 M a.ts\0?? b.ts\0')).toStrictEqual(['new.ts', 'old.ts', 'a.ts', 'b.ts']);
@@ -101,6 +124,18 @@ describe.runIf(gitAvailable())('fingerprint', () => {
     write(project, 'new.ts', 'x');
 
     await expect(fingerprint(exec, project, stat)).resolves.not.toBe(again);
+  });
+
+  it('detects edits to a previously untracked nested file', async () => {
+    const project = repo();
+    write(project, 'new/nested/file.ts', 'one');
+    const before = await fingerprint(exec, project, stat);
+
+    expect(before).toBeTypeOf('string');
+
+    write(project, 'new/nested/file.ts', 'longer content');
+
+    await expect(fingerprint(exec, project, stat)).resolves.not.toBe(before);
   });
 
   it('notices a new mtime on an already modified file', async () => {

@@ -9,6 +9,7 @@ export type StatFn = (
 ) => { readonly size: number; readonly mtimeMs: number } | undefined;
 
 const GIT_TIMEOUT_MS = 5000;
+const MAX_STATUS_PATHS = 10_000;
 /** `XY ` before the path in a status entry. */
 const STATUS_PREFIX_LENGTH = 3;
 const RENAME_OR_COPY = /^(?:[RC]|.[RC])/u;
@@ -17,7 +18,7 @@ const STATUS_ARGS = [
   'status',
   '--porcelain=v1',
   '-z',
-  '--untracked-files=normal',
+  '--untracked-files=all',
 ];
 
 /** Paths in `status -z` output. A rename or copy entry `XY to` is followed by its source path. */
@@ -38,7 +39,7 @@ export function parsePorcelain(output: string): string[] {
 async function gitOutput(exec: ExecFn, cwd: string, args: string[]): Promise<string | undefined> {
   try {
     const result = await exec('git', args, { cwd, timeout: GIT_TIMEOUT_MS });
-    return result.code === 0 ? result.stdout : undefined;
+    return result.code === 0 && !result.truncated ? result.stdout : undefined;
   } catch {
     return undefined;
   }
@@ -63,9 +64,13 @@ export async function fingerprint(
   if (top === undefined) {
     return undefined;
   }
+  const paths = parsePorcelain(status);
+  if (paths.length > MAX_STATUS_PATHS) {
+    return undefined;
+  }
   const root = top.trim();
   const hash = createHash('sha256').update(status);
-  for (const path of parsePorcelain(status)) {
+  for (const path of paths) {
     const info = stat(join(root, path));
     hash.update(
       `\0${path}\0${info === undefined ? 'missing' : `${String(info.size)}:${String(info.mtimeMs)}`}`,

@@ -9,10 +9,10 @@ import type { Failure } from './message.ts';
 
 export type RunOutcome =
   | { readonly kind: 'pass'; readonly ran: number }
-  | { readonly kind: 'fail'; readonly failure: Failure }
+  | { readonly kind: 'partial'; readonly ran: number; readonly skipped: readonly string[] }
+  | { readonly kind: 'fail'; readonly failure: Failure; readonly skipped: readonly string[] }
   /** Aborted by the user: no result, no message. */
   | { readonly kind: 'aborted' }
-  /** Every check was skipped. */
   | { readonly kind: 'none' };
 
 export type RunInput = {
@@ -23,11 +23,10 @@ export type RunInput = {
   readonly timeoutSec: number;
   readonly outputLines: number;
   readonly resolveBin: (bin: string) => string | undefined;
-  /** Check names whose binary is missing; updated here, kept by the caller for the session. */
+  /** Missing command/binary pairs already reported this session. */
   readonly skipped: Set<string>;
   readonly notify: (message: string) => void;
-  readonly logPath: (name: string) => string;
-  readonly writeLog: (path: string, content: string) => Promise<void>;
+  readonly writeLog: (content: string) => Promise<string>;
 };
 
 const MS_PER_SECOND = 1000;
@@ -46,45 +45,69 @@ export function resolveBinary(
   return findOnPath(bin, env.PATH, isExecutable);
 }
 
+async function failure(
+  input: RunInput,
+  spec: CommandSpec,
+  exit: Failure['exit'],
+  output: string,
+): Promise<Failure> {
+  let log: string;
+  try {
+    log = await input.writeLog(output);
+  } catch (error) {
+    log = `unavailable (log write failed: ${String(error)})`;
+  }
+  return {
+    name: spec.name,
+    command: spec.cmd.join(' '),
+    exit,
+    log,
+    output: filterOutput({ output, outputLines: input.outputLines }),
+  };
+}
+
 async function runOne(
   input: RunInput,
   spec: CommandSpec,
   bin: string,
 ): Promise<Failure | 'pass' | 'aborted'> {
   const timeoutSec = spec.timeoutSec ?? input.timeoutSec;
-  const result = await input.exec(bin, spec.cmd.slice(1), {
-    cwd: input.cwd,
-    timeout: timeoutSec * MS_PER_SECOND,
-    signal: input.signal,
-  });
-  // A killed process is either the user's abort or our timeout; only the signal tells them apart.
+  let result: Awaited<ReturnType<ExecFn>>;
+  try {
+    result = await input.exec(bin, spec.cmd.slice(1), {
+      cwd: input.cwd,
+      timeout: timeoutSec * MS_PER_SECOND,
+      signal: input.signal,
+    });
+  } catch (error) {
+    if (input.signal.aborted) {
+      return 'aborted';
+    }
+    return failure(input, spec, 'error', `Could not execute check: ${String(error)}`);
+  }
   if (input.signal.aborted) {
     return 'aborted';
   }
-  const timedOut = result.killed;
-  if (!timedOut && result.code === 0) {
+  if (!result.killed && result.code === 0) {
     return 'pass';
   }
-  const output = mergeOutput(result.stdout, result.stderr);
-  const log = input.logPath(spec.name);
-  await input.writeLog(log, output);
-  return {
-    name: spec.name,
-    command: spec.cmd.join(' '),
-    exit: timedOut ? 'timeout' : result.code,
-    log,
-    output: filterOutput({ output, outputLines: input.outputLines }),
-  };
+  return failure(
+    input,
+    spec,
+    result.killed ? 'timeout' : result.code,
+    mergeOutput(result.stdout, result.stderr),
+  );
 }
 
 type Step = Failure | 'pass' | 'aborted' | 'skipped';
 
 async function step(input: RunInput, spec: CommandSpec): Promise<Step> {
   const [bin = ''] = spec.cmd;
-  const resolved = input.skipped.has(spec.name) ? undefined : input.resolveBin(bin);
+  const key = JSON.stringify([spec.name, bin]);
+  const resolved = input.resolveBin(bin);
   if (resolved === undefined) {
-    if (!input.skipped.has(spec.name)) {
-      input.skipped.add(spec.name);
+    if (!input.skipped.has(key)) {
+      input.skipped.add(key);
       input.notify(`verify-gate: ${bin} not found; skipping ${spec.name}`);
     }
     return 'skipped';
@@ -96,6 +119,7 @@ async function step(input: RunInput, spec: CommandSpec): Promise<Step> {
 /** Runs the checks one after another and stops at the first failure. */
 export async function runChecks(input: RunInput): Promise<RunOutcome> {
   let ran = 0;
+  const skipped: string[] = [];
   for (const spec of input.commands) {
     if (input.signal.aborted) {
       return { kind: 'aborted' };
@@ -105,9 +129,16 @@ export async function runChecks(input: RunInput): Promise<RunOutcome> {
       return { kind: 'aborted' };
     }
     if (outcome !== 'pass' && outcome !== 'skipped') {
-      return { kind: 'fail', failure: outcome };
+      return { kind: 'fail', failure: outcome, skipped };
     }
-    ran += outcome === 'pass' ? 1 : 0;
+    if (outcome === 'skipped') {
+      skipped.push(spec.name);
+    } else {
+      ran += 1;
+    }
+  }
+  if (skipped.length > 0) {
+    return { kind: 'partial', ran, skipped };
   }
   return ran === 0 ? { kind: 'none' } : { kind: 'pass', ran };
 }

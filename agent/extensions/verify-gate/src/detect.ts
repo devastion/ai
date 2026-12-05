@@ -42,7 +42,7 @@ const PYTHON_CHECKS: readonly PythonCheck[] = [
   },
 ];
 
-function npmScripts(cwd: string, fs: DetectFs): Record<string, unknown> {
+function packageJson(cwd: string, fs: DetectFs): Record<string, unknown> {
   const text = fs.read(join(cwd, 'package.json'));
   if (text === undefined) {
     return {};
@@ -53,17 +53,35 @@ function npmScripts(cwd: string, fs: DetectFs): Record<string, unknown> {
   } catch {
     return {};
   }
-  return isRecord(parsed) && isRecord(parsed['scripts']) ? parsed['scripts'] : {};
+  return isRecord(parsed) ? parsed : {};
 }
 
-function npmCommands(cwd: string, fs: DetectFs): CommandSpec[] {
-  const scripts = npmScripts(cwd, fs);
-  return ['typecheck', 'lint', 'test']
+function npmCommands(cwd: string, fs: DetectFs, includeTests: boolean): CommandSpec[] {
+  const pkg = packageJson(cwd, fs);
+  const scripts = isRecord(pkg['scripts']) ? pkg['scripts'] : {};
+  const manager = typeof pkg['packageManager'] === 'string' ? pkg['packageManager'] : '';
+  let executable = 'npm';
+  if (/^pnpm(?:@[^\s]+)?$/u.test(manager)) {
+    executable = 'pnpm';
+  } else if (/^yarn(?:@[^\s]+)?$/u.test(manager)) {
+    executable = 'yarn';
+  }
+  const names =
+    includeTests &&
+    typeof scripts['check'] === 'string' &&
+    scripts['check'].trim() !== '' &&
+    !NPM_PLACEHOLDER.test(scripts['check'].trim())
+      ? ['check']
+      : ['typecheck', 'lint', 'test'];
+  return names
     .filter((name) => {
       const script = scripts[name];
       return typeof script === 'string' && !NPM_PLACEHOLDER.test(script.trim());
     })
-    .map((name) => ({ name, cmd: ['npm', 'run', '-s', name] }));
+    .map((name) => ({
+      name,
+      cmd: executable === 'yarn' ? [executable, 'run', name] : [executable, 'run', '-s', name],
+    }));
 }
 
 function pythonCommands(cwd: string, fs: DetectFs): CommandSpec[] {
@@ -84,7 +102,7 @@ export function detectCommands(
   fs: DetectFs,
   options: { readonly includeTests: boolean },
 ): CommandSpec[] {
-  const found = [...npmCommands(cwd, fs), ...pythonCommands(cwd, fs)].filter(
+  const found = [...npmCommands(cwd, fs, options.includeTests), ...pythonCommands(cwd, fs)].filter(
     (spec) => options.includeTests || (spec.name !== 'test' && spec.name !== 'pytest'),
   );
   if (found.length > 0) {
