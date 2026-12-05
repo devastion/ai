@@ -34,7 +34,7 @@ function validTitle(title: string): boolean {
 }
 
 // The action dispatcher validates each independent state transition.
-// oxlint-disable-next-line eslint/complexity, eslint/max-statements
+// oxlint-disable-next-line eslint/complexity
 export function applyAction(state: TodoState, action: Action): TodoState {
   if (action.action === 'list') {
     return state;
@@ -47,6 +47,14 @@ export function applyAction(state: TodoState, action: Action): TodoState {
       )
     ) {
       throw new Error('The list comes from an approved plan; use update or add, not set.');
+    }
+    if (
+      action.action === 'set' &&
+      state.items.some(
+        (item) => item.source === 'user' && item.status !== 'done' && item.status !== 'cancelled',
+      )
+    ) {
+      throw new Error('The list contains unfinished user todos; use update or add, not set.');
     }
     if (action.items.some((item) => !validTitle(item.title))) {
       throw new Error('Titles must be between 1 and 120 characters.');

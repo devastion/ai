@@ -1,11 +1,11 @@
-/* oxlint-disable eslint/max-lines, eslint/max-lines-per-function, eslint/max-statements, eslint/complexity -- the runtime registers related session handlers over shared state */
+/* oxlint-disable eslint/max-lines, eslint/complexity -- the runtime registers related session handlers over shared state */
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { emitMetric, isRecord } from '@devastion/pi-lib';
 import { getAgentDir } from '@earendil-works/pi-coding-agent';
 import type { ExtensionAPI, ExtensionContext } from '@earendil-works/pi-coding-agent';
-import { Text } from '@earendil-works/pi-tui';
+import { Text, truncateToWidth } from '@earendil-works/pi-tui';
 import { Type } from 'typebox';
 
 import { list, widget } from './format.ts';
@@ -42,6 +42,7 @@ const schema = Type.Object({
 type Config = { remindOnSettle: boolean; widgetLines: number; hideAfterDoneSec: number };
 const MS_PER_SECOND = 1000;
 const MIN_WIDGET_LINES = 2;
+const ANIMATION_INTERVAL_MS = 250;
 const defaults: Config = {
   remindOnSettle: true,
   widgetLines: 8,
@@ -75,10 +76,41 @@ export function createTodo(pi: ExtensionAPI): void {
       'todo',
       open.length > 0 ? `☑ ${String(done)}/${String(state.items.length)}` : undefined,
     );
-    ctx.ui.setWidget(
-      'todo',
-      enabled && !hidden && state.items.length > 0 ? widget(state, config.widgetLines) : undefined,
-    );
+    if (enabled && !hidden && state.items.length > 0 && ctx.mode === 'tui') {
+      const snapshot = state;
+      const max = config.widgetLines;
+      ctx.ui.setWidget('todo', (tui, theme) => {
+        const frames = ['◐', '◓', '◑', '◒'];
+        let frame = 0;
+        const ticker = snapshot.items.some((item) => item.status === 'in_progress')
+          ? setInterval(() => {
+              frame = (frame + 1) % frames.length;
+              tui.requestRender();
+            }, ANIMATION_INTERVAL_MS)
+          : undefined;
+        return {
+          render: (width) =>
+            widget(snapshot, max, frames[frame] ?? '◐', (tone, text) => theme.fg(tone, text)).map(
+              (text) => truncateToWidth(text, width),
+            ),
+          invalidate: () => {
+            // No cached rendering.
+          },
+          dispose: () => {
+            if (ticker) {
+              clearInterval(ticker);
+            }
+          },
+        };
+      });
+    } else {
+      ctx.ui.setWidget(
+        'todo',
+        enabled && !hidden && state.items.length > 0
+          ? widget(state, config.widgetLines, '◐', (_tone, text) => text)
+          : undefined,
+      );
+    }
     if (open.length === 0 && state.items.length > 0 && !hidden) {
       timer = setTimeout(() => {
         hidden = true;
@@ -155,6 +187,7 @@ export function createTodo(pi: ExtensionAPI): void {
     if (timer) {
       clearTimeout(timer);
     }
+    ctx?.ui.setWidget('todo', undefined);
   });
   pi.on('before_agent_start', () => {
     reminded = false;
@@ -295,12 +328,25 @@ export function createTodo(pi: ExtensionAPI): void {
           return;
         }
         if (cmd === 'clear' && (value === '' || value === 'done')) {
-          if (
-            !value &&
-            unfinished().length > 0 &&
-            !(await context.ui.confirm('Clear unfinished todo items?', 'Remove all todo items?'))
-          ) {
-            return;
+          if (!value && unfinished().length > 0) {
+            if (!context.hasUI) {
+              context.ui.notify(
+                'Cannot clear unfinished todo items without confirmation.',
+                'warning',
+              );
+              return;
+            }
+            const initialState = state;
+            const initialGeneration = generation;
+            if (
+              !(await context.ui.confirm('Clear unfinished todo items?', 'Remove all todo items?'))
+            ) {
+              return;
+            }
+            if (generation !== initialGeneration || state !== initialState) {
+              context.ui.notify('Todo list or branch changed; nothing was cleared.', 'warning');
+              return;
+            }
           }
           commit({ ...state, items: value ? unfinished() : [] }, 'clear');
           return;
@@ -370,7 +416,6 @@ export function createTodo(pi: ExtensionAPI): void {
     }
   });
 }
-// oxlint-disable-next-line import/no-default-export -- pi loads the default export
 export default function todo(pi: ExtensionAPI): void {
   createTodo(pi);
 }

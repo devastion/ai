@@ -15,18 +15,36 @@ export function list(state: TodoState): string {
     ? state.items.map((item) => line(item)).join('\n')
     : 'No todo items.';
 }
-export function widget(state: TodoState, max: number): string[] {
+export function widget(
+  state: TodoState,
+  max: number,
+  frame: string,
+  color: (color: 'accent' | 'dim' | 'success' | 'warning', text: string) => string,
+): string[] {
   const done = state.items.filter((item) => item.status === 'done').length;
   const open = state.items.filter((item) => item.status !== 'done' && item.status !== 'cancelled');
-  const finished = state.items.length - open.length;
   const available = Math.max(0, max - 1);
-  const shown = open.slice(0, Math.max(0, available - (finished ? 1 : 0)));
+  const needsOverflow = state.items.length > available;
+  const shown = open.slice(
+    0,
+    Math.max(0, available - (needsOverflow || open.length < state.items.length ? 1 : 0)),
+  );
   const hidden = state.items.length - shown.length;
   return [
-    `Todo ${String(done)}/${String(state.items.length)}`,
-    ...shown.map((item) => line(item)),
+    color('accent', `☑ Todo ${String(done)}/${String(state.items.length)}`),
+    ...shown.map((item) => {
+      const icon = item.status === 'in_progress' ? frame : '○';
+      const tone = item.status === 'in_progress' ? 'accent' : 'dim';
+      const marker = item.status === 'blocked' ? color('warning', '◆') : color(tone, icon);
+      return `${marker} #${String(item.id)} ${item.title}${item.note !== undefined && item.note !== '' ? ` — ${item.note}` : ''}`;
+    }),
     ...(hidden && shown.length < available
-      ? [`+${String(hidden)} ${finished === hidden ? 'done' : 'more'}`]
+      ? [
+          color(
+            'dim',
+            `+${String(hidden)} ${state.items.length - open.length === hidden ? 'done' : 'more'}`,
+          ),
+        ]
       : []),
   ];
 }
