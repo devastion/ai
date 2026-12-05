@@ -20,11 +20,13 @@ describe('tool_call gate', () => {
   it('lets everything through while plan mode is off', async () => {
     const h = await createHarness();
     await h.start();
+
     await expect(h.call('edit', { path: 'a' })).resolves.toBeUndefined();
   });
 
   it('blocks tools that are not plan tools, with the exact reason', async () => {
     const h = await on();
+
     await expect(h.call('edit', { path: 'a' })).resolves.toStrictEqual({
       block: true,
       reason:
@@ -37,6 +39,7 @@ describe('tool_call gate', () => {
     'blocks %s even though it is registered',
     async (tool) => {
       const h = await on();
+
       await expect(verdict(h, tool, {})).resolves.toBe('block');
     },
   );
@@ -53,20 +56,23 @@ describe('tool_call gate', () => {
       'get_subagent_result',
       'list_subagents',
     ]) {
-      // oxlint-disable-next-line eslint/no-await-in-loop -- sequential calls are the point
       await expect(h.call(tool, {})).resolves.toBeUndefined();
     }
   });
 
   it('allows a tool from allowTools but still blocks a forbidden one', async () => {
     const h = await on({ allTools: ['read', 'bash', 'custom_read'], config: { allowTools: ['custom_read'] } });
+
     await expect(h.call('custom_read', {})).resolves.toBeUndefined();
   });
 
   it('gates bash through the allowlist', async () => {
     const h = await on();
+
     await expect(h.call('bash', { command: 'git status && ls' })).resolves.toBeUndefined();
+
     const blocked = await h.call('bash', { command: 'rm -rf node_modules' });
+
     expect(blocked).toStrictEqual({
       block: true,
       reason:
@@ -78,23 +84,27 @@ describe('tool_call gate', () => {
     const h = await on();
     const command = `rm ${'x'.repeat(200)}`;
     const blocked = await h.call('bash', { command });
+
     expect(blocked?.reason).toContain(`\`${command.slice(0, 80)}\``);
     expect(blocked?.reason).not.toContain(command.slice(0, 81));
   });
 
   it('blocks bash without a string command', async () => {
     const h = await on();
+
     await expect(verdict(h, 'bash', {})).resolves.toBe('block');
   });
 
   it('honours bash.allow.add prefixes', async () => {
     const h = await on({ config: { bashAllow: [['make', '-n']] } });
+
     await expect(h.call('bash', { command: 'make -n all' })).resolves.toBeUndefined();
     await expect(verdict(h, 'bash', { command: 'make all' })).resolves.toBe('block');
   });
 
   it('allows Agent only for a listed type and without resume', async () => {
     const h = await on();
+
     await expect(h.call('Agent', { subagent_type: 'planner', prompt: 'x' })).resolves.toBeUndefined();
     await expect(h.call('Agent', { subagent_type: 'scout' })).resolves.toBeUndefined();
     await expect(h.call('Agent', { subagent_type: 'implementer' })).resolves.toStrictEqual({
@@ -109,6 +119,7 @@ describe('tool_call gate', () => {
   it('blocks Agent calls with isolation, schedule or any unknown key', async () => {
     const h = await on();
     const base = { subagent_type: 'planner', prompt: 'x', description: 'd' };
+
     await expect(verdict(h, 'Agent', { ...base, isolation: 'worktree' })).resolves.toBe('block');
     await expect(verdict(h, 'Agent', { ...base, schedule: 'daily' })).resolves.toBe('block');
     await expect(verdict(h, 'Agent', { ...base, cwd: '/tmp' })).resolves.toBe('block');
@@ -127,13 +138,13 @@ describe('tool_call gate', () => {
   it('does not allow agents that have bash by default', async () => {
     const h = await on();
     for (const agent of ['reviewer', 'security-reviewer', 'debugger']) {
-      // oxlint-disable-next-line eslint/no-await-in-loop -- sequential calls are the point
       await expect(verdict(h, 'Agent', { subagent_type: agent })).resolves.toBe('block');
     }
   });
 
   it('honours allowAgents', async () => {
     const h = await on({ config: { allowAgents: ['reviewer'] } });
+
     await expect(h.call('Agent', { subagent_type: 'reviewer' })).resolves.toBeUndefined();
     await expect(verdict(h, 'Agent', { subagent_type: 'planner' })).resolves.toBe('block');
   });
@@ -144,6 +155,7 @@ describe('tool_call gate', () => {
     await h.call('bash', { command: 'rm a' });
     await h.command('status');
     const text = h.messages().at(-1) ?? '';
+
     expect(text).toContain('Plan mode is on');
     expect(text).toContain('- edit: Plan mode is on: edit is disabled.');
     expect(text).toContain('- bash: Plan mode: `rm a`');
@@ -153,6 +165,7 @@ describe('tool_call gate', () => {
 describe('submit_plan', () => {
   it('is registered inactive', async () => {
     const h = await createHarness();
+
     expect(h.core.tools.get('submit_plan')).toMatchObject({ defaultActive: false });
   });
 
@@ -160,6 +173,7 @@ describe('submit_plan', () => {
     const h = await createHarness();
     await h.start();
     const result = await h.submit();
+
     expect(result).toMatchObject({ isError: true });
     expect(result.content[0]?.text).toBe('Plan mode is off; just do the work.');
     expect(h.planEntries()).toHaveLength(0);
@@ -170,6 +184,7 @@ describe('submit_plan', () => {
     await h.start();
     await h.command('on');
     const result = await h.submit();
+
     expect(result.content[0]?.text).toBe('Plan recorded. Approval needs the interactive UI; stop and wait.');
     expect(h.selects).toHaveLength(0);
     expect(h.planEntries()).toHaveLength(1);
@@ -183,6 +198,7 @@ describe('submit_plan', () => {
     await h.command('on');
     const result = await h.submit();
     const text = result.content[0]?.text ?? '';
+
     expect(text.split('\n\n')[0]).toBe(
       'Approved. Plan mode is off and all tools are back. Execute the plan step by step and verify each step as planned.',
     );
@@ -198,6 +214,7 @@ describe('submit_plan', () => {
     await h.start();
     await h.command('on');
     await h.submit();
+
     expect(h.selects[0]?.title).toBe('Plan: Add a flag');
     expect(h.selects[0]?.options).toStrictEqual(['Execute', 'Refine', 'Cancel']);
     expect(h.selects[0]?.opts).toMatchObject({ blockedKind: 'permission' });
@@ -209,6 +226,7 @@ describe('submit_plan', () => {
     await h.start();
     await h.command('on');
     await h.submit(PLAN_WITH_QUESTION);
+
     expect(h.selects[0]?.options).toStrictEqual(['Refine', 'Execute', 'Cancel']);
   });
 
@@ -217,6 +235,7 @@ describe('submit_plan', () => {
     await h.start();
     await h.command('on');
     const result = await h.submit();
+
     expect(h.inputs).toStrictEqual(['What should change?']);
     expect(result.content[0]?.text).toBe(
       'Not approved yet. Change the plan: split step 1. Then call submit_plan again.',
@@ -230,6 +249,7 @@ describe('submit_plan', () => {
     await h.start();
     await h.command('on');
     const result = await h.submit();
+
     expect(result.content[0]?.text).toBe("The user didn't approve the plan. Stop and wait for the user.");
     expect(h.planEntries().at(-1)?.data).toMatchObject({ decision: 'cancel' });
     expect(h.status()).toBe('⏸ plan');
@@ -241,6 +261,7 @@ describe('submit_plan', () => {
     await h.start();
     await h.command('on');
     const result = await h.submit();
+
     expect(result.content[0]?.text).toContain("didn't approve");
   });
 
@@ -250,6 +271,7 @@ describe('submit_plan', () => {
     await h.command('on');
     await h.submit();
     await h.submit();
+
     expect(h.metrics).toStrictEqual([
       { ext: 'readonly', name: 'decision', data: { decision: 'cancel', steps: 1 } },
       { ext: 'readonly', name: 'decision', data: { decision: 'execute', steps: 1 } },
@@ -263,6 +285,7 @@ describe('submit_plan', () => {
     const result = await h.submit();
     const tool = h.core.tools.get('submit_plan');
     const lines = tool?.renderResult(result, { expanded: false, isPartial: false }, theme).render(100) ?? [];
+
     expect(lines.join('\n')).toContain('# Plan: Add a flag');
     expect(lines.join('\n')).toContain('1. Edit the parser');
   });

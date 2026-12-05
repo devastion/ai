@@ -11,6 +11,7 @@ describe('submit_plan with savePlans', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2026, 0, 5, 7, 3));
   });
+
   afterEach(() => {
     vi.useRealTimers();
   });
@@ -30,10 +31,13 @@ describe('submit_plan with savePlans', () => {
       await h.submit();
       const listed = await readdir(join(cwd, 'plans'));
       const files = listed.toSorted();
+
       expect(files).toHaveLength(2);
       expect(files).toStrictEqual(['2026-01-05-0703-add-a-flag-2.md', '2026-01-05-0703-add-a-flag.md']);
       expect(first.content[0]?.text).toContain(`Saved the plan to ${join(cwd, 'plans')}`);
+
       const text = await readFile(join(cwd, 'plans', files[0] ?? ''), 'utf8');
+
       expect(text).toContain('# Plan: Add a flag');
     } finally {
       await rm(cwd, { recursive: true, force: true });
@@ -55,6 +59,7 @@ describe('submit_plan with savePlans', () => {
       await cancel.start();
       await cancel.command('on');
       await cancel.submit();
+
       await expect(readdir(cwd)).resolves.toStrictEqual([]);
     } finally {
       await rm(cwd, { recursive: true, force: true });
@@ -72,6 +77,7 @@ describe('submit_plan with savePlans', () => {
       await h.start();
       await h.command('on');
       const result = await h.submit();
+
       expect(result.content[0]?.text).toContain('The plan could not be saved');
       expect(result.content[0]?.text).toMatch(/^Approved\./u);
       expect(h.status()).toBeUndefined();

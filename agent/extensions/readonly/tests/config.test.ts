@@ -33,6 +33,7 @@ describe('parseConfig', () => {
       },
       'p.json',
     );
+
     expect(warnings).toStrictEqual([]);
     expect(config).toStrictEqual({
       shortcut: 'ctrl+shift+p',
@@ -50,6 +51,7 @@ describe('parseConfig', () => {
       { allowTools: ['codemode', 'tool_search', 'SubagentWorkflow', 'steer_subagent', 'TaskExecute', 'ok'] },
       'p.json',
     );
+
     expect(config.allowTools).toStrictEqual(['ok']);
     expect(warnings).toHaveLength(1);
     expect(warnings[0]).toContain('codemode, tool_search, SubagentWorkflow, steer_subagent, TaskExecute');
@@ -64,6 +66,7 @@ describe('parseConfig', () => {
     ['bad savePlans', { savePlans: 'yes', allowAgents: ['x'] }],
   ])('gives the defaults and one warning for %s', (_name, json) => {
     const { config, warnings } = parseConfig(json, 'p.json');
+
     expect(config).toStrictEqual(defaultConfig());
     expect(warnings).toHaveLength(1);
     expect(warnings[0]).toContain('p.json');
@@ -72,6 +75,7 @@ describe('parseConfig', () => {
 
 describe('loadConfig', () => {
   const dirs: string[] = [];
+
   afterEach(async () => {
     await Promise.all(
       dirs.splice(0).map(async (dir) => {
@@ -84,9 +88,12 @@ describe('loadConfig', () => {
     const dir = await mkdtemp(join(tmpdir(), 'readonly-cfg-'));
     dirs.push(dir);
     const path = join(dir, 'readonly.json');
+
     await expect(loadConfig(path)).resolves.toStrictEqual({ config: defaultConfig(), warnings: [] });
+
     await writeFile(path, '{ nope');
     const loaded = await loadConfig(path);
+
     expect(loaded.config).toStrictEqual(defaultConfig());
     expect(loaded.warnings).toHaveLength(1);
   });

@@ -16,7 +16,12 @@ function Strings(description: string): TArray<TString> {
   return Type.Array(Type.String(), { description });
 }
 const StepSchema = Type.Object({
-  title: Type.String({ description: 'What to do in this step.' }),
+  title: Type.String({
+    minLength: 1,
+    maxLength: 120,
+    pattern: String.raw`\S`,
+    description: 'What to do in this step.',
+  }),
   files: Type.Optional(Strings('Files this step touches.')),
   verify: Type.Optional(Type.String({ description: 'The check that proves the step worked.' })),
 });
@@ -105,7 +110,6 @@ export async function writePlanFile(
   for (let n = 1; n <= MAX_FILE_TRIES; n += 1) {
     const path = join(dir, `${base}${n === 1 ? '' : `-${String(n)}`}.md`);
     try {
-      // oxlint-disable-next-line eslint/no-await-in-loop -- each try depends on the previous one failing
       await writeFile(path, text, { flag: 'wx' });
       return path;
     } catch (error: unknown) {

@@ -1,4 +1,4 @@
-/* oxlint-disable eslint/require-await, typescript/require-await, typescript/strict-void-return, typescript/promise-function-async, typescript/explicit-function-return-type, typescript/explicit-module-boundary-types -- test doubles record into mutable arrays; the harness return type is inferred and exported as `Harness` */
+/* oxlint-disable eslint/require-await, typescript/require-await, typescript/strict-void-return, typescript/explicit-module-boundary-types -- test doubles record into mutable arrays; the harness return type is inferred and exported as `Harness` */
 import { createFakePiCore, createUiRecord, recordingUi } from '@devastion/pi-lib/testing';
 
 import { defaultConfig } from '../src/config.ts';

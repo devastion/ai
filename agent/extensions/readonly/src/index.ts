@@ -178,7 +178,6 @@ export async function createReadonlyMode(pi: ExtensionAPI, deps: Deps): Promise<
 }
 
 /** Plan mode: read-only exploration, then `submit_plan` for approval. */
-// oxlint-disable-next-line import/no-default-export -- pi loads an extension through its default export
 export default async function readonlyMode(pi: ExtensionAPI): Promise<void> {
   await createReadonlyMode(pi, realDeps());
 }

@@ -25,6 +25,7 @@ describe('enter and leave', () => {
     const h = await createHarness({ activeTools: ['read', 'edit', 'bash'] });
     await h.start();
     await h.command('on');
+
     expect([...h.core.activeTools].toSorted()).toStrictEqual([...PLAN_TOOLS].toSorted());
     expect(h.stateEntries().at(-1)?.data).toStrictEqual({
       active: true,
@@ -38,6 +39,7 @@ describe('enter and leave', () => {
     const h = await createHarness({ allTools: ['read', 'edit'] });
     await h.start();
     await h.command('on');
+
     expect(h.core.activeTools).toStrictEqual(['read', 'submit_plan'].filter((name) => h.names.includes(name)));
   });
 
@@ -46,6 +48,7 @@ describe('enter and leave', () => {
     await h.start();
     await h.command('on');
     await h.command('off');
+
     expect(h.core.activeTools).toStrictEqual(['read', 'edit', 'bash']);
     expect(h.status()).toBeUndefined();
     expect(h.stateEntries().at(-1)?.data).toStrictEqual({ active: false, savedTools: [] });
@@ -58,6 +61,7 @@ describe('enter and leave', () => {
     await h.command('on');
     h.core.activeTools = [...h.core.activeTools, 'late', 'gone'];
     await h.command('off');
+
     expect(h.core.activeTools).toStrictEqual(['read', 'edit', 'late']);
   });
 
@@ -66,6 +70,7 @@ describe('enter and leave', () => {
     await h.start();
     await h.command('on');
     await h.command('off');
+
     expect(h.core.activeTools).toStrictEqual(['read']);
   });
 
@@ -74,9 +79,12 @@ describe('enter and leave', () => {
     await h.start();
     await h.command('on');
     await h.command('on');
+
     expect(h.stateEntries()).toHaveLength(1);
+
     await h.command('off');
     await h.command('off');
+
     expect(h.stateEntries()).toHaveLength(2);
   });
 });
@@ -88,10 +96,13 @@ describe('following the branch', () => {
       activeTools: ['read', 'edit', 'bash', 'write'],
     });
     await h.start('resume');
+
     expect([...h.core.activeTools].toSorted()).toStrictEqual([...PLAN_TOOLS].toSorted());
     expect(h.status()).toBe('⏸ plan');
     await expect(verdict(h, 'edit', {})).resolves.toBe('block');
+
     await h.command('off');
+
     expect(h.core.activeTools).toStrictEqual(['read', 'edit', 'bash']);
   });
 
@@ -102,6 +113,7 @@ describe('following the branch', () => {
     // Switch the live harness to a branch that has no readonly entry.
     h.core.entries.length = 0;
     await h.tree();
+
     expect(h.core.activeTools).toStrictEqual(['read', 'edit']);
     expect(h.status()).toBeUndefined();
     expect(h.stateEntries()).toHaveLength(0);
@@ -112,6 +124,7 @@ describe('following the branch', () => {
     await h.start();
     h.core.entries.push({ type: 'readonly:state', data: { active: true, savedTools: ['read', 'edit'] } });
     await h.tree();
+
     expect(h.status()).toBe('⏸ plan');
     await expect(verdict(h, 'edit', {})).resolves.toBe('block');
   });
@@ -121,11 +134,14 @@ describe('following the branch', () => {
       branch: [stateEntry(true, ['read']), { type: 'compaction', summary: 's' }, { type: 'message', message: {} }],
     });
     await h.start('resume');
+
     expect(h.status()).toBe('⏸ plan');
+
     const off = await createHarness({
       branch: [stateEntry(true, ['read']), stateEntry(false, []), { type: 'compaction', summary: 's' }],
     });
     await off.start('resume');
+
     expect(off.status()).toBeUndefined();
   });
 
@@ -134,6 +150,7 @@ describe('following the branch', () => {
       branch: [stateEntry(true, ['read']), { type: 'custom', customType: 'readonly:state', data: { active: 'yes' } }],
     });
     await h.start('resume');
+
     expect(h.status()).toBe('⏸ plan');
   });
 
@@ -142,6 +159,7 @@ describe('following the branch', () => {
       branch: [{ type: 'custom', customType: 'readonly:state', data: { active: 'yes' } }],
     });
     await h.start('resume');
+
     expect(h.status()).toBeUndefined();
   });
 });
@@ -150,6 +168,7 @@ describe('--plan', () => {
   it('turns plan mode on at startup', async () => {
     const h = await createHarness({ flags: { plan: true } });
     await h.start('startup');
+
     expect(h.status()).toBe('⏸ plan');
     expect(h.stateEntries()).toHaveLength(1);
   });
@@ -157,12 +176,14 @@ describe('--plan', () => {
   it.each(['resume', 'new', 'fork', 'reload'])('is ignored on session_start reason %s', async (reason) => {
     const h = await createHarness({ flags: { plan: true } });
     await h.start(reason);
+
     expect(h.status()).toBeUndefined();
   });
 
   it('is off without the flag', async () => {
     const h = await createHarness();
     await h.start('startup');
+
     expect(h.status()).toBeUndefined();
   });
 });

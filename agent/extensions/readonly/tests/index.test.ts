@@ -9,6 +9,7 @@ Plan mode is on. You can read and search but not change files, run builds, or st
 describe('registration', () => {
   it('registers the flag, command, shortcut and tool', async () => {
     const h = await createHarness();
+
     expect(h.flagNames).toStrictEqual(['plan']);
     expect(h.shortcuts.map((s) => s.shortcut)).toStrictEqual(['ctrl+alt+p']);
     expect([...h.core.tools.keys()]).toContain('submit_plan');
@@ -20,11 +21,13 @@ describe('registration', () => {
 
   it('uses the configured shortcut', async () => {
     const h = await createHarness({ config: { shortcut: 'ctrl+shift+p' } });
+
     expect(h.shortcuts.map((s) => s.shortcut)).toStrictEqual(['ctrl+shift+p']);
   });
 
   it('registers the tool_call gate after the other handlers', async () => {
     const h = await createHarness();
+
     expect(h.core.handlerCount('tool_call')).toBe(1);
   });
 });
@@ -34,12 +37,19 @@ describe('commands and shortcut', () => {
     const h = await createHarness();
     await h.start();
     await h.command('on');
+
     expect(h.status()).toBe('⏸ plan');
+
     await h.command('off');
+
     expect(h.status()).toBeUndefined();
+
     await h.command('');
+
     expect(h.status()).toBe('⏸ plan');
+
     await h.command('');
+
     expect(h.status()).toBeUndefined();
     expect(h.messages()).toStrictEqual(['Plan mode on', 'Plan mode off', 'Plan mode on', 'Plan mode off']);
   });
@@ -48,8 +58,11 @@ describe('commands and shortcut', () => {
     const h = await createHarness();
     await h.start();
     await h.shortcuts[0]?.handler(h.ctx());
+
     expect(h.status()).toBe('⏸ plan');
+
     await h.shortcuts[0]?.handler(h.ctx());
+
     expect(h.status()).toBeUndefined();
   });
 
@@ -59,6 +72,7 @@ describe('commands and shortcut', () => {
     await h.command('status');
     await h.command('on');
     await h.command('status');
+
     expect(h.messages()).toStrictEqual(['Plan mode is off', 'Plan mode on', 'Plan mode is on']);
   });
 
@@ -66,10 +80,13 @@ describe('commands and shortcut', () => {
     const h = await createHarness({ selectAnswers: ['Cancel'] });
     await h.start();
     await h.command('show');
+
     expect(h.messages().at(-1)).toBe('No plan has been submitted on this branch.');
+
     await h.command('on');
     await h.submit();
     await h.command('show');
+
     expect(h.messages().at(-1)).toContain('# Plan: Add a flag');
     expect(h.messages().at(-1)).toContain('Decision: cancel');
   });
@@ -78,6 +95,7 @@ describe('commands and shortcut', () => {
     const h = await createHarness();
     await h.start();
     await h.command('later');
+
     expect(h.ui.notifications.at(-1)).toStrictEqual({
       message: 'Usage: /readonly [on|off|status|show]',
       type: 'warning',
@@ -90,6 +108,7 @@ describe('input event', () => {
     const h = await createHarness();
     await h.start();
     const result = await h.input('/plan add a thing');
+
     expect(result).toStrictEqual({ action: 'continue' });
     expect(h.status()).toBe('⏸ plan');
     expect(h.messages()).toStrictEqual(['Plan mode on']);
@@ -99,6 +118,7 @@ describe('input event', () => {
     const h = await createHarness();
     await h.start();
     await h.input('/plan x');
+
     await expect(h.call('Agent', { subagent_type: 'planner' })).resolves.toBeUndefined();
     await expect(verdict(h, 'Agent', { subagent_type: 'implementer' })).resolves.toBe('block');
   });
@@ -106,12 +126,15 @@ describe('input event', () => {
   it('ignores other input and does not notify twice', async () => {
     const h = await createHarness();
     await h.start();
+
     await expect(h.input('/review')).resolves.toStrictEqual({ action: 'continue' });
     await expect(h.input('plan this')).resolves.toStrictEqual({ action: 'continue' });
     await expect(h.input('/planning')).resolves.toStrictEqual({ action: 'continue' });
     expect(h.status()).toBeUndefined();
+
     await h.input('/plan');
     await h.input('/plan again');
+
     expect(h.messages()).toStrictEqual(['Plan mode on']);
   });
 
@@ -119,8 +142,11 @@ describe('input event', () => {
     const h = await createHarness({ config: { autoOnTemplates: ['design'] } });
     await h.start();
     await h.input('/plan x');
+
     expect(h.status()).toBeUndefined();
+
     await h.input('/design x');
+
     expect(h.status()).toBe('⏸ plan');
   });
 });
@@ -129,11 +155,16 @@ describe('before_agent_start', () => {
   it('appends the readonly block while on only', async () => {
     const h = await createHarness();
     await h.start();
+
     await expect(h.beforeStart()).resolves.toBeUndefined();
+
     await h.command('on');
     const started = await h.beforeStart();
+
     expect(started?.systemPrompt).toBe(`BASE\n\n${PROMPT}`);
+
     await h.command('off');
+
     await expect(h.beforeStart()).resolves.toBeUndefined();
   });
 });
@@ -147,6 +178,7 @@ describe('status events', () => {
     await h.command('on');
     h.statusEvents.length = 0;
     h.core.events.emit('readonly/status/request/v1', {});
+
     expect(h.statusEvents).toStrictEqual([{ active: true }]);
   });
 });
@@ -156,6 +188,7 @@ describe('config warnings', () => {
     const h = await createHarness({ warnings: ['readonly: bad config; using defaults'] });
     await h.start();
     await h.start('resume');
+
     expect(h.ui.notifications).toStrictEqual([{ message: 'readonly: bad config; using defaults', type: 'warning' }]);
   });
 });

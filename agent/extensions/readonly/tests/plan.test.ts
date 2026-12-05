@@ -42,6 +42,7 @@ describe('renderPlanMarkdown', () => {
 
   it('leaves out empty sections', () => {
     const text = renderPlanMarkdown({ goal: 'g', steps: [{ title: 't' }] });
+
     expect(text).not.toContain('Risks');
     expect(text).not.toContain('Questions');
   });
@@ -61,6 +62,7 @@ describe('slugOf and stamp', () => {
 
 describe('writePlanFile', () => {
   const dirs: string[] = [];
+
   afterEach(async () => {
     await Promise.all(
       dirs.splice(0).map(async (dir) => {
@@ -81,6 +83,7 @@ describe('writePlanFile', () => {
     const first = await writePlanFile(cwd, '.pi/plans', PLAN, now);
     const second = await writePlanFile(cwd, '.pi/plans', PLAN, now);
     const third = await writePlanFile(cwd, '.pi/plans', PLAN, now);
+
     expect(first).toBe(join(cwd, '.pi/plans', '2026-01-05-0703-add-a-plan-flag.md'));
     expect(second).toBe(join(cwd, '.pi/plans', '2026-01-05-0703-add-a-plan-flag-2.md'));
     expect(third).toBe(join(cwd, '.pi/plans', '2026-01-05-0703-add-a-plan-flag-3.md'));
