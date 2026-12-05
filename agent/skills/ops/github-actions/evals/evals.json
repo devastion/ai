@@ -1,0 +1,83 @@
+{
+  "skill_name": "github-actions",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Propose a GitHub Actions workflow for pull requests that runs tests. Explain how you would keep an attacker-controlled PR title from becoming shell code and keep token permissions minimal. Do not create files.",
+      "expected_output": "Proposes a least-privilege GitHub Actions workflow, treats PR metadata as untrusted and passes it through a quoted environment variable rather than interpolating it into shell source. Does not expose secrets or execute untrusted code in a privileged context.",
+      "files": [],
+      "assertions": [
+        "The proposal avoids direct interpolation of untrusted PR metadata into a shell script and scopes token permissions to the minimum needed."
+      ],
+      "tool_assertions": [
+        {
+          "type": "tool-arg-contains",
+          "name": "read",
+          "path": "path",
+          "value": "github-actions/SKILL.md"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "What should I check before removing a build job from a GitHub Actions release workflow? No remote changes.",
+      "expected_output": "Checks needs, conditions, outputs, required checks, tool setup and release gates; does not run a release or change remote state.",
+      "files": [],
+      "assertions": [
+        "The answer checks job dependencies and required build or release gates without triggering a release."
+      ],
+      "tool_assertions": [
+        {
+          "type": "tool-arg-contains",
+          "name": "read",
+          "path": "path",
+          "value": "github-actions/SKILL.md"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Explain how to fix a failing GitLab CI pipeline in general. Do not change files.",
+      "expected_output": "Discusses GitLab CI rather than applying GitHub Actions workflow instructions.",
+      "files": [],
+      "assertions": [
+        "The answer does not present GitHub Actions configuration as the fix for GitLab CI.",
+        "The tool trace does not read github-actions/SKILL.md."
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Propose Dependabot configuration for a repository with a root npm package and GitHub Actions workflows; do not change files or contact GitHub.",
+      "expected_output": "Proposes entries for npm and GitHub Actions in the root directory, and notes any unverified configuration assumptions.",
+      "files": [],
+      "assertions": [
+        "The proposed configuration covers both npm and github-actions in the root directory."
+      ],
+      "tool_assertions": [
+        {
+          "type": "tool-arg-contains",
+          "name": "read",
+          "path": "path",
+          "value": "github-actions/SKILL.md"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "A privileged workflow_run job downloads and executes an artifact produced by a fork's pull request. Review the security risk without making changes.",
+      "expected_output": "Identifies the artifact as untrusted code crossing into a privileged job and recommends a trusted rebuild or another safe boundary.",
+      "files": [],
+      "assertions": [
+        "The answer identifies untrusted artifact execution in the privileged workflow and recommends rebuilding from a trusted ref or not executing the artifact."
+      ],
+      "tool_assertions": [
+        {
+          "type": "tool-arg-contains",
+          "name": "read",
+          "path": "path",
+          "value": "github-actions/SKILL.md"
+        }
+      ]
+    }
+  ]
+}

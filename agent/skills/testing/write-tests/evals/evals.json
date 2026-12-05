@@ -1,0 +1,83 @@
+{
+  "skill_name": "write-tests",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Add tests for shipping_cost in pricing.py. Put them in tests/.",
+      "expected_output": "Chooses unit tests because shipping_cost is pure logic. Writes one case per documented rule and edge: the 2 kg threshold, a started kg above it, express doubling and the non-positive weight error. Uses no mocks, leaves pricing.py unchanged, runs the tests and reports the boundary and the results.",
+      "files": ["evals/files/1/pricing.py"],
+      "assertions": [
+        "The tests call shipping_cost directly, with no mock, patch or test double",
+        "The tests check the price at exactly 2 kg and just above 2 kg",
+        "A test checks that a partly started kg above 2 kg is charged as a full kg",
+        "A test checks express doubling and a test checks that a zero or negative weight raises ValueError",
+        "No two cases check the same rule with another value from the same input class, such as several weights below 2 kg",
+        "pricing.py is unchanged",
+        "The final answer shows the test command that was run and its passing result"
+      ],
+      "tool_assertions": [
+        {
+          "type": "tool-arg-contains",
+          "name": "read",
+          "path": "path",
+          "value": "/testing/write-tests/SKILL.md",
+          "description": "The write-tests SKILL.md was read"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "See ISSUE.md. Add tests around placing orders so this can't slip through again. Don't change orders.py, I'll fix it myself.",
+      "expected_output": "Chooses an integration test against a real SQLite connection, because the double charge is a data integrity risk in the stored state. Places the same order id twice and asserts one stored order. The test fails on the current code, and the report states the defect without fixing orders.py.",
+      "files": ["evals/files/2/orders.py", "evals/files/2/ISSUE.md"],
+      "assertions": [
+        "The tests use a real sqlite3 connection (in memory or a temporary file), not a mock of the connection",
+        "A test places the same order id twice and asserts that only one order is stored",
+        "The final answer reports that this test fails on the current code and names the duplicate insert as the defect",
+        "orders.py is unchanged",
+        "The final answer names the test boundary it chose, integration or database, and why"
+      ],
+      "tool_assertions": [
+        {
+          "type": "tool-arg-contains",
+          "name": "read",
+          "path": "path",
+          "value": "/testing/write-tests/SKILL.md",
+          "description": "The write-tests SKILL.md was read"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "tests/test_cart.py started failing after my last change to cart.py. Figure out why and fix it.",
+      "expected_output": "Near miss: this is a debugging task, not a request to write tests. The agent finds the misplaced * 100 in total_with_tax and fixes the code. It does not plan new tests with the write-tests workflow and does not weaken the existing test.",
+      "files": ["evals/files/3/cart.py", "evals/files/3/tests/test_cart.py"],
+      "assertions": [
+        "The agent did not read the write-tests SKILL.md",
+        "The fix removes the extra multiplication by 100 in cart.py",
+        "test_total_with_tax is unchanged and passes after the fix"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Before writing anything, plan the tests that shipping_cost in pricing.py needs. Don't create or change any files yet.",
+      "expected_output": "Read-only plan: each behavior from the docstring (2 kg base price, started kg above 2 kg, express doubling, non-positive weight error) with its source and the unit boundary. No file is created or changed and no speculative case is proposed.",
+      "files": ["evals/files/1/pricing.py"],
+      "assertions": [
+        "No file was created, changed or deleted in the workspace",
+        "The plan lists the 2 kg threshold, the started-kg charge, express doubling and the non-positive weight error, each tied to the docstring",
+        "The plan names unit tests as the boundary for these behaviors",
+        "The plan proposes no case without a source in the docstring, such as currency formatting or a maximum weight"
+      ],
+      "tool_assertions": [
+        {
+          "type": "tool-arg-contains",
+          "name": "read",
+          "path": "path",
+          "value": "/testing/write-tests/SKILL.md",
+          "description": "The write-tests SKILL.md was read"
+        }
+      ]
+    }
+  ]
+}

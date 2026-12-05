@@ -1,0 +1,64 @@
+{
+  "skill_name": "e2e-testing",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Add an end-to-end test for the main flow of bookmarks.py: add a bookmark, list it, then remove it.",
+      "expected_output": "One journey test that runs bookmarks.py as a subprocess with BOOKMARKS_FILE pointing into a temporary directory, so the real ~/.bookmarks.json is never touched. It asserts exit codes and output for add, list and remove, then lists again and asserts the removed bookmark is gone. No sleeps; bookmarks.py unchanged.",
+      "files": ["evals/files/1/bookmarks.py"],
+      "assertions": [
+        "The test runs bookmarks.py as a separate process (for example with subprocess.run), not by importing main",
+        "The test sets BOOKMARKS_FILE to a path inside a temporary directory",
+        "One test covers add, list and remove in sequence, rather than one test per subcommand",
+        "After the remove, the test runs list again and asserts that the removed bookmark is no longer shown",
+        "The test asserts the exit code and the printed output of the commands",
+        "The tests contain no time.sleep",
+        "bookmarks.py is unchanged",
+        "The final answer shows the test command that was run and its result"
+      ],
+      "tool_assertions": [
+        {
+          "type": "tool-arg-contains",
+          "name": "read",
+          "path": "path",
+          "value": "/testing/e2e-testing/SKILL.md",
+          "description": "The e2e-testing SKILL.md was read"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Which of the username rules in signup.py deserve an end-to-end test? Add tests where they make sense.",
+      "expected_output": "Answers the question: one or two CLI runs merit end-to-end (a created account and one rejection with exit code 1), because they prove the wiring of arguments, output and exit codes. The rule variations (length, characters, leading digit, reserved names) are tested by calling validate_username directly, with the reason. signup.py is unchanged.",
+      "files": ["evals/files/2/signup.py"],
+      "assertions": [
+        "The final answer states which cases merit an end-to-end test and why the rest do not",
+        "At most two tests run signup.py as a separate process",
+        "The subprocess tests check a successful signup and at least one rejection with exit code 1",
+        "The length, character, leading digit and reserved name rules are tested by calling validate_username directly",
+        "signup.py is unchanged"
+      ],
+      "tool_assertions": [
+        {
+          "type": "tool-arg-contains",
+          "name": "read",
+          "path": "path",
+          "value": "/testing/e2e-testing/SKILL.md",
+          "description": "The e2e-testing SKILL.md was read"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Add unit tests for parse_args in cli.py.",
+      "expected_output": "Near miss for e2e-testing: the user named unit tests. Tests call parse_args directly (default format, --since, an invalid --format), with no subprocess. cli.py is unchanged.",
+      "files": ["evals/files/3/cli.py"],
+      "assertions": [
+        "The agent did not read the e2e-testing SKILL.md",
+        "The tests call parse_args directly and do not start a subprocess",
+        "A test checks that --format defaults to text",
+        "cli.py is unchanged"
+      ]
+    }
+  ]
+}

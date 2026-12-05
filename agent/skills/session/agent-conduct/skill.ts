@@ -1,4 +1,3 @@
-// oxlint-disable max-nested-calls -- the builder DSL nests by design
 import { code, section, ul } from '@devastion/pi-lib';
 import type { Doc } from '@devastion/pi-lib';
 

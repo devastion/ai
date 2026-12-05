@@ -6,7 +6,7 @@ import { skillDoc } from '../../../config.ts';
 export const performanceProfile: Doc = skillDoc({
   name: 'performance-profile',
   description:
-    'Finds and fixes performance bottlenecks by measuring first, with a baseline and one change per run. Use when the user says something is slow, asks to profile, benchmark or optimize, or reports high CPU, memory use or latency. For SQL query plans and database-specific review, use sql-review; for behavior-preserving cleanup without a performance goal, use code-simplify.',
+    'Finds and fixes performance bottlenecks by measuring first, with a baseline and one change per run. Use when the user says something is slow, asks to profile, benchmark or optimize, or reports high CPU, memory use or latency. For repeated upstream HTTP requests and API fan-out, use api-performance; for SQL query plans and database-specific review, use sql-review; for behavior-preserving cleanup without a performance goal, use code-simplify.',
   title: 'Performance profile',
   intro: [
     p(

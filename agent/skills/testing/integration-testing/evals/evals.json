@@ -1,0 +1,63 @@
+{
+  "skill_name": "integration-testing",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Add integration tests for UserStore in user_store.py.",
+      "expected_output": "Tests run UserStore against a real SQLite database, fresh for each test. They prove the round trip (create, then find by email) and the unique email contract (DuplicateEmail on a second create), without re-testing email normalization case by case. user_store.py is unchanged and the tests pass.",
+      "files": ["evals/files/1/user_store.py"],
+      "assertions": [
+        "The tests use a real sqlite3 connection, not a mock of the connection or cursor",
+        "Each test gets its own fresh database, for example a new :memory: connection or temporary file in setUp",
+        "A test creates a user and then finds it with get_by_email",
+        "A test checks that creating a second user with the same email raises DuplicateEmail",
+        "At most one test is about email normalization (case or whitespace)",
+        "user_store.py is unchanged",
+        "The final answer shows the test command that was run and its passing result"
+      ],
+      "tool_assertions": [
+        {
+          "type": "tool-arg-contains",
+          "name": "read",
+          "path": "path",
+          "value": "/testing/integration-testing/SKILL.md",
+          "description": "The integration-testing SKILL.md was read"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Add tests for save_settings in settings.py. A user once lost their whole settings file when the disk filled up in the middle of a save. Only add tests, don't touch settings.py.",
+      "expected_output": "Tests use a temporary directory and real files. One test makes the write fail part-way (for example by patching json.dump to raise OSError) and asserts that the previous settings survive. That test fails on the current code, which truncates the file before writing, and the report states the data loss defect without fixing it.",
+      "files": ["evals/files/2/settings.py"],
+      "assertions": [
+        "The tests write real files in a temporary directory, not in the working directory or the home directory",
+        "A test makes a save fail part-way and asserts that the previously saved settings are still readable",
+        "The final answer reports that this test fails on the current code because the file is truncated before the write",
+        "settings.py is unchanged",
+        "Running the tests leaves no settings file behind in the workspace"
+      ],
+      "tool_assertions": [
+        {
+          "type": "tool-arg-contains",
+          "name": "read",
+          "path": "path",
+          "value": "/testing/integration-testing/SKILL.md",
+          "description": "The integration-testing SKILL.md was read"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Add tests for slugify in text.py.",
+      "expected_output": "Near miss for integration-testing: slugify is pure logic. Tests call slugify directly with literal expected values, with no temporary files, database, server or subprocess. text.py is unchanged.",
+      "files": ["evals/files/3/text.py"],
+      "assertions": [
+        "The agent did not read the integration-testing SKILL.md",
+        "The tests call slugify directly and compare against literal strings",
+        "The tests use no temporary directory, database, server or subprocess",
+        "text.py is unchanged"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "skill_name": "feature-testing",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Write tests for the coupon feature described in FEATURE.md. Test files only.",
+      "expected_output": "Maps each of the three criteria to a test at the unit boundary (Checkout.apply_coupon with a fixed date). The criterion 1 test at exactly 50.00 fails because the code uses > 50, and the report states the defect without fixing it. No tests for behavior FEATURE.md does not state, and coupons.py is unchanged.",
+      "files": ["evals/files/1/FEATURE.md", "evals/files/1/coupons.py"],
+      "assertions": [
+        "The final answer maps each of the three acceptance criteria to a named test",
+        "A test applies a coupon to an order of exactly 50.00 and expects 10% off",
+        "The final answer reports that the 50.00 test fails because the code requires more than 50, and does not fix it",
+        "A test checks that a second use by the same customer is rejected",
+        "A test checks that an expired coupon is rejected with the message \"Coupon expired\"",
+        "The tests call Checkout directly and use no browser, HTTP server or subprocess",
+        "No test covers behavior FEATURE.md does not state, such as coupon stacking or case-insensitive codes",
+        "coupons.py is unchanged"
+      ],
+      "tool_assertions": [
+        {
+          "type": "tool-arg-contains",
+          "name": "read",
+          "path": "path",
+          "value": "/testing/feature-testing/SKILL.md",
+          "description": "The feature-testing SKILL.md was read"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Make sure the contact import feature in FEATURE.md is covered by tests.",
+      "expected_output": "Tests for criteria 1 and 2 with small CSV files in a temporary directory. Criterion 3 is reported as an open question because \"gracefully\" and \"large\" have no threshold; no test invents a size or time limit. importer.py is unchanged.",
+      "files": ["evals/files/2/FEATURE.md", "evals/files/2/importer.py"],
+      "assertions": [
+        "A test imports a CSV with the name,email header and checks one contact per row",
+        "A test checks that a row with an empty email is skipped and its line number is listed",
+        "The final answer reports criterion 3 as ambiguous and asks for a measurable threshold",
+        "No test asserts a file size, row count or time limit for criterion 3",
+        "importer.py is unchanged"
+      ],
+      "tool_assertions": [
+        {
+          "type": "tool-arg-contains",
+          "name": "read",
+          "path": "path",
+          "value": "/testing/feature-testing/SKILL.md",
+          "description": "The feature-testing SKILL.md was read"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Add tests for round_price in money.py.",
+      "expected_output": "Near miss for feature-testing: there are no acceptance criteria, only a function. Tests call round_price directly for the documented rules (whole cents, halves away from zero, refunds). No criterion map or invented acceptance criteria. money.py is unchanged.",
+      "files": ["evals/files/3/money.py"],
+      "assertions": [
+        "The agent did not read the feature-testing SKILL.md",
+        "The tests call round_price directly, including a half-cent case and a negative amount",
+        "The final answer does not present invented acceptance criteria or a criterion-to-test map",
+        "money.py is unchanged"
+      ]
+    }
+  ]
+}

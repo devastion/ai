@@ -8,22 +8,22 @@ Four focuses share this file: `implement`, `test`, `finish`, `todo`. Use the sec
 2. Make the smallest complete change.
 3. Preserve public contracts: signatures, return values, errors and side effects.
 4. Validate inputs and handle errors explicitly (*Defensive Programming according to McConnell*).
-5. Add regression tests (*TDD, Chicago School*).
+5. Add tests for the new behavior at the least costly boundary that proves it (*TDD, Chicago School*; the `write-tests` skill).
 6. Run the relevant verification commands.
 7. Review the final diff against the *Definition of Done*.
 
 ## test
 
-Improve test coverage for the target.
+Add the tests the target needs. Use the `write-tests` skill to choose the behaviors and the boundary for each.
 
-1. Cover expected behavior, boundary conditions, invalid inputs, failure paths and state transitions.
+1. List the behaviors that the requirement, the public contract or a named risk justifies: expected behavior, the boundary conditions and failure paths callers rely on, state transitions, and risks such as security, data loss, concurrency or a past regression. Skip behaviors that existing tests already prove.
 2. Test observable behavior, not implementation details (*TDD, Chicago School*).
-3. Choose the lowest level that exercises each behavior (*Testing Pyramid*).
+3. Test each behavior once, at the least costly level that exercises it (*Testing Pyramid*).
 4. Follow the existing test conventions.
 5. Run the tests.
 6. Report each defect that a test exposes: the test, the input and the wrong result.
 
-Do not change production code.
+Do not change production code. Add no speculative case: excess cases slow every later product change.
 
 ## finish
 

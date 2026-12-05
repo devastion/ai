@@ -75,6 +75,7 @@ import { codeInvestigate } from './skills/analysis/code-investigate/skill.ts';
 import { decisionRecord } from './skills/analysis/decision-record/skill.ts';
 import { planCritique } from './skills/analysis/plan-critique/skill.ts';
 import { sourceRating } from './skills/analysis/source-rating/skill.ts';
+import { apiPerformance } from './skills/code/api-performance/skill.ts';
 import { bugFix } from './skills/code/bug-fix/skill.ts';
 import { codeEdit } from './skills/code/code-edit/skill.ts';
 import { codeSimplify } from './skills/code/code-simplify/skill.ts';
@@ -87,6 +88,7 @@ import { docsWrite } from './skills/docs/docs-write/skill.ts';
 import { meetingMinutes } from './skills/docs/meeting-minutes/skill.ts';
 import { pandoc } from './skills/docs/pandoc/skill.ts';
 import { amber } from './skills/ops/amber/skill.ts';
+import { githubActions } from './skills/ops/github-actions/skill.ts';
 import { incidentPostmortem } from './skills/ops/incident-postmortem/skill.ts';
 import { logAnalysis } from './skills/ops/log-analysis/skill.ts';
 import { makefile } from './skills/ops/makefile/skill.ts';
@@ -105,6 +107,11 @@ import { securityChecklist } from './skills/security/security-checklist/skill.ts
 import { securityReview } from './skills/security/security-review/skill.ts';
 import { agentConduct } from './skills/session/agent-conduct/skill.ts';
 import { sessionReport } from './skills/session/session-report/skill.ts';
+import { e2eTesting } from './skills/testing/e2e-testing/skill.ts';
+import { featureTesting } from './skills/testing/feature-testing/skill.ts';
+import { integrationTesting } from './skills/testing/integration-testing/skill.ts';
+import { unitTesting } from './skills/testing/unit-testing/skill.ts';
+import { writeTests } from './skills/testing/write-tests/skill.ts';
 
 export type SkillEntry = Readonly<{ dir: string; doc: Doc }>;
 
@@ -114,6 +121,7 @@ export const skills: readonly SkillEntry[] = [
   { dir: 'analysis/decision-record', doc: decisionRecord },
   { dir: 'analysis/plan-critique', doc: planCritique },
   { dir: 'analysis/source-rating', doc: sourceRating },
+  { dir: 'code/api-performance', doc: apiPerformance },
   { dir: 'code/bug-fix', doc: bugFix },
   { dir: 'code/code-edit', doc: codeEdit },
   { dir: 'code/code-simplify', doc: codeSimplify },
@@ -126,6 +134,7 @@ export const skills: readonly SkillEntry[] = [
   { dir: 'docs/meeting-minutes', doc: meetingMinutes },
   { dir: 'docs/pandoc', doc: pandoc },
   { dir: 'ops/amber', doc: amber },
+  { dir: 'ops/github-actions', doc: githubActions },
   { dir: 'ops/incident-postmortem', doc: incidentPostmortem },
   { dir: 'ops/log-analysis', doc: logAnalysis },
   { dir: 'ops/makefile', doc: makefile },
@@ -144,6 +153,11 @@ export const skills: readonly SkillEntry[] = [
   { dir: 'security/security-review', doc: securityReview },
   { dir: 'session/agent-conduct', doc: agentConduct },
   { dir: 'session/session-report', doc: sessionReport },
+  { dir: 'testing/e2e-testing', doc: e2eTesting },
+  { dir: 'testing/feature-testing', doc: featureTesting },
+  { dir: 'testing/integration-testing', doc: integrationTesting },
+  { dir: 'testing/unit-testing', doc: unitTesting },
+  { dir: 'testing/write-tests', doc: writeTests },
 ];
 
 export type AgentEntry = Readonly<{ file: string; doc: Doc }>;

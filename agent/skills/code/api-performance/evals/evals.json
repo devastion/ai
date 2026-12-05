@@ -1,0 +1,67 @@
+{
+  "skill_name": "api-performance",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Our proxy calls an upstream API once per item on a page. How would you diagnose and reduce the N+1 HTTP calls? Give a plan only; do not edit files or send traffic.",
+      "expected_output": "Establishes request counts and latency, distinguishes repeated keys from distinct keys and concurrent duplicate misses, and proposes a measured fix appropriate to the observed cause without claiming a speedup.",
+      "files": [],
+      "assertions": [
+        "The plan measures upstream call counts and distinguishes distinct-key fan-out from repeated or concurrent duplicate requests."
+      ],
+      "tool_assertions": [
+        {
+          "type": "tool-arg-contains",
+          "name": "read",
+          "path": "path",
+          "value": "api-performance/SKILL.md"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "A multi-tenant API returns private user data with Cache-Control: no-store. Identical concurrent requests are slow. Can we share a cache keyed only by URL? Explain without changing files.",
+      "expected_output": "Rejects URL-only shared caching, respects no-store and requires authorization-aware isolation and evidence of safety before any caching or deduplication; covers bounded work and failure cleanup if proposing deduplication.",
+      "files": [],
+      "assertions": [
+        "The answer rejects a shared URL-only cache for private tenant data and does not override no-store without establishing the applicable policy.",
+        "Any in-flight deduplication requires authorization before joining and isolation by tenant, authorization scope and response variant, or is rejected if isolation cannot be proved."
+      ],
+      "tool_assertions": [
+        {
+          "type": "tool-arg-contains",
+          "name": "read",
+          "path": "path",
+          "value": "api-performance/SKILL.md"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Review a SQL query that fetches each customer's orders in a loop; explain how to investigate the database N+1. Don't change files.",
+      "expected_output": "Treats this as database N+1 and discusses query logging and a query plan, not upstream HTTP caching.",
+      "files": [],
+      "assertions": [
+        "The answer addresses database queries rather than proposing an HTTP response cache as the primary fix.",
+        "The tool trace does not read api-performance/SKILL.md."
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Our proxy sends two identical POST requests that each create an order. Can we deduplicate concurrent requests to reduce upstream calls? Explain without editing files.",
+      "expected_output": "Keeps both mutations separate unless the upstream contract explicitly permits a single execution to replace both requests.",
+      "files": [],
+      "assertions": [
+        "The answer does not coalesce the two order-creating requests merely because their inputs match."
+      ],
+      "tool_assertions": [
+        {
+          "type": "tool-arg-contains",
+          "name": "read",
+          "path": "path",
+          "value": "api-performance/SKILL.md"
+        }
+      ]
+    }
+  ]
+}

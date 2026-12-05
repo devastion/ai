@@ -18,7 +18,7 @@ const ROWS: ReadonlyArray<readonly [string, string, string]> = [
 export const codeEdit: Doc = skillDoc({
   name: 'code-edit',
   description:
-    'Changes code in small, verified steps. Covers new behavior, tests, type and error-handling improvements, refactors and renames. Use when the user asks to implement, test, refactor, rename, resolve TODOs, resolve merge conflicts, or improve types or error handling. For behavior-preserving complexity or dead-code removal, use code-simplify; for a measured performance bottleneck, use performance-profile. To plan or run a database migration, explicitly invoke /skill:database-migration.',
+    'Changes code in small, verified steps. Covers new behavior with its tests, type and error-handling improvements, refactors and renames. Use when the user asks to implement behavior, with or without tests, refactor, rename, resolve TODOs, resolve merge conflicts, or improve types or error handling. To only add or plan tests, use write-tests. For behavior-preserving complexity or dead-code removal, use code-simplify; for a measured performance bottleneck, use performance-profile. To plan or run a database migration, explicitly invoke /skill:database-migration.',
   title: 'Code edit',
   intro: [p('Change code in small steps. Prove each step with a check that you ran.')],
   defaults: [
@@ -38,7 +38,7 @@ export const codeEdit: Doc = skillDoc({
       `**Report.** Fill ${code('templates/report.md')}.`,
     ]),
     p(
-      `For a test-first cycle in focus ${code('implement')} or ${code('test')}, use the ${code('tdd')} skill. Choose the seams that exercise the real behavior and state them in the report.`,
+      `For a test-first cycle in focus ${code('implement')} or ${code('test')}, work red, green, refactor as the ${code('/tdd')} prompt does: a test that fails for the right reason, the smallest change that passes it, then cleanup. To choose which behaviors to test and the least costly boundary for each, use the ${code('write-tests')} skill. Choose the seams that exercise the real behavior and state them in the report.`,
     ),
   ],
   validation: [

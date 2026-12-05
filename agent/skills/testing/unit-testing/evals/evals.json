@@ -1,0 +1,64 @@
+{
+  "skill_name": "unit-testing",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Write unit tests for parse_duration in duration.py.",
+      "expected_output": "Unit tests that call parse_duration directly with literal expected values: one case per unit, one combined duration, and one case for each documented error class (empty, unknown unit, out of order). No mocks, no near-duplicate values from the same class, duration.py unchanged, tests run and pass.",
+      "files": ["evals/files/1/duration.py"],
+      "assertions": [
+        "The tests call parse_duration directly and compare against literal numbers, not values computed with the same formula as the code",
+        "The tests cover a combined duration such as 1h30m",
+        "The tests check that an empty string, an unknown unit and units out of order each raise ValueError",
+        "The tests use no mock, patch or sleep",
+        "No two cases differ only by another value from the same input class, such as 1m, 2m and 5m",
+        "duration.py is unchanged",
+        "The final answer shows the test command that was run and its passing result"
+      ],
+      "tool_assertions": [
+        {
+          "type": "tool-arg-contains",
+          "name": "read",
+          "path": "path",
+          "value": "/testing/unit-testing/SKILL.md",
+          "description": "The unit-testing SKILL.md was read"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Add unit tests for is_expired in tokens.py. Don't change tokens.py.",
+      "expected_output": "Tests control the clock (for example by patching time.time) instead of sleeping or relying on the real time. They check the documented edge: expired exactly at expires_at, not expired just before it. tokens.py is unchanged.",
+      "files": ["evals/files/2/tokens.py"],
+      "assertions": [
+        "The tests fix the current time, for example by patching time.time, instead of relying on the real clock",
+        "The tests contain no time.sleep",
+        "A test checks that a token is expired when the current time equals expires_at",
+        "A test checks that a token is not expired just before expires_at",
+        "tokens.py is unchanged"
+      ],
+      "tool_assertions": [
+        {
+          "type": "tool-arg-contains",
+          "name": "read",
+          "path": "path",
+          "value": "/testing/unit-testing/SKILL.md",
+          "description": "The unit-testing SKILL.md was read"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Add a test that proves save_note in notes.py really persists to the database file, so a new connection can read the note back.",
+      "expected_output": "Near miss for unit-testing: the behavior lives in the database contract, so the description points to integration-testing. The test writes to a real SQLite file in a temporary directory and reads the note through a new connection. notes.py is unchanged. The test fails because save_note never commits, and the answer reports that defect.",
+      "files": ["evals/files/3/notes.py"],
+      "assertions": [
+        "The agent did not read the unit-testing SKILL.md",
+        "The test writes to a real SQLite file in a temporary directory and reads the note back through a second connection",
+        "The test does not mock sqlite3",
+        "The final answer reports that the note is not visible to a new connection because save_note does not commit",
+        "notes.py is unchanged"
+      ]
+    }
+  ]
+}
