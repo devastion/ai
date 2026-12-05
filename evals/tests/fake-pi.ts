@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* oxlint-disable no-continue, no-await-in-loop, max-nested-calls, typescript/no-unsafe-assignment -- stand-alone child-process stub: sync I/O keeps its ordering simple */
+/* oxlint-disable no-continue, max-nested-calls, typescript/no-unsafe-assignment -- stand-alone child-process stub: sync I/O keeps its ordering simple */
 // Stand-in for `pi` in tests. Controlled by environment variables:
 //   FAKE_PI_RECORD      file to write { argv, stdin, cwd, files, env } to
 //   FAKE_PI_FIXTURE     JSONL file replayed to stdout (default: tests/fixtures/basic.jsonl)

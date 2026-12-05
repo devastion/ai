@@ -1,4 +1,4 @@
-/* oxlint-disable max-statements, complexity -- reduce is one switch over pi's record types */
+/* oxlint-disable complexity -- reduce is one switch over pi's record types */
 // Pure: folds `pi --mode json` records into a run summary. No imports, no I/O.
 //
 // Shapes come from the pi docs (json.md) and pi-ai message types. The test

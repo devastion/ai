@@ -97,9 +97,7 @@ export async function writeAttachments(
     return { target, content: file.content };
   });
   for (const { target, content } of targets) {
-    // oxlint-disable-next-line no-await-in-loop -- writes stay sequential so a later file can't race an earlier mkdir
     await mkdir(path.dirname(target), { recursive: true });
-    // oxlint-disable-next-line no-await-in-loop -- same sequence as the mkdir above
     await writeFile(target, content, 'utf8');
   }
 }

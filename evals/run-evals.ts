@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* oxlint-disable max-statements, complexity, max-lines-per-function -- main() is one linear CLI pipeline; the manifest read happens once at startup */
+/* oxlint-disable complexity -- main() is one linear CLI pipeline; the manifest read happens once at startup */
 // Runs agent-skills-eval suites against the real pi agent. See README.md.
 import { execFile } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -226,7 +226,6 @@ async function main(): Promise<number> {
     if (runs > 1) {
       process.stderr.write(`\nskill-evals: run ${run}/${runs}\n`);
     }
-    // oxlint-disable-next-line no-await-in-loop -- runs are sequential by design (own iteration-N each)
     const result = await evaluateSkills({
       root: values.root,
       workspace: values.workspace,

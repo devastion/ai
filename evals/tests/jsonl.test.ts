@@ -26,6 +26,7 @@ describe('jsonl', () => {
   it('#16 U+2028 / U+2029 inside a record do not split it', () => {
     const line = JSON.stringify({ text: 'a\u2028b\u2029c' });
     const lines = split([enc(`${line}\n`)]);
+
     expect(lines).toHaveLength(1);
     expect((JSON.parse(lines.join('')) as { text: string }).text).toBe('a\u2028b\u2029c');
   });
@@ -34,6 +35,7 @@ describe('jsonl', () => {
     const bytes = enc('{"t":"€"}\n');
     // inside the 3-byte euro sign
     const cut = bytes.indexOf(226) + 1;
+
     expect(split([bytes.subarray(0, cut), bytes.subarray(cut)])).toStrictEqual(['{"t":"€"}']);
   });
 

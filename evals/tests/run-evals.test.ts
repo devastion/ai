@@ -51,18 +51,23 @@ describe('run-evals', () => {
       ['--root', root, '--workspace', workspace, '--pi-bin', FAKE_PI, '--model', 't', '--judge-model', 'j'],
       { FAKE_PI_RECORD: path.join(recordDir, 'last.json') },
     );
+
     expect(result).toMatchObject({ status: 0 });
     expect(result.stderr).toMatch(/skill-evals: pi 1\.7\.0, agent-skills-eval 0\.1\.1/u);
     expect(result.stderr).toMatch(/report .*index\.html/u);
 
     const reportPath = /report (?<path>.*index\.html)/u.exec(result.stderr)?.groups?.['path'] ?? '';
+
     expect([existsSync(reportPath)]).toStrictEqual([true]);
     expect(readFileSync(reportPath, 'utf8')).toMatch(/pi 1\.7\.0 · t · extensions: none · agent dir: inherited/u);
 
     // iteration layout, single skill: <ws>/iteration-1/<eval>/<mode>/
     const evalDir = path.join(workspace, 'iteration-1', 'eval-reads-skill');
+
     expect(readdirSync(evalDir).toSorted()).toStrictEqual(['with_skill', 'without_skill']);
+
     const output = readFileSync(path.join(evalDir, 'with_skill', 'outputs', 'output.txt'), 'utf8');
+
     expect(output).toMatch(/^Done\. Bye\.\n\n---WORKSPACE CHANGES---\n\(no changes\)/u);
   }, 90_000);
 
@@ -70,6 +75,7 @@ describe('run-evals', () => {
     const result = runRunner(['--root', suite(), '--workspace', tempDir('ws-'), '--pi-bin', FAKE_PI], {
       FAKE_PI_ACTIONS: 'stderr:no credentials;exit:3',
     });
+
     expect(result).toMatchObject({ status: 1 });
     expect(result.stderr).toMatch(/2 run\(s\) errored/u);
     expect(result.stderr).toMatch(/pi exited 3: no credentials/u);
@@ -78,12 +84,14 @@ describe('run-evals', () => {
 
   it('missing pi aborts before running', () => {
     const result = runRunner(['--root', suite(), '--pi-bin', '/nonexistent/pi']);
+
     expect(result.status).toBe(2);
     expect(result.stderr).toMatch(/cannot run "\/nonexistent\/pi --version"/u);
   }, 90_000);
 
   it('usage errors print the help', () => {
     const result = runRunner(['--pi-bin', FAKE_PI]);
+
     expect(result.status).toBe(2);
     expect(result.stderr).toMatch(/--root is required/u);
     expect(result.stderr).toMatch(/Usage: node run-evals\.ts/u);

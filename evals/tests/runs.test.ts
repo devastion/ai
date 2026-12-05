@@ -18,6 +18,7 @@ describe('runs', () => {
 
   it('aggregates per skill, case and mode', () => {
     const rates = aggregate([o('with_skill', true), o('with_skill', false), o('without_skill', false)]);
+
     expect(rates).toStrictEqual([
       { skill: 's', evalSlug: 'e', mode: 'with_skill', passes: 1, runs: 2 },
       { skill: 's', evalSlug: 'e', mode: 'without_skill', passes: 0, runs: 1 },

@@ -1,4 +1,4 @@
-/* oxlint-disable no-await-in-loop, max-nested-calls -- sync git/fs setup and inspection; each bad path must be checked in turn against the same workspace */
+/* oxlint-disable max-nested-calls -- sync git/fs setup and inspection; each bad path must be checked in turn against the same workspace */
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -19,12 +19,15 @@ describe('workspace', () => {
     const ws = await createWorkspace();
     try {
       await writeAttachments(ws, [{ path: 'src/a.ts', content: 'export const a = 1;\n', kind: 'text' }]);
+
       expect(readFileSync(path.join(ws, 'src/a.ts'), 'utf8')).toBe('export const a = 1;\n');
+
       const base = await initBaseCommit(ws);
       const tracked = execFileSync('git', ['ls-tree', '-r', '--name-only', base], {
         cwd: ws,
         encoding: 'utf8',
       });
+
       expect(tracked.trim()).toBe('src/a.ts');
     } finally {
       await removeWorkspace(ws);
@@ -42,6 +45,7 @@ describe('workspace', () => {
           ]),
         ).rejects.toThrow(/escapes the workspace/u);
       }
+
       expect([existsSync(path.join(ws, 'ok.txt'))]).toStrictEqual([false]);
       expect([existsSync(path.join(path.dirname(ws), 'evil'))]).toStrictEqual([false]);
     } finally {
@@ -65,11 +69,14 @@ describe('workspace', () => {
     try {
       await writeAttachments(ws, [{ path: 'a.txt', content: 'one\n', kind: 'text' }]);
       const base = await initBaseCommit(ws);
+
       await expect(collectDiff(ws, base, 50_000)).resolves.toBe('(no changes)');
+
       writeFileSync(path.join(ws, 'a.txt'), 'two\n');
       writeFileSync(path.join(ws, 'b.txt'), 'new\n');
       execFileSync('git', ['-c', 'user.name=x', '-c', 'user.email=x@x', 'commit', '-qam', 'agent commit'], { cwd: ws });
       const diff = await collectDiff(ws, base, 50_000);
+
       expect(diff).toMatch(/2 files changed/u);
       expect(diff).toMatch(/-one\n\+two/u);
       expect(diff).toMatch(/\+\+\+ b\/b\.txt/u);
@@ -80,6 +87,7 @@ describe('workspace', () => {
 
   it('#12 truncate keeps maxBytes and reports the rest', () => {
     const text = 'x'.repeat(100);
+
     expect(truncate(text, 100)).toBe(text);
     expect(truncate(text, 40)).toBe(`${'x'.repeat(40)}\n[diff truncated: 60 bytes omitted]`);
   });

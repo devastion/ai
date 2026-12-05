@@ -1,4 +1,4 @@
-/* oxlint-disable max-statements, complexity, max-lines-per-function -- #run is the single sequential pipeline for one pi run; runError lists each failure mode in priority order */
+/* oxlint-disable complexity -- #run is the single sequential pipeline for one pi run; runError lists each failure mode in priority order */
 import path from 'node:path';
 
 import { discoverSkills } from 'agent-skills-eval';
