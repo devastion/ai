@@ -104,6 +104,21 @@ describe('process extension', () => {
     expect(result.content[0]?.text).toContain('unavailable while ssh is active (/srv/app)');
   });
 
+  it('reconciles an incorrectly reactivated tool on a malformed SSH event', async () => {
+    const h = await open({ ssh: { path: '/srv/app' } });
+    await h.start();
+    h.core.api.setActiveTools([...h.core.activeTools, 'process']);
+
+    expect(h.core.activeTools).toContain('process');
+
+    h.core.events.emit('ssh/status/v1', 'garbage');
+    const activeTools = [...h.core.activeTools];
+    const result = await h.run({ action: 'list' });
+
+    expect(activeTools).not.toContain('process');
+    expect(result.content[0]?.text).toContain('unavailable while ssh is active (/srv/app)');
+  });
+
   it('ac17: becomes available again when ssh disconnects', async () => {
     const h = await open();
     await h.start();

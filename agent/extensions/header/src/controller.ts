@@ -1,3 +1,5 @@
+import { requestSshStatus, subscribeSshStatus } from '@devastion/pi-lib';
+import type { SshStatus } from '@devastion/pi-lib';
 import type { ExtensionAPI, ExtensionContext } from '@earendil-works/pi-coding-agent';
 
 import type { DetectDeps } from './detect/deps.ts';
@@ -5,7 +7,6 @@ import { editorFromEnv } from './detect/editor.ts';
 import { detectOs } from './detect/os.ts';
 import { detectPiBolt } from './detect/pibolt.ts';
 import { createHeader } from './header.ts';
-import { parseSshStatus, SSH_STATUS_EVENT, SSH_STATUS_REQUEST_EVENT } from './ssh.ts';
 import { Store } from './store.ts';
 import type { HeaderState, Part } from './store.ts';
 
@@ -42,7 +43,7 @@ export class Controller {
     const tag = this.begin();
     this.install(ctx);
     // The ssh extension answers a request by publishing its status. No answer: detect now.
-    this.pi.events.emit(SSH_STATUS_REQUEST_EVENT, {});
+    requestSshStatus(this.pi.events);
     if (this.store.state.ssh === 'unknown') {
       this.detect(tag);
     }
@@ -59,8 +60,8 @@ export class Controller {
   }
 
   private listenToSsh(tag: number): void {
-    this.unsubscribeSsh = this.pi.events.on(SSH_STATUS_EVENT, (payload) => {
-      this.onSsh(tag, payload);
+    this.unsubscribeSsh = subscribeSshStatus(this.pi.events, (status) => {
+      this.onSsh(tag, status);
     });
   }
 
@@ -89,9 +90,8 @@ export class Controller {
     }
   }
 
-  private onSsh(tag: number, payload: unknown): void {
-    const status = parseSshStatus(payload);
-    if (status === undefined || tag !== this.generation) {
+  private onSsh(tag: number, status: SshStatus): void {
+    if (tag !== this.generation) {
       return;
     }
     this.store.update({ ssh: status.active ? 'active' : 'inactive' });

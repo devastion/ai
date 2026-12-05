@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { editorFromEnv } from '../src/detect/editor.ts';
 import { detectOs, parseOsRelease } from '../src/detect/os.ts';
-import { detectPiBolt } from '../src/detect/pibolt.ts';
+import { detectPiBolt, parseVersion } from '../src/detect/pibolt.ts';
 import { ICONS } from '../src/editors.ts';
 import { detectDeps } from './fake-pi.ts';
 
@@ -74,6 +74,15 @@ describe('detectors', () => {
       label: 'Plan9 4',
       icon: ICONS.generic,
     });
+  });
+
+  it('extracts the Pi-Bolt version without confusing it with the pi version', () => {
+    expect(parseVersion('1.7.0 (Pi-Bolt 1.4.0, darwin-arm64-jit, JIT on)')).toBe('1.4.0');
+    expect(parseVersion('pi-bolt 1.4.0-rc.1+abc')).toBe('1.4.0-rc.1+abc');
+    expect(parseVersion('1.7.0 (Pi-Bolt 1.4.0-rc.1+abc, darwin-arm64-jit, JIT on)')).toBe('1.4.0-rc.1+abc');
+    expect(parseVersion('dependency 2.3.4 missing')).toBeUndefined();
+    expect(parseVersion('error (Pi-Bolt 1.4.0, )')).toBeUndefined();
+    expect(parseVersion('pi-bolt 1.4.0-rc..1')).toBeUndefined();
   });
 
   it('detects Pi-Bolt and omits it on any failure', async () => {

@@ -71,12 +71,31 @@ describe('layout', () => {
     expect(visibleWidth(tiny[1] ?? '')).toBeLessThanOrEqual(8);
   });
 
-  it('drops an environment line wider than the terminal', () => {
-    const state = { ...FULL, os: { icon: 'O', label: 'x'.repeat(30) } };
+  it('keeps complete environment parts that fit in order', () => {
+    const state = { ...FULL, os: { icon: 'O', label: 'x'.repeat(40) } };
     const out = lines(state, 40);
 
-    expect(out.some((line) => strip(line).includes('NeoVim'))).toBe(false);
-    expect(out.some((line) => strip(line).includes('x'))).toBe(false);
+    expect(strip(out[6] ?? '').trim()).toBe('E NeoVim  P Pi-Bolt 1.3.2');
+  });
+
+  it('truncates a long version even when the logo fits', () => {
+    const input = { state: initialState(), version: '1.8.0-dev.20261204+abcdef123456' };
+    for (const width of [1, 34, 35, 40]) {
+      for (const line of buildLines(input, width, view)) {
+        expect(visibleWidth(line)).toBeLessThanOrEqual(width);
+      }
+    }
+  });
+
+  it('removes controls from dynamic text before applying theme styling', () => {
+    const state = { ...FULL, os: { icon: 'O', label: 'macOS\n15\r\u001B[31m\u2028\u202E' } };
+    const out = buildLines({ state, version: '1\n2\u001B[0m' }, 120, view);
+    const visible = out.map((line) => strip(line)).join('\n');
+
+    expect(visible).toContain('macOS 15  [31m  ');
+    expect(visible).toContain('agent v1 2 [0m');
+    expect(out[6]).toContain(`${ESC}[38;2;0;255;0m`);
+    expect(out.every((line) => !/[\r\n]/u.test(line))).toStrictEqual(true);
   });
 
   it('hides the environment line while ssh is active', () => {

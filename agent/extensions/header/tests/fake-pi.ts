@@ -42,6 +42,7 @@ export type FakeUi = {
 export function createFakePi(options: { sshReply?: unknown } = {}) {
   const listeners = new Map<string, Set<Listener>>();
   const ui: FakeUi = { header: undefined, headerSets: [] };
+  let mounted: ReturnType<HeaderFactory> | undefined;
   const emit = (channel: string, data: unknown): void => {
     for (const listener of listeners.get(channel) ?? []) {
       listener(data);
@@ -74,6 +75,8 @@ export function createFakePi(options: { sshReply?: unknown } = {}) {
       mode,
       ui: {
         setHeader: (factory: HeaderFactory | undefined) => {
+          mounted?.dispose?.();
+          mounted = undefined;
           ui.header = factory;
           ui.headerSets.push(factory);
         },
@@ -95,8 +98,10 @@ export function createFakePi(options: { sshReply?: unknown } = {}) {
       if (ui.header === undefined) {
         throw new Error('no header was set');
       }
+      mounted?.dispose?.();
       const renders = vi.fn();
       const component = ui.header({ requestRender: renders }, theme);
+      mounted = component;
       return { component, renders };
     },
   };

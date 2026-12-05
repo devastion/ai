@@ -2,9 +2,9 @@ import {
   GUARD_SUPPORT_EVENT,
   GUARD_SUPPORT_REQUEST_EVENT,
   SSH_STATUS_EVENT,
-  SSH_STATUS_REQUEST_EVENT,
   parseGuardSupport,
   parseSshStatus,
+  requestSshStatus,
 } from '@devastion/pi-lib';
 import type { SshStatus } from '@devastion/pi-lib';
 import type { EventBus } from '@earendil-works/pi-coding-agent';
@@ -33,7 +33,7 @@ export class Environment {
     });
     // Both answer synchronously when the other extension is loaded.
     events.emit(GUARD_SUPPORT_REQUEST_EVENT, {});
-    events.emit(SSH_STATUS_REQUEST_EVENT, {});
+    requestSshStatus(events);
     return [stopGuard, stopSsh];
   }
 

@@ -2,10 +2,12 @@
  * Theme access, all in one place. VERIFIED against @earendil-works/pi-coding-agent 1.7.0
  * (`theme-tokens.d.ts`, `theme.d.ts`):
  * - `accent`, `dim`, `warning`, `syntaxKeyword`, `syntaxFunction` and `syntaxString` are foreground tokens.
- * - There is no raw-value getter. `Theme.getFgAnsi(token)` returns the opening escape sequence instead:
+ * - `Theme.getFgAnsi(token)` returns the opening escape sequence:
  *   `ESC[38;2;r;g;bm` (truecolor), `ESC[38;5;Nm` (256), `ESC[3Xm` / `ESC[9Xm` (16), or `ESC[39m` for
  *   a token left at the terminal default. A dim token adds `ESC[2m`. `parseAnsiColor` reads these.
  * - `Theme.getColorMode()` is `"truecolor"` or `"256color"`: the terminal's output capability.
+ * - Pi 1.8 exposes `Theme.colors`, but resolves terminal-default tokens to estimated colours; parsing
+ *   the ANSI preserves the flat fallback for those tokens and compatibility with Pi 1.7.
  */
 import type { ThemeColor } from '@earendil-works/pi-coding-agent';
 

@@ -13,8 +13,8 @@ import { EXEC_TIMEOUT_MS } from './detect/deps.ts';
  * - Version: `VERSION` is exported by @earendil-works/pi-coding-agent (config.d.ts).
  * - Header API: `ctx.ui.setHeader((tui, theme) => component)`; `tui.requestRender()` repaints (header.ts).
  * - Width helpers: `visibleWidth`, `truncateToWidth` (pi-tui utils.d.ts); see header.ts.
- * - Theme: no raw colour getter; colors.ts parses `theme.getFgAnsi(token)`. Truecolor support is
- *   `theme.getColorMode()`.
+ * - Theme: colors.ts parses `theme.getFgAnsi(token)` to retain Pi 1.7 compatibility and the
+ *   terminal-default fallback. Truecolor support is `theme.getColorMode()`.
  * - Events: `pi.events.emit(channel, data)` and `pi.events.on(channel, handler)`, which returns the unsubscribe.
  * - SSH state at start: the ssh extension answers `ssh/status/request/v1` by re-publishing, so a request
  *   at session_start reads the current state. Without an answer, detection starts at once and a later

@@ -28,11 +28,15 @@ function center(line: string, width: number, measure: Measure): string {
   return `${' '.repeat(padding)}${line}`;
 }
 
+function singleLine(text: string): string {
+  return text.replaceAll(/[\p{Cc}\p{Zl}\p{Zp}\p{Bidi_Control}]/gu, ' ');
+}
+
 function infoLine(version: string | undefined, theme: ThemeLike): string {
   const label = theme.bold(paint(theme, 'accent', INFO_LABEL));
   return version === undefined || version === ''
     ? label
-    : `${label}${paint(theme, 'dim', ` v${version}`)}`;
+    : `${label}${paint(theme, 'dim', ` v${singleLine(version)}`)}`;
 }
 
 /** Gradient by column; spaces stay plain. Flat `accent` when the theme colours are not RGB-convertible. */
@@ -57,7 +61,8 @@ function logoRows(theme: ThemeLike, measure: Measure): string[] {
   );
 }
 
-function environmentLine(state: HeaderState, theme: ThemeLike): string | undefined {
+function environmentLine(state: HeaderState, width: number, view: View): string | undefined {
+  const { theme, measure } = view;
   const parts: ReadonlyArray<{
     readonly part: Part | undefined;
     readonly tone: 'syntaxFunction' | 'syntaxString' | 'warning';
@@ -66,12 +71,17 @@ function environmentLine(state: HeaderState, theme: ThemeLike): string | undefin
     { part: state.editor, tone: 'syntaxString' },
     { part: state.piBolt, tone: 'warning' },
   ];
-  const shown = parts.flatMap(({ part, tone }) =>
-    part === undefined ? [] : [paint(theme, tone, `${part.icon} ${part.label}`)],
-  );
-  return shown.length === 0
-    ? undefined
-    : shown.join(paint(theme, 'dim', ' '.repeat(SEPARATOR_WIDTH)));
+  const shown: string[] = [];
+  const separator = paint(theme, 'dim', ' '.repeat(SEPARATOR_WIDTH));
+  for (const { part, tone } of parts) {
+    if (part !== undefined) {
+      const candidate = paint(theme, tone, `${singleLine(part.icon)} ${singleLine(part.label)}`);
+      if (measure.width([...shown, candidate].join(separator)) <= width) {
+        shown.push(candidate);
+      }
+    }
+  }
+  return shown.length === 0 ? undefined : shown.join(separator);
 }
 
 /** Pure: state and width in, styled lines out. Every line is at most `width` cells wide. */
@@ -80,12 +90,10 @@ export function buildLines(input: LayoutInput, width: number, view: View): strin
   if (width <= 0) {
     return [];
   }
-  const info = infoLine(input.version, theme);
+  const info = measure.truncate(infoLine(input.version, theme), width);
   const wide = width >= measure.width(LOGO_ROWS[0]);
-  const lines = wide
-    ? ['', ...logoRows(theme, measure), '', info]
-    : ['', measure.truncate(info, width)];
-  const env = input.state.ssh === 'active' ? undefined : environmentLine(input.state, theme);
-  const tail = env !== undefined && measure.width(env) <= width ? ['', env] : [];
+  const lines = wide ? ['', ...logoRows(theme, measure), '', info] : ['', info];
+  const env = input.state.ssh === 'active' ? undefined : environmentLine(input.state, width, view);
+  const tail = env === undefined ? [] : ['', env];
   return [...lines, ...tail, ''].map((line) => center(line, width, measure));
 }

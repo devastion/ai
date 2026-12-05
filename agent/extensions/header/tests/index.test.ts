@@ -1,5 +1,5 @@
 /* oxlint-disable eslint/func-style, eslint/require-await, unicorn/no-array-callback-reference, unicorn/no-useless-promise-resolve-reject, vitest/prefer-called-with -- test doubles and assertions favour readable cases over these style rules */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { createHeaderExtension } from '../src/index.ts';
 import { createFakePi, deferred, depsOf, detectDeps } from './fake-pi.ts';
@@ -76,21 +76,44 @@ describe('header extension', () => {
     const old = fake.mount();
     await fake.fire('session_start', ctx);
     const current = fake.mount();
+    old.renders.mockClear();
+    current.renders.mockClear();
     // Two generations ran sw_vers and pi-bolt: calls 0 and 1 belong to the first.
     for (const call of calls.slice(0, 2)) {
-      call.resolve({ stdout: '9.9.9', code: 0 });
+      call.resolve({ stdout: '9.9.9 (Pi-Bolt 9.9.9, jit)', code: 0 });
     }
     await settle();
 
     expect(text(old.component.render(120))).not.toContain('9.9.9');
     expect(text(current.component.render(120))).not.toContain('9.9.9');
+    expect(old.renders).not.toHaveBeenCalled();
+    expect(current.renders).not.toHaveBeenCalled();
 
     for (const call of calls.slice(2)) {
-      call.resolve({ stdout: '8.8.8', code: 0 });
+      call.resolve({ stdout: '8.8.8 (Pi-Bolt 8.8.8, jit)', code: 0 });
     }
     await settle();
 
-    expect(text(current.component.render(120))).toContain('8.8.8');
+    expect(text(current.component.render(120))).toContain('Pi-Bolt 8.8.8');
+    expect(text(current.component.render(120))).not.toContain('Pi-Bolt 9.9.9');
+    expect(current.renders).toHaveBeenCalled();
+    expect(old.renders).not.toHaveBeenCalled();
+  });
+
+  it('does not repaint after shutdown when pending detection resolves', async () => {
+    const pending = deferred<Reply>();
+    const { fake, ctx } = setup({ exec: async () => pending.promise });
+    await fake.fire('session_start', ctx);
+    const { component, renders } = fake.mount();
+    await settle();
+    await fake.fire('session_shutdown', ctx);
+    renders.mockClear();
+
+    pending.resolve({ stdout: '15.1', code: 0 });
+    await settle();
+
+    expect(renders).not.toHaveBeenCalled();
+    expect(text(component.render(120))).not.toContain('macOS 15.1');
   });
 
   it('unsubscribes from ssh events and clears the header on shutdown', async () => {
@@ -129,16 +152,20 @@ describe('header extension', () => {
   });
 
   it('skips detection while ssh is active and runs it when it ends', async () => {
-    const { fake, ctx } = setup({ sshReply: { active: { host: 'h', path: '/p' } } });
+    const exec = vi.fn<() => Promise<Reply>>(async () => ({ stdout: '15.1', code: 0 }));
+    const { fake, ctx } = setup({ sshReply: { active: { host: 'h', path: '/p' } }, exec });
     await fake.fire('session_start', ctx);
     const { component } = fake.mount();
     await settle();
 
     expect(text(component.render(120))).not.toContain('NeoVim');
+    expect(exec).not.toHaveBeenCalled();
 
+    fake.publish('ssh/status/v1', { active: null });
     fake.publish('ssh/status/v1', { active: null });
     await settle();
 
+    expect(exec).toHaveBeenCalledTimes(2);
     expect(text(component.render(120))).toContain('NeoVim');
 
     fake.publish('ssh/status/v1', { active: { host: 'h' } });
@@ -147,6 +174,7 @@ describe('header extension', () => {
 
     fake.publish('ssh/status/v1', { active: null });
 
+    expect(exec).toHaveBeenCalledTimes(2);
     expect(text(component.render(120))).toContain('NeoVim');
   });
 
