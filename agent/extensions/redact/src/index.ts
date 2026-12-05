@@ -1,4 +1,3 @@
-/* oxlint-disable eslint/no-param-reassign -- the session state is a mutable holder that these helpers update */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 
 import { completeSubcommands, emitMetric } from '@devastion/pi-lib';
@@ -128,7 +127,6 @@ export function realDeps(): Deps {
       env: process.env,
       listDir: (dir) => {
         try {
-          // oxlint-disable-next-line node/no-sync -- the collector is sync so session_start builds the list in one step
           return readdirSync(dir);
         } catch {
           return [];
@@ -136,7 +134,6 @@ export function realDeps(): Deps {
       },
       fileSize: (path): number | undefined => {
         try {
-          // oxlint-disable-next-line node/no-sync -- see listDir
           const stats = statSync(path);
           return stats.isFile() ? stats.size : undefined;
         } catch {
@@ -145,7 +142,6 @@ export function realDeps(): Deps {
       },
       readFile: (path): string | undefined => {
         try {
-          // oxlint-disable-next-line node/no-sync -- see listDir
           return readFileSync(path, 'utf8');
         } catch {
           return undefined;
@@ -155,7 +151,6 @@ export function realDeps(): Deps {
   };
 }
 
-// oxlint-disable-next-line import/no-default-export -- pi loads an extension through its default export
 export default function redact(pi: ExtensionAPI): void {
   createRedact(pi, realDeps());
 }

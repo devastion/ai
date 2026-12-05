@@ -24,6 +24,7 @@ describe('parseDotenv', () => {
     const text = ['# A=ignored12345', 'export A="one two three"', "B='bbbbbbbbb'", 'C=cccccccc # note', 'junk'].join(
       '\n',
     );
+
     expect(parseDotenv(text)).toStrictEqual([
       { name: 'A', value: 'one two three' },
       { name: 'B', value: 'bbbbbbbbb' },
@@ -43,6 +44,7 @@ describe('collectSecrets', () => {
       }),
       OPTIONS,
     );
+
     expect(secrets.map((s) => s.kind).toSorted()).toStrictEqual(['env:GITHUB_TOKEN', 'env:my_secret']);
   });
 
@@ -59,11 +61,13 @@ describe('collectSecrets', () => {
       ),
       OPTIONS,
     );
+
     expect(secrets.map((s) => s.kind)).toStrictEqual(['dotenv:DB', 'dotenv:X']);
   });
 
   it('skips .env files when scanDotenv is off', () => {
     const secrets = collectSecrets(deps({}, { '.env': 'DB=dbvalue-12345' }), { ...OPTIONS, scanDotenv: false });
+
     expect(secrets).toStrictEqual([]);
   });
 
@@ -72,6 +76,7 @@ describe('collectSecrets', () => {
       ...OPTIONS,
       envNames: [...DEFAULT_ENV_NAMES, 'salt'],
     });
+
     expect(secrets.map((s) => s.kind)).toStrictEqual(['env:MY_SALT']);
   });
 });
@@ -90,6 +95,7 @@ describe('collectSecrets on a real directory', () => {
     symlinkSync(join(dir, 'target.txt'), join(dir, '.env.linkfile'));
     writeFileSync(join(dir, '.env'), 'OK=okvalue-12345\n');
     const secrets = collectSecrets(source, { ...OPTIONS, cwd: dir });
+
     expect(secrets.map((s) => s.kind).toSorted()).toStrictEqual(['dotenv:LINKED', 'dotenv:OK']);
   });
 });

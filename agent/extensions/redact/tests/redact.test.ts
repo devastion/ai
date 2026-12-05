@@ -19,11 +19,13 @@ function run(text: string, secrets: Array<{ value: string; kind: string }> = [],
 describe('replace', () => {
   it('replaces an env value with its name', () => {
     const out = run(`GITHUB_TOKEN=${GH}`, [{ value: GH, kind: 'env:GITHUB_TOKEN' }]);
+
     expect(out).toBe('GITHUB_TOKEN=[REDACTED:env:GITHUB_TOKEN]');
   });
 
   it('replaces a dotenv value', () => {
     const out = run('connect failed with s3cr3t-value-xyz', [{ value: 's3cr3t-value-xyz', kind: 'dotenv:DB_PASS' }]);
+
     expect(out).toBe('connect failed with [REDACTED:dotenv:DB_PASS]');
   });
 
@@ -52,6 +54,7 @@ describe('replace', () => {
       { value: 'abcdefgh', kind: 'env:SHORT' },
       { value: 'abcdefgh12345678', kind: 'env:LONG' },
     ]);
+
     expect(out).toBe('v=[REDACTED:env:LONG]');
   });
 
@@ -67,6 +70,7 @@ describe('replace', () => {
   it('is idempotent and counts by kind', () => {
     const matcher = createMatcher([], PATTERNS, []);
     const first = replace(`${GH} ${GH}`, matcher);
+
     expect(first.counts.get('github-token')).toBe(2);
     expect(replace(first.text, matcher).text).toStrictEqual(first.text);
   });

@@ -15,6 +15,7 @@ describe('redact metrics event', () => {
     });
     await h.result(`${OLD} ${OLD}`);
     await h.core.emit('agent_settled', { type: 'agent_settled', aborted: false }, h.ctx);
+
     expect(seen).toStrictEqual([{ ext: 'redact', name: 'count', data: { kind: 'env:MY_TOKEN', n: 2 } }]);
   });
 });

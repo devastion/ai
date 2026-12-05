@@ -22,6 +22,7 @@ describe('parseConfig', () => {
       allow: ['public-key-1', 3],
       envNames: { add: ['SALT'] },
     });
+
     expect(config).toMatchObject({
       enabled: false,
       minValueLength: 4,
@@ -41,6 +42,7 @@ describe('parseConfig', () => {
     const { config, warnings } = parseConfig({
       patterns: { add: ['(', 'a*', '^', { id: 'corp', regex: 'corp-[0-9]+' }, 'x{2}'] },
     });
+
     expect(config.patterns.map((p) => p.id)).toStrictEqual(['corp', 'custom-5']);
     expect(warnings).toStrictEqual(['redact: dropped 3 invalid pattern(s)']);
   });
@@ -60,6 +62,7 @@ describe('loadConfig', () => {
 
   it('returns defaults and a warning for malformed JSON', async () => {
     const loaded = await loadConfig(tempFile('{ not json'));
+
     expect(loaded.config).toStrictEqual(DEFAULT_CONFIG);
     expect(loaded.warnings).toHaveLength(1);
     expect(loaded.warnings[0]).toContain('using defaults');
