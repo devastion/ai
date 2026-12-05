@@ -1,4 +1,3 @@
-/* oxlint-disable unicorn/no-null -- pi's getArgumentCompletions contract uses null for "no suggestions" */
 import { completeSubcommands } from '@devastion/pi-lib';
 import type { ExtensionCommandContext } from '@earendil-works/pi-coding-agent';
 

@@ -12,6 +12,7 @@ describe('summaryLines', () => {
       nested: { a: 1 },
       list: ['a', { b: 1 }],
     });
+
     expect(lines).toStrictEqual([
       's',
       `long: ${'x'.repeat(120)}…`,
@@ -48,16 +49,22 @@ describe('selectedFromBranch', () => {
 describe('decideSettle', () => {
   it('is ok with a result, remind once, then fail', () => {
     const run = beginRun('s');
+
     expect(decideSettle(run)).toBe('remind');
+
     run.reminded = true;
+
     expect(decideSettle(run)).toBe('fail');
+
     run.result = { value: {} };
+
     expect(decideSettle(run)).toBe('ok');
   });
 
   it('does not remind after three failed attempts', () => {
     const run = beginRun('s');
     run.attempts = 3;
+
     expect(decideSettle(run)).toBe('fail');
   });
 });

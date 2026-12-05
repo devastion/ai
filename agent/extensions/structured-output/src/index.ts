@@ -128,7 +128,6 @@ export function createStructuredOutput(pi: ExtensionAPI, deps: Deps): void {
 }
 
 /** Makes a run end with schema-conforming output. */
-// oxlint-disable-next-line import/no-default-export -- pi loads an extension through its default export
 export default function structuredOutput(pi: ExtensionAPI): void {
   createStructuredOutput(pi, realDeps());
 }

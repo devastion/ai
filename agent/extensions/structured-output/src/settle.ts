@@ -1,4 +1,3 @@
-/* oxlint-disable eslint/no-param-reassign -- the session state is a mutable holder that these helpers update */
 import { emitMetric, STRUCTURED_OUTPUT_RESULT_EVENT } from '@devastion/pi-lib';
 import type { StructuredOutputResult } from '@devastion/pi-lib';
 import type { ExtensionContext } from '@earendil-works/pi-coding-agent';

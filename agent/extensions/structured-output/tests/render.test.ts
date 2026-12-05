@@ -13,12 +13,15 @@ describe('structured_output rendering', () => {
       .render(200)
       .map((line) => line.trimEnd())
       .join('\n');
+
     expect(collapsed).toContain('summary\nheadline: h\nsummary: s\nactionItems:\n  1. one\n  2. two');
+
     const expanded = tool
       ?.renderResult(reply, { expanded: true }, theme)
       .render(200)
       .map((line) => line.trimEnd())
       .join('\n');
+
     expect(expanded).toContain('"actionItems": [');
   });
 });

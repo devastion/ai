@@ -26,6 +26,7 @@ describe('structured-output session and settle', () => {
       flags: { schema: 'missing.json', 'structured-out': 'out.json' },
       hasUI: false,
     });
+
     expect(h.written(OUT)).toStrictEqual({
       ok: false,
       schema: 'missing.json',
@@ -47,36 +48,50 @@ describe('structured-output session and settle', () => {
       },
     });
     await h.start();
+
     expect(h.stderr.at(-1)).toContain('skipped schema files');
+
     await h.prompt();
     await h.beforeSettle();
     await h.settled();
+
     expect(h.stderr.join('')).toContain('cannot write /repo/out.json: disk full');
   });
 
   it('does not remind or publish for a custom run before the first user prompt', async () => {
     const h = await started({ flags: { schema: 'summary', 'structured-out': 'out.json' } });
     await h.core.emit('before_agent_start', { messageType: 'custom' }, h.ctx());
+
     await expect(h.beforeSettle()).resolves.toBeUndefined();
+
     await h.settled();
+
     expect(h.writes.size).toBe(0);
     expect(h.notifications.filter((n) => n.type === 'error')).toStrictEqual([]);
   });
 
   it('does not remind when the run ended in error', async () => {
     const h = await withSummary();
+
     await expect(h.beforeSettle('error')).resolves.toBeUndefined();
   });
 
   it('gives each user run a fresh reminder and attempt count', async () => {
     const h = await withSummary({ flags: { 'structured-out': 'out.json' } });
     await h.end(true);
+
     await expect(h.beforeSettle()).resolves.toMatchObject({ continue: true });
+
     await h.settled();
+
     expect(h.written(OUT)).toMatchObject({ error: 'structured_output was not called (1 rejected call)' });
+
     await h.prompt();
+
     await expect(h.beforeSettle()).resolves.toMatchObject({ continue: true });
+
     await h.settled();
+
     expect(h.written(OUT)).toMatchObject({ error: 'structured_output was not called' });
   });
 
@@ -87,9 +102,12 @@ describe('structured-output session and settle', () => {
       branch: [{ type: 'custom', customType: 'structured-output:schema', data: { name: 'summary', path } }],
     });
     await h.start('reload');
+
     expect(active(h)).toBe('on');
     expect(h.tool()?.parameters).toMatchObject({ required: ['verdict'] });
+
     await h.start('reload');
+
     expect(h.tool()?.parameters).toMatchObject({ required: ['verdict'] });
   });
 
@@ -98,6 +116,7 @@ describe('structured-output session and settle', () => {
       flags: { schema: 'summary' },
       branch: [branchEntry('summary')],
     });
+
     expect(h.core.entries).toStrictEqual([]);
     expect(active(h)).toBe('on');
   });

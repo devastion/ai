@@ -21,12 +21,17 @@ describe('structured-output failed --schema', () => {
       branch: [branchEntry({ name: 'summary' })],
     });
     const failure = { ok: false, schema: 'typo', error: 'structured-output: --schema: no schema named typo' };
+
     expect(h.written(OUT)).toStrictEqual(failure);
     expect(active(h)).toBe('off');
     expect(h.core.entries).toStrictEqual([]);
+
     await h.prompt();
+
     await expect(h.beforeSettle()).resolves.toBeUndefined();
+
     await h.settled();
+
     expect(h.written(OUT)).toStrictEqual(failure);
   });
 
@@ -37,6 +42,7 @@ describe('structured-output failed --schema', () => {
     });
     const before = h.writes.get(OUT);
     await h.tree();
+
     expect(active(h)).toBe('off');
     expect(h.writes.get(OUT)).toBe(before);
   });
@@ -46,8 +52,11 @@ describe('structured-output failed --schema', () => {
       flags: { schema: 'typo' },
       branch: [branchEntry({ name: 'summary' })],
     });
+
     expect(active(h)).toBe('off');
+
     await h.tree();
+
     expect(active(h)).toBe('on');
   });
 
@@ -57,8 +66,11 @@ describe('structured-output failed --schema', () => {
       branch: [branchEntry({ name: 'summary' })],
     });
     await h.command('summary');
+
     expect(active(h)).toBe('on');
+
     await h.tree();
+
     expect(active(h)).toBe('on');
   });
 });
@@ -72,8 +84,11 @@ describe('structured-output selection changes during a run', () => {
     const h = await started({ flags: { schema: 'summary' } });
     await h.prompt();
     await h.command('off');
+
     expect(active(h)).toBe('on');
+
     await h.settled();
+
     expect(active(h)).toBe('off');
   });
 
@@ -86,20 +101,28 @@ describe('structured-output selection changes during a run', () => {
     await h.end(true);
     await h.end(true);
     await h.end(true);
+
     expect(active(h)).toBe('off');
+
     await h.command('verdict');
+
     expect(active(h)).toBe('off');
+
     await h.settled();
+
     expect(active(h)).toBe('on');
   });
 
   it('warns again for a missing schema when a later branch names it', async () => {
     const h = await started({ branch: [branchEntry({ name: 'gone' })] });
     await h.tree();
+
     expect(warningCount(h)).toBe(1);
+
     await h.command('summary');
     h.core.entries.push({ type: 'structured-output:schema', data: { name: 'gone' } });
     await h.tree();
+
     expect(warningCount(h)).toBe(2);
     expect(active(h)).toBe('off');
   });
@@ -109,12 +132,17 @@ describe('structured-output file schema named like a built-in', () => {
   it('keeps the built-in reachable by name and lists both', async () => {
     const h = await started({ files: { [FILE]: OBJECT_SCHEMA } });
     await h.command('./x/summary.json');
+
     expect(h.tool()?.parameters).toMatchObject({ required: ['verdict'] });
+
     await h.command('');
     const listing = h.messages().at(-1) ?? '';
+
     expect(listing).toContain('  summary (built-in)');
     expect(listing).toContain('* summary (file)');
+
     await h.command('summary');
+
     expect(h.tool()?.parameters).toMatchObject({ required: ['headline', 'summary', 'actionItems'] });
   });
 
@@ -123,6 +151,7 @@ describe('structured-output file schema named like a built-in', () => {
     await h.command('./x/summary.json');
     h.core.entries.push({ type: 'structured-output:schema', data: { name: 'summary' } });
     await h.tree();
+
     expect(h.tool()?.parameters).toMatchObject({ required: ['headline', 'summary', 'actionItems'] });
     expect(active(h)).toBe('on');
   });
@@ -133,12 +162,17 @@ describe('structured-output tool between and during runs', () => {
     const h = await started({ flags: { schema: 'summary' } });
     await h.core.emit('before_agent_start', { messageType: 'custom' }, h.ctx());
     const reply = await h.call(VALID_SUMMARY);
+
     expect(JSON.stringify(reply['content'])).toContain('No structured result is needed for this run.');
     expect(reply['isError']).toBeUndefined();
     expect(reply['terminate']).toBeUndefined();
+
     await h.settled();
+
     expect(h.writes.size).toBe(0);
+
     await h.prompt();
+
     await expect(h.beforeSettle()).resolves.toMatchObject({ continue: true });
   });
 
@@ -149,12 +183,19 @@ describe('structured-output tool between and during runs', () => {
     });
     await h.prompt();
     await h.command('verdict');
+
     expect(h.tool()?.parameters).toMatchObject({ required: ['headline', 'summary', 'actionItems'] });
+
     const reply = await h.call(VALID_SUMMARY);
+
     expect({ terminate: reply['terminate'] }).toStrictEqual({ terminate: true });
+
     await h.settled();
+
     expect(h.written(OUT)).toMatchObject({ ok: true, schema: 'summary' });
+
     await h.prompt();
+
     expect(h.tool()?.parameters).toMatchObject({ required: ['verdict'] });
   });
 });
@@ -165,9 +206,12 @@ describe('structured-output reload and reserved names', () => {
       files: { [FILE]: OBJECT_SCHEMA },
       branch: [branchEntry({ name: 'summary', path: FILE })],
     });
+
     expect(active(h)).toBe('on');
+
     Reflect.deleteProperty(h.files, FILE);
     await h.start('reload');
+
     expect(active(h)).toBe('off');
     expect(h.messages().at(-1)).toContain(`cannot read ${FILE}`);
   });
@@ -177,9 +221,12 @@ describe('structured-output reload and reserved names', () => {
       files: { [`${GLOBAL_DIR}/off.json`]: OBJECT_SCHEMA, [`${GLOBAL_DIR}/show.json`]: OBJECT_SCHEMA },
     });
     const text = h.messages().at(-1) ?? '';
+
     expect(text).toContain(`${GLOBAL_DIR}/off.json (reserved name)`);
     expect(text).toContain(`${GLOBAL_DIR}/show.json (reserved name)`);
+
     await h.command('');
+
     expect(h.messages().at(-1)).not.toContain('  off (global)');
   });
 });

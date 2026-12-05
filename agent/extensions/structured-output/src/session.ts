@@ -41,7 +41,6 @@ function applySelection(env: Env, entry?: SchemaEntry): void {
 
 /** Records `entry` (or off) on the branch; a file schema also stores its path for `/reload`. */
 function record(env: Env, entry: SchemaEntry | undefined): void {
-  // oxlint-disable-next-line unicorn/no-null -- the entry's wire format is `{ name: null }` for off
   const data: { name: string | null; path?: string } = { name: entry?.name ?? null };
   if (entry?.source === 'file' && entry.path !== undefined) {
     data.path = entry.path;
