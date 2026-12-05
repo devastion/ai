@@ -91,6 +91,7 @@ describe('precedence and allow entries', () => {
   it('applies deny over ask', () => {
     const { config } = applyProject(defaultConfig(), parseConfigFile('{"overrides":{"fs.disk":"deny"}}'));
     const verdict = decide({ toolName: 'bash', input: { command: 'rm -rf x; shred y' } }, config, PLACE);
+
     expect(verdict).toMatchObject({ decision: 'deny', rule: { id: 'fs.disk' } });
   });
 
@@ -101,6 +102,7 @@ describe('precedence and allow entries', () => {
         '{"overrides":{"fs.rm-recursive-force":"deny"},"allow":[{"kind":"shell","match":"^rm -rf dist$"}]}',
       ),
     );
+
     expect(decisionFor('bash', { command: 'rm -rf dist' }, config)).toBe('deny');
   });
 
@@ -115,6 +117,7 @@ describe('precedence and allow entries', () => {
         '{"allow":[{"kind":"write-path","match":"**/package-lock.json"},{"kind":"path","match":"**/.env"}]}',
       ),
     );
+
     expect(decisionFor('write', { path: 'package-lock.json', content: '' }, config)).toBe('allow');
     expect(decisionFor('write', { path: '.env', content: '' }, config)).toBe('deny');
   });
@@ -141,16 +144,19 @@ describe('tool kinds and paths', () => {
 
   it('applies custom rules to configured shell tools', () => {
     const verdict = decide({ toolName: 'my_shell', input: { command: 'psql -h prod' } }, custom, PLACE);
+
     expect(verdict.rule?.id).toBe('custom.prod-db');
   });
 
   it('inspects the path field of configured path tools', () => {
     const verdict = decide({ toolName: 'fs_write', input: { file_path: '/etc/x' } }, custom, PLACE);
+
     expect(verdict.rule?.id).toBe('write.outside-roots');
   });
 
   it('asks when a configured path tool has no path field', () => {
     const verdict = decide({ toolName: 'fs_write', input: {} }, custom, PLACE);
+
     expect(verdict.rule?.id).toBe('tool.unrecognised-path');
   });
 
@@ -160,11 +166,13 @@ describe('tool kinds and paths', () => {
 
   it('denies reading credential directories', () => {
     const verdict = decide({ toolName: 'ls', input: { path: '~/.ssh' } }, defaultConfig(), PLACE);
+
     expect(verdict.rule?.id).toBe('secret.credentials');
   });
 
   it('asks when a shell tool has no command', () => {
     const verdict = decide({ toolName: 'bash', input: {} }, defaultConfig(), PLACE);
+
     expect(verdict.rule?.id).toBe('tool.unrecognised-input');
   });
 
@@ -173,6 +181,7 @@ describe('tool kinds and paths', () => {
     const decisions = ['/tmp/x', '/opt/shared/x', '/repo/server.pem'].map((path) =>
       decisionFor('write', { path, content: '' }, config),
     );
+
     expect(decisions).toStrictEqual(['allow', 'allow', 'deny']);
   });
 });
@@ -186,6 +195,7 @@ describe('performance', () => {
     decide(call, config, PLACE);
     const start = performance.now();
     decide(call, config, PLACE);
+
     expect(performance.now() - start).toBeLessThan(5);
   });
 });

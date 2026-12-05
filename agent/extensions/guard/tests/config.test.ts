@@ -26,6 +26,7 @@ describe('parseConfigFile', () => {
         confirmTimeoutMs: 300_000,
       }),
     );
+
     expect(file.rules).toHaveLength(1);
     expect(file.toolKinds['my_shell']).toBe('shell');
   });
@@ -55,6 +56,7 @@ describe('merging', () => {
       '{"overrides":{"pub.git-push":"allow"},"extraRoots":["/x"],"allow":[{"kind":"shell","match":"^ls$"}]}',
     );
     const config = applyGlobal(defaultConfig(), file);
+
     expect(actionOf(config, 'pub.git-push')).toBe('allow');
     expect(config.rules.find((rule) => rule.id === 'pub.git-push')?.source).toBe('global');
     expect(config.extraRoots).toStrictEqual(['/x']);
@@ -74,6 +76,7 @@ describe('merging', () => {
       }),
     );
     const { config, ignored } = applyProject(defaultConfig(), file);
+
     expect(ignored.toSorted()).toStrictEqual(
       [
         'allow',
@@ -100,6 +103,7 @@ describe('merging', () => {
       }),
     );
     const { config, ignored } = applyProject(defaultConfig(), file);
+
     expect(ignored).toStrictEqual([]);
     expect(actionOf(config, 'pub.git-push')).toBe('deny');
     expect(config.rules.at(-1)?.source).toBe('project');
@@ -108,9 +112,11 @@ describe('merging', () => {
 
 describe('loadConfig', () => {
   let dir = '';
+
   beforeEach(async () => {
     dir = await mkdtemp(join(tmpdir(), 'guard-config-'));
   });
+
   afterEach(async () => {
     await rm(dir, { recursive: true, force: true });
   });
@@ -120,6 +126,7 @@ describe('loadConfig', () => {
       globalPath: join(dir, 'g.json'),
       projectPath: join(dir, 'p.json'),
     });
+
     expect(result.loaded).toStrictEqual([]);
     expect(result.warnings).toStrictEqual([]);
   });
@@ -131,6 +138,7 @@ describe('loadConfig', () => {
       globalPath: join(dir, 'g.json'),
       projectPath: join(dir, 'p.json'),
     });
+
     expect(result.warnings).toHaveLength(1);
     expect(result.warnings[0]).toContain(join(dir, 'g.json'));
     expect(result.loaded).toStrictEqual([join(dir, 'p.json')]);
@@ -140,6 +148,7 @@ describe('loadConfig', () => {
   it('does not read the project file when projectPath is undefined', async () => {
     await writeFile(join(dir, 'p.json'), '{"overrides":{"pub.git-push":"deny"}}');
     const result = await loadConfig({ globalPath: join(dir, 'g.json'), projectPath: undefined });
+
     expect(result.loaded).toStrictEqual([]);
     expect(actionOf(result.config, 'pub.git-push')).toBe('ask');
   });
@@ -150,6 +159,7 @@ describe('loadConfig', () => {
       globalPath: join(dir, 'g.json'),
       projectPath: join(dir, 'p.json'),
     });
+
     expect(result.warnings).toHaveLength(1);
     expect(result.warnings[0]).toContain('overrides.pub.git-push');
     expect(result.warnings[0]).toContain(join(dir, 'p.json'));

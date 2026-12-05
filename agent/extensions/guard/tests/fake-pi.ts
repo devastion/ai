@@ -1,6 +1,5 @@
 import { createFakePiCore, recordingUi } from '@devastion/pi-lib/testing';
 import type { Notification } from '@devastion/pi-lib/testing';
-/* oxlint-disable typescript/promise-function-async -- test doubles record into mutable arrays, return pre-resolved promises and are partial fakes of pi's API */
 import type { EventBus, ExtensionAPI } from '@earendil-works/pi-coding-agent';
 
 export type FakeUi = {

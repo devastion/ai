@@ -43,6 +43,7 @@ describe('resolvePath', () => {
         throw Object.assign(new Error('denied'), { code: 'EACCES' });
       },
     };
+
     expect(() => resolvePath('/x', '/repo', deps)).toThrow('denied');
   });
 });
@@ -50,12 +51,14 @@ describe('resolvePath', () => {
 describe('resolvePath on a real file system', () => {
   let dir = '';
   let outside = '';
+
   beforeEach(async () => {
     const made = await mkdtemp(join(tmpdir(), 'guard-paths-'));
     dir = await realpath(made);
     const other = await mkdtemp(join(tmpdir(), 'guard-outside-'));
     outside = await realpath(other);
   });
+
   afterEach(async () => {
     await rm(dir, { recursive: true, force: true });
     await rm(outside, { recursive: true, force: true });
@@ -63,11 +66,13 @@ describe('resolvePath on a real file system', () => {
 
   it('resolves a symlink that points outside', async () => {
     await symlink(outside, join(dir, 'link'));
+
     expect(resolvePath('link/new.txt', dir, nodePathDeps)).toBe(join(outside, 'new.txt'));
   });
 
   it('resolves a path that does not exist yet', async () => {
     await mkdir(join(dir, 'a'));
+
     expect(resolvePath('a/b/c.txt', dir, nodePathDeps)).toBe(join(dir, 'a/b/c.txt'));
   });
 });
@@ -75,6 +80,7 @@ describe('resolvePath on a real file system', () => {
 describe('roots', () => {
   it('allows cwd, extra roots and the temp directory', () => {
     const roots = allowedRoots('/repo', ['~/shared'], fakeDeps);
+
     expect(roots).toStrictEqual(['/repo', '/home/u/shared', '/tmp']);
   });
 
@@ -101,6 +107,7 @@ describe('matchesGlob', () => {
 
   it('ignores case when the file system does', () => {
     const deps = { ...fakeDeps, caseInsensitive: true };
+
     expect([matchesGlob('/repo/.ENV', '**/.env', deps), matchesGlob('/repo/.ENV', '**/.env', fakeDeps)]).toStrictEqual([
       true,
       false,

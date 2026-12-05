@@ -25,13 +25,17 @@ function fakeDeps(links: Record<string, string> = {}): PathDeps {
 describe('guard and the cwd of the process tool', () => {
   it('resolves path tokens against the call cwd only for start and restart with a command', () => {
     const start = { action: 'start' };
+
     expect(placeCwd('process', { ...start, cwd: 'app' }, '/repo', fakeDeps())).toBe('/repo/app');
     expect(placeCwd('process', { ...start, cwd: '/tmp/x' }, '/repo', fakeDeps())).toBe('/tmp/x');
     expect(placeCwd('bash', { ...start, cwd: 'app' }, '/repo', fakeDeps())).toBe('/repo');
     expect(placeCwd('process', start, '/repo', fakeDeps())).toBe('/repo');
+
     const restart = { action: 'restart', cwd: 'app' };
+
     expect(placeCwd('process', { ...restart, command: 'x' }, '/repo', fakeDeps())).toBe('/repo/app');
     expect(placeCwd('process', restart, '/repo', fakeDeps())).toBe('/repo');
+
     for (const action of ['send', 'logs', 'stop', 'list']) {
       expect(placeCwd('process', { action, cwd: 'app' }, '/repo', fakeDeps())).toBe('/repo');
     }
@@ -39,6 +43,7 @@ describe('guard and the cwd of the process tool', () => {
 
   it('resolves a symlinked cwd to its real directory, like the process extension', () => {
     const deps = fakeDeps({ '/repo/link': '/home/u' });
+
     expect(placeCwd('process', { action: 'start', cwd: 'link' }, '/repo', deps)).toBe('/home/u');
     expect(placeCwd('process', { action: 'start', cwd: 'link/sub' }, '/repo', deps)).toBe('/home/u/sub');
   });
@@ -50,12 +55,15 @@ describe('guard and the cwd of the process tool', () => {
       defaultConfig(),
       { cwd: '/repo', deps },
     );
+
     expect(verdict.decision).not.toBe('allow');
+
     const plain = decide(
       { toolName: 'process', input: { action: 'start', name: 'x', command: 'cat .aws/credentials' } },
       defaultConfig(),
       { cwd: '/repo', deps },
     );
+
     // Control: the same command in the project itself reads /repo/.aws, which is not secret.
     expect(plain.decision).toBe('allow');
   });
@@ -66,6 +74,7 @@ describe('guard and the cwd of the process tool', () => {
       cwd: '/repo',
       deps,
     });
+
     expect(verdict).toStrictEqual({ decision: 'allow' });
   });
 });

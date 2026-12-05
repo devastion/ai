@@ -37,7 +37,6 @@ async function reload(state: GuardState, ctx: GuardContext): Promise<readonly st
 }
 
 /** `guard` prevents accidents and catches common risky patterns. It is not a sandbox. */
-// oxlint-disable-next-line import/no-default-export -- pi loads an extension through its default export
 export default function guard(pi: ExtensionAPI): void {
   const state = new GuardState();
   const interceptor = new Interceptor(

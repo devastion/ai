@@ -1,4 +1,3 @@
-/* oxlint-disable typescript/promise-function-async -- test harness holds mutable fakes and casts the untyped fake result */
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

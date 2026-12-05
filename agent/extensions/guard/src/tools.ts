@@ -6,13 +6,6 @@ import type { PathDeps } from './paths.ts';
 export type ToolKind = 'shell' | 'read-path' | 'write-path' | 'other';
 export type ConfiguredToolKind = 'shell' | 'read-path' | 'write-path';
 
-/**
- * VERIFIED against @earendil-works/pi-coding-agent 1.7.0 (`dist/core/tools/*.js` schemas):
- * - bash, powershell: `command` (string)
- * - read, write, edit: `path` (string, required)
- * - grep, find, ls: `path` (string, optional; the default is the working directory)
- * `findSchemaProblems` re-checks these names against `pi.getAllTools()` at session start.
- */
 export const BUILTIN_TOOL_KINDS: Readonly<Record<string, ConfiguredToolKind>> = {
   bash: 'shell',
   powershell: 'shell',
@@ -26,7 +19,6 @@ export const BUILTIN_TOOL_KINDS: Readonly<Record<string, ConfiguredToolKind>> = 
 
 const OPTIONAL_PATH_TOOLS = new Set(['grep', 'find', 'ls']);
 const BUILTIN_PATH_FIELDS = ['path'] as const;
-/** Field names tried for tools configured through `toolKinds`. */
 const CONFIGURED_PATH_FIELDS = [
   'path',
   'paths',
@@ -38,20 +30,11 @@ const CONFIGURED_PATH_FIELDS = [
   'dir',
 ] as const;
 
-/**
- * Tools whose kind is fixed by guard itself, so `toolKinds` cannot change it. `process` runs shell
- * commands through its `command` (start, restart) and `input` (send) fields.
- */
 export const PROTECTED_TOOLS: readonly string[] = ['process'];
-/** Tools that guard answers for on `guard/support/v1`. */
 export const SHELL_TOOLS: readonly string[] = ['process'];
 
 const PROCESS_SHELL_ACTIONS = new Set(['start', 'restart', 'send']);
 
-/**
- * `process` is `shell` for start, restart and send, else `other`. A restart without a `command`
- * reruns the command stored at start, which guard already inspected, so it is `other` too.
- */
 function classifyProcess(input: Readonly<Record<string, unknown>>): ToolKind {
   const { action, command } = input;
   if (typeof action !== 'string' || !PROCESS_SHELL_ACTIONS.has(action)) {
@@ -76,7 +59,6 @@ export function commandOf(input: Readonly<Record<string, unknown>>): string | un
   return typeof command === 'string' ? command : undefined;
 }
 
-/** The text a shell-kind call runs: `command`, or for `process send` the `input` line. */
 export function shellTextOf(
   toolName: string,
   input: Readonly<Record<string, unknown>>,
@@ -88,13 +70,6 @@ export function shellTextOf(
   return commandOf(input);
 }
 
-/**
- * The directory path tokens resolve against. Only `process start`, and `process restart` with a
- * `command`, run somewhere other than the session cwd: they take `cwd` from the call. It is
- * resolved with `realpath` exactly like the `process` extension does, so both agree on the
- * directory (a symlink pointing upward cannot hide a secret path). Other actions ignore `cwd`;
- * the extension refuses it there.
- */
 export function placeCwd(
   toolName: string,
   input: Readonly<Record<string, unknown>>,
@@ -175,7 +150,6 @@ function hasProperty(parameters: unknown, field: string): boolean {
   return typeof properties === 'object' && properties !== null && field in properties;
 }
 
-/** Names of built-in tools whose schema no longer has the field `guard` inspects. */
 export function findSchemaProblems(
   tools: ReadonlyArray<{ readonly name: string; readonly parameters: unknown }>,
 ): string[] {

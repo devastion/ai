@@ -112,6 +112,7 @@ describe('decide: §11.1 decision table', () => {
 
   it.each(ROWS)('#$n $tool $input → $decision $rule', (r) => {
     const verdict = decide({ toolName: r.tool, input: r.input }, r.config, PLACE);
+
     expect(settle(verdict, r.hasUI)).toBe(r.decision);
     expect(verdict.rule?.id).toBe(r.rule);
   });
@@ -123,6 +124,7 @@ describe('decide: §11.1 decision table', () => {
       target: 'rm -rf dist',
       suffix: NO_UI_SUFFIX,
     });
+
     expect(reason).toMatch(/\(no UI to confirm\)$/u);
   });
 

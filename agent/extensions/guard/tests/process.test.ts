@@ -11,10 +11,12 @@ import { Harness } from './harness.ts';
 
 describe('guard and the process tool', () => {
   let h: Harness;
+
   beforeEach(async () => {
     h = await Harness.create();
     await h.start({ hasUI: false });
   });
+
   afterEach(async () => {
     await h.dispose();
   });
@@ -22,6 +24,7 @@ describe('guard and the process tool', () => {
   it('gives process start the verdict bash gives the same command', async () => {
     const viaBash = await h.call('bash', { command: 'rm -rf /' });
     const viaProcess = await h.call('process', { action: 'start', name: 'x', command: 'rm -rf /' });
+
     expect(viaBash).toMatchObject({ block: true });
     expect(viaProcess).toMatchObject({ block: true });
     expect(viaProcess?.reason).toContain('fs.');
@@ -30,6 +33,7 @@ describe('guard and the process tool', () => {
 
   it('checks the new command of a restart and the stored one is not rechecked', async () => {
     const withCommand = await h.call('process', { action: 'restart', name: 'x', command: 'rm -rf /' });
+
     expect(withCommand).toMatchObject({ block: true });
     await expect(h.call('process', { action: 'restart', name: 'x' })).resolves.toBeUndefined();
   });
@@ -40,13 +44,13 @@ describe('guard and the process tool', () => {
       { action: 'list' },
       { action: 'stop', name: 'x' },
     ]) {
-      // oxlint-disable-next-line eslint/no-await-in-loop -- one call at a time keeps the audit log ordered
       await expect(h.call('process', input)).resolves.toBeUndefined();
     }
   });
 
   it('blocks send of a denied command and allows a harmless line', async () => {
     const denied = await h.call('process', { action: 'send', name: 'x', input: 'rm -rf /' });
+
     expect(denied).toMatchObject({ block: true });
     await expect(h.call('process', { action: 'send', name: 'x', input: 'rs' })).resolves.toBeUndefined();
   });
@@ -55,6 +59,7 @@ describe('guard and the process tool', () => {
     await writeFile(join(h.agentDir, 'guard.json'), JSON.stringify({ toolKinds: { process: 'read-path' } }));
     await h.start({ hasUI: false });
     const result = await h.call('process', { action: 'start', name: 'x', command: 'rm -rf /' });
+
     expect(result).toMatchObject({ block: true });
     expect(classifyTool('process', { process: 'read-path' }, { action: 'list' })).toBe('other');
   });
@@ -66,6 +71,7 @@ describe('guard and the process tool', () => {
       command: 'cat .env',
       cwd: '/repo/app',
     });
+
     expect(result?.reason).toContain('secret.');
   });
 });
@@ -79,6 +85,7 @@ describe('guard support handshake', () => {
       answers.push(payload);
     });
     pi.events.emit(GUARD_SUPPORT_REQUEST_EVENT, {});
+
     expect(answers.map((payload) => parseGuardSupport(payload))).toStrictEqual([{ shellTools: ['process'] }]);
   });
 
@@ -89,9 +96,12 @@ describe('guard support handshake', () => {
       answers.push(payload);
     });
     pi.events.emit(GUARD_SUPPORT_REQUEST_EVENT, {});
+
     expect(answers).toHaveLength(0);
+
     guard(pi.api);
     pi.events.emit(GUARD_SUPPORT_REQUEST_EVENT, {});
+
     expect(answers).toHaveLength(1);
   });
 });
