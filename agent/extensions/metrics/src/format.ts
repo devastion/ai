@@ -70,6 +70,44 @@ export function formatStats(stats: Stats, heading: string): string {
   );
   out.push(
     ...section(
+      'Observed assistant usage by provider / model',
+      stats.usageByModel.length === 0
+        ? ['none']
+        : [
+            'Cost coverage: reported / responses; missing and legacy zero (ambiguous) shown separately.',
+            ...pad([
+              [
+                'provider',
+                'model',
+                'responses',
+                'input',
+                'output',
+                'cache read',
+                'cache write',
+                'reported cost',
+                'coverage',
+                'missing',
+                'ambiguous',
+              ],
+              ...stats.usageByModel.map((u) => [
+                u.provider,
+                u.model,
+                String(u.responses),
+                tokens(u.input),
+                tokens(u.output),
+                tokens(u.cacheRead),
+                tokens(u.cacheWrite),
+                `$${u.reportedCost.toFixed(4)}`,
+                `${u.reported}/${u.responses}`,
+                String(u.missing),
+                String(u.ambiguous),
+              ]),
+            ]),
+          ],
+    ),
+  );
+  out.push(
+    ...section(
       'Tools',
       stats.tools.length === 0
         ? ['none']

@@ -143,6 +143,23 @@ describe('record', () => {
     expect(usageRecord(meta, { ...message, usage: { input: 1 } })).toMatchObject({ cost: 0 });
   });
 
+  it('distinguishes reported zero from unavailable costs and records message identity', () => {
+    for (const value of [undefined, null, -1, Number.NaN, Infinity, '0']) {
+      const record = usageRecord(meta, {
+        role: 'assistant',
+        provider: '',
+        model: null,
+        usage: { cost: { total: value } },
+      });
+
+      expect(record).toMatchObject({ provider: 'unknown', model: 'unknown', cost: 0, costReported: false });
+    }
+
+    expect(
+      usageRecord(meta, { role: 'assistant', provider: 'physical', model: 'model', usage: { cost: { total: 0 } } }),
+    ).toMatchObject({ provider: 'physical', model: 'model', cost: 0, costReported: true });
+  });
+
   it('records compactions', () => {
     expect(compactionRecord(meta, 'manual', false)).toMatchObject({ reason: 'manual', ok: false });
   });

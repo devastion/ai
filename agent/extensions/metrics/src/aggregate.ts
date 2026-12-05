@@ -2,6 +2,7 @@
 import { isRecord } from '@devastion/pi-lib';
 
 import type { MetricsRecord } from './record.ts';
+import { usageByModel } from './usage.ts';
 
 /** Records to stats (metrics spec §6). Pure. */
 
@@ -30,6 +31,19 @@ export type Stats = {
     cacheHitRate: number;
     perRun: number;
   };
+  readonly usageByModel: Array<{
+    provider: string;
+    model: string;
+    responses: number;
+    input: number;
+    output: number;
+    cacheRead: number;
+    cacheWrite: number;
+    reportedCost: number;
+    reported: number;
+    missing: number;
+    ambiguous: number;
+  }>;
   readonly tools: Array<{ tool: string; calls: number; errorRate: number; medianMs: number }>;
   readonly bash: Array<{ cmd: string; calls: number; errorRate: number }>;
   readonly skills: Array<{ skill: string; reads: number }>;
@@ -256,6 +270,7 @@ export function aggregate(
       cacheHitRate: rate(cacheRead, input + cacheRead + cacheWrite),
       perRun: rate(totalCost, runs.length),
     },
+    usageByModel: usageByModel(usage),
     tools,
     bash,
     skills,

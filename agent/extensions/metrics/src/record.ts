@@ -188,20 +188,28 @@ export function subagentEventRecord(meta: Meta, payload: unknown): MetricsRecord
   });
 }
 
+function identity(value: unknown): string {
+  return typeof value === 'string' && value.trim() !== '' ? cut(value) : 'unknown';
+}
+
 /** metrics spec §3: usage fields checked against pi-ai 1.7.0 `Usage` (`cost.total`). */
 export function usageRecord(meta: Meta, message: unknown): MetricsRecord | undefined {
   if (!isRecord(message) || message['role'] !== 'assistant' || !isRecord(message['usage'])) {
     return undefined;
   }
   const { usage } = message;
-  const cost = isRecord(usage['cost']) ? finiteNumber(usage['cost']['total']) : 0;
+  const rawCost = isRecord(usage['cost']) ? usage['cost']['total'] : undefined;
+  const costReported = typeof rawCost === 'number' && Number.isFinite(rawCost) && rawCost >= 0;
+  const cost = costReported ? rawCost : 0;
   return make(meta, 'usage', {
-    model: typeof message['model'] === 'string' ? cut(message['model']) : 'unknown',
+    provider: identity(message['provider']),
+    model: identity(message['model']),
     input: finiteNumber(usage['input']),
     output: finiteNumber(usage['output']),
     cacheRead: finiteNumber(usage['cacheRead']),
     cacheWrite: finiteNumber(usage['cacheWrite']),
     cost,
+    costReported,
   });
 }
 

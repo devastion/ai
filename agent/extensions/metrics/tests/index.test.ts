@@ -75,6 +75,24 @@ describe('metrics extension', () => {
     expect(h.written()[1]).toMatchObject({ durationMs: 5000, turns: 1, aborted: false, model: 'm', toolCalls: 0 });
   });
 
+  it('shows observed message usage and coverage through /stats', async () => {
+    const h = createHarness();
+    await h.emit('session_start');
+    await h.emit('message_end', {
+      message: { role: 'assistant', provider: 'physical', model: 'm', usage: { input: 7, cost: { total: 0 } } },
+    });
+    await h.emit('message_end', { message: { role: 'assistant', provider: 'physical', model: 'm', usage: {} } });
+    await h.core.command('stats', 'today', h.ctx);
+    const text = h.notifications.at(-1)?.message ?? '';
+
+    expect(text).toContain('Observed assistant usage by provider / model');
+    expect(text).toMatch(/physical\s+m\s+2\s+7/u);
+    expect(text).toContain('1/2');
+    expect(h.written()[0]).toMatchObject({ provider: 'physical', model: 'm', costReported: true });
+
+    await h.emit('session_shutdown');
+  });
+
   it('keeps the buffer and warns once when the disk write fails', async () => {
     const h = createHarness({ failAppend: true });
     await h.emit('session_start');

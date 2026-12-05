@@ -58,6 +58,74 @@ describe('aggregate', () => {
     expect(stats.cost.perRun).toBeCloseTo(0.25);
   });
 
+  it('groups observed usage without inferring identity or legacy zero cost', () => {
+    const result = aggregate([
+      rec('usage', { provider: 'p1', model: 'm', input: 5, cacheRead: 2, cost: 0, costReported: true }),
+      rec('usage', { provider: 'p1', model: 'm', output: 3, cacheWrite: 4, cost: 0, costReported: false }),
+      rec('usage', { provider: 'p2', model: 'm', cost: 2, costReported: true }),
+      rec('usage', { model: 'm', cost: 0 }),
+      rec('usage', { model: 'm', cost: 1 }),
+      rec('usage', { provider: 7, model: '', cost: 'bad', input: 'bad' }),
+      rec('usage', { provider: 'p2', model: 'm', cost: -1, costReported: true }),
+      rec('run', { model: 'ignored' }),
+    ]);
+
+    expect(result.usageByModel).toStrictEqual([
+      {
+        provider: 'p1',
+        model: 'm',
+        responses: 2,
+        input: 5,
+        output: 3,
+        cacheRead: 2,
+        cacheWrite: 4,
+        reportedCost: 0,
+        reported: 1,
+        missing: 1,
+        ambiguous: 0,
+      },
+      {
+        provider: 'p2',
+        model: 'm',
+        responses: 2,
+        input: 0,
+        output: 0,
+        cacheRead: 0,
+        cacheWrite: 0,
+        reportedCost: 2,
+        reported: 1,
+        missing: 1,
+        ambiguous: 0,
+      },
+      {
+        provider: 'unknown',
+        model: 'm',
+        responses: 2,
+        input: 0,
+        output: 0,
+        cacheRead: 0,
+        cacheWrite: 0,
+        reportedCost: 1,
+        reported: 1,
+        missing: 0,
+        ambiguous: 1,
+      },
+      {
+        provider: 'unknown',
+        model: 'unknown',
+        responses: 1,
+        input: 0,
+        output: 0,
+        cacheRead: 0,
+        cacheWrite: 0,
+        reportedCost: 0,
+        reported: 0,
+        missing: 1,
+        ambiguous: 0,
+      },
+    ]);
+  });
+
   it('summarises tools and bash commands', () => {
     expect(stats.tools[0]).toStrictEqual({ tool: 'bash', calls: 3, errorRate: 1 / 3, medianMs: 20 });
     expect(stats.bash).toStrictEqual([
