@@ -31,7 +31,6 @@ const RANDOM_BYTES = 4;
 
 function readOrUndefined(path: string): string | undefined {
   try {
-    // oxlint-disable-next-line node/no-sync -- the injected DetectFs contract is synchronous
     return readFileSync(path, 'utf8');
   } catch {
     return undefined;
@@ -40,7 +39,6 @@ function readOrUndefined(path: string): string | undefined {
 
 function isDirectory(path: string): boolean {
   try {
-    // oxlint-disable-next-line node/no-sync -- the injected DetectFs contract is synchronous
     return statSync(path).isDirectory();
   } catch {
     return false;
@@ -49,9 +47,7 @@ function isDirectory(path: string): boolean {
 
 function isExecutableFile(path: string): boolean {
   try {
-    // oxlint-disable-next-line node/no-sync -- the injected contract is synchronous
     accessSync(path, constants.X_OK);
-    // oxlint-disable-next-line node/no-sync -- the injected contract is synchronous
     return statSync(path).isFile();
   } catch {
     return false;
@@ -92,7 +88,6 @@ async function readOrMissing(path: string): Promise<string | undefined> {
 export function realDeps(): Deps {
   return {
     fs: {
-      // oxlint-disable-next-line node/no-sync -- the injected DetectFs contract is synchronous
       exists: (path) => existsSync(path),
       read: (path) => readOrUndefined(path),
       isDirectory: (path) => isDirectory(path),

@@ -13,6 +13,7 @@ describe('parseConfigFile', () => {
 
   it('drops invalid keys with a warning and caps the timeout at 1800', () => {
     const parsed = parseConfigFile({ maxFailures: 0, defaultTimeoutSec: 1801, messageLines: 'x' }, 'f');
+
     expect(parsed.partial).toStrictEqual({});
     expect(parsed.warnings).toHaveLength(3);
     expect(DEFAULT_CONFIG.defaultTimeoutSec).toBe(600);

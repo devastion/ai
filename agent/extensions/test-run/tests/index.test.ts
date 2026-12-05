@@ -1,4 +1,3 @@
-/* oxlint-disable vitest/prefer-to-be-falsy, vitest/prefer-to-be -- booleans are asserted strictly with toStrictEqual, per AGENTS.md */
 import type { ExecCall } from '@devastion/pi-lib/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -11,6 +10,7 @@ describe('test_run', () => {
     const h = harnessWith(VITEST_REPO, () => ({ report: fixture('vitest-failures.json'), exec: result('', 1) }));
     const r = await h.run();
     const text = textOf(r);
+
     expect(text).toContain('vitest · 3 failed · 1 passed · 1 skipped · 0.0s');
     expect(text).toContain('FAIL src/math.test.ts:7 math › subtracts wrongly');
     expect(text).toContain('  AssertionError: expected 2 to be 5 // Object.is equality');
@@ -26,6 +26,7 @@ describe('test_run', () => {
   it('2: gives only the summary when every test passes', async () => {
     const h = harnessWith(VITEST_REPO, () => ({ report: PASSING_VITEST }));
     const r = await h.run();
+
     expect(textOf(r)).toBe('vitest · 1 passed · 0.0s');
     expect(r.isError).toStrictEqual(false);
     expect(r.details.failures).toStrictEqual([]);
@@ -35,6 +36,7 @@ describe('test_run', () => {
     const h = harnessWith(VITEST_REPO, () => ({ report: PASSING_VITEST }));
     await h.run();
     const call = h.calls[0] as RunCall | undefined;
+
     expect(call?.command).toBe('env');
     expect(call?.args.slice(0, 5)).toStrictEqual([
       'CI=1',
@@ -52,6 +54,7 @@ describe('test_run', () => {
   it('4: runs node:test with the globs of the test script and reads its JUnit report', async () => {
     const h = harnessWith(NODE_REPO, () => ({ report: fixture('node-failures.xml'), exec: result('', 1) }));
     const r = await h.run();
+
     expect(h.calls[0]?.args.slice(3, 5)).toStrictEqual(['/bin/node', '--test']);
     expect(h.calls[0]?.args.at(-1)).toBe('test/**/*.test.js');
     expect(textOf(r)).toContain('FAIL n.test.js:5 suite <a&b> › fails "quoted"');
@@ -61,6 +64,7 @@ describe('test_run', () => {
   it('5: runs pytest through uv run and reads its JUnit report', async () => {
     const h = harnessWith(PYTEST_REPO, () => ({ report: fixture('pytest-failures.xml'), exec: result('', 1) }));
     const r = await h.run();
+
     expect(h.calls[0]?.args.slice(3, 6)).toStrictEqual(['/bin/uv', 'run', 'pytest']);
     expect(textOf(r)).toContain('FAIL tests/test_math.py:10 TestSub › test_sub_fails');
     expect(r.isError).toStrictEqual(false);
@@ -69,6 +73,7 @@ describe('test_run', () => {
   it('6: passes name and targets as the runner flags', async () => {
     const h = harnessWith(VITEST_REPO, () => ({ report: PASSING_VITEST }));
     await h.run({ targets: ['src/a.test.ts'], name: 'adds' });
+
     expect(h.calls[0]?.args.slice(-3)).toStrictEqual(['-t', 'adds', 'src/a.test.ts']);
   });
 
@@ -81,6 +86,7 @@ describe('test_run', () => {
     await h.run();
     await h.run({ failed: true });
     const args = h.calls[1]?.args ?? [];
+
     expect(args).toContain('src/math.test.ts');
     expect(args).toContain('src/broken.test.ts');
     expect(args).not.toContain('-t');
@@ -101,14 +107,18 @@ describe('test_run', () => {
     const h = harnessWith(VITEST_REPO, () => ({ report, exec: result('', 1) }));
     await h.run();
     await h.run({ failed: true });
+
     expect(h.calls[1]?.args.slice(-3)).toStrictEqual(['-t', String.raw`(?:s x\.y)`, 'a.test.ts']);
   });
 
   it('8: says nothing to re-run when nothing failed last time', async () => {
     const h = harnessWith(VITEST_REPO, () => ({ report: PASSING_VITEST }));
+
     expect(textOf(await h.run({ failed: true }))).toBe('nothing to re-run');
+
     await h.run();
     const r = await h.run({ failed: true });
+
     expect(textOf(r)).toBe('nothing to re-run');
     expect(r.isError).toStrictEqual(false);
     expect(h.calls).toHaveLength(1);
@@ -117,6 +127,7 @@ describe('test_run', () => {
   it('9: answers unsupported, not an error, when no runner is detected', async () => {
     const h = createHarness({ files: { '/repo/.git/HEAD': '' } });
     const r = await h.run();
+
     expect(textOf(r)).toBe('unsupported: no test runner detected in /repo. Use bash.');
     expect(r.isError).toStrictEqual(false);
     expect(h.calls).toHaveLength(0);

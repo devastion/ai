@@ -1,4 +1,3 @@
-/* oxlint-disable vitest/prefer-to-be-truthy, vitest/prefer-to-be -- booleans are asserted strictly with toStrictEqual, per AGENTS.md */
 import { describe, expect, it } from 'vitest';
 
 import { escapeRegExp, rerunSelection, runnerArgs } from '../src/command.ts';
@@ -61,6 +60,7 @@ describe('runnerArgs', () => {
 
   it('builds the node command with the script globs unless targets are given', () => {
     const node: ArgsInput = { ...BASE, runner: 'node', nodeGlobs: ['test/*.js'] };
+
     expect(runnerArgs(node)).toStrictEqual([
       '--test',
       '--test-reporter=junit',
@@ -95,6 +95,7 @@ describe('rerunSelection', () => {
 
   it('gives vitest the files and an escaped alternation of full names', () => {
     const selection = rerunSelection('vitest', [failure({}), failure({ file: 'b.test.ts', fullName: 'c (d)' })]);
+
     expect(selection.targets).toStrictEqual(['a.test.ts', 'b.test.ts']);
     expect(selection.namePattern).toBe(String.raw`(?:a b\.c|c \(d\))`);
   });
@@ -123,6 +124,7 @@ describe('resolveLauncher', () => {
       detected({ pm: 'pnpm', root: '/m/pkg' }),
       only('/m/node_modules/.bin/vitest', '/bin/pnpm'),
     );
+
     expect(resolved).toStrictEqual({
       kind: 'ok',
       launcher: { prefix: ['/m/node_modules/.bin/vitest'], display: ['pnpm', 'exec', 'vitest'] },
@@ -139,6 +141,7 @@ describe('resolveLauncher', () => {
     for (const [pm, prefix] of cases) {
       const bin = prefix[0] ?? '';
       const resolved = resolveLauncher(detected({ pm }), only(bin));
+
       expect(resolved.kind === 'ok' ? resolved.launcher.prefix : resolved).toStrictEqual(prefix);
     }
   });
@@ -173,6 +176,7 @@ describe('resolveLauncher', () => {
 describe('invocation', () => {
   it('runs through env with the base variables, then the override variables', () => {
     const run = invocation({ prefix: ['/x/vitest'], display: ['pnpm', 'exec', 'vitest'] }, ['run', 'a b'], { K: 'v' });
+
     expect(run.command).toBe('env');
     expect(run.args).toStrictEqual(['CI=1', 'FORCE_COLOR=0', 'NO_COLOR=1', 'K=v', '/x/vitest', 'run', 'a b']);
     expect(run.display).toBe("pnpm exec vitest run 'a b'");
@@ -198,6 +202,7 @@ describe('override', () => {
       selection: { targets: [], namePattern: 'k', onlyFailed: false },
     } as const;
     const resolved = overrideInvocation(input, { isExecutable: (p: string) => p === '/bin/pytest', path: '/bin' });
+
     expect(resolved).toMatchObject({
       kind: 'ok',
       invocation: { args: ['CI=1', 'FORCE_COLOR=0', 'NO_COLOR=1', 'A=1', '/bin/pytest', '--junitxml=/t/r', '-k', 'k'] },

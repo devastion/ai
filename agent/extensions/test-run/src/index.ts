@@ -72,7 +72,6 @@ async function runAll(
 ): Promise<Array<Exclude<Outcome, { kind: 'aborted' }>> | undefined> {
   const outcomes: Array<Exclude<Outcome, { kind: 'aborted' }>> = [];
   for (const plan of plans) {
-    // oxlint-disable-next-line eslint/no-await-in-loop -- runs share one deadline and go one after another
     const outcome = await runOne(env, plan, run);
     if (outcome.kind === 'aborted') {
       return undefined;
@@ -161,7 +160,6 @@ export function createTestRun(pi: ExtensionAPI, deps: Deps): void {
   registerTestRunCommand(pi, env);
 }
 
-// oxlint-disable-next-line import/no-default-export -- pi loads an extension through its default export
 export default function testRun(pi: ExtensionAPI): void {
   createTestRun(pi, realDeps());
 }

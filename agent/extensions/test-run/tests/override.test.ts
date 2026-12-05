@@ -1,4 +1,3 @@
-/* oxlint-disable vitest/prefer-to-be-truthy, vitest/prefer-to-be -- booleans are asserted strictly with toStrictEqual, per AGENTS.md */
 import { describe, expect, it } from 'vitest';
 
 import { createHarness, NOW, result, VITEST_REPO } from './fake-pi.ts';
@@ -24,6 +23,7 @@ describe('project override', () => {
     }));
     const r = await h.run({ targets: ['svc/tests'], name: 'sub' });
     const args = h.calls[0]?.args ?? [];
+
     expect(h.calls[0]?.options?.cwd).toBe('/repo/svc');
     expect(args.slice(0, 4)).toStrictEqual(['CI=1', 'FORCE_COLOR=0', 'NO_COLOR=1', 'LANG_X=1']);
     expect(args.slice(-3)).toStrictEqual(['tests', '-k', 'sub']);
@@ -35,6 +35,7 @@ describe('project override', () => {
       report: PASSING_VITEST,
     }));
     const r = await h.run();
+
     expect(r.details.runner).toBe('vitest');
   });
 
@@ -42,6 +43,7 @@ describe('project override', () => {
     const bad = JSON.stringify({ runner: 'jest', command: ['jest'], env: { 'A B': 'x' } });
     const h = createHarness({ files: { ...overrideFiles, '/repo/.pi/test-run.json': bad } });
     const r = await h.run();
+
     expect(r.isError).toStrictEqual(true);
     expect(textOf(r)).toBe('.pi/test-run.json: env key "A B" is not a valid variable name');
     expect(h.calls).toHaveLength(0);
@@ -56,6 +58,7 @@ describe('session and commands', () => {
       oldReports: { '/tmp/pi-test-run/old/1.json': NOW - 8 * day, '/tmp/pi-test-run/new/1.json': NOW - day },
     });
     await h.start();
+
     expect(h.removed).toStrictEqual(['/tmp/pi-test-run/old/1.json']);
   });
 
@@ -67,6 +70,7 @@ describe('session and commands', () => {
     await h.command('');
     await h.command('detect');
     await h.command('bogus');
+
     expect(h.notifications.map((n) => n.message)).toStrictEqual([
       'test-run: no run yet',
       'vitest · 1 passed · 0.0s',

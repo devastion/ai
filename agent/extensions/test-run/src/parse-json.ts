@@ -1,4 +1,3 @@
-/* oxlint-disable eslint/no-param-reassign -- the tally is an accumulator that the helpers below fill */
 import { isRecord } from '@devastion/pi-lib';
 
 import { firstFrames, messageOf, parseFrames, relativeTo } from './frames.ts';

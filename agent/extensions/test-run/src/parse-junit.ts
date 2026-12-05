@@ -1,4 +1,3 @@
-/* oxlint-disable eslint/no-param-reassign -- the tally and the element stack are accumulators that the helpers below fill */
 import { firstFrames, messageOf, parseFrames, relativeTo } from './frames.ts';
 import type { Frame } from './frames.ts';
 import { SUITE_SEPARATOR } from './types.ts';

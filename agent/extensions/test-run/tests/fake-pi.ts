@@ -1,5 +1,4 @@
-/* oxlint-disable typescript/promise-function-async -- test doubles record into mutable arrays and are partial fakes of pi's API */
-/* oxlint-disable typescript/explicit-function-return-type, typescript/explicit-module-boundary-types -- the harness wires a whole fake session; its return type is inferred and exported as `Harness` */
+/* oxlint-disable typescript/explicit-module-boundary-types -- the harness wires a whole fake session; its return type is inferred and exported as `Harness` */
 import { TEST_RUN_RESULT_EVENT, METRICS_EVENT } from '@devastion/pi-lib';
 import { createFakePiCore, createUiRecord, recordingUi } from '@devastion/pi-lib/testing';
 import type { ExecCall, Responder } from '@devastion/pi-lib/testing';

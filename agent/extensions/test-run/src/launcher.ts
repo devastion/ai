@@ -1,4 +1,6 @@
-import { delimiter, dirname, isAbsolute, join } from 'node:path';
+import { dirname, isAbsolute, join } from 'node:path';
+
+import { findOnPath } from '@devastion/pi-lib';
 
 import { BASE_ENV, nameArgs, onlyFailedArgs } from './command.ts';
 import type { Selection } from './command.ts';
@@ -20,11 +22,7 @@ export function resolveBinary(
     const full = isAbsolute(bin) ? bin : join(cwd, bin);
     return usable(full) ? full : undefined;
   }
-  return (path ?? '')
-    .split(delimiter)
-    .filter((dir) => dir !== '')
-    .map((dir) => join(dir, bin))
-    .find((full) => usable(full));
+  return findOnPath(bin, path, usable);
 }
 
 export type Launcher = {

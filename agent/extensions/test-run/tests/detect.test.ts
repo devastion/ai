@@ -1,4 +1,3 @@
-/* oxlint-disable vitest/prefer-to-be-truthy, vitest/prefer-to-be-falsy, vitest/prefer-to-be -- booleans are asserted strictly with toStrictEqual, per AGENTS.md */
 import { describe, expect, it } from 'vitest';
 
 import { detectRunner, groupTargets } from '../src/detect.ts';
@@ -106,6 +105,7 @@ describe('detectRunner', () => {
 
   it.each(cases)('$name', ({ files, dir, runner, pm }) => {
     const detected = found(dir, files);
+
     expect(detected?.runner).toBe(runner);
     expect(detected?.pm).toBe(pm ?? detected?.pm);
   });
@@ -118,16 +118,19 @@ describe('detectRunner', () => {
       '/m/packages/a/src/a.test.ts': '',
     };
     const detected = found('/m/packages/a/src', files);
+
     expect(detected).toMatchObject({ runner: 'vitest', root: '/m/packages/a', pm: 'pnpm' });
   });
 
   it('stops at the nearest .git directory', () => {
     const files = { '/outer/vitest.config.ts': '', '/outer/inner/.git/x': '' };
+
     expect(found('/outer/inner', files)).toBeUndefined();
   });
 
   it('uses uv for python when uv.lock exists', () => {
     const files = { '/r/.git/x': '', '/r/pytest.ini': '', '/r/uv.lock': '' };
+
     expect(found('/r', files)?.uv).toStrictEqual(true);
     expect(found('/r', { '/r/.git/x': '', '/r/pytest.ini': '' })?.uv).toStrictEqual(false);
   });
@@ -138,6 +141,7 @@ describe('detectRunner', () => {
       '/r/vitest.config.ts': '',
       '/r/package.json': pkg({ scripts: { test: 'node --test "test/**/*.test.js"' } }),
     };
+
     expect(found('/r', files, ['/r/test/a.test.js'])?.runner).toBe('node');
     expect(found('/r', files, ['/r/src/b.test.ts'])?.runner).toBe('vitest');
     expect(found('/r', files)?.runner).toBe('vitest');
@@ -186,6 +190,7 @@ describe('groupTargets', () => {
       '/m/b/test_y.py': '',
     };
     const groups = groupTargets('/m', ['a/x.test.ts', 'b/test_y.py::test_one'], fsOf(files));
+
     expect(groups.map((g) => (g.detection.kind === 'found' ? g.detection.detected.runner : 'none'))).toStrictEqual([
       'vitest',
       'pytest',
@@ -196,12 +201,14 @@ describe('groupTargets', () => {
   it('merges targets that share a root and runner', () => {
     const files = { '/m/.git/x': '', '/m/vitest.config.ts': '', '/m/a/x.test.ts': '', '/m/b/y.test.ts': '' };
     const groups = groupTargets('/m', ['a/x.test.ts', 'b/y.test.ts'], fsOf(files));
+
     expect(groups).toHaveLength(1);
     expect(groups[0]?.targets).toHaveLength(2);
   });
 
   it('reports a directory without a runner', () => {
     const groups = groupTargets('/r', [], fsOf({ '/r/.git/x': '' }));
+
     expect(groups[0]?.detection).toStrictEqual({ kind: 'none', dir: '/r' });
   });
 });

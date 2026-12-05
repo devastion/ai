@@ -1,4 +1,3 @@
-/* oxlint-disable vitest/prefer-to-be-truthy, vitest/prefer-to-be-falsy, vitest/prefer-to-be -- booleans are asserted strictly with toStrictEqual, per AGENTS.md */
 import { describe, expect, it } from 'vitest';
 
 import { result, VITEST_REPO } from './fake-pi.ts';
@@ -19,6 +18,7 @@ describe('test_run failures', () => {
         : { report: PASSING_VITEST },
     );
     const r = await h.run({ targets: ['a/x.test.ts', 'b/test_y.py'] });
+
     expect(h.calls.map((c) => c.options?.cwd)).toStrictEqual(['/repo/a', '/repo/b']);
     expect(h.calls[0]?.args).toContain('x.test.ts');
     expect(r.details.runner).toBe('vitest + pytest');
@@ -37,6 +37,7 @@ describe('test_run failures', () => {
     const report = JSON.stringify({ testResults: [{ name: '/repo/a.test.ts', status: 'failed', assertionResults }] });
     const h = harnessWith(VITEST_REPO, () => ({ report, exec: result('', 1) }));
     const r = await h.run();
+
     expect(textOf(r).match(/^FAIL /gmu)).toHaveLength(20);
     expect(textOf(r)).toContain(`5 more failures; full report: ${r.details.reportPaths[0] ?? ''}`);
     expect(r.details.failures).toHaveLength(25);
@@ -48,6 +49,7 @@ describe('test_run failures', () => {
       exec: { stdout: 'still going', stderr: '', code: 143, killed: true, truncated: false },
     }));
     const r = await h.run({ timeoutSec: 5 });
+
     expect(r.isError).toStrictEqual(true);
     expect(textOf(r)).toBe('still going\nno report produced (timed out after 5s)');
     expect(h.calls[0]?.options?.timeout).toBe(5000);
@@ -58,6 +60,7 @@ describe('test_run failures', () => {
     const h = harnessWith(VITEST_REPO, () => ({ exec: result(stdout, 1) }));
     const r = await h.run();
     const lines = textOf(r).split('\n');
+
     expect(r.isError).toStrictEqual(true);
     expect(lines).toHaveLength(41);
     expect(lines[0]).toBe('line 20');
@@ -67,6 +70,7 @@ describe('test_run failures', () => {
   it('14: marks a file that failed to load as an error while still listing it', async () => {
     const h = harnessWith(VITEST_REPO, () => ({ report: fixture('vitest-failures.json'), exec: result('', 1) }));
     const r = await h.run();
+
     expect(r.isError).toStrictEqual(true);
     expect(textOf(r)).toContain('FAIL src/broken.test.ts file failed to load');
   });
@@ -78,6 +82,7 @@ describe('test_run failures', () => {
       return { exec: { stdout: '', stderr: '', code: 1, killed: true, truncated: false } };
     });
     const r = await h.run({}, controller.signal);
+
     expect(textOf(r)).toBe('test run aborted');
     expect(r.isError).toStrictEqual(true);
     expect(h.calls[0]?.options?.signal).toBe(controller.signal);
@@ -87,13 +92,16 @@ describe('test_run failures', () => {
     const h = harnessWith(VITEST_REPO, () => ({ report: fixture('vitest-failures.json'), exec: result('', 1) }));
     await h.run();
     const event = h.published.find((p) => p.channel === 'test-run/result/v1')?.data;
+
     expect(event).toMatchObject({ runner: 'vitest', failed: 3, passed: 1, skipped: 1 });
     expect((event as { failures: unknown[] }).failures[1]).toStrictEqual({
       file: 'src/math.test.ts',
       line: 7,
       name: 'math › subtracts wrongly',
     });
+
     const metric = h.published.find((p) => p.channel === 'metrics/event/v1')?.data;
+
     expect(metric).toStrictEqual({
       ext: 'test-run',
       name: 'result',
@@ -103,8 +111,11 @@ describe('test_run failures', () => {
 
   it('uses the registered description and clamps the timeout to 1800 seconds', async () => {
     const h = harnessWith(VITEST_REPO, () => ({ report: PASSING_VITEST }));
+
     expect(h.core.tools.get('test_run')?.description).toContain('Prefer this over running test commands through bash.');
+
     await h.run({ timeoutSec: 99_999 });
+
     expect(h.calls[0]?.options?.timeout).toBe(1_800_000);
   });
 
@@ -112,6 +123,7 @@ describe('test_run failures', () => {
     const h = harnessWith(VITEST_REPO, () => ({ exec: result('', 1) }));
     h.reports.set('/tmp/pi-test-run/sess/1-id1.json', PASSING_VITEST);
     const r = await h.run();
+
     expect(h.prepared).toStrictEqual(['/tmp/pi-test-run/sess/1-id1.json']);
     expect(r.isError).toStrictEqual(true);
   });
@@ -119,6 +131,7 @@ describe('test_run failures', () => {
   it('treats a partial report as no report', async () => {
     const h = harnessWith(VITEST_REPO, () => ({ report: PASSING_VITEST.slice(0, 20), exec: result('', 1) }));
     const r = await h.run();
+
     expect(textOf(r)).toContain('no report produced');
   });
 
@@ -128,6 +141,7 @@ describe('test_run failures', () => {
       exec: result('No test files found', 1),
     }));
     const r = await h.run();
+
     expect(r.isError).toStrictEqual(true);
     expect(textOf(r)).toContain('no report produced (no tests ran, exit 1)');
   });
@@ -135,6 +149,7 @@ describe('test_run failures', () => {
   it('names the missing binary instead of a bare exit code', async () => {
     const h = harnessWith({ ...VITEST_REPO, bins: [] }, () => ({ report: PASSING_VITEST }));
     const r = await h.run();
+
     expect(r.isError).toStrictEqual(true);
     expect(textOf(r)).toBe('no report produced (pnpm (and no node_modules/.bin/vitest) not found)');
     expect(h.calls).toHaveLength(0);
@@ -147,10 +162,13 @@ describe('test_run failures', () => {
       return { report: PASSING_VITEST };
     });
     const r = await h.run({ targets: ['a', 'b'], timeoutSec: 10 });
+
     expect(h.calls.map((c) => c.options?.timeout)).toStrictEqual([10_000, 2000]);
     expect(r.isError).toStrictEqual(false);
+
     h.clock.t += 0;
     const late = await h.run({ targets: ['a', 'b'], timeoutSec: 5 });
+
     expect(textOf(late)).toContain('no report produced (timed out after 5s)');
   });
 });
