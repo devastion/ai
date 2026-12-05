@@ -6,6 +6,7 @@ import { nearestIndex, paletteToRgb, rgbToHex } from '../src/palette.ts';
 describe('palette', () => {
   it('maps index 196 to #ff0000', () => {
     const rgb = paletteToRgb(196);
+
     expect(rgb === undefined ? undefined : rgbToHex(rgb)).toBe('#ff0000');
   });
 

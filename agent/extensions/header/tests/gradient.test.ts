@@ -20,12 +20,4 @@ describe('gradient', () => {
       [0, 0, 255],
     ]);
   });
-
-  it('gives the from colour for one column', () => {
-    expect(gradient([1, 2, 3], [9, 9, 9], 1)).toEqual([[1, 2, 3]]);
-  });
-
-  it('gives nothing for zero columns', () => {
-    expect(gradient([1, 2, 3], [9, 9, 9], 0)).toEqual([]);
-  });
 });

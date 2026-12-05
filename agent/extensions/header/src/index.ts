@@ -54,7 +54,6 @@ export function createHeaderExtension(pi: ExtensionAPI, deps: Deps): Controller 
 }
 
 /** The startup header: logo, pi version and local environment. */
-// oxlint-disable-next-line import/no-default-export -- pi loads an extension through its default export
 export default function header(pi: ExtensionAPI): void {
   createHeaderExtension(pi, defaultDeps());
 }

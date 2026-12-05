@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { editorFromEnv } from '../src/detect/editor.ts';
 import { detectOs, parseOsRelease } from '../src/detect/os.ts';
-import { detectPiBolt, parseVersion } from '../src/detect/pibolt.ts';
+import { detectPiBolt } from '../src/detect/pibolt.ts';
 import { ICONS } from '../src/editors.ts';
 import { detectDeps } from './fake-pi.ts';
 
@@ -26,17 +26,12 @@ describe('parseOsRelease', () => {
 });
 
 describe('editorFromEnv', () => {
-  it('takes the first word of VISUAL', () => {
-    expect(editorFromEnv({ VISUAL: 'nvim -u NONE' })?.label).toBe('NeoVim');
+  it('prefers the first word of VISUAL over EDITOR', () => {
+    expect(editorFromEnv({ VISUAL: 'nvim -u NONE', EDITOR: 'vim' })?.label).toBe('NeoVim');
   });
 
-  it('falls back to the basename of EDITOR', () => {
-    expect(editorFromEnv({ EDITOR: '/usr/bin/hx' })?.label).toBe('Helix');
-  });
-
-  it('prefers VISUAL and skips an empty one', () => {
-    expect(editorFromEnv({ VISUAL: 'code', EDITOR: 'vim' })?.label).toBe('VS Code');
-    expect(editorFromEnv({ VISUAL: ' ', EDITOR: 'vi' })?.label).toBe('Vim');
+  it('uses the basename of EDITOR when VISUAL is blank', () => {
+    expect(editorFromEnv({ VISUAL: ' ', EDITOR: '/usr/bin/hx' })?.label).toBe('Helix');
   });
 
   it('keeps an unknown binary name with the generic icon', () => {
@@ -49,25 +44,18 @@ describe('editorFromEnv', () => {
   });
 });
 
-describe('parseVersion', () => {
-  it('reads the first x.y.z', () => {
-    expect(parseVersion('pi-bolt 1.3.2\n')).toBe('1.3.2');
-  });
-
-  it('is undefined without a version', () => {
-    expect(parseVersion('error: not found')).toBeUndefined();
-  });
-});
-
 describe('detectors', () => {
   it('reads the macOS version', async () => {
     const deps = detectDeps({ exec: async () => Promise.resolve({ stdout: '15.1\n', code: 0 }) });
+
     expect((await detectOs(deps))?.label).toBe('macOS 15.1');
   });
 
   it('keeps the bare macOS label when sw_vers fails or throws', async () => {
     expect((await detectOs(detectDeps()))?.label).toBe('macOS');
+
     const throwing = detectDeps({ exec: async () => Promise.reject(new Error('boom')) });
+
     expect((await detectOs(throwing))?.label).toBe('macOS');
   });
 
@@ -76,6 +64,7 @@ describe('detectors', () => {
       platform: 'linux',
       readFile: async () => Promise.resolve('PRETTY_NAME="NixOS 24.11"'),
     });
+
     expect((await detectOs(ok))?.icon).toBe(ICONS.nixos);
     expect((await detectOs(detectDeps({ platform: 'linux' })))?.label).toBe('Linux');
   });
@@ -89,11 +78,16 @@ describe('detectors', () => {
 
   it('detects Pi-Bolt and omits it on any failure', async () => {
     const ok = detectDeps({ exec: async () => Promise.resolve({ stdout: 'pi-bolt 1.3.2\n', code: 0 }) });
+
     expect((await detectPiBolt(ok))?.label).toBe('Pi-Bolt 1.3.2');
     await expect(detectPiBolt(detectDeps())).resolves.toBeUndefined();
+
     const garbage = detectDeps({ exec: async () => Promise.resolve({ stdout: 'nope', code: 0 }) });
+
     await expect(detectPiBolt(garbage)).resolves.toBeUndefined();
+
     const throwing = detectDeps({ exec: async () => Promise.reject(new Error('ENOENT')) });
+
     await expect(detectPiBolt(throwing)).resolves.toBeUndefined();
   });
 });

@@ -1,4 +1,3 @@
-/* oxlint-disable no-magic-numbers -- the file is the xterm palette: its numbers are the data */
 /** An sRGB colour as `[r, g, b]`, each 0–255. */
 export type Rgb = readonly [number, number, number];
 

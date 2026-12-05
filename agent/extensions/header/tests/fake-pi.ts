@@ -1,5 +1,5 @@
 import { createFakePiCore } from '@devastion/pi-lib/testing';
-/* oxlint-disable typescript/promise-function-async, eslint/func-style, typescript/explicit-function-return-type, typescript/explicit-module-boundary-types, typescript/strict-void-return, vitest/require-mock-type-parameters -- test doubles are partial, mutable fakes of pi's API */
+/* oxlint-disable eslint/func-style, typescript/explicit-module-boundary-types, typescript/strict-void-return, vitest/require-mock-type-parameters -- test doubles are partial, mutable fakes of pi's API */
 import type { EventBus, ExtensionContext } from '@earendil-works/pi-coding-agent';
 import { vi } from 'vitest';
 
