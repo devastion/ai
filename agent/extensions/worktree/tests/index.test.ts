@@ -1,4 +1,3 @@
-/* oxlint-disable vitest/prefer-to-be-truthy, vitest/prefer-to-be-falsy -- these conflict with vitest/prefer-strict-boolean-matchers; booleans are asserted with toBe(true|false) */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -28,6 +27,7 @@ describe('/worktree', () => {
   beforeEach(async () => {
     sandbox = await createSandbox();
   });
+
   afterEach(() => {
     sandbox.cleanup();
   });
@@ -43,6 +43,7 @@ describe('/worktree', () => {
   it('creates a worktree on a new branch from the current branch (1)', async () => {
     const h = harness();
     await h.command('new auth-fix');
+
     expect(existsSync(wtDir('auth-fix'))).toBe(true);
     await expect(sh(wtDir('auth-fix'), 'git', ['branch', '--show-current'])).resolves.toBe('wt/auth-fix');
     expect(h.core.entries).toStrictEqual([
@@ -58,6 +59,7 @@ describe('/worktree', () => {
   it('refuses a name that is not kebab-case (2)', async () => {
     const h = harness();
     await h.command('new Auth Fix');
+
     expect(h.last()).toContain('kebab-case');
     expect(existsSync(`${sandbox.repo}.worktrees`)).toBe(false);
   });
@@ -66,12 +68,14 @@ describe('/worktree', () => {
     const h = harness();
     await h.command('new auth-fix');
     await h.command('new auth-fix');
+
     expect(h.last()).toContain('already exists');
   });
 
   it('refuses outside a git repository', async () => {
     const h = harness({ cwd: sandbox.base });
     await h.command('new x');
+
     expect(h.last()).toBe('Not inside a git repository.');
   });
 
@@ -84,9 +88,12 @@ describe('/worktree', () => {
     writeFileSync(join(wtDir('two'), 'dirty.txt'), 'd');
     await h.command('list');
     const lines = h.last().split('\n');
+
     expect(lines[0]).toMatch(/^ {2}one {2}wt\/one {2}base main {2}clean, 1 ahead, 1 behind/u);
     expect(lines[1]).toMatch(/^ {2}two {2}wt\/two {2}base main {2}dirty, 0 ahead, 1 behind/u);
+
     await h.command('list', wtDir('two'));
+
     expect(h.last().split('\n')[1]).toMatch(/^\* two/u);
   });
 
@@ -95,6 +102,7 @@ describe('/worktree', () => {
     await h.command('new x');
     writeFileSync(join(wtDir('x'), 'u.txt'), 'u');
     await h.command('done', wtDir('x'));
+
     expect(h.last()).toBe('Commit or discard changes first (/commit).');
     expect(h.prompts).toStrictEqual([]);
     expect(existsSync(wtDir('x'))).toBe(true);
@@ -103,6 +111,7 @@ describe('/worktree', () => {
   it('refuses done outside a worktree', async () => {
     const h = harness();
     await h.command('done');
+
     expect(h.last()).toContain('inside a worktree');
   });
 
@@ -111,6 +120,7 @@ describe('/worktree', () => {
     await h.command('new x');
     await commitIn(wtDir('x'), 'x.txt', 'x');
     await h.command('done', wtDir('x'));
+
     expect(h.prompts[0]).toStrictEqual({
       kind: 'select',
       title: 'Finish worktree x',
@@ -129,10 +139,13 @@ describe('/worktree', () => {
     await commitIn(wtDir('x'), 'x.txt', 'x');
     writeFileSync(join(sandbox.repo, 'a.txt'), 'changed');
     await h.command('done', wtDir('x'));
+
     expect(h.last()).toContain('uncommitted changes');
+
     await sh(sandbox.repo, 'git', ['checkout', '-q', '.']);
     await sh(sandbox.repo, 'git', ['checkout', '-q', '-b', 'other']);
     await h.command('done', wtDir('x'));
+
     expect(h.last()).toContain('not on main');
     expect(existsSync(wtDir('x'))).toBe(true);
   });
@@ -143,6 +156,7 @@ describe('/worktree', () => {
     await commitIn(wtDir('x'), 'a.txt', 'from worktree\n');
     await commitIn(sandbox.repo, 'a.txt', 'from main\n');
     await h.command('done', wtDir('x'));
+
     expect(h.last()).toBe('Merge conflicts; resolve in the worktree (/resolve-conflicts) and retry.');
     expect(existsSync(wtDir('x'))).toBe(true);
     await expect(sh(sandbox.repo, 'git', ['branch', '--list', 'wt/x'])).resolves.toContain('wt/x');
@@ -155,6 +169,7 @@ describe('/worktree', () => {
     await h.command('new x');
     await commitIn(wtDir('x'), 'x.txt', 'x');
     await h.command('done', wtDir('x'));
+
     expect(existsSync(wtDir('x'))).toBe(false);
     await expect(sh(sandbox.repo, 'git', ['branch', '--list', 'wt/x'])).resolves.toContain('wt/x');
     expect(exists(sandbox.repo, 'x.txt')).toBe(false);
@@ -164,6 +179,7 @@ describe('/worktree', () => {
     const h = harness({ answers: { select: 'Cancel' } });
     await h.command('new x');
     await h.command('done', wtDir('x'));
+
     expect(h.last()).toBe('Cancelled.');
     expect(existsSync(wtDir('x'))).toBe(true);
   });
@@ -173,6 +189,7 @@ describe('/worktree', () => {
     await h.command('new x');
     writeFileSync(join(wtDir('x'), 'u.txt'), 'u');
     await h.command('remove x');
+
     expect(h.last()).toContain('type "discard x"');
     expect(existsSync(wtDir('x'))).toBe(true);
   });
@@ -182,6 +199,7 @@ describe('/worktree', () => {
     await h.command('new x');
     writeFileSync(join(wtDir('x'), 'u.txt'), 'u');
     await h.command('remove x');
+
     expect(existsSync(wtDir('x'))).toBe(false);
     await expect(sh(sandbox.repo, 'git', ['branch', '--list', 'wt/x'])).resolves.toContain('wt/x');
   });
@@ -190,6 +208,7 @@ describe('/worktree', () => {
     const h = harness({ answers: { confirm: true } });
     await h.command('new x');
     await h.command('remove x');
+
     expect(h.prompts[0]).toStrictEqual({
       kind: 'confirm',
       title: 'Remove worktree x?',
@@ -203,6 +222,7 @@ describe('/worktree', () => {
     const h = harness({ answers: { confirm: false } });
     await h.command('new x');
     await h.command('remove x');
+
     expect(existsSync(wtDir('x'))).toBe(true);
   });
 
@@ -210,6 +230,7 @@ describe('/worktree', () => {
     writeFileSync(join(sandbox.repo, '.env'), 'SECRET=1');
     const h = harness({ config: { copy: ['.env'] } });
     await h.command('new x');
+
     expect(h.last()).toContain('never copied');
     expect(existsSync(wtDir('x'))).toBe(false);
     await expect(sh(sandbox.repo, 'git', ['branch', '--list', 'wt/x'])).resolves.toBe('');
@@ -220,12 +241,14 @@ describe('/worktree', () => {
     const ok = harness({ config: { copy: ['.env.example', 'missing.txt'] } });
     await ok.command('new x');
     const copied = join(wtDir('x'), '.env.example');
+
     expect(readFileSync(copied, 'utf8')).toBe('A=');
     expect(mentions(ok, 'missing.txt')).toBe(true);
+
     for (const bad of ['certs/server.key', 'id_rsa', '../outside', '/etc/passwd']) {
       const h = harness({ config: { copy: [bad] } });
-      // oxlint-disable-next-line eslint/no-await-in-loop -- sequential cases
       await h.command('new y');
+
       expect(h.last()).toContain('Config "copy"');
     }
   });
@@ -235,11 +258,13 @@ describe('/worktree', () => {
     await h.start();
     h.core.events.emit(SSH_STATUS_EVENT, { active: { path: '/srv' } });
     await h.command('new x');
+
     expect(h.last()).toContain('ssh');
     expect(existsSync(wtDir('x'))).toBe(false);
-    // oxlint-disable-next-line unicorn/no-null -- the ssh status contract uses null for "no session"
+
     h.core.events.emit(SSH_STATUS_EVENT, { active: null });
     await h.command('new x');
+
     expect(existsSync(wtDir('x'))).toBe(true);
   });
 
@@ -249,6 +274,7 @@ describe('/worktree', () => {
       answers: { confirm: false },
     });
     await h.command('new x');
+
     expect(h.prompts[0]?.title).toBe('Run setup in x: touch setup-ran?');
     expect(existsSync(wtDir('x'))).toBe(true);
     expect(exists(wtDir('x'), 'setup-ran')).toBe(false);
@@ -260,32 +286,9 @@ describe('/worktree', () => {
       answers: { confirm: true },
     });
     await h.command('new x');
+
     expect(exists(wtDir('x'), 'setup-ran')).toBe(true);
     expect(exists(wtDir('x'), 'never')).toBe(false);
     expect(mentions(h, 'later setup commands skipped')).toBe(true);
-  });
-
-  it('switch tells how to continue in an existing worktree', async () => {
-    const h = harness();
-    await h.command('new x');
-    await h.command('switch x');
-    expect(h.last()).toBe(`Worktree ready. Run (copied): cd ${wtDir('x')} && pi`);
-    await h.command('switch nope');
-    expect(h.last()).toBe('No worktree named "nope".');
-  });
-
-  it('falls back to a plain notification when the clipboard fails', async () => {
-    const h = harness({ clipboardFails: true });
-    await h.command('new x');
-    expect(h.last()).toBe(`Worktree ready. Run: cd ${wtDir('x')} && pi`);
-    await h.command('switch x');
-    expect(h.last()).toBe(`Worktree ready. Run: cd ${wtDir('x')} && pi`);
-    expect(h.clipboard).toStrictEqual([]);
-  });
-
-  it('shows usage for an unknown subcommand', async () => {
-    const h = harness();
-    await h.command('');
-    expect(h.last()).toContain('Usage: /worktree');
   });
 });

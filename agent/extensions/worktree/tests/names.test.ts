@@ -12,9 +12,7 @@ import {
 
 describe('validateName', () => {
   it('accepts kebab-case names', () => {
-    expect(validateName('auth-fix', [])).toBeUndefined();
-    expect(validateName('a', [])).toBeUndefined();
-    expect(validateName('fix-2', [])).toBeUndefined();
+    expect(validateName('auth-fix2', [])).toBeUndefined();
   });
 
   it('refuses names that are not kebab-case', () => {

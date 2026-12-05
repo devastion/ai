@@ -172,7 +172,6 @@ export async function listAll(env: Env, ctx: ExtensionCommandContext): Promise<v
   }
   const lines: string[] = [];
   for (const entry of repo.entries) {
-    // oxlint-disable-next-line eslint/no-await-in-loop -- keeps the listing in git's order
     lines.push(await describeEntry(env, ctx, repo, entry));
   }
   ctx.ui.notify(lines.join('\n'), 'info');

@@ -69,7 +69,6 @@ async function refuseSymlinks(root: string, file: string, role: string): Promise
   let current = root;
   for (const part of normalize(file).split(sep)) {
     current = join(current, part);
-    // oxlint-disable-next-line eslint/no-await-in-loop -- each level depends on the previous one
     const info = await lstatOrUndefined(current);
     if (info === undefined) {
       return;
@@ -119,7 +118,6 @@ export async function copyFiles(
   const report: CopyReport = { copied: [], skipped: [] };
   const plan: Array<{ file: string; source: string }> = [];
   for (const file of files) {
-    // oxlint-disable-next-line eslint/no-await-in-loop -- files are checked one at a time
     const source = await inspect(from, to, file);
     if (source === undefined) {
       report.skipped.push(file);
@@ -129,9 +127,7 @@ export async function copyFiles(
   }
   for (const { file, source } of plan) {
     const target = join(to, file);
-    // oxlint-disable-next-line eslint/no-await-in-loop -- files are copied one at a time
     await mkdir(dirname(target), { recursive: true });
-    // oxlint-disable-next-line eslint/no-await-in-loop -- files are copied one at a time
     await copyFile(source, target);
     report.copied.push(file);
   }
@@ -183,7 +179,6 @@ export async function runSetup(options: SetupOptions): Promise<void> {
     return;
   }
   for (const command of commands) {
-    // oxlint-disable-next-line eslint/no-await-in-loop -- each command needs its own answer, in order
     if (!(await runOne(options, command))) {
       return;
     }

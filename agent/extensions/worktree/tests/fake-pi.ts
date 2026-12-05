@@ -1,6 +1,5 @@
-/* oxlint-disable typescript/promise-function-async -- test doubles resolve with values and are partial fakes of pi's API */
 /* oxlint-disable typescript/strict-void-return -- rmSync-style cleanup callbacks are fine here */
-/* oxlint-disable typescript/explicit-function-return-type, typescript/explicit-module-boundary-types -- the harness wires a whole fake session; its return type is inferred and exported as `Harness` */
+/* oxlint-disable typescript/explicit-module-boundary-types -- the harness wires a whole fake session; its return type is inferred and exported as `Harness` */
 import { execFile } from 'node:child_process';
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

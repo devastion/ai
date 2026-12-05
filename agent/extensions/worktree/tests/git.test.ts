@@ -1,4 +1,3 @@
-/* oxlint-disable vitest/prefer-to-be-truthy, vitest/prefer-to-be-falsy -- these conflict with vitest/prefer-strict-boolean-matchers; booleans are asserted with toBe(true|false) */
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -23,6 +22,7 @@ describe('parsers', () => {
   it('parses porcelain worktree lists', () => {
     const text =
       'worktree /r\nHEAD abc\nbranch refs/heads/main\n\nworktree /r.worktrees/x\nHEAD def\nbranch refs/heads/wt/x\n\nworktree /d\nHEAD 123\ndetached\n';
+
     expect(parseWorktreeList(text)).toStrictEqual([
       { path: '/r', head: 'abc', branch: 'main' },
       { path: '/r.worktrees/x', head: 'def', branch: 'wt/x' },
@@ -42,21 +42,27 @@ describe('git wrappers on a real repository', () => {
   beforeEach(async () => {
     sandbox = await createSandbox();
   });
+
   afterEach(() => {
     sandbox.cleanup();
   });
 
   it('reads branch, toplevel, dirtiness and worktrees', async () => {
     const { repo, base } = sandbox;
+
     await expect(toplevel(execReal, repo)).resolves.toBe(repo);
     await expect(toplevel(execReal, base)).resolves.toBeUndefined();
     await expect(currentBranch(execReal, repo)).resolves.toBe('main');
     await expect(isDirty(execReal, repo)).resolves.toBe(false);
+
     writeFileSync(join(repo, 'b.txt'), 'b');
+
     await expect(isDirty(execReal, repo)).resolves.toBe(true);
     await expect(branchExists(execReal, repo, 'main')).resolves.toBe(true);
     await expect(branchExists(execReal, repo, 'nope')).resolves.toBe(false);
+
     const listed = await listWorktrees(execReal, repo);
+
     expect(listed.map((item) => [item.path, item.branch])).toStrictEqual([[repo, 'main']]);
   });
 
@@ -73,13 +79,17 @@ describe('git wrappers on a real repository', () => {
     writeFileSync(join(repo, 'm2.txt'), 'm');
     await sh(repo, 'git', ['add', '.']);
     await sh(repo, 'git', ['commit', '-q', '-m', 'm2']);
+
     await expect(aheadBehind(execReal, repo, 'main', 'wt/x')).resolves.toStrictEqual({ ahead: 1, behind: 2 });
   });
 
   it('records and reads the base', async () => {
     const { repo } = sandbox;
+
     await expect(recordedBase(execReal, repo, 'wt/x')).resolves.toBeUndefined();
+
     await recordBase(execReal, repo, 'wt/x', 'main');
+
     await expect(recordedBase(execReal, repo, 'wt/x')).resolves.toBe('main');
   });
 });

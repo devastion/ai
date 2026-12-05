@@ -1,9 +1,8 @@
 import {
   completeSubcommands,
   describeError,
-  parseSshStatus,
-  SSH_STATUS_EVENT,
-  SSH_STATUS_REQUEST_EVENT,
+  requestSshStatus,
+  subscribeSshStatus,
 } from '@devastion/pi-lib';
 import { copyToClipboard } from '@earendil-works/pi-coding-agent';
 import type { ExtensionAPI, ExtensionCommandContext } from '@earendil-works/pi-coding-agent';
@@ -39,7 +38,6 @@ async function run(env: Env, args: string, ctx: ExtensionCommandContext): Promis
   if (env.ssh) {
     return refuse('/worktree is not available during an ssh session.');
   }
-  // oxlint-disable-next-line eslint/no-param-reassign -- the environment is the mutable holder of the running command's signal
   env.signal = ctx.signal;
   const [sub = '', ...rest] = args.split(/\s+/u).filter((word) => word !== '');
   switch (sub) {
@@ -83,13 +81,10 @@ export function createWorktreeExtension(pi: ExtensionAPI, deps: Deps): void {
 
   pi.on('session_start', () => {
     unsubscribe?.();
-    unsubscribe = pi.events.on(SSH_STATUS_EVENT, (payload) => {
-      const status = parseSshStatus(payload);
-      if (status !== undefined) {
-        env.ssh = status.active;
-      }
+    unsubscribe = subscribeSshStatus(pi.events, (status) => {
+      env.ssh = status.active;
     });
-    pi.events.emit(SSH_STATUS_REQUEST_EVENT, {});
+    requestSshStatus(pi.events);
   });
   pi.on('session_shutdown', () => {
     unsubscribe?.();
@@ -112,7 +107,6 @@ export function createWorktreeExtension(pi: ExtensionAPI, deps: Deps): void {
   });
 }
 
-// oxlint-disable-next-line import/no-default-export -- pi loads an extension through its default export
 export default function worktree(pi: ExtensionAPI): void {
   createWorktreeExtension(pi, realDeps);
 }

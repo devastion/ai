@@ -1,4 +1,3 @@
-/* oxlint-disable vitest/prefer-to-be-truthy, vitest/prefer-to-be-falsy -- these conflict with vitest/prefer-strict-boolean-matchers; booleans are asserted with toBe(true|false) */
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -49,6 +48,7 @@ describe('copyFiles', () => {
     mkdirSync(from);
     mkdirSync(to);
   });
+
   afterEach(() => {
     rmSync(base, { recursive: true, force: true });
   });
@@ -56,11 +56,14 @@ describe('copyFiles', () => {
   it('copies a plain file into a new subdirectory', async () => {
     mkdirSync(join(from, 'cfg'));
     writeFileSync(join(from, 'cfg', 'a.json'), '{}');
+
     await expect(copyFiles(from, to, ['cfg/a.json', 'nope'])).resolves.toStrictEqual({
       copied: ['cfg/a.json'],
       skipped: ['nope'],
     });
+
     const copied = join(to, 'cfg', 'a.json');
+
     expect(readFileSync(copied, 'utf8')).toBe('{}');
   });
 
@@ -68,6 +71,7 @@ describe('copyFiles', () => {
     writeFileSync(join(from, '.env'), 'S=1');
     writeFileSync(join(from, 'ok.txt'), 'ok');
     symlinkSync(join(from, '.env'), join(from, 'innocent.txt'));
+
     await expect(copyFiles(from, to, ['ok.txt', 'innocent.txt'])).rejects.toThrow('symlink');
     expect(() => readFileSync(join(to, 'ok.txt'))).toThrow('ENOENT');
   });
@@ -77,6 +81,7 @@ describe('copyFiles', () => {
     mkdirSync(outside);
     writeFileSync(join(outside, 'x.txt'), 'x');
     symlinkSync(outside, join(from, 'link'));
+
     await expect(copyFiles(from, to, ['link/x.txt'])).rejects.toThrow('symlink');
   });
 
@@ -86,6 +91,7 @@ describe('copyFiles', () => {
     mkdirSync(join(from, 'd'));
     writeFileSync(join(from, 'd', 'x.txt'), 'x');
     symlinkSync(outside, join(to, 'd'));
+
     await expect(copyFiles(from, to, ['d/x.txt'])).rejects.toThrow('target');
     expect(() => readFileSync(join(outside, 'x.txt'))).toThrow('ENOENT');
   });
@@ -93,6 +99,7 @@ describe('copyFiles', () => {
   it('refuses a secret and an uppercase env file', async () => {
     writeFileSync(join(from, '.ENV'), 'S=1');
     writeFileSync(join(from, '.npmrc'), 'token');
+
     await expect(copyFiles(from, to, ['.ENV'])).rejects.toThrow('secret');
     await expect(copyFiles(from, to, ['.npmrc'])).rejects.toThrow('secret');
   });

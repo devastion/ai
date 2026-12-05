@@ -9,11 +9,13 @@ import { DEFAULT_CONFIG, loadConfig, parseConfig } from '../src/config.ts';
 describe('worktree config', () => {
   it('uses defaults for a missing file', async () => {
     const result = await loadConfig('/nonexistent/worktree.json');
+
     expect(result).toStrictEqual({ config: DEFAULT_CONFIG, warnings: [] });
   });
 
   it('reads valid keys and drops invalid ones with a warning', () => {
     const result = parseConfig({ root: '/r', branchPrefix: '', setup: [['npm', 'ci']], copy: ['a', 1] }, 'f');
+
     expect(result.config).toStrictEqual({
       root: '/r',
       branchPrefix: 'wt/',
@@ -31,6 +33,7 @@ describe('worktree config', () => {
     writeFileSync(join(dir, 'w.json'), '{');
     const result = await loadConfig(join(dir, 'w.json'));
     rmSync(dir, { recursive: true, force: true });
+
     expect(result.config).toStrictEqual(DEFAULT_CONFIG);
     expect(result.warnings).toHaveLength(1);
   });
