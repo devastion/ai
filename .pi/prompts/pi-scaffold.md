@@ -10,9 +10,9 @@ If any of these is empty, ask me for the missing ones and stop. If <kind> is not
 
 Read the `pi-code-style` skill first, then the skill for <kind>: `pi-extension`, `pi-skill`, `pi-subagent` or `pi-prompt`.
 
-1. Check <name> against `pi-code-style` `references/naming.md` and for collisions: existing directories and files, `registerCommand` names (`rg`), prompt names in `agent/prompts/` and `.pi/prompts/`, agent names, built-in tool names. On a violation or collision, show it and stop.
-2. Propose the target path, the files to create and the frontmatter. For a skill, agent or prompt for this repo's users, the target is a generated `.ts` file registered in `agent/registry.ts`. For a skill that helps work on this repo, the target is `.pi/skills/<name>/SKILL.md`. An extension goes in `agent/extensions/<name>/`.
+1. Check naming and collisions across local and generated resources, extension commands and built-in tools. On a violation or collision, show it and stop.
+2. Propose the target, files and frontmatter. A project maintenance resource uses the hand-written `.pi/skills/<name>/SKILL.md`, `.pi/agents/<name>.md` or `.pi/prompts/pi-<name>.md` path. A shipped resource uses the appropriate `agent/` generator and `agent/registry.ts`. If the audience is unclear, ask before choosing. Extensions for this harness go in `agent/extensions/<name>/`.
 3. Ask "Create these files?" and stop until I answer.
-4. On approval, create the files from the skill's `templates/` or from the generator pattern. Fill every token. Run `grep -rn "__[A-Z_]*__"` on the new paths, then `pnpm run fix` and `pnpm run check`. For a generated kind, run `pnpm run transpile` first.
+4. On approval, follow the selected skill's template or generator workflow. Fill every token and check the new files for leftovers. File-creation approval does not authorize invoking the new prompt, agent or extension; report runtime smoke checks separately and ask first if they exceed the approved scope. Follow the root `AGENTS.md` verification rules; for generated resources, inspect the output in a fresh destination before using it.
 
-Show me: files created, each check with its result, and the next step (`/pi-eval-skill <name>` for a skill).
+Show me: files created, each check with its result, and the next step. For a skill, `/pi-eval-skill <name>` can prepare manual routing checks; it is not a scaffold gate.

@@ -16,8 +16,8 @@ Names, description style and the body checklist: `pi-code-style` (`references/na
 1. Copy `templates/skill.md` to `<skills dir>/<name>/SKILL.md`. Replace the tokens and delete the guidance comment.
 2. Follow the writing rules in `references/skill.md`. Move bulk material into `references/` and mechanical steps into `scripts/`.
 3. Delete the template's `## References` section if the skill has no `references/` files: the placeholder link does not exist.
-4. Add `evals/evals.json` with the main workflows and one near-miss prompt that must not trigger the skill.
-5. Run `/reload`, confirm `/skill:<name>` appears, and test that a matching prompt makes the model read it.
+4. Add `evals/evals.json` case data for the main workflows and at least one near-miss. Use [`/pi-eval-skill`](../../prompts/pi-eval-skill.md) to prepare or review manual routing checks.
+5. Run `/reload` in a trusted root session and confirm `/skill:<name>` appears. When model runs are authorized, follow the [manual routing procedure](references/skill.md#manual-routing-checks); otherwise record that routing was not tested.
 
 ## In this repo
 
@@ -41,5 +41,5 @@ Names, description style and the body checklist: `pi-code-style` (`references/na
 ## Done means
 
 - Pi loads the skill with no startup warning.
-- A prompt that should match, without naming the skill, makes the model read it. The near-miss does not.
+- Matching and near-miss routing results are reported with evidence, or explicitly marked `not run`.
 - No token, `TODO` or guidance comment is left.

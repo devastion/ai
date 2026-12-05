@@ -5,7 +5,7 @@ Start from `templates/skill.md`.
 ## Locations
 
 - Pi searches the user and project skills directories recursively; a skill is any directory that contains `SKILL.md`.
-- Pi also reads `~/.pi/skills/` and `.pi/skills/`, searching from the cwd up to the repo root. Settings and packages can add more locations.
+- Start a Pi-Bolt session from this repo's root to load `.pi/skills/`. Pi also checks `.agents/skills/` in the working directory and its ancestors up to the repo root. Settings and packages can add more locations.
 - Project skills load only after the project is trusted.
 
 ## Layout
@@ -51,16 +51,15 @@ Paths in `SKILL.md` resolve relative to the skill directory. Pi tells the model 
 - Structure the body with Markdown headings and lists. Use XML tags only around examples or output shapes the model must reproduce exactly (`<example>`, `<output>`).
 - Avoid duplicating AGENTS.md. A skill holds knowledge needed for one kind of task; AGENTS.md holds rules for every turn.
 
-## Evals
+## Manual routing checks
 
-- Put test cases in `evals/evals.json`: `skill_name` and `evals[]` with `id`, `prompt`, `expected_output`, `files` and `assertions`. This is the `skill-creator` format.
-- Cover each main workflow, at least one near-miss prompt that must not trigger the skill or must pick a lighter option, and every failure seen in real use.
-- Write assertions as checkable facts about the output, not quality judgements.
-- Run each case with the skill and without it (baseline). Keep results outside the skill, in `<project>/evals/<skill-name>/` (one `iteration-N/` directory per run).
-- See `.pi/skills/pi-extension/evals/` for an example.
+- Keep cases in `evals/evals.json`: `skill_name` and `evals[]` with `id`, `prompt`, `expected_output`, `files` and `assertions`. These are fixtures, not a workspace runner. Cover the main workflows, near-misses and issues observed in actual sessions. See [the extension cases](../../pi-extension/evals/evals.json) for examples.
+- Use [`/pi-eval-skill`](../../../prompts/pi-eval-skill.md) to select cases and define expected routing. For automatic routing checks, don't name the skill, use `/skill:name`, or preload it into an agent. If the skill is manual-only, test explicit invocation separately.
+- With approval for model runs, use a fresh trusted project session per case. Keep the model, settings and candidate skill version the same across comparable cases. Record whether the trace shows the model reading the target `SKILL.md`, and separately whether the output meets the case assertions. A successful explicit invocation only proves loading, not automatic routing.
+- Report `not run` for proposed cases and `unknown` when the trace cannot establish routing. Do not treat `pnpm run test:skills` as evidence of routing; it runs skill script unit tests.
 
 ## Verify
 
 - The startup diagnostics show no warning for the skill, and `/skill:name` appears in completion.
 - Run `/reload` after edits.
-- Test triggering: give a prompt that should match without naming the skill, and confirm the model reads `SKILL.md`.
+- Report whether routing was checked using the procedure above.

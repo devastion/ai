@@ -28,10 +28,10 @@ Install it by placing the folder in `~/.pi/agent/extensions/` (global) or `.pi/e
 
 Run `pnpm run typecheck` and `pnpm test` (Vitest, `vitest run`).
 
-- Load the extension against `createFakePi()`, then call what it registered: `fake.tool(name).execute(...)`, `fake.commands.get(name)?.handler(...)`, `fake.emit(event, payload, ctx)`.
-- Build the context with `createFakeContext({ branch, hasUI, confirm })`. Test the `hasUI: false` path of every dialog.
-- Move logic that doesn't depend on pi (parsing, state rebuild, matching) into exported pure functions and test those directly.
-- When an extension calls a pi method the fake lacks, it throws `fake-pi: pi.<method> is not implemented`. Add that method to `fake-pi.ts`; don't stub it inside a single test.
+- In this repo, build `tests/fake-pi.ts` on `createFakePiCore` and load the extension against `core.api`. Exercise registrations through `core.tools`, `core.command(name, args, ctx)` or `core.emit(event, payload, ctx)`.
+- Supply a context with only the fields the extension needs. Use `recordingUi` to capture notifications and status; test the `hasUI: false` path of every dialog.
+- Move logic that doesn't depend on Pi (parsing, state rebuild, matching) into pure functions and test them directly when wiring tests don't cover the edge cases.
+- If a method is missing from the shared fake, inject the test double through `createFakePiCore({ api: … })` in the extension's harness. Keep extension-specific test doubles out of shared code.
 - Tests check what the extension does. They don't replace loading it in pi: still run `/reload` and trigger the behaviour once.
 
 ## Entry point
@@ -113,6 +113,19 @@ Narrow inputs with `isToolCallEventType("bash", event)`. Built-in tool names: `r
 - `user_bash` (`!` / `!!`): `command`, `excludeFromContext`, `cwd` → `{ operations }`, `{ result }` or `undefined`.
 - `model_select`: `model`, `previousModel?`, `source` (`set`\|`cycle`).
 - `thinking_level_select`, `ui_prompt_start` / `ui_prompt_end`, `mcp_servers_change` (`servers`): notification only.
+
+## Inter-extension events
+
+Use `pi.on` for lifecycle and tool hooks from Pi. Use the native `pi.events.on` and `pi.events.emit` for messages between extensions. Keep the unsubscribe function when a listener belongs to a session or another shorter lifecycle.
+
+- Define shared, repo-owned channel names and useful payload types in [`agent/packages/lib/events/`](../../../../agent/packages/lib/events/index.ts). Use `<ext>/<topic>/v<n>` for new channels. Keep existing wire names and externally owned channels unchanged. For an intentionally breaking contract, add a new version and plan the migration before retiring the old one.
+- Type-check what the publisher emits. Treat received payloads as `unknown`; validate the fields the subscriber uses. A publisher may guarantee more than a compatible reader requires. Keep UI, state, defaults and cancellation in the consuming extension.
+- Reuse helpers that encapsulate behavior such as validation, a status request, or best-effort delivery. Do not wrap the whole bus or swap in a helper whose behavior differs from the original listener.
+- Test the boundary on the real Pi event bus, available as `createFakePiCore().events` in extension tests. Keep selected raw channel literals in interoperability tests so a shared constant cannot hide a wire rename. When ordering matters, assert what is observable before `emit` returns.
+
+**Plan approval:** [`readonly`](../../../../agent/extensions/readonly/src/submit.ts) emits the original steps and a mutable `pending` array. [`todo`](../../../../agent/extensions/todo/src/index.ts) parses the fields it needs and schedules seeding, registering its promise in that same array before `emit` returns. Then `readonly` awaits the registered work. Keep the array identity, the synchronous registration and the consumer's session and cancellation checks. Do not confuse awaiting those promises with awaiting the bus.
+
+**SSH status:** [`header`](../../../../agent/extensions/header/src/controller.ts) subscribes, installs the header, then requests status, because the reply can arrive inline. It keeps its fallback and unsubscribes at shutdown. [`process`](../../../../agent/extensions/process/src/follow.ts) reuses the request helper but keeps its own listener: malformed status still triggers tool-availability reconciliation there.
 
 ## `pi.registerTool`
 

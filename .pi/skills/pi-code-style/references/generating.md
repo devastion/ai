@@ -9,7 +9,7 @@ In this repo, skills for users (`agent/skills/**/skill.ts`), agents and prompt t
    - agent: `agent/agents/<domain>/<name>.ts` using `agentDoc`
    - prompt: `agent/prompts/<domain>/<name>.ts` using `doc`
 2. Register it in `agent/registry.ts` (import, then add to `skills`, `agents` or `prompts`). Unregistered skill folders are copied unchanged.
-3. Run `pnpm run transpile`. It renders everything in memory first, so an error leaves `dist/` untouched.
+3. Run `pnpm run transpile --fresh <new-output-directory>`. Inspect the result there without overwriting `dist/` or an existing profile.
 4. Run `pnpm run check`.
 
 Output layout (mirrors `$PI_CODING_AGENT_DIR`): `dist/{settings,keybindings,pi-fff,subagents}.json`, `dist/{AGENTS,APPEND_SYSTEM}.md`, `dist/agents/<name>.md`, `dist/prompts/<name>.md` (flat: pi does not descend into subdirectories, so prompt names are unique across domains), `dist/skills/<domain>/<name>/`.
@@ -52,6 +52,6 @@ export const checkPrompt: Doc = doc(
 
 ## Verify
 
-- `pnpm run transpile` exits 0 and the file appears in `dist/`.
+- `pnpm run transpile --fresh <new-output-directory>` exits 0 and the file appears in the expected relative path under that destination.
 - The registered name is unique: `grep -rn "name: '<name>'" agent/`.
 - Add or update a test with `renderMarkdown` when you add a builder or a shared rule.

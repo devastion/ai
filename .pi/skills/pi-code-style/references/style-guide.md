@@ -197,7 +197,7 @@ prompt_mode: replace
 - Never set `isolated`, `extensions` or `exclude_extensions`: `guard` loads in every agent session.
 - Model tiers: small model for mechanical work (scout, verifier, committer), mid model for implementation and writing, top model for judgement (architect, planner, reviewer, debugger). Raise a tier only after a measured failure.
 
-> **Repo override.** Pin full `provider/model-id` names from `modelTable` in `agent/config.ts` (for example `anthropic/claude-haiku-5-5`), not tier aliases. A one-off read-only agent for a user may set `isolated`, `output_transcript` and similar fields: that is a user decision, not the repo default.
+> **Repo override.** Pin full `provider/model-id` names from `modelTable` in `agent/models.ts` (for example `anthropic/claude-haiku-5-5`), not tier aliases. A one-off read-only agent for a user may set `isolated`, `output_transcript` and similar fields: that is a user decision, not the repo default.
 
 ### 4.3 Body
 
@@ -287,8 +287,7 @@ agent/extensions/<name>/
 
 ### 5.5 Events and shared code
 
-- Cross-extension events: `<ext>/<topic>/v<n>` with a typed payload. Bump `v<n>` on a breaking payload change and emit both versions for one release.
-- Define each channel name once in the lib package's `events/`.
+- Use `<ext>/<topic>/v<n>` for new repo-owned cross-extension channels. Define their shared contracts once in `agent/packages/lib/events/`. For payloads, helpers and compatibility, follow the [extension event guide](../../pi-extension/references/extension.md#inter-extension-events).
 - Never import one extension's `src/` from another. Move the shared part to `agent/packages/lib/` and import it as `@devastion/pi-lib`.
 
 ### 5.6 Configuration and state

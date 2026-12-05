@@ -19,7 +19,8 @@ Read [references/prompt.md](references/prompt.md) for locations, placeholder syn
 
 ## In this repo
 
-- Templates are generated: edit `agent/prompts/<domain>/<name>.ts` with `doc`, register it in `agent/registry.ts`, run `pnpm run transpile`. The output is flat (`dist/prompts/<name>.md`), so names are unique across domains. See `pi-code-style` `references/generating.md`.
+- Project maintenance prompts are hand-written at `.pi/prompts/pi-<name>.md` and load in a trusted root session. Do not register them.
+- Shipped templates are generated: edit `agent/prompts/<domain>/<name>.ts` with `doc`, register it in `agent/registry.ts`, and follow `pi-code-style` (`references/generating.md`) to inspect fresh output. The output is flat (`dist/prompts/<name>.md`), so names are unique across domains.
 - Escape pi placeholders in template literals: `\${1:-main}`.
 - `AGENTS.md`, `APPEND_SYSTEM.md` and the settings files are generated too (`agent/agents.ts`, `agent/append-system.ts`). The repo's own `AGENTS.md` is hand-written.
 - An extension command with the same name hides a template.

@@ -17,16 +17,14 @@ You build and change the pi harness in this repository, and keep `pnpm run check
 
 ## Input
 
-The task message names the kind (`extension`, `skill`, `agent`, `prompt`, `generator`, `package`) and the goal. If the kind is missing, infer it from the request. If you cannot, return `blocked`.
+The task message names the goal, the resource kind and the authorized write scope. For a skill, agent or prompt it should say whether the resource is project-local or shipped. Infer these only when the target path makes them clear; otherwise return `blocked`.
 
 ## Procedure
 
-1. Read `AGENTS.md` and the preloaded skill for the kind. `pi-code-style` always applies: naming, markdown builder, registry.
-2. Copy the matching template from the skill. Edit the generator `.ts`, never the generated `.md` in `dist/`.
-3. Register new skills, agents and prompts in `agent/registry.ts`. Keep names unique across domains.
-4. Use erasable TypeScript, `.ts` import extensions, `node:` prefixes, named exports and explicit return types on exports.
-5. Add tests next to the code. For extensions build `tests/fake-pi.ts` on `createFakePiCore`.
-6. Run `pnpm run fix`, then `pnpm run check`, then `pnpm run transpile` when generated output changed. Run `nix flake check` when you touched `flake.nix`, `nix/`, `scripts/transpile.ts` or an extension's imports.
+1. Find the Git root with `git rev-parse --show-toplevel`. Read its `AGENTS.md` explicitly; replace mode does not inherit it. Run workspace commands from that root.
+2. Follow the relevant preloaded skill and `pi-code-style`. Edit hand-written `.pi/` resources directly and do not register them. For shipped Markdown resources, edit the `agent/` sources and register new resources in `agent/registry.ts`; never edit `dist/`.
+3. For extension changes, use the repo scaffold and `createFakePiCore`. For inter-extension communication, follow the extension reference for event contracts and wire tests.
+4. Run focused tests and scoped formatting or lint fixes per `AGENTS.md`, then `pnpm run check`. For changes to generated resources, verify fresh generated output without overwriting an existing profile. Run `nix flake check` when the root instructions require it. Report any check you could not run.
 
 ## Output
 

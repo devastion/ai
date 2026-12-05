@@ -1,49 +1,41 @@
 import { describe, expect, it } from 'vitest';
 
-import extension, { stateFromBranch } from '../src/index.ts';
-import { createFakeContext, createFakePi } from './fake-pi.ts';
+import { setup } from './fake-pi.ts';
 
 const TOOL = '__TOOL_NAME__';
 
-function load(branch: unknown[] = []) {
-  const fake = createFakePi();
-  extension(fake.pi);
-  const ctx = createFakeContext({ branch });
-  return { fake, ctx };
-}
-
 describe('__NAME__', () => {
-  it('registers the tool and the command', () => {
-    const { fake } = load();
-    expect(fake.tools.has(TOOL)).toBe(true);
-    expect(fake.commands.has('__NAME__')).toBe(true);
-  });
+  it('adds an item through the tool and shows it through the command', async () => {
+    const { core, ctx, tool, ui } = setup();
+    const result = await tool.execute('call-1', { text: 'first' }, undefined, undefined, ctx);
+    await core.command('__NAME__', '', ctx);
 
-  it('execute adds an item and returns the full list', async () => {
-    const { fake, ctx } = load();
-    await fake.emit('session_start', { reason: 'startup' }, ctx);
-    const result = await fake.tool(TOOL).execute('call-1', { text: 'first' }, undefined, undefined, ctx);
-    expect(result.details).toEqual({ items: ['first'] });
+    expect(result.details).toStrictEqual({ items: ['first'] });
     expect(result.content[0]?.text).toBe('1. first');
+    expect(ui.notifications).toStrictEqual([{ message: 'first', type: 'info' }]);
   });
 
-  it('execute throws on empty input', async () => {
-    const { fake, ctx } = load();
-    await expect(fake.tool(TOOL).execute('call-1', { text: '  ' }, undefined, undefined, ctx)).rejects.toThrow(
-      /must not be empty/,
+  it('rejects empty input', async () => {
+    const { ctx, tool } = setup();
+
+    await expect(tool.execute('call-1', { text: '  ' }, undefined, undefined, ctx)).rejects.toThrow(
+      'text must not be empty',
     );
   });
 
-  it('state is rebuilt from the branch on session_start', async () => {
+  it('rebuilds state from the latest valid tool result on start and tree navigation', async () => {
     const branch = [
       { type: 'message', message: { role: 'toolResult', toolName: TOOL, details: { items: ['old'] } } },
-      { type: 'message', message: { role: 'toolResult', toolName: TOOL, details: { items: ['old', 'newer'] } } },
+      { type: 'message', message: { role: 'toolResult', toolName: TOOL, details: { items: ['invalid', 1] } } },
     ];
-    expect(stateFromBranch(branch)).toEqual({ items: ['old', 'newer'] });
+    const { core, ctx, tool } = setup(branch);
+    await core.emit('session_start', { reason: 'resume' }, ctx);
+    const first = await tool.execute('call-1', { text: 'new' }, undefined, undefined, ctx);
+    branch.push({ type: 'message', message: { role: 'toolResult', toolName: TOOL, details: { items: ['fork'] } } });
+    await core.emit('session_tree', {}, ctx);
+    const second = await tool.execute('call-2', { text: 'latest' }, undefined, undefined, ctx);
 
-    const { fake, ctx } = load(branch);
-    await fake.emit('session_start', { reason: 'resume' }, ctx);
-    const result = await fake.tool(TOOL).execute('call-2', { text: 'latest' }, undefined, undefined, ctx);
-    expect(result.details).toEqual({ items: ['old', 'newer', 'latest'] });
+    expect(first.details).toStrictEqual({ items: ['old', 'new'] });
+    expect(second.details).toStrictEqual({ items: ['fork', 'latest'] });
   });
 });

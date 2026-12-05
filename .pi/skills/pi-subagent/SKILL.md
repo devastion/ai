@@ -21,7 +21,8 @@ Read [references/subagent.md](references/subagent.md) for every frontmatter fiel
 ## In this repo
 
 - Agents for the repo's users are generated: edit `agent/agents/<domain>/<name>.ts` with `agentDoc`, register it in `agent/registry.ts`, run `pnpm run transpile`. See `pi-code-style` `references/generating.md`. Do not copy the template for these.
-- Reuse the shared rule constants from `agent/config.ts`. Pin a full `provider/model-id` from `agent/config.ts`.
+- Agents for maintaining this repo are hand-written in `.pi/agents/<name>.md`. Do not register them. In replace mode, explicitly read the root `AGENTS.md` when the role needs it.
+- Reuse the shared rule constants from `agent/config.ts` in generated agents. Pin a full `provider/model-id` from `agent/models.ts` for either kind.
 - Run `pnpm run check`.
 
 ## Template tokens

@@ -14,7 +14,7 @@ Do not write an extension when a skill, prompt template or MCP entry is enough: 
 
 ## Workflow
 
-1. Copy `templates/extension/` to the target. Standalone: `~/.pi/agent/extensions/<name>/` (global) or `.pi/extensions/<name>/` (project, loads after trust). Pi loads `<name>/index.ts`, which re-exports `src/index.ts`.
+1. Copy the files for the target described below. Pi loads `<name>/index.ts`, which re-exports `src/index.ts`.
 2. Replace the tokens (below), then look up every event and API you use in [references/extension.md](references/extension.md). Adapt a recipe from there if one fits.
 3. Implement in `src/`. Export the pure logic so it can be tested.
 4. Run the typecheck and the tests. Cover what you built, including the no-UI path.
@@ -24,11 +24,16 @@ Read `references/extension.md` for the entry point, the event list, `registerToo
 
 ## In this repo (`@devastion/ai`)
 
-- Put the extension in `agent/extensions/<name>/` with `index.ts`, `src/`, `tests/` and a `README.md`. Skip the template's `package.json` and `tsconfig.json`: the root ones apply, and pi is a peer dependency of the workspace.
-- Build `tests/fake-pi.ts` on `createFakePiCore` from `@devastion/pi-lib/testing`. Share code through `@devastion/pi-lib`, not relative paths. Event channel names live in the lib's `events/`.
+- Copy `index.ts`, `src/` and `tests/` from `templates/extension/` to `agent/extensions/<name>/` and add a `README.md`. Skip the template's `package.json` and `tsconfig.json`: the root ones apply, and Pi is a peer dependency of the workspace.
+- Build `tests/fake-pi.ts` on `createFakePiCore` from `@devastion/pi-lib/testing`. Share code through `@devastion/pi-lib`, not relative paths.
+- When extensions communicate, follow [the inter-extension event guide](references/extension.md#inter-extension-events) for contracts, helper reuse and compatibility tests.
 - Test with vitest (`describe` and `it`, booleans asserted with `toStrictEqual`).
-- Run `pnpm run fix`, then `pnpm run check`. `oxlint` is the authority on style.
+- Follow the root `AGENTS.md` verification instructions. `oxlint` is the authority on style.
 - To ship the extension compiled into the pi-bolt binary, follow the `pi-bolt` skill.
+
+## Standalone targets
+
+Use `index.ts` and `src/` as a starting point for an extension outside this workspace, such as a trusted project's `.pi/extensions/<name>/`. Use the template manifests when the standalone package needs them. Replace `@devastion/pi-lib` imports with local equivalents and write test doubles for that package instead of copying `tests/`, which depends on the private workspace library. Do not copy anything into a user's active configuration without approval.
 
 ## Template tokens
 
