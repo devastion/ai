@@ -76,11 +76,13 @@ export function buildRequest(input: NtfyInput): NtfyRequest | undefined {
 export async function sendNtfy(
   request: NtfyRequest,
   fetchImpl: typeof fetch = fetch,
-): Promise<void> {
-  await fetchImpl(request.url, {
+): Promise<number> {
+  const response = await fetchImpl(request.url, {
     method: request.method,
+    redirect: 'manual',
     headers: request.headers,
     body: request.body,
     signal: AbortSignal.timeout(NTFY_TIMEOUT_MS),
   });
+  return response.status;
 }

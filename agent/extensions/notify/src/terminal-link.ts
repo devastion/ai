@@ -70,7 +70,11 @@ export class TerminalLink {
   }
 
   /** Writes nothing when the terminal is not captured; stdout is never a fallback. */
-  public write(data: string): void {
-    this.tui?.terminal.write(data);
+  public write(data: string): boolean {
+    if (this.tui === undefined) {
+      return false;
+    }
+    this.tui.terminal.write(data);
+    return true;
   }
 }

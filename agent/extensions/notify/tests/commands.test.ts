@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-import { lastNotice, notifications, osc9, runAgent, startSession } from './fake-pi.ts';
+import { createFakePi, lastNotice, notifications, osc9, runAgent, startSession } from './fake-pi.ts';
 
 const USAGE = 'notify: usage /notify mute <minutes 0-480>';
 
@@ -62,7 +62,100 @@ describe('/notify', () => {
     await fake.command('notify', 'test', ctx);
 
     expect(notifications(fake)).toStrictEqual([osc9('pi · auth: Test notification')]);
-    expect(fake.notices.at(-1)?.message).toBe('notify: test sent');
+    expect(lastNotice(fake)).toContain('terminal: write attempted');
+    expect(lastNotice(fake)).toContain('desktop: command succeeded');
+    expect(lastNotice(fake)).toContain('ntfy: off');
+  });
+
+  it('reports disabled channels without claiming delivery', async () => {
+    const { fake, ctx } = await startSession({ config: { terminal: 'off', desktop: 'off' } });
+    await fake.command('notify', 'test', ctx);
+
+    expect(lastNotice(fake)).toContain('terminal: off');
+    expect(lastNotice(fake)).toContain('desktop: off');
+    expect(lastNotice(fake)).toContain('ntfy: off');
+  });
+
+  it('reports desktop failure and ntfy rejection without exposing secrets', async () => {
+    const { fake, ctx } = await startSession({
+      config: { ntfy: { url: 'https://example.com/secret-topic', includeSummary: false } },
+      env: { NOTIFY_NTFY_TOKEN: 'secret-token' },
+      exec: () => ({ stdout: '', stderr: 'secret-output', code: 2 }),
+    });
+    fake.fetch.mockResolvedValue(new Response('secret-response', { status: 403 }));
+    await fake.command('notify', 'test', ctx);
+
+    expect(lastNotice(fake)).toContain('desktop: command failed (nonzero exit)');
+    expect(lastNotice(fake)).toContain('ntfy: server rejected (HTTP 403)');
+    expect(lastNotice(fake)).not.toContain('secret');
+    expect(fake.fetch.mock.calls[1]).toBeUndefined();
+  });
+
+  it('reports accepted and failed ntfy requests without claiming delivery', async () => {
+    const { fake, ctx } = await startSession({
+      config: { ntfy: { url: 'https://example.com/topic', includeSummary: false } },
+    });
+    await fake.command('notify', 'test', ctx);
+
+    expect(lastNotice(fake)).toContain('server accepted (HTTP 200; delivery not verified)');
+
+    fake.fetch.mockRejectedValue(new Error('secret'));
+    await fake.command('notify', 'test', ctx);
+
+    expect(lastNotice(fake)).toContain('request failed (network error or timeout)');
+    expect(lastNotice(fake)).not.toContain('secret');
+  });
+
+  it('keeps ordinary channel failures silent', async () => {
+    const session = await startSession({
+      config: { ntfy: { url: 'https://example.com/topic', includeSummary: false } },
+      exec: () => ({ stdout: '', stderr: 'failure', code: 1 }),
+    });
+    session.fake.fetch.mockResolvedValue(new Response('', { status: 500 }));
+    await runAgent(session, 30);
+
+    expect(session.fake.notices).toStrictEqual([]);
+    expect(session.fake.fetch.mock.calls[1]).toBeUndefined();
+  });
+
+  it('does not dispatch a test after shutdown with stale configuration', async () => {
+    const { fake, ctx } = await startSession({
+      config: { ntfy: { url: 'https://example.com/topic', includeSummary: false } },
+    });
+    await fake.emit('session_shutdown', {}, ctx);
+    await fake.command('notify', 'test', ctx);
+
+    expect(lastNotice(fake)).toContain('inactive');
+    expect(fake.fetch.mock.calls).toStrictEqual([]);
+    expect(fake.exec.mock.calls).toStrictEqual([]);
+    expect(notifications(fake)).toStrictEqual([]);
+  });
+
+  it('reports an uncaptured terminal rather than claiming a write', async () => {
+    const fake = createFakePi();
+    const ctx = fake.context();
+    vi.spyOn(ctx.ui, 'setWidget').mockImplementation(() => {
+      // Simulate a widget factory that has not yet been called.
+    });
+    await fake.emit('session_start', {}, ctx);
+    await fake.command('notify', 'test', ctx);
+
+    expect(lastNotice(fake)).toContain('terminal: unavailable');
+    expect(notifications(fake)).toStrictEqual([]);
+  });
+
+  it('does not follow ntfy redirects or report them as accepted', async () => {
+    const { fake, ctx } = await startSession({
+      config: { ntfy: { url: 'https://example.com/topic', includeSummary: false } },
+    });
+    fake.fetch.mockResolvedValue(
+      new Response(null, { status: 302, headers: { Location: 'https://example.com/other' } }),
+    );
+    await fake.command('notify', 'test', ctx);
+
+    expect(fake.fetch.mock.calls[0]?.[1]).toMatchObject({ method: 'POST', redirect: 'manual' });
+    expect(lastNotice(fake)).toContain('server rejected (HTTP 302)');
+    expect(fake.fetch.mock.calls[1]).toBeUndefined();
   });
 
   it('does not send a test while muted', async () => {

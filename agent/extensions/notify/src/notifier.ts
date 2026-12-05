@@ -1,6 +1,7 @@
 import type { ExtensionAPI, ExtensionContext } from '@earendil-works/pi-coding-agent';
 
 import { Channels } from './channels/send.ts';
+import type { ChannelResults } from './channels/send.ts';
 import { defaultConfig } from './config.ts';
 import type { ConfigResult } from './config.ts';
 import { buildMessage } from './message.ts';
@@ -42,6 +43,7 @@ function kindOfRun(aborted: boolean, stopReason: string | undefined): Kind {
 export class Notifier {
   private config: NotifyConfig = defaultConfig();
   private active = false;
+  private generation = 0;
   private enabled = true;
   private mutedUntil: number | undefined = undefined;
   private startedAt: number | undefined = undefined;
@@ -63,19 +65,21 @@ export class Notifier {
       platform: deps.platform,
       fetch: deps.fetch,
       config: () => this.config,
-      write: (data) => {
-        this.link.write(data);
-      },
+      write: (data) => this.link.write(data),
     });
   }
 
   /** Does nothing outside the TUI: print, JSON and RPC modes have no one to notify. */
   public async start(ctx: ExtensionContext): Promise<void> {
     this.stop(ctx);
+    const { generation } = this;
     if (ctx.mode !== 'tui') {
       return;
     }
     const { config, warnings } = await this.deps.loadConfig();
+    if (generation !== this.generation) {
+      return;
+    }
     this.config = config;
     this.cwd = ctx.cwd;
     this.active = true;
@@ -86,6 +90,7 @@ export class Notifier {
   }
 
   public stop(ctx: ExtensionContext): void {
+    this.generation += 1;
     for (const cancel of this.prompts.values()) {
       cancel();
     }
@@ -192,19 +197,19 @@ export class Notifier {
   }
 
   /** Bypasses rules 3–5 only; `off`, mute and a disabled `done` still apply. */
-  public async sendTest(): Promise<boolean> {
+  public async sendTest(): Promise<ChannelResults | undefined> {
     const relaxed: NotifyConfig = {
       ...this.config,
       minDurationSec: 0,
       rateLimitSec: 0,
       onlyWhenUnfocused: false,
     };
-    if (!this.allowed('done', undefined, relaxed)) {
-      return false;
+    if (!this.active || !this.allowed('done', undefined, relaxed)) {
+      return undefined;
     }
     const message = buildMessage('done', { ...this.baseData(), override: TEST_BODY });
-    await this.channels.send('done', message);
-    return true;
+    const result = await this.channels.send('done', message);
+    return result;
   }
 
   public describe(): string {

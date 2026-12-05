@@ -1,17 +1,22 @@
 import type { ExtensionContext } from '@earendil-works/pi-coding-agent';
 
+import type { ChannelResults } from './channels/send.ts';
+
 export type CommandTarget = {
   describe: () => string;
   setEnabled: (enabled: boolean) => void;
   mute: (value: string) => string;
-  sendTest: () => Promise<boolean>;
+  sendTest: () => Promise<ChannelResults | undefined>;
 };
 
 const USAGE = 'notify: usage /notify [test | on | off | mute <minutes 0-480>]';
-const TEST_SUPPRESSED = 'notify: test suppressed (off, muted or "done" disabled)';
+const TEST_SUPPRESSED = 'notify: test suppressed (inactive, off, muted or "done" disabled)';
 
 async function runTest(target: CommandTarget): Promise<string> {
-  return (await target.sendTest()) ? 'notify: test sent' : TEST_SUPPRESSED;
+  const result = await target.sendTest();
+  return result === undefined
+    ? TEST_SUPPRESSED
+    : `notify: test results\nterminal: ${result.terminal}\ndesktop: ${result.desktop}\nntfy: ${result.ntfy}`;
 }
 
 async function reply(args: string, target: CommandTarget): Promise<[string, 'info' | 'warning']> {

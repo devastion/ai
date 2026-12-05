@@ -56,6 +56,7 @@ const MS_PER_SECOND = 1000;
 export type SetupOptions = {
   config?: Partial<NotifyConfig>;
   warnings?: string[];
+  loadConfig?: () => Promise<ConfigResult>;
   env?: Env;
   platform?: string;
   exec?: (command: string) => ExecReply;
@@ -135,7 +136,7 @@ function buildDeps(options: SetupOptions, clock: FakeClock, fetch: FakePi['fetch
   const config: NotifyConfig = { ...defaultConfig(), terminal: 'osc9', ...options.config };
   const result: ConfigResult = { config, warnings: options.warnings ?? [] };
   return {
-    loadConfig: () => Promise.resolve(result),
+    loadConfig: options.loadConfig ?? (() => Promise.resolve(result)),
     clock,
     env: options.env ?? {},
     platform: options.platform ?? 'darwin',

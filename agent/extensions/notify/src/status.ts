@@ -51,7 +51,9 @@ function headline(input: StatusInput): string {
 
 /** The text of a bare `/notify`. */
 export function describeState(input: StatusInput): string {
-  const events = KINDS.filter((kind) => input.config.events[kind]).join(', ');
+  const events = KINDS.filter((kind) => input.config.events[kind])
+    .map((kind) => (kind === 'subagent-done' ? `${kind} (not wired)` : kind))
+    .join(', ');
   return [
     `notify: ${headline(input)}`,
     `  terminal: ${terminalLine(input)}`,

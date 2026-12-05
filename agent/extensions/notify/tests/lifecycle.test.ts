@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
-import { createFakePi, FOCUS_DISABLE, FOCUS_ENABLE, notifications, runAgent, startSession } from './fake-pi.ts';
+import { defaultConfig } from '../src/config.ts';
+import type { ConfigResult } from '../src/config.ts';
+import {
+  createFakePi,
+  FOCUS_DISABLE,
+  FOCUS_ENABLE,
+  lastNotice,
+  notifications,
+  runAgent,
+  startSession,
+} from './fake-pi.ts';
 
 const SECOND = 1000;
 
@@ -105,6 +115,79 @@ describe('focus', () => {
 });
 
 describe('lifecycle', () => {
+  it('does not attach or warn when shutdown overtakes config loading', async () => {
+    let complete!: (result: ConfigResult) => void;
+    const fake = createFakePi({
+      loadConfig: () =>
+        new Promise((resolve) => {
+          complete = resolve;
+        }),
+    });
+    const ctx = fake.context();
+    const start = fake.emit('session_start', {}, ctx);
+    await fake.emit('session_shutdown', {}, ctx);
+    complete({ config: defaultConfig(), warnings: ['stale warning'] });
+    await start;
+
+    expect(fake.notices).toStrictEqual([]);
+    expect([fake.widgets.size, fake.inputListeners.size, fake.written.length]).toStrictEqual([0, 0, 0]);
+  });
+
+  it('keeps the newest start when config loads finish out of order', async () => {
+    const pending: Array<(result: ConfigResult) => void> = [];
+    const fake = createFakePi({
+      loadConfig: () =>
+        new Promise((resolve) => {
+          pending.push(resolve);
+        }),
+    });
+    const ctx = fake.context();
+    const first = fake.emit('session_start', {}, ctx);
+    const second = fake.emit('session_start', {}, ctx);
+    pending[1]!({ config: defaultConfig(), warnings: ['new'] });
+    await second;
+    pending[0]!({ config: { ...defaultConfig(), onlyWhenUnfocused: false }, warnings: ['old'] });
+    await first;
+
+    expect(fake.notices.map((notice) => notice.message)).toStrictEqual(['new']);
+    expect([fake.widgets.size, fake.inputListeners.size]).toStrictEqual([1, 1]);
+
+    await fake.emit('session_shutdown', {}, ctx);
+
+    expect([fake.widgets.size, fake.inputListeners.size]).toStrictEqual([0, 0]);
+  });
+
+  it('invalidates an outstanding TUI start when a non-TUI session starts', async () => {
+    let complete!: (result: ConfigResult) => void;
+    const fake = createFakePi({
+      loadConfig: () =>
+        new Promise((resolve) => {
+          complete = resolve;
+        }),
+    });
+    const start = fake.emit('session_start', {}, fake.context());
+    await fake.emit('session_start', {}, fake.context({ mode: 'print' }));
+    complete({ config: defaultConfig(), warnings: ['stale'] });
+    await start;
+
+    expect([fake.widgets.size, fake.inputListeners.size, fake.notices.length]).toStrictEqual([0, 0, 0]);
+  });
+
+  it('identifies enabled subagent-done as not wired in status', async () => {
+    const config = defaultConfig();
+    const { fake, ctx } = await startSession({ config: { events: { ...config.events, 'subagent-done': true } } });
+    await fake.command('notify', '', ctx);
+
+    expect(lastNotice(fake)).toContain('subagent-done (not wired)');
+  });
+
+  it('does not list disabled subagent-done in status', async () => {
+    const { fake, ctx } = await startSession();
+    await fake.command('notify', '', ctx);
+
+    expect(lastNotice(fake)).not.toContain('subagent-done');
+  });
+
   it('clears a pending waiting timer and focus reporting on shutdown', async () => {
     const { fake, ctx } = await startSession();
     await fake.emit('ui_prompt_start', { kind: 'confirm', title: 'x' }, ctx);

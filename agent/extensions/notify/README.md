@@ -65,6 +65,7 @@ Off unless `ntfy.url` is set. Only `https://` URLs are accepted, plus `http://lo
 `http://127.0.0.1`. The request is a `POST` with a 5 s timeout and the headers `Title` (RFC 2047
 encoded when it is not plain ASCII), `Tags: <kind>` and, when the `NOTIFY_NTFY_TOKEN` environment
 variable is set, `Authorization: Bearer <token>`. The token is never read from the config file.
+Redirects are not followed; a redirect response is reported as rejected, not as delivery.
 
 The body is the event line only (`Done in 3m 05s`). `ntfy.includeSummary: true` adds the first line
 of the last assistant message, which can hold project or code text. A `waiting` push says what
@@ -116,10 +117,25 @@ to its default with one `notify` warning that names the key; startup never fails
 
 | Command                  | Behaviour                                                                                   |
 | ------------------------ | ------------------------------------------------------------------------------------------- |
-| `/notify`                | State: channels (with the sequence `auto` picked), events on, mute, focus state             |
-| `/notify test`           | Sends `Test notification` to every enabled channel; skips rules 3–5, still obeys 1 and 2    |
+| `/notify`                | State: channels (with the sequence `auto` picked), events on, mute, focus state; enabled `subagent-done` is marked not wired |
+| `/notify test`           | Attempts each enabled channel and reports its result; skips rules 3–5, still obeys 1 and 2 |
 | `/notify off` / `on`     | Disable or enable for this session. Not persisted                                           |
 | `/notify mute <minutes>` | Suppress everything for 1–480 minutes. `/notify mute 0` unmutes                             |
+
+Tests are suppressed when the notifier is inactive. Results show whether a terminal write was
+attempted or the terminal was unavailable, whether a desktop command succeeded, or whether ntfy
+accepted the request. They do not confirm that a notification was displayed or delivered. The
+results never include the ntfy URL, token or response body.
+
+## Lifecycle and verification (1.7.0)
+
+Each session start tears down the previous terminal link and pending prompt timers before loading
+configuration. A later start or shutdown invalidates an outstanding configuration load, so its
+result cannot reactivate notifications or install listeners. Shutdown removes focus tracking and
+pending prompt timers. Session mute, enablement and rate-limit state are otherwise unchanged.
+
+The automated tests use fake pi contexts, terminal input and clocks; they do not prove terminal,
+OS notification, tmux, SSH or push delivery behavior in a real session.
 
 ## VERIFY items (1.7.0)
 
