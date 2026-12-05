@@ -185,6 +185,55 @@ export function parseReadonlyStatus(payload: unknown): ReadonlyStatus | undefine
   return { active: payload['active'] };
 }
 
+export const PLAN_MODE_APPROVED_EVENT = 'plan-mode/approved/v1';
+
+type PlanApprovalStep = { readonly title: string; readonly verify?: string };
+
+export type PlanModeApprovedV1 = {
+  readonly goal: string;
+  readonly steps: ReadonlyArray<PlanApprovalStep & { readonly files?: readonly string[] }>;
+  readonly pending: Array<Promise<boolean>>;
+  readonly signal?: AbortSignal;
+};
+
+type ParsedPlanApproval = {
+  readonly steps: PlanApprovalStep[];
+  readonly pending: unknown[] | undefined;
+  readonly signal: AbortSignal | undefined;
+};
+
+function parsePlanApprovalStep(step: unknown): PlanApprovalStep | undefined {
+  if (!isRecord(step)) {
+    return undefined;
+  }
+  const { title, verify } = step;
+  if (typeof title !== 'string' || (verify !== undefined && typeof verify !== 'string')) {
+    return undefined;
+  }
+  return verify === undefined ? { title } : { title, verify };
+}
+
+export function parsePlanApproval(payload: unknown): ParsedPlanApproval | undefined {
+  if (!isRecord(payload) || !Array.isArray(payload['steps'])) {
+    return undefined;
+  }
+  const rawSteps: unknown[] = payload['steps'];
+  const steps: PlanApprovalStep[] = [];
+  for (const rawStep of rawSteps) {
+    const step = parsePlanApprovalStep(rawStep);
+    if (step === undefined) {
+      return undefined;
+    }
+    steps.push(step);
+  }
+  const { pending, signal } = payload;
+  return {
+    steps,
+    pending: Array.isArray(pending) ? pending : undefined,
+    signal: signal instanceof AbortSignal ? signal : undefined,
+  };
+}
+
 /**
  * The `preset` extension publishes the active preset here on every apply, and again when
  * something publishes on {@link PRESET_REQUEST_EVENT}. Other extensions read a model by tier

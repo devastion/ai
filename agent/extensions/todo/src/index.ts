@@ -2,7 +2,12 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { emitMetric, isRecord } from '@devastion/pi-lib';
+import {
+  PLAN_MODE_APPROVED_EVENT,
+  emitMetric,
+  isRecord,
+  parsePlanApproval,
+} from '@devastion/pi-lib';
 import { getAgentDir } from '@earendil-works/pi-coding-agent';
 import type { ExtensionAPI, ExtensionContext } from '@earendil-works/pi-coding-agent';
 import { Text } from '@earendil-works/pi-tui';
@@ -413,12 +418,16 @@ export function createTodo(pi: ExtensionAPI): void {
       }
     },
   });
-  pi.events.on('plan-mode/approved/v1', (payload) => {
-    if (!sessionActive || !ctx || !isRecord(payload) || !Array.isArray(payload['steps'])) {
+  pi.events.on(PLAN_MODE_APPROVED_EVENT, (payload) => {
+    if (!sessionActive || !ctx) {
+      return;
+    }
+    const approval = parsePlanApproval(payload);
+    if (approval === undefined) {
       return;
     }
     const context = ctx;
-    const submitSignal = payload['signal'] instanceof AbortSignal ? payload['signal'] : undefined;
+    const { steps: items, pending, signal: submitSignal } = approval;
     const signal =
       submitSignal === undefined
         ? sessionController.signal
@@ -428,22 +437,6 @@ export function createTodo(pi: ExtensionAPI): void {
     }
     function isActive(): boolean {
       return sessionActive;
-    }
-    const steps: unknown[] = payload['steps'];
-    const items: Array<{ title: string; verify?: string }> = [];
-    for (const step of steps) {
-      if (
-        !isRecord(step) ||
-        typeof step['title'] !== 'string' ||
-        (step['verify'] !== undefined && typeof step['verify'] !== 'string')
-      ) {
-        return;
-      }
-      const item: { title: string; verify?: string } = { title: step['title'] };
-      if (typeof step['verify'] === 'string') {
-        item.verify = step['verify'];
-      }
-      items.push(item);
     }
     const snapshot = ui.snapshot(state);
     async function seed(): Promise<boolean> {
@@ -484,10 +477,8 @@ export function createTodo(pi: ExtensionAPI): void {
       }
     }
     // oxlint-disable-next-line promise/prefer-await-to-then -- register the promise before seeding
-    const pending = Promise.resolve().then(seed);
-    if (Array.isArray(payload['pending'])) {
-      payload['pending'].push(pending);
-    }
+    const result = Promise.resolve().then(seed);
+    pending?.push(result);
   });
 }
 export default function todo(pi: ExtensionAPI): void {

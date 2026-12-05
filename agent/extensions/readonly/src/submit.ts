@@ -1,4 +1,5 @@
-import { emitMetric, isRecord } from '@devastion/pi-lib';
+import { PLAN_MODE_APPROVED_EVENT, emitMetric, isRecord } from '@devastion/pi-lib';
+import type { PlanModeApprovedV1 } from '@devastion/pi-lib';
 import type { ExtensionAPI, ExtensionContext } from '@earendil-works/pi-coding-agent';
 import { Text } from '@earendil-works/pi-tui';
 
@@ -56,12 +57,13 @@ async function approve(
 ): Promise<Outcome> {
   leave(env, ctx);
   const pending: Array<Promise<boolean>> = [];
-  env.pi.events.emit('plan-mode/approved/v1', {
+  const payload: PlanModeApprovedV1 = {
     goal: plan.goal,
     steps: plan.steps,
     pending,
     ...withSignal(signal),
-  });
+  };
+  env.pi.events.emit(PLAN_MODE_APPROVED_EVENT, payload);
   const results = await Promise.all(pending);
   const seeded = results.includes(true);
   const todoNote = seeded ? '\n\nThe plan steps are in the todo list.' : '';

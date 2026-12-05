@@ -203,6 +203,7 @@ describe('submit_plan', () => {
       'Approved. Plan mode is off and all tools are back. Execute the plan step by step and verify each step as planned.',
     );
     expect(text).toContain('Edit the parser');
+    expect(text).not.toContain('The plan steps are in the todo list.');
     expect(h.core.activeTools).toStrictEqual(['read', 'bash', 'edit', 'write', 'grep']);
     expect(h.status()).toBeUndefined();
     await expect(h.call('edit', {})).resolves.toBeUndefined();

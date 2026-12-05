@@ -369,6 +369,37 @@ describe('todo runtime', () => {
     });
   });
 
+  it('rejects the entire approval when a step after a valid step is malformed', async () => {
+    const h = harness();
+    await h.core.emit('session_start', {}, h.ctx);
+    const pending: unknown[] = [];
+    h.core.events.emit('plan-mode/approved/v1', {
+      steps: [{ title: 'valid' }, { title: 'invalid', verify: 1 }],
+      pending,
+    });
+    await Promise.resolve();
+
+    expect(pending).toStrictEqual([]);
+    expect((await h.call({ action: 'list' })).details.state.items).toStrictEqual([]);
+  });
+
+  it('defers seeding even without a usable pending array or signal', async () => {
+    const h = harness();
+    await h.core.emit('session_start', {}, h.ctx);
+    h.core.events.emit('plan-mode/approved/v1', {
+      goal: 1,
+      steps: [{ title: 'new', files: false }],
+      pending: false,
+      signal: {},
+    });
+
+    expect(h.core.entries).toHaveLength(0);
+
+    await Promise.resolve();
+
+    expect((await h.call({ action: 'list' })).details.state.items).toMatchObject([{ title: 'new', source: 'plan' }]);
+  });
+
   it('waits for plan confirmation and rejects stale branch results', async () => {
     const h = harness();
     await h.core.emit('session_start', {}, h.ctx);
