@@ -2,6 +2,7 @@ import { describeError } from '@devastion/pi-lib';
 /* oxlint-disable promise/avoid-new -- the event bus and abort signals are callback APIs */
 import type { EventBus } from '@earendil-works/pi-coding-agent';
 
+import { isObject } from './guards.ts';
 import { extractBrief } from './prompt.ts';
 
 /** Sends the prompt to a writer model and resolves with its raw reply. Must reject when `signal` aborts. */
@@ -14,10 +15,6 @@ export type Outcome =
 
 export const AGENT_TYPE = 'handoff-writer';
 const PING_TIMEOUT_MS = 1000;
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
-}
 
 function failure(message: string): Outcome {
   return { kind: 'failed', message: `Handoff failed: ${message}.` };
@@ -91,7 +88,7 @@ async function request(
     cleanups.push(
       events.on(`${channel}:reply:${requestId}`, (raw) => {
         finish();
-        resolve(isRecord(raw) ? { ...raw, success: raw['success'] === true } : { success: false });
+        resolve(isObject(raw) ? { ...raw, success: raw['success'] === true } : { success: false });
       }),
     );
     limit.signal.addEventListener('abort', onAbort, { once: true });
@@ -115,7 +112,7 @@ async function request(
 type Settled = { readonly ok: boolean; readonly result: string; readonly error: string };
 
 function parseSettled(raw: unknown, ok: boolean): { id: string; settled: Settled } | undefined {
-  if (!isRecord(raw) || typeof raw['id'] !== 'string') {
+  if (!isObject(raw) || typeof raw['id'] !== 'string') {
     return undefined;
   }
   const result = typeof raw['result'] === 'string' ? raw['result'] : '';
@@ -200,7 +197,7 @@ export function createBusRunner(events: EventBus): Runner {
         { type: AGENT_TYPE, prompt, options: { description: 'Write handoff brief', signal } },
         { signal },
       );
-      const id = isRecord(reply.data) ? reply.data['id'] : undefined;
+      const id = isObject(reply.data) ? reply.data['id'] : undefined;
       if (!reply.success || typeof id !== 'string') {
         throw new Error(typeof reply.error === 'string' ? reply.error : 'spawn failed');
       }

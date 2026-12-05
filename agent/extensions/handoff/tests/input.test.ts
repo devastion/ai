@@ -22,6 +22,7 @@ describe('collectFiles', () => {
         ['bash', 'ignored.ts'],
       ]),
     ]);
+
     expect(files).toStrictEqual({ filesRead: ['a.ts'], filesModified: ['b.ts', 'c.ts'] });
   });
 
@@ -34,6 +35,7 @@ describe('collectFiles', () => {
       }),
       assistant('ok', [['read', 'a.ts']]),
     ]);
+
     expect(files.filesModified).toStrictEqual(['x.ts', 'm.ts']);
     expect(files.filesRead).toStrictEqual(['a.ts', 'y.ts', 'r.ts']);
   });
@@ -45,6 +47,7 @@ describe('buildInput', () => {
       serialize,
       maxInputTokens: 1000,
     });
+
     expect(input.assistantMessages).toBe(2);
     expect(input.conversation).not.toContain('omitted');
   });
@@ -59,6 +62,7 @@ describe('buildInput', () => {
       assistant('newest'),
     ];
     const input = buildInput(entries, { serialize, maxInputTokens: 60 });
+
     expect(input.conversation).toContain('user: first');
     expect(input.conversation).toContain('SUMMARY');
     expect(input.conversation).toContain('newest');

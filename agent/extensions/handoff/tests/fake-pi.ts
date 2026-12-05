@@ -1,4 +1,4 @@
-/* oxlint-disable require-await, unicorn/no-null -- test double mirroring pi's mutable, callback-heavy platform types */
+/* oxlint-disable require-await -- test double mirroring pi's mutable, callback-heavy platform types */
 import { createFakePiCore, createUiRecord, recordingUi } from '@devastion/pi-lib/testing';
 import type { FakePiCore, UiRecord } from '@devastion/pi-lib/testing';
 import type { ExtensionCommandContext, SessionEntry } from '@earendil-works/pi-coding-agent';

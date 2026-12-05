@@ -51,6 +51,7 @@ describe('/handoff refusals', () => {
   it('refuses outside tui mode', async () => {
     const { run, fake, entries } = setup({ mode: 'rpc' });
     await run();
+
     expect(messages(fake)).toHaveLength(1);
     expect(fake.newSessions).toHaveLength(0);
     expect(entries).toHaveLength(0);
@@ -59,6 +60,7 @@ describe('/handoff refusals', () => {
   it('refuses while the agent runs', async () => {
     const { run, fake } = setup({ idle: false });
     await run();
+
     expect(messages(fake)).toStrictEqual(['Handoff works only while the agent is idle.']);
     expect(fake.newSessions).toHaveLength(0);
   });
@@ -66,6 +68,7 @@ describe('/handoff refusals', () => {
   it('refuses with fewer than two assistant messages', async () => {
     const { run, fake, prompts } = setup({ branch: [user('q'), assistant('a')] });
     await run();
+
     expect(messages(fake)).toStrictEqual(['Nothing to hand off yet.']);
     expect(prompts).toHaveLength(0);
   });
@@ -75,6 +78,7 @@ describe('/handoff flow', () => {
   it('writes the brief, reviews it and seeds the new session', async () => {
     const { run, fake, entries, prompts } = setup({ editorAnswer: '## Next task\nDo it\n' });
     await run('fix bug');
+
     expect(prompts[0]).toContain('<focus>fix bug</focus>');
     expect(prompts[0]).toContain('<files_read>a.ts</files_read>');
     expect(fake.editorCalls[0]?.title).toBe('Handoff brief — edit, then save to continue');
@@ -100,6 +104,7 @@ describe('/handoff flow', () => {
   it('returns right after newSession without touching the old context', async () => {
     const { run, fake } = setup({ config: { review: false } });
     await run();
+
     expect(fake.editorCalls).toHaveLength(0);
     expect(messages(fake)).toStrictEqual([]);
     expect(fake.manager.names).toStrictEqual([]);
@@ -109,12 +114,14 @@ describe('/handoff flow', () => {
   it('truncates the session name to 40 characters', async () => {
     const { run, fake } = setup({ config: { review: false } });
     await run('x'.repeat(60));
+
     expect(fake.manager.names).toStrictEqual([`handoff: ${'x'.repeat(40)}`]);
   });
 
   it('sends the seed as a user message with autoSend', async () => {
     const { run, fake } = setup({ config: { review: false, autoSend: true } });
     await run();
+
     expect(fake.next.sent).toStrictEqual([SEED]);
     expect(fake.next.editorText).toStrictEqual([]);
     expect(fake.next.record.notifications.map((item) => item.message)).toStrictEqual(['Handoff sent.']);
@@ -123,6 +130,7 @@ describe('/handoff flow', () => {
   it('does nothing more when the new session is cancelled', async () => {
     const { run, fake } = setup({ config: { review: false }, cancelled: true });
     await run();
+
     expect(fake.newSessions).toHaveLength(1);
     expect(fake.next.editorText).toStrictEqual([]);
   });
@@ -132,6 +140,7 @@ describe('/handoff cancellation and failures', () => {
   it('stops when the review editor is cancelled', async () => {
     const { run, fake, entries } = setup({ editorAnswer: undefined });
     await run();
+
     expect(messages(fake)).toStrictEqual(['Handoff cancelled.']);
     expect(entries).toHaveLength(0);
     expect(fake.newSessions).toHaveLength(0);
@@ -144,6 +153,7 @@ describe('/handoff cancellation and failures', () => {
       },
     });
     await run();
+
     expect(messages(fake)).toStrictEqual(['Handoff failed: boom.']);
     expect(fake.record.statuses.get('handoff')).toBeUndefined();
     expect(fake.inputHandlers.size).toBe(0);
@@ -153,6 +163,7 @@ describe('/handoff cancellation and failures', () => {
   it('reports an empty brief', async () => {
     const { run, fake } = setup({ runner: async () => '<handoff>  </handoff>' });
     await run();
+
     expect(messages(fake)).toStrictEqual(['Handoff failed: the model returned no brief.']);
   });
 
@@ -167,9 +178,12 @@ describe('/handoff cancellation and failures', () => {
     });
     const running = run();
     await Promise.resolve();
+
     expect(fake.record.statuses.get('handoff')).toBe('writing handoff…');
+
     fake.press('\u001B');
     await running;
+
     expect(messages(fake)).toStrictEqual(['Handoff cancelled.']);
     expect(fake.newSessions).toHaveLength(0);
     expect(entries).toHaveLength(0);
@@ -181,6 +195,7 @@ describe('/handoff cancellation and failures', () => {
       runner: async () => new Promise<string>(() => {}),
     });
     await run();
+
     expect(messages(fake)).toStrictEqual(['Handoff failed: timed out.']);
     expect(fake.record.statuses.get('handoff')).toBeUndefined();
   });

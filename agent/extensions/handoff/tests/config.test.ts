@@ -9,9 +9,11 @@ import type { LoadResult } from '../src/config.ts';
 
 describe('loadConfig', () => {
   let dir = '';
+
   beforeEach(async () => {
     dir = await mkdtemp(join(tmpdir(), 'handoff-'));
   });
+
   afterEach(async () => {
     await rm(dir, { recursive: true, force: true });
   });
@@ -24,6 +26,7 @@ describe('loadConfig', () => {
 
   it('uses the defaults for a missing file', async () => {
     const result = await loadConfig(join(dir, 'missing.json'));
+
     expect(result).toStrictEqual({ config: defaultConfig(), warnings: [] });
     expect(defaultConfig()).toStrictEqual({
       review: true,
@@ -35,6 +38,7 @@ describe('loadConfig', () => {
 
   it('reads valid values', async () => {
     const result = await load('{"review": false, "autoSend": true, "maxInputTokens": 5, "timeoutMs": 10}');
+
     expect(result).toStrictEqual({
       config: { review: false, autoSend: true, maxInputTokens: 5, timeoutMs: 10 },
       warnings: [],
@@ -48,6 +52,7 @@ describe('loadConfig', () => {
     ['timeoutMs', '1.5'],
   ])('falls back on invalid %s', async (key, bad) => {
     const result = await load(`{"${key}": ${bad}}`);
+
     expect(result.config).toStrictEqual(defaultConfig());
     expect(result.warnings.join(',')).toContain(key);
   });
@@ -57,6 +62,7 @@ describe('loadConfig', () => {
     const array = await load('[]');
     const unknown = await load('{"model": "x"}');
     const unreadable = await loadConfig(dir);
+
     expect(broken.warnings).toHaveLength(1);
     expect(array.warnings).toHaveLength(1);
     expect(unknown.warnings.join(',')).toContain('model');

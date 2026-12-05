@@ -187,7 +187,6 @@ export function createHandoff(deps: Deps = {}): (pi: ExtensionAPI) => void {
 }
 
 /** `/handoff [focus]` summarises the session into a brief and opens a new session seeded with it. */
-// oxlint-disable-next-line import/no-default-export -- pi loads an extension through its default export
 export default function handoff(pi: ExtensionAPI): void {
   createHandoff()(pi);
 }

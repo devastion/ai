@@ -1,5 +1,7 @@
 import type { SessionEntry } from '@earendil-works/pi-coding-agent';
 
+import { isObject } from './guards.ts';
+
 export type AgentMessage = Extract<SessionEntry, { type: 'message' }>['message'];
 
 export type HandoffInput = {
@@ -20,10 +22,6 @@ const CHARS_PER_TOKEN = 4;
 const SEPARATOR_CHARS = 2;
 const READ_TOOLS = new Set(['read']);
 const WRITE_TOOLS = new Set(['edit', 'write']);
-
-function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
-}
 
 function strings(value: unknown): string[] {
   return Array.isArray(value)
