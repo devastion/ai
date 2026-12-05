@@ -1,5 +1,5 @@
 import { describeError, isRecord } from '@devastion/pi-lib';
-/* oxlint-disable unicorn/no-null, import/max-dependencies -- pi's extension API and context types are mutable platform types; the ssh:target entry stores null for "disconnected" */
+/* oxlint-disable import/max-dependencies -- pi's extension API and context types are mutable platform types; the ssh:target entry stores null for "disconnected" */
 import type {
   ExtensionAPI,
   ExtensionContext,

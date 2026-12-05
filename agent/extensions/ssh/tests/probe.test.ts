@@ -1,4 +1,4 @@
-/* oxlint-disable vitest/prefer-to-be-truthy, vitest/prefer-to-be-falsy, unicorn/no-useless-undefined -- fixture builder takes a plain array; the Probe union needs a narrowing check */
+/* oxlint-disable unicorn/no-useless-undefined -- fixture builder takes a plain array; the Probe union needs a narrowing check */
 import { describe, expect, it } from 'vitest';
 
 import { buildProbe, parseProbe } from '../src/probe.ts';
@@ -17,6 +17,7 @@ const ALL = ['base64', 'test', 'mkdir', 'mv', 'cat', 'file', 'rg', 'find', 'ls']
 describe('parseProbe', () => {
   it('accepts Linux with every tool and ignores login noise', () => {
     const probe = parseProbe(output('Linux', ALL));
+
     expect(probe).toMatchObject({ ok: true, cwd: '/srv/app', os: 'Linux' });
     expect(probe.ok && probe.tools.includes('rg') && probe.tools.includes('file')).toBe(true);
   });
@@ -35,6 +36,7 @@ describe('parseProbe', () => {
         ALL.filter((tool) => tool !== 'mv'),
       ),
     );
+
     expect(probe).toStrictEqual({ ok: false, reason: 'ssh: remote lacks required tools: mv' });
   });
 

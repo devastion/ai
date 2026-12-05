@@ -1,4 +1,4 @@
-/* oxlint-disable vitest/prefer-to-be-truthy, typescript/strict-void-return, no-unused-expressions, unicorn/no-await-expression-member -- tests build mutable fakes; fake responders branch on the attempt number */
+/* oxlint-disable typescript/strict-void-return, no-unused-expressions, unicorn/no-await-expression-member -- tests build mutable fakes; fake responders branch on the attempt number */
 import { describe, expect, it } from 'vitest';
 
 import { defaultConfig } from '../src/config.ts';
@@ -26,8 +26,11 @@ describe('transport arguments', () => {
     const { transport, calls } = transportFor(() => ({ stdout: 'ok' }));
     await transport.run("echo 'hi'");
     const [call] = calls;
+
     expect(call?.command).toBe('ssh');
+
     const args = call?.args ?? [];
+
     expect(args).toStrictEqual(
       expect.arrayContaining([
         'BatchMode=yes',
@@ -59,6 +62,7 @@ describe('transport arguments', () => {
       controlDir: '/tmp/x',
       spawn,
     });
+
     expect(transport.commandArgs('true').at(-3)).toBe('::1');
   });
 });
@@ -71,12 +75,14 @@ describe('transport retry', () => {
       return attempt === 1 ? { code: 255, stderr: 'broken pipe' } : { stdout: 'fine' };
     });
     const result = await transport.run('true');
+
     expect(result.stdout.toString()).toBe('fine');
     expect(calls).toHaveLength(2);
   });
 
   it('throws the lost-connection error after a second 255', async () => {
     const { transport, calls } = transportFor(() => ({ code: 255, stderr: 'Connection reset\nmore' }));
+
     await expect(transport.run('true')).rejects.toThrow(
       'ssh: connection to me@devbox lost (Connection reset). Run /ssh connect me@devbox:/srv/app to reconnect, or /ssh disconnect to work locally.',
     );
@@ -87,6 +93,7 @@ describe('transport retry', () => {
     const { transport, calls } = transportFor(() => ({ code: 255, stdout: 'partial' }));
     const seen: string[] = [];
     const result = await transport.run('true', { onData: (data) => seen.push(data.toString()) });
+
     expect(result.code).toBe(255);
     expect(seen).toStrictEqual(['partial']);
     expect(calls).toHaveLength(1);
@@ -94,6 +101,7 @@ describe('transport retry', () => {
 
   it('returns other exit codes unchanged', async () => {
     const { transport, calls } = transportFor(() => ({ code: 3 }));
+
     expect((await transport.run('true')).code).toBe(3);
     expect(calls).toHaveLength(1);
   });
@@ -106,18 +114,21 @@ describe('transport limits', () => {
     const pending = transport.run('sleep 99', { signal: controller.signal });
     await tick();
     controller.abort();
+
     await expect(pending).rejects.toThrow('aborted');
     expect(calls[0]?.killed).toBe(true);
   });
 
   it('does not start when the signal is already aborted', async () => {
     const { transport, calls } = transportFor(() => ({}));
+
     await expect(transport.run('true', { signal: AbortSignal.abort() })).rejects.toThrow('aborted');
     expect(calls).toHaveLength(0);
   });
 
   it('kills the child on timeout', async () => {
     const { transport, calls } = transportFor(() => ({ hang: true }));
+
     await expect(transport.run('sleep 99', { timeoutMs: 10 })).rejects.toThrow(/timed out/u);
     expect(calls[0]?.killed).toBe(true);
   });
@@ -134,6 +145,7 @@ describe('transport stream and close', () => {
     for await (const chunk of transport.stream('cat x')) {
       chunks.push(Buffer.from(chunk).toString());
     }
+
     expect(chunks.join('')).toBe('chunk');
     expect(calls).toHaveLength(2);
   });
@@ -148,6 +160,7 @@ describe('transport stream and close', () => {
     })();
     await tick();
     controller.abort();
+
     await expect(reading).rejects.toThrow('aborted');
     expect(calls[0]?.killed).toBe(true);
   });
@@ -155,6 +168,7 @@ describe('transport stream and close', () => {
   it('closes the master with ssh -O exit and the control path', async () => {
     const { transport, calls } = transportFor(() => ({}));
     await transport.close();
+
     expect(calls[0]?.args.slice(0, 2)).toStrictEqual(['-O', 'exit']);
     expect(calls[0]?.args).toContain('ControlPath=/tmp/pi-ssh-1/pi-ssh-%C');
     expect(calls[0]?.args.at(-1)).toBe('me@devbox');

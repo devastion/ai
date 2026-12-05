@@ -1,4 +1,4 @@
-/* oxlint-disable vitest/prefer-to-be-truthy, vitest/prefer-to-be-falsy, max-lines, unicorn/no-null, unicorn/no-useless-undefined, typescript/require-await, require-await, typescript/strict-void-return -- integration scenarios drive a fake pi through several steps each; fake responders branch on the script; the payloads under test use null */
+/* oxlint-disable max-lines, unicorn/no-useless-undefined, typescript/require-await, require-await, typescript/strict-void-return -- integration scenarios drive a fake pi through several steps each; fake responders branch on the script; the payloads under test use null */
 import { describe, expect, it } from 'vitest';
 
 import { parseConfig } from '../src/config.ts';
@@ -65,15 +65,29 @@ async function connected(): Promise<Setup> {
 }
 
 describe('startup and connect', () => {
+  it('blocks interactive user commands before routing to remote operations', async () => {
+    const s = await connected();
+    const result = await s.pi.emit('user_bash', { command: 'i echo hello', cwd: '/Users/me/proj' }, s.ctx);
+
+    expect(result).toMatchObject({
+      result: { exitCode: 1, output: 'Interactive commands are unavailable while SSH is connected. Disconnect first.' },
+    });
+    await expect(
+      s.pi.emit('user_bash', { command: 'echo hello', cwd: '/Users/me/proj' }, s.ctx),
+    ).resolves.toHaveProperty('operations');
+  });
+
   it('stays local and publishes active: null at startup without a flag', async () => {
     const s = setup();
     await start(s);
+
     expect(lastStatus(s.pi)).toStrictEqual({ active: null });
     expect(s.calls).toHaveLength(0);
   });
 
   it('17: connect switches tools, sets the status and publishes active', async () => {
     const s = await connected();
+
     expect(s.pi.activeTools).toStrictEqual(['read', 'bash', 'edit', 'write', 'find', 'ls', 'other']);
     expect(s.ui.statuses.get('ssh')).toBe('⇄ me@devbox:/srv/app');
     expect(lastStatus(s.pi)).toMatchObject({
@@ -88,6 +102,7 @@ describe('startup and connect', () => {
     await start(s);
     const before = [...s.pi.activeTools];
     await s.pi.command('ssh', 'connect devbox', s.ctx);
+
     expect(s.pi.activeTools).toStrictEqual(before);
     expect(s.ui.notifications.at(-1)).toMatchObject({ type: 'error' });
     expect(s.ui.notifications.at(-1)?.message).toContain('Permission denied');
@@ -100,11 +115,14 @@ describe('startup and connect', () => {
     await start(s);
     s.setReply(() => ({ stdout: 'pi-ssh-cwd:/c\npi-ssh-os:MINGW64_NT\n' }));
     await s.pi.command('ssh', 'connect win', s.ctx);
+
     expect(s.ui.notifications.at(-1)?.message).toBe('ssh: unsupported remote OS MINGW64_NT');
+
     s.setReply(() => ({
       stdout: 'pi-ssh-cwd:/c\npi-ssh-os:Linux\npi-ssh-tool:cat\npi-ssh-tool:test\npi-ssh-tool:mkdir\n',
     }));
     await s.pi.command('ssh', 'connect bare', s.ctx);
+
     expect(s.ui.notifications.at(-1)?.message).toContain('mv');
     expect(s.pi.activeTools).toContain('grep');
   });
@@ -113,6 +131,7 @@ describe('startup and connect', () => {
     const s = setup();
     await start(s);
     await s.pi.command('ssh', 'connect -oProxyCommand=x', s.ctx);
+
     expect(s.calls).toHaveLength(0);
     expect(s.ui.notifications.at(-1)?.type).toBe('error');
   });
@@ -121,6 +140,7 @@ describe('startup and connect', () => {
     const s = await connected();
     await s.pi.command('ssh', 'connect other:/x', s.ctx);
     const exits = s.calls.filter((call) => call.args[0] === '-O');
+
     expect(exits).toHaveLength(1);
     expect(s.pi.published.map((p) => (p as { active: unknown }).active === null)).toStrictEqual([
       true,
@@ -135,6 +155,7 @@ describe('disconnect', () => {
   it('19: restores the tools, closes the master, publishes null and clears the status', async () => {
     const s = await connected();
     await s.pi.command('ssh', 'disconnect', s.ctx);
+
     expect(s.pi.activeTools).toStrictEqual([
       'read',
       'bash',
@@ -156,6 +177,7 @@ describe('disconnect', () => {
     const s = await connected();
     const entries = s.pi.entries.length;
     await s.pi.emit('session_shutdown', { type: 'session_shutdown' }, s.ctx);
+
     expect(s.pi.activeTools).toContain('grep');
     expect(s.pi.entries).toHaveLength(entries);
     expect(lastStatus(s.pi)).toStrictEqual({ active: null });
@@ -167,6 +189,7 @@ describe('status events', () => {
     const s = await connected();
     const before = s.pi.published.length;
     s.pi.api.events.emit('ssh/status/request/v1', undefined);
+
     expect(s.pi.published).toHaveLength(before + 1);
     expect(lastStatus(s.pi)).toMatchObject({ active: { host: 'me@devbox' } });
   });
@@ -186,6 +209,7 @@ describe('/ssh', () => {
     await s.pi.command('ssh', 'connect devbox', s.ctx);
     await s.pi.command('ssh', '', s.ctx);
     const message = s.ui.notifications.at(-1)?.message ?? '';
+
     expect(message).toContain('connected to devbox');
     expect(message).toContain('missing optional tools: rg, file');
     await expect(s.pi.completions('ssh', 'connect de')).resolves.toStrictEqual(
@@ -202,6 +226,7 @@ describe('persistence', () => {
   it('25: resume with a saved target and UI reconnects when the user says yes', async () => {
     const s = setup({ branch: [savedEntry('me@devbox:/srv/app')] });
     await start(s, 'resume');
+
     expect(s.ui.confirms).toStrictEqual([{ title: 'Reconnect over SSH?', message: 'me@devbox:/srv/app' }]);
     expect(s.pi.activeTools).not.toContain('grep');
   });
@@ -210,6 +235,7 @@ describe('persistence', () => {
     const s = setup({ branch: [savedEntry('devbox')] });
     s.ui.confirmAnswer = false;
     await start(s, 'fork');
+
     expect(s.pi.activeTools).toContain('grep');
     expect(lastStatus(s.pi)).toStrictEqual({ active: null });
   });
@@ -217,6 +243,7 @@ describe('persistence', () => {
   it('26: resume with a saved target and no UI stays local and leaves one line', async () => {
     const s = setup({ hasUI: false, branch: [savedEntry('devbox')] });
     await start(s, 'resume');
+
     expect(s.calls).toHaveLength(0);
     expect(s.pi.entries).toStrictEqual([
       { type: 'ssh:skipped', data: { target: 'devbox', reason: 'no UI to confirm the reconnect; staying local' } },
@@ -226,6 +253,7 @@ describe('persistence', () => {
   it('does not offer a target the session already disconnected from', async () => {
     const s = setup({ branch: [savedEntry('devbox'), savedEntry(null)] });
     await start(s, 'resume');
+
     expect(s.ui.confirms).toHaveLength(0);
   });
 
@@ -233,6 +261,7 @@ describe('persistence', () => {
     const s = setup({ branch: [savedEntry('old-host')] });
     s.pi.flags.set('ssh', 'new-host:/w');
     await start(s, 'resume');
+
     expect(s.ui.confirms).toHaveLength(0);
     expect(s.calls[0]?.args).toContain('new-host');
     expect(s.calls.some((call) => call.args.includes('old-host'))).toBe(false);
@@ -241,6 +270,7 @@ describe('persistence', () => {
   it('does not reconnect on a plain startup', async () => {
     const s = setup({ branch: [savedEntry('devbox')] });
     await start(s, 'startup');
+
     expect(s.ui.confirms).toHaveLength(0);
   });
 });
@@ -249,10 +279,13 @@ describe('configuration', () => {
   it('28: rejects an extraSshArgs entry that disables host-key checks and warns', async () => {
     const s = setup({ config: { extraSshArgs: ['-o', 'StrictHostKeyChecking=no', '-J', 'bastion'] } });
     await start(s);
+
     expect(s.ui.notifications[0]).toMatchObject({ type: 'warning' });
     expect(s.ui.notifications[0]?.message).toContain('StrictHostKeyChecking=no');
+
     await s.pi.command('ssh', 'connect devbox', s.ctx);
     const args = s.calls[0]?.args ?? [];
+
     expect(args.join(' ')).not.toContain('StrictHostKeyChecking');
     expect(args).toContain('bastion');
   });
@@ -263,9 +296,12 @@ describe('prompt and user commands', () => {
     const s = setup();
     await start(s);
     const event = { systemPrompt: '<cwd>\n/Users/me/proj\n</cwd>' };
+
     await expect(s.pi.emit('before_agent_start', event, s.ctx)).resolves.toBeUndefined();
+
     await s.pi.command('ssh', 'connect me@devbox:/srv/app', s.ctx);
     const result = (await s.pi.emit('before_agent_start', event, s.ctx)) as { systemPrompt: string };
+
     expect(result.systemPrompt).toContain('Current working directory: /srv/app on me@devbox (via SSH)');
     expect(result.systemPrompt).toContain('You are connected to me@devbox over SSH.');
   });
@@ -273,7 +309,9 @@ describe('prompt and user commands', () => {
   it('runs ! commands on the remote while connected, locally otherwise', async () => {
     const s = setup();
     await start(s);
+
     await expect(s.pi.emit('user_bash', { command: 'pwd', cwd: '/Users/me/proj' }, s.ctx)).resolves.toBeUndefined();
+
     await s.pi.command('ssh', 'connect me@devbox:/srv/app', s.ctx);
     const result = (await s.pi.emit('user_bash', { command: 'pwd', cwd: '/Users/me/proj' }, s.ctx)) as {
       operations: {
@@ -283,6 +321,7 @@ describe('prompt and user commands', () => {
     s.setReply(() => ({ stdout: '/srv/app\n' }));
     const seen: string[] = [];
     const done = await result.operations.exec('pwd', '/Users/me/proj', { onData: (d) => seen.push(d.toString()) });
+
     expect(done.exitCode).toBe(0);
     expect(seen.join('')).toBe('/srv/app\n');
     expect(s.calls.at(-1)?.script).toBe("cd '/srv/app' || exit 1\npwd");
@@ -292,6 +331,7 @@ describe('prompt and user commands', () => {
 describe('tools', () => {
   it('registers read, write, edit, bash, ls and find, with the grep guideline on bash', async () => {
     const s = setup();
+
     expect([...s.pi.tools.keys()].toSorted()).toStrictEqual(['bash', 'edit', 'find', 'ls', 'read', 'write']);
     expect(s.pi.tools.get('bash')?.promptGuidelines?.at(-1)).toContain('the grep tool is unavailable');
   });
@@ -299,8 +339,11 @@ describe('tools', () => {
   it('20: read spawns cat on the mapped path and returns the built-in shape', async () => {
     const s = await connected();
     const result = await s.pi.tools.get('read')?.execute('1', { path: 'src/a.ts' }, undefined, undefined, s.ctx);
+
     expect(result?.content).toStrictEqual([{ type: 'text', text: 'remote file\n' }]);
+
     const reads = s.calls.filter((call) => call.script.startsWith('cat -- '));
+
     expect(reads.at(-1)?.script).toBe("cat -- '/srv/app/src/a.ts'");
   });
 
@@ -309,6 +352,7 @@ describe('tools', () => {
     await s.pi.tools.get('read')?.execute('1', { path: '/Users/me/proj/x.ts' }, undefined, undefined, s.ctx);
     await s.pi.tools.get('read')?.execute('2', { path: '~/notes.txt' }, undefined, undefined, s.ctx);
     const scripts = s.calls.map((call) => call.script);
+
     expect(scripts).toContain("cat -- '/srv/app/x.ts'");
     expect(scripts).toContain("cat -- ~/'notes.txt'");
   });
@@ -318,6 +362,7 @@ describe('tools', () => {
     const content = "secret ' $(rm -rf /) content";
     await s.pi.tools.get('write')?.execute('1', { path: 'out/new.txt', content }, undefined, undefined, s.ctx);
     const write = s.calls.find((call) => call.script.startsWith('cat > '));
+
     expect(write?.stdin.toString()).toBe(content);
     expect(write?.args.join(' ')).not.toContain('secret');
     expect(write?.script).toMatch(
@@ -332,6 +377,7 @@ describe('tools', () => {
     const result = await s.pi.tools
       .get('edit')
       ?.execute('1', { path: 'f.txt', edits: [{ oldText: 'two', newText: '2' }] }, undefined, undefined, s.ctx);
+
     expect(result?.content[0]?.text).toContain('Successfully');
     expect(s.calls.find((call) => call.script.startsWith('cat > '))?.stdin.toString()).toBe('one 2\n');
   });
@@ -340,6 +386,7 @@ describe('tools', () => {
     const s = await connected();
     s.setReply(() => ({ stdout: 'hello\n' }));
     const result = await s.pi.tools.get('bash')?.execute('1', { command: 'echo hello' }, undefined, undefined, s.ctx);
+
     expect(result?.content[0]?.text).toContain('hello');
     expect(s.calls.at(-1)?.script).toBe("cd '/srv/app' || exit 1\necho hello");
   });
@@ -351,6 +398,7 @@ describe('tools', () => {
     const pending = s.pi.tools.get('bash')?.execute('1', { command: 'sleep 99' }, controller.signal, undefined, s.ctx);
     await tick(20);
     controller.abort();
+
     await expect(pending).rejects.toThrow(/abort/iu);
     expect(s.calls.at(-1)?.killed).toBe(true);
   });
@@ -367,6 +415,7 @@ describe('tools', () => {
       return call.script.startsWith('LC_ALL=C ls') ? { stdout: 'b.txt\nsrc/\n.git/\n' } : {};
     });
     const result = await s.pi.tools.get('ls')?.execute('1', {}, undefined, undefined, s.ctx);
+
     expect(result?.content[0]?.text).toBe('.git/\nb.txt\nsrc/');
     expect(s.calls.filter((call) => call.script.startsWith('if test -d'))).toHaveLength(1);
   });
@@ -375,8 +424,11 @@ describe('tools', () => {
     const s = await connected();
     s.setReply((call) => (call.script.includes('rg --files') ? { stdout: 'src/a.ts\nsrc/b.ts\n' } : {}));
     const result = await s.pi.tools.get('find')?.execute('1', { pattern: '*.ts' }, undefined, undefined, s.ctx);
+
     expect(result?.content[0]?.text).toBe('src/a.ts\nsrc/b.ts');
+
     const glob = s.calls.find((call) => call.script.includes('rg --files'));
+
     expect(glob?.script).toContain("cd '/srv/app' || exit 1");
     expect(glob?.script).toContain("--iglob '*.ts'");
     expect(glob?.script).toContain("--glob '!**/node_modules/**'");
@@ -386,18 +438,22 @@ describe('tools', () => {
     const s = await connected();
     const before = s.calls.length;
     s.setReply(() => ({ code: 255, stderr: 'Connection timed out' }));
+
     await expect(s.pi.tools.get('read')?.execute('1', { path: 'a.ts' }, undefined, undefined, s.ctx)).rejects.toThrow(
       /connection to me@devbox lost \(Connection timed out\)/u,
     );
     expect(s.calls.length - before).toBe(2);
     expect(s.pi.activeTools).not.toContain('grep');
+
     await s.pi.command('ssh', '', s.ctx);
+
     expect(s.ui.notifications.at(-1)?.message).toContain('connected to me@devbox:/srv/app');
   });
 
   it('delegates to the local tool while not connected', async () => {
     const s = setup();
     await start(s);
+
     await expect(
       s.pi.tools.get('read')?.execute('1', { path: '/definitely/not/here.txt' }, undefined, undefined, s.ctx),
     ).rejects.toThrow(/ENOENT|not found|no such/iu);

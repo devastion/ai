@@ -12,6 +12,7 @@ describe('parseConfig', () => {
       { connectTimeoutSec: 5, controlPersistSec: 0, operationTimeoutSec: 9, extraSshArgs: ['-J', 'bastion'] },
       'ssh.json',
     );
+
     expect(config).toStrictEqual({
       connectTimeoutSec: 5,
       controlPersistSec: 0,
@@ -23,6 +24,7 @@ describe('parseConfig', () => {
 
   it('falls back to defaults with a warning per invalid value', () => {
     const { config, warnings } = parseConfig({ connectTimeoutSec: 0, operationTimeoutSec: 'x' }, 'ssh.json');
+
     expect(config).toStrictEqual(defaultConfig());
     expect(warnings).toHaveLength(2);
   });
@@ -33,6 +35,7 @@ describe('parseConfig', () => {
 
   it('rejects extraSshArgs that is not a string array', () => {
     const { config, warnings } = parseConfig({ extraSshArgs: [1] }, 'ssh.json');
+
     expect(config.extraSshArgs).toStrictEqual([]);
     expect(warnings).toHaveLength(1);
   });
@@ -64,6 +67,7 @@ describe('loadConfig', () => {
     try {
       await writeFile(join(dir, 'ssh.json'), '{ nope');
       const { config, warnings } = await loadConfig(join(dir, 'ssh.json'));
+
       expect(config).toStrictEqual(defaultConfig());
       expect(warnings[0]).toMatch(/not valid JSON/u);
     } finally {

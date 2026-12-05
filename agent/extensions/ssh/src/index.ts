@@ -1,3 +1,4 @@
+import { interactiveCommand } from '@devastion/pi-lib';
 import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
 
 import { completeSshArguments, runSshCommand } from './commands.ts';
@@ -60,7 +61,20 @@ function registerLifecycle(
     return systemPrompt === undefined ? undefined : { systemPrompt };
   });
 
-  pi.on('user_bash', () => session.userBash());
+  pi.on('user_bash', (event) => {
+    const remote = session.userBash();
+    if (remote !== undefined && interactiveCommand(event.command) !== undefined) {
+      return {
+        result: {
+          output: 'Interactive commands are unavailable while SSH is connected. Disconnect first.',
+          exitCode: 1,
+          cancelled: false,
+          truncated: false,
+        },
+      };
+    }
+    return remote;
+  });
 }
 
 /** Builds the extension. Tests inject `spawn` so no real `ssh` runs. */
@@ -93,7 +107,6 @@ export function createSshExtension(deps: SshDeps): (pi: ExtensionAPI) => void {
 }
 
 /** Runs the file and shell tools on a remote machine over SSH. */
-// oxlint-disable-next-line import/no-default-export -- pi loads an extension through its default export
 export default function ssh(pi: ExtensionAPI): void {
   createSshExtension({ spawn: realSpawn })(pi);
 }

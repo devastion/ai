@@ -1,4 +1,3 @@
-/* oxlint-disable unicorn/no-null -- child processes, streams and buffers are mutable platform types; a child closed by a signal reports a null exit code */
 import type { ChildProcess } from 'node:child_process';
 
 import { ignoreStdinErrors } from './process.ts';

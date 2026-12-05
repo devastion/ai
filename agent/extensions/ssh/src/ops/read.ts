@@ -1,4 +1,3 @@
-/* oxlint-disable unicorn/no-null -- OpsContext holds a Transport, a mutable class instance; ReadOperations.detectImageMimeType returns null for "not an image" */
 import type { ReadOperations } from '@earendil-works/pi-coding-agent';
 
 import { quotePath } from '../quote.ts';

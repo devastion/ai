@@ -9,6 +9,7 @@ describe('parseHostEntries', () => {
 
   it('ignores negations, other keys and comments, and removes duplicates', () => {
     const text = ['# Host hidden', 'Host a !b', '  HostName example.com', 'host=c', 'Host a', 'Host *'].join('\n');
+
     expect(parseHostEntries(text)).toStrictEqual(['a', 'c']);
   });
 });

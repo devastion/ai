@@ -1,4 +1,3 @@
-/* oxlint-disable vitest/prefer-to-be-truthy -- vitest/prefer-strict-boolean-matchers asks for toBe(true) and toBe(false), which these two rules forbid */
 import { describe, expect, it } from 'vitest';
 
 import { HOME_MARKER, mapPath, protectTilde } from '../src/paths.ts';
