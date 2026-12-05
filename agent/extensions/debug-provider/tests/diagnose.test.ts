@@ -1,4 +1,3 @@
-/* oxlint-disable unicorn/no-null -- the summary uses null for absent values */
 import { describe, expect, it } from 'vitest';
 
 import { diagnose, firstDifference } from '../src/diagnose.ts';
@@ -36,6 +35,7 @@ describe('diagnose', () => {
 
   it('reports a miss when cache read drops to zero and the prompt grew', () => {
     const result = diagnose([capture({ input: 10, cacheRead: 500 }), capture({ input: 700, cacheRead: 0 })]);
+
     expect(result).toStrictEqual({ miss: true, text: BASE });
   });
 
@@ -52,6 +52,7 @@ describe('diagnose', () => {
       capture({ input: 1, cacheRead: 500 }, { system: 'a', messages: [] }),
       capture({ input: 900, cacheRead: 0 }, { system: 'b', messages: [] }),
     ]);
+
     expect(result.text).toBe(`${BASE} First difference: system prompt.`);
   });
 
@@ -60,6 +61,7 @@ describe('diagnose', () => {
       capture({ input: 1, cacheRead: 500 }, { system: 'a' }),
       capture({ input: 900, cacheRead: 0 }),
     ]);
+
     expect(result.text).toBe(BASE);
   });
 });
@@ -71,6 +73,7 @@ describe('diagnose details', () => {
     const [first, second] = usage;
     const switched = { ...second, summary: { ...second?.summary, model: 'other' } } as DiagCapture;
     const result = diagnose([first as DiagCapture, switched]);
+
     expect(result.text).toContain('provider or model changed');
     expect(result.text).not.toContain('prefix');
   });
@@ -78,6 +81,7 @@ describe('diagnose details', () => {
   it('ignores cache_control keys when comparing requests', () => {
     const a = { system: [{ text: 's', cache_control: { type: 'ephemeral' } }], messages: [1] };
     const b = { system: [{ text: 's' }], messages: [1] };
+
     expect(firstDifference(a, b)).toBeUndefined();
   });
 

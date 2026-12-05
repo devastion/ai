@@ -1,4 +1,3 @@
-/* oxlint-disable unicorn/no-null -- the summary uses null for absent values */
 import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
@@ -32,10 +31,13 @@ describe('capture entry renderer', () => {
     const h = createHarness();
     const data = await captured(h);
     const collapsed = renderText(h, data, false);
+
     expect(collapsed).toContain('⚙ anthropic/claude-x · 1 events · TTFT 0ms');
     expect(collapsed).toContain('cache 0%');
     expect(collapsed).toContain('[ctrl+o to expand]');
+
     const expanded = renderText(h, data, true);
+
     expect(expanded).toContain('"content_block_delta"');
     expect(expanded).toContain(String(data['file']));
   });
@@ -43,6 +45,7 @@ describe('capture entry renderer', () => {
   it('says the file is unavailable when it is missing or null', async () => {
     const h = createHarness();
     const data = await captured(h);
+
     expect(renderText(h, { ...data, file: null }, true)).toContain('file unavailable');
     expect(renderText(h, { ...data, file: join(h.dir, 'gone.jsonl') }, true)).toContain('file unavailable');
   });
@@ -50,6 +53,7 @@ describe('capture entry renderer', () => {
   it('uses the error colour for a provider error', async () => {
     const h = createHarness();
     const data = await captured(h, { stopReason: 'error', errorMessage: '429 rate limited' });
+
     expect(data['error']).toBe('429 rate limited');
     expect(renderText(h, data, false)).toContain('<error>⚙ anthropic/claude-x');
     expect(renderText(h, data, true)).toContain('<error>error: 429 rate limited</error>');

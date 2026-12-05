@@ -68,7 +68,6 @@ type State = {
  * Opt-in capture of raw provider stream events (and optionally request payloads) per assistant
  * message, written to local files and summarised in a session entry without any content.
  */
-// oxlint-disable-next-line eslint/max-lines-per-function -- one registration per pi event and command
 export function createDebugProvider(pi: ExtensionAPI, deps: Deps): void {
   const state: State = {
     config: DEFAULT_CONFIG,
@@ -294,7 +293,6 @@ export function createDebugProvider(pi: ExtensionAPI, deps: Deps): void {
   });
 }
 
-// oxlint-disable-next-line import/no-default-export -- pi loads the default export of the entry
 export default function debugProvider(pi: ExtensionAPI): void {
   createDebugProvider(pi, realDeps());
 }

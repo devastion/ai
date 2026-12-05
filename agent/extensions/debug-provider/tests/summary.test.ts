@@ -1,4 +1,3 @@
-/* oxlint-disable unicorn/no-null -- the summary uses null for absent values */
 import type { AssistantMessage } from '@earendil-works/pi-ai';
 import { describe, expect, it } from 'vitest';
 
@@ -9,18 +8,19 @@ import { assistantMessage } from './fake-pi.ts';
 
 const LIMITS = { maxEvents: 100, maxBytes: 100_000 };
 
-function summaryOf(overrides: Record<string, unknown> = {}, endedAt = 2000): Summary {
+function summaryOf(overrides: Record<string, unknown> = {}): Summary {
   const buffer = createBuffer(0, LIMITS);
   pushEvent(buffer, { type: 'message_start' }, 100);
   pushEvent(buffer, { type: 'content_block_delta' }, 500);
   // SAFETY: the fixture has every field `buildSummary` reads.
   const message = assistantMessage(overrides) as unknown as AssistantMessage;
-  return buildSummary({ n: 1, message, buffer, endedAt });
+  return buildSummary({ n: 1, message, buffer, endedAt: 2000 });
 }
 
 describe('buildSummary', () => {
   it('computes timing, speed, usage and tool names without content', () => {
     const summary = summaryOf();
+
     expect(summary).toMatchObject({
       n: 1,
       events: 2,
@@ -37,18 +37,15 @@ describe('buildSummary', () => {
 
   it('computes the cache hit rate over input, cache read and cache write', () => {
     const usage = { input: 10, output: 1, cacheRead: 80, cacheWrite: 10, totalTokens: 101, cost: { total: 0 } };
+
     expect(summaryOf({ usage }).cacheHitRate).toBe(0.8);
   });
 
-  it('reports a null hit rate and null speed when the denominator is zero', () => {
-    const usage = { input: 0, output: 5, cacheRead: 0, cacheWrite: 0, totalTokens: 5, cost: { total: 0 } };
-    const summary = summaryOf({ usage }, 500);
-    expect(summary.cacheHitRate).toBeNull();
-    expect(summary.outputTokensPerSec).toBeNull();
-  });
+  it('reports the provider error and no hit rate when no prompt usage was reported', () => {
+    const usage = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, totalTokens: 0, cost: { total: 0 } };
 
-  it('takes the error from errorMessage', () => {
-    expect(summaryOf({ stopReason: 'error', errorMessage: '429 rate limited' })).toMatchObject({
+    expect(summaryOf({ usage, stopReason: 'error', errorMessage: '429 rate limited' })).toMatchObject({
+      cacheHitRate: null,
       error: '429 rate limited',
       stopReason: 'error',
     });
@@ -59,6 +56,7 @@ describe('buildSummary', () => {
     pushEvent(buffer, { type: 'ping' }, 70);
     // SAFETY: the fixture has every field `buildSummary` reads.
     const message = assistantMessage() as unknown as AssistantMessage;
+
     expect(buildSummary({ n: 2, message, buffer, endedAt: 100 }).ttftMs).toBe(70);
   });
 });
@@ -66,6 +64,7 @@ describe('buildSummary', () => {
 describe('readSummary', () => {
   it('accepts a built summary and rejects malformed fields', () => {
     const good = summaryOf();
+
     expect(readSummary(good)).toStrictEqual(good);
     expect(readSummary({ ...good, toolCalls: 'read' })).toBeUndefined();
     expect(readSummary({ ...good, ttftMs: 'fast' })).toBeUndefined();

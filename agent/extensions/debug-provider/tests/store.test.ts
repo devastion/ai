@@ -39,6 +39,7 @@ describe('writeFiles', () => {
     const root = join(tmp(), 'debug-provider', 'sess');
     const file = join(root, '1-a.jsonl');
     await writeFiles(realFs, root, [{ path: file, content: 'x\n' }]);
+
     // oxlint-disable-next-line no-bitwise -- file mode bits
     expect(statSync(root).mode & 0o777).toBe(0o700);
     // oxlint-disable-next-line no-bitwise -- file mode bits
@@ -66,6 +67,7 @@ describe('pruneSessions', () => {
     age(target, 10);
     age(join(root, 'notes.txt'), 10);
     await pruneSessions(realFs, { root, currentSessionId: 'current', retentionDays: 3, nowMs: Date.now() });
+
     expect([existsSync(old)]).toStrictEqual([false]);
     expect(
       [fresh, current, odd, target, join(root, 'link'), join(root, 'notes.txt')].map((path) => existsSync(path)),
@@ -75,6 +77,7 @@ describe('pruneSessions', () => {
   it('does nothing when the directory does not exist', async () => {
     const root = join(tmp(), 'none');
     const options = { root, currentSessionId: 's', retentionDays: 3, nowMs: Date.now() };
+
     await expect(pruneSessions(realFs, options)).resolves.toBeUndefined();
   });
 });
@@ -84,6 +87,7 @@ describe('directorySize', () => {
     const root = tmp();
     mkdirSync(join(root, 's'));
     writeFileSync(join(root, 's', 'a'), '12345');
+
     await expect(directorySize(realFs, root)).resolves.toBe(5);
   });
 });
@@ -103,6 +107,7 @@ describe('readPreview', () => {
   it('skips the header and the footer', () => {
     const path = join(tmp(), 'c.jsonl');
     writeFileSync(path, capture(2));
+
     expect(readPreview(path)).toStrictEqual([
       { ms: 0, data: { i: 0 } },
       { ms: 1, data: { i: 1 } },
@@ -112,14 +117,18 @@ describe('readPreview', () => {
   it('returns at most 50 events', () => {
     const path = join(tmp(), 'c.jsonl');
     writeFileSync(path, capture(500));
+
     expect(readPreview(path)).toHaveLength(50);
   });
 
   it('is undefined for a missing file and cached per path', () => {
     const path = join(tmp(), 'c.jsonl');
     const preview = createPreviewCache();
+
     expect(preview(path)).toBeUndefined();
+
     writeFileSync(path, capture(1));
+
     expect(preview(path)).toBeUndefined();
   });
 });

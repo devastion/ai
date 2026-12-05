@@ -1,4 +1,3 @@
-/* oxlint-disable unicorn/no-null -- the summary entry is JSON: absent numbers and files are null */
 import { isRecord } from '@devastion/pi-lib';
 import type { AssistantMessage } from '@earendil-works/pi-ai';
 

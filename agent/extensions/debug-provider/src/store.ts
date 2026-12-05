@@ -1,4 +1,3 @@
-/* oxlint-disable unicorn/no-null -- readSync takes a null position to read from the current one */
 /* oxlint-disable node/no-sync -- pi renders entries synchronously, so the preview is read with bounded sync calls */
 import { closeSync, openSync, readSync } from 'node:fs';
 import { lstat, mkdir, readdir, rm, writeFile } from 'node:fs/promises';
@@ -81,7 +80,6 @@ export async function writeFiles(
 ): Promise<void> {
   await fs.mkdir(dir, DIR_MODE);
   for (const file of files) {
-    // oxlint-disable-next-line eslint/no-await-in-loop -- at most two small writes, in order
     await fs.writeFile(file.path, file.content, FILE_MODE);
   }
 }
@@ -153,7 +151,6 @@ export async function directorySize(fs: StoreFs, root: string): Promise<number> 
   }
   for (const session of sessions) {
     try {
-      // oxlint-disable-next-line eslint/no-await-in-loop -- a small tree, walked in order
       total += await sessionSize(fs, join(root, session));
     } catch {
       // Unreadable entries do not count.

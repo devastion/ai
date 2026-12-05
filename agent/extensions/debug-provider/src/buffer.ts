@@ -1,4 +1,3 @@
-/* oxlint-disable no-param-reassign -- the capture buffer is a mutable accumulator filled on every stream event */
 import { isRecord } from '@devastion/pi-lib';
 
 export type BufferLimits = { readonly maxEvents: number; readonly maxBytes: number };

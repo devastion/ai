@@ -28,6 +28,7 @@ describe('debug-provider session state', () => {
     h.core.entries.push({ type: 'debug-provider:state', data: { on: true, request: false } });
     await h.emit('session_start');
     await oneCall(h);
+
     expect(sessionFiles(h)).toStrictEqual(['13-anthropic-claude-x.jsonl']);
   });
 
@@ -37,6 +38,7 @@ describe('debug-provider session state', () => {
     await h.command('on');
     await h.stream({ a: 1 });
     await h.end();
+
     expect(h.captures()).toStrictEqual([]);
     expect([existsSync(h.dir)]).toStrictEqual([false]);
   });
@@ -47,11 +49,16 @@ describe('debug-provider session state', () => {
     await h.command('on --request');
     await h.command('off');
     await h.command('status');
+
     expect(h.notifications.at(-1)?.message).toContain('request capture: on (when capturing)');
+
     await h.command('off --request');
+
     expect(h.notifications.at(-1)?.type).toBe('warning');
     expect(h.notifications.at(-1)?.message).toContain('Usage');
+
     await h.command('on junk');
+
     expect(h.notifications.at(-1)?.message).toContain('Usage');
     expect(h.statuses.get('debug-provider')).toBeUndefined();
   });

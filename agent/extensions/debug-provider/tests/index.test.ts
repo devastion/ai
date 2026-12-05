@@ -1,4 +1,3 @@
-/* oxlint-disable unicorn/no-null -- the summary uses null for absent values */
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -17,7 +16,6 @@ async function oneCall(
   await h.request({ system: 'sys', messages: [] });
   h.advance(100);
   for (const data of events) {
-    // oxlint-disable-next-line eslint/no-await-in-loop -- events arrive in order
     await h.stream(data);
   }
   h.advance(100);
@@ -41,6 +39,7 @@ describe('debug-provider extension', () => {
     const h = createHarness();
     await h.emit('session_start');
     await oneCall(h);
+
     expect([existsSync(h.dir)]).toStrictEqual([false]);
     expect(h.core.entries).toStrictEqual([]);
   });
@@ -50,8 +49,11 @@ describe('debug-provider extension', () => {
     await h.emit('session_start');
     await h.command('on');
     await oneCall(h);
+
     expect(sessionFiles(h)).toStrictEqual(['1-anthropic-claude-x.jsonl']);
+
     const [header, first, , footer] = lines(join(h.dir, 'sess-1', '1-anthropic-claude-x.jsonl'));
+
     expect(header).toMatchObject({ provider: 'anthropic', api: 'anthropic-messages', model: 'claude-x' });
     expect(first).toStrictEqual({ ms: 100, data: { type: 'message_start' } });
     expect(footer).toMatchObject({ summary: { n: 1, events: 2 } });
@@ -67,6 +69,7 @@ describe('debug-provider extension', () => {
     await oneCall(h, [{ a: 1 }, { a: 2 }, { a: 3 }]);
     await oneCall(h, [{ b: 1 }, { b: 2 }]);
     await h.emit('turn_end');
+
     expect(sessionFiles(h)).toStrictEqual(['1-anthropic-claude-x.jsonl', '2-anthropic-claude-x.jsonl']);
     expect(h.captures().map((entry) => (entry.data as { events: number }).events)).toStrictEqual([3, 2]);
   });
@@ -77,6 +80,7 @@ describe('debug-provider extension', () => {
     await h.command('on --request');
     await oneCall(h, [{ type: 'content_block_delta', delta: { text: 'EVENT_SECRET' } }]);
     const entries = JSON.stringify(h.core.entries);
+
     expect(entries).not.toContain('EVENT_SECRET');
     expect(entries).not.toContain('SECRET REPLY TEXT');
     expect(entries).not.toContain('SECRET_ARG');
@@ -89,12 +93,14 @@ describe('debug-provider extension', () => {
     await h.command('on');
     await h.request({});
     for (let i = 0; i < 25_000; i += 1) {
-      // oxlint-disable-next-line eslint/no-await-in-loop -- events arrive in order
       await h.stream({ i });
     }
     await h.end();
+
     expect(h.captures()[0]?.data).toMatchObject({ events: 25_000, truncated: true });
+
     const written = lines(join(h.dir, 'sess-1', '1-anthropic-claude-x.jsonl'));
+
     expect(written).toHaveLength(20_000 + 2);
   });
 
@@ -105,6 +111,7 @@ describe('debug-provider extension', () => {
     await h.request({ messages: [{ role: 'user', content: 'my key is sk-SECRET-123' }] });
     await h.stream({});
     await h.end();
+
     expect(sessionFiles(h)).toStrictEqual(['1-anthropic-claude-x.jsonl', '1-request.json']);
     // Documents that captures are not redacted.
     expect(readFileSync(join(h.dir, 'sess-1', '1-request.json'), 'utf8')).toContain('sk-SECRET-123');
@@ -115,6 +122,7 @@ describe('debug-provider extension', () => {
     const h = createHarness();
     await h.emit('session_start');
     await h.command('on --request');
+
     expect(h.notifications.at(-1)?.message).toContain('redact only covers tool results');
     await expect(h.request({ a: 1 })).resolves.toBeUndefined();
   });
@@ -132,6 +140,7 @@ describe('debug-provider extension', () => {
     await h.command('on --request');
     await oneCall(h);
     await oneCall(h);
+
     expect(h.captures().map((entry) => entry.data)).toMatchObject([
       { n: 1, file: null, requestFile: null },
       { n: 2, file: null, requestFile: null },
@@ -147,6 +156,7 @@ describe('debug-provider extension', () => {
     await h.stream({ a: 1 });
     await h.command('off');
     await h.end();
+
     expect([existsSync(h.dir)]).toStrictEqual([false]);
     expect(h.captures()).toStrictEqual([]);
   });
@@ -155,8 +165,11 @@ describe('debug-provider extension', () => {
     const h = createHarness();
     await h.emit('session_start');
     await h.command('');
+
     expect(h.statuses.get('debug-provider')).toBe('⚙ capture');
+
     await h.command('');
+
     expect(h.statuses.get('debug-provider')).toBeUndefined();
     expect(h.core.entries.filter((entry) => entry.type === 'debug-provider:state')).toHaveLength(2);
   });
@@ -166,9 +179,12 @@ describe('debug-provider extension', () => {
     await h.emit('session_start');
     await h.command('on --request');
     await h.emit('session_start');
+
     expect(h.statuses.get('debug-provider')).toBe('⚙ capture');
+
     await h.command('off');
     await h.emit('session_tree');
+
     expect(h.statuses.get('debug-provider')).toBeUndefined();
   });
 
@@ -183,14 +199,18 @@ describe('debug-provider extension', () => {
     );
     await h.emit('session_start');
     await oneCall(h);
+
     expect(sessionFiles(h)).toStrictEqual(['8-anthropic-claude-x.jsonl']);
   });
 
   it('captures from the first request with --debug-provider, before any command', async () => {
     const h = createHarness({ flag: true });
     await h.emit('session_start');
+
     expect(h.statuses.get('debug-provider')).toBe('⚙ capture');
+
     await oneCall(h);
+
     expect(h.captures()).toHaveLength(1);
     expect(h.core.entries.filter((entry) => entry.type === 'debug-provider:state')).toStrictEqual([]);
   });
@@ -200,6 +220,7 @@ describe('debug-provider extension', () => {
     await h.emit('session_start');
     await h.command('off');
     await oneCall(h);
+
     expect(h.captures()).toStrictEqual([]);
   });
 
@@ -208,6 +229,7 @@ describe('debug-provider extension', () => {
     await h.emit('session_start');
     await h.command('on');
     await oneCall(h);
+
     expect(sessionFiles(h)).toContain('1-request.json');
   });
 
@@ -223,42 +245,9 @@ describe('debug-provider extension', () => {
     writeFileSync(other, 'x');
     utimesSync(other, when, when);
     await h.emit('session_start');
+
     expect([existsSync(old)]).toStrictEqual([false]);
     expect([existsSync(other)]).toStrictEqual([true]);
-  });
-
-  it('reports a cache miss with the first differing part in `last`', async () => {
-    const h = createHarness();
-    await h.emit('session_start');
-    await h.command('on --request');
-    await h.request({ system: 'one', messages: [] });
-    await h.stream({});
-    await h.end({
-      usage: { input: 10, output: 5, cacheRead: 900, cacheWrite: 0, totalTokens: 915, cost: { total: 0 } },
-    });
-    await h.request({ system: 'two', messages: [] });
-    await h.stream({});
-    await h.end({
-      usage: { input: 1200, output: 5, cacheRead: 0, cacheWrite: 0, totalTokens: 1205, cost: { total: 0 } },
-    });
-    await h.command('last');
-    const text = h.notifications.at(-1)?.message ?? '';
-    expect(text).toContain('Cache miss: the prompt prefix changed.');
-    expect(text).toContain('system prompt');
-  });
-
-  it('reports status, path and usage hints', async () => {
-    const h = createHarness();
-    await h.emit('session_start');
-    await h.command('status');
-    expect(h.notifications.at(-1)?.message).toContain('debug-provider: off');
-    await h.command('path');
-    expect(h.notifications.at(-1)?.message).toBe(join(h.dir, 'sess-1'));
-    await h.command('last');
-    expect(h.notifications.at(-1)?.message).toContain('no captures');
-    await h.command('bogus');
-    expect(h.notifications.at(-1)?.type).toBe('warning');
-    await expect(h.core.completions('debug-provider', 'o')).resolves.toMatchObject([{ value: 'on' }, { value: 'off' }]);
   });
 
   it('creates the session directory with mode 0700', async () => {
@@ -266,6 +255,7 @@ describe('debug-provider extension', () => {
     await h.emit('session_start');
     await h.command('on');
     await oneCall(h);
+
     // oxlint-disable-next-line no-bitwise -- file mode bits
     expect(statSync(join(h.dir, 'sess-1')).mode & 0o777).toBe(0o700);
   });

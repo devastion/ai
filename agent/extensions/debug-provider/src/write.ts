@@ -1,4 +1,3 @@
-/* oxlint-disable unicorn/no-null -- a failed write leaves `file` and `requestFile` null in the summary */
 import { join } from 'node:path';
 
 import { describeError } from '@devastion/pi-lib';

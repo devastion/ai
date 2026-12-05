@@ -1,4 +1,3 @@
-/* oxlint-disable unicorn/no-null -- JSON.stringify takes null as its replacer */
 import type { CustomEntry, EntryRenderOptions, Theme } from '@earendil-works/pi-coding-agent';
 import { Box, Text } from '@earendil-works/pi-tui';
 import type { Component } from '@earendil-works/pi-tui';
