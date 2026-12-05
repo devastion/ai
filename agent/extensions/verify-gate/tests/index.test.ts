@@ -9,6 +9,7 @@ describe('verify-gate behaviour', () => {
     await h.prompt();
     await h.edit();
     const reply = await h.settle();
+
     expect(reply).toBeUndefined();
     expect(h.ran()).toStrictEqual(['typecheck', 'lint', 'test']);
     expect(h.calls[0]?.command).toBe('/usr/bin/npm');
@@ -21,6 +22,7 @@ describe('verify-gate behaviour', () => {
     await h.prompt();
     await h.edit('read');
     await h.edit('edit', true);
+
     await expect(h.settle()).resolves.toBeUndefined();
     expect(h.calls).toStrictEqual([]);
   });
@@ -32,6 +34,7 @@ describe('verify-gate behaviour', () => {
     await h.prompt();
     h.stats.set('/repo/a.ts', { size: 2, mtimeMs: 2 });
     await h.settle();
+
     expect(h.ran()).toStrictEqual(['typecheck', 'lint', 'test']);
   });
 
@@ -40,6 +43,7 @@ describe('verify-gate behaviour', () => {
     h.git.status = ' M a.ts\0';
     await h.prompt();
     await h.settle();
+
     expect(h.calls).toStrictEqual([]);
   });
 
@@ -48,12 +52,17 @@ describe('verify-gate behaviour', () => {
     await h.prompt();
     await h.edit();
     const reply = await h.settle();
+
     expect(h.ran()).toStrictEqual(['typecheck']);
     expect(reply).toMatchObject({ continue: true });
     expect(reply?.entries).toHaveLength(1);
+
     const entry = reply?.entries?.[0];
+
     expect(entry).toMatchObject({ type: 'custom_message', customType: 'verify-gate', display: true });
+
     const text = messageOf(reply);
+
     expect(text).toContain('<verify-gate round="1/2">');
     expect(text).toContain('exit="2"');
     expect(text).toContain('a.ts:1:1 error TS1');
@@ -70,6 +79,7 @@ describe('verify-gate behaviour', () => {
       { type: 'agent_before_settle', entries: [{ type: 'custom', customType: 'other' }], outcome: 'completed' },
       h.ctx(),
     )) as { entries: unknown[] };
+
     expect(reply.entries).toHaveLength(2);
   });
 
@@ -78,12 +88,17 @@ describe('verify-gate behaviour', () => {
     await h.prompt();
     await h.edit();
     const first = await h.settle();
+
     expect(first).toMatchObject({ continue: true });
+
     await h.edit();
     const second = await h.settle();
+
     expect(messageOf(second)).toContain('round="2/2"');
+
     await h.edit();
     const last = await h.settle();
+
     expect(last).toBeUndefined();
     expect(h.status()).toBe('✗ checks');
     expect(h.notifications).toStrictEqual([
@@ -100,6 +115,7 @@ describe('verify-gate behaviour', () => {
     await h.prompt();
     await h.edit();
     await h.settle();
+
     await expect(h.settle()).resolves.toBeUndefined();
     expect(h.ran()).toStrictEqual(['typecheck']);
   });
@@ -118,15 +134,20 @@ describe('verify-gate behaviour', () => {
     await h.prompt();
     await h.edit();
     const first = await h.settle();
+
     expect(first).toMatchObject({ continue: true });
+
     failNext = false;
     await h.edit();
     await h.settle();
+
     expect(h.status()).toBe('✓ checks');
+
     failNext = true;
     await h.prompt();
     await h.edit();
     const again = await h.settle();
+
     expect(messageOf(again)).toContain('round="1/2"');
   });
 
@@ -139,8 +160,11 @@ describe('verify-gate behaviour', () => {
     const controller = new AbortController();
     const pending = h.settle(controller.signal);
     await flush();
+
     expect(h.status()).toBe('… checks');
+
     controller.abort();
+
     await expect(pending).resolves.toBeUndefined();
     expect(h.ran()).toStrictEqual(['typecheck']);
     expect(h.status()).toBeUndefined();
@@ -151,6 +175,7 @@ describe('verify-gate behaviour', () => {
     const h = await started();
     await h.prompt();
     await h.edit();
+
     await expect(h.settle(undefined, 'aborted')).resolves.toBeUndefined();
     expect(h.calls).toStrictEqual([]);
   });
@@ -163,6 +188,7 @@ describe('verify-gate behaviour', () => {
     await h.prompt();
     await h.edit();
     const reply = await h.settle();
+
     expect(messageOf(reply)).toContain('exit="timeout"');
     expect(h.calls[0]?.options?.timeout).toBe(300_000);
   });
@@ -181,6 +207,7 @@ describe('verify-gate behaviour', () => {
     await h.prompt();
     await h.edit();
     await h.settle();
+
     expect(h.notifications).toStrictEqual([
       { message: 'verify-gate: .venv/bin/pyright not found; skipping pyright', type: 'info' },
     ]);
@@ -192,13 +219,17 @@ describe('verify-gate behaviour', () => {
   it('does nothing while an ssh session is active', async () => {
     const h = await started();
     h.core.events.emit(SSH_STATUS_EVENT, { active: { path: '/srv' } });
+
     expect(h.status()).toBe('checks off (ssh)');
+
     await h.prompt();
     await h.edit();
+
     await expect(h.settle()).resolves.toBeUndefined();
     expect(h.calls).toStrictEqual([]);
-    // oxlint-disable-next-line unicorn/no-null -- `null` is the wire value for "not connected"
+
     h.core.events.emit(SSH_STATUS_EVENT, { active: null });
+
     expect(h.status()).toBeUndefined();
   });
 
@@ -209,6 +240,7 @@ describe('verify-gate behaviour', () => {
     await h.settle();
     await h.edit();
     await h.settle();
+
     expect(h.notifications).toStrictEqual([
       { message: 'verify-gate: no checks found; configure commands in verify-gate.json', type: 'info' },
     ]);
@@ -220,6 +252,7 @@ describe('verify-gate behaviour', () => {
     await h.edit();
     await h.settle();
     await h.start();
+
     expect(h.status()).toBeUndefined();
   });
 });
@@ -234,6 +267,7 @@ describe('verify-gate metrics event', () => {
     await h.prompt();
     await h.edit();
     await h.settle();
+
     expect(seen).toStrictEqual([
       { ext: 'verify-gate', name: 'result', data: { passed: false, round: 0, check: 'typecheck' } },
     ]);

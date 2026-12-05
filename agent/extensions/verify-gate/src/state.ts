@@ -1,4 +1,3 @@
-/* oxlint-disable eslint/no-param-reassign -- the session state is a mutable holder that these helpers update */
 import type { ExtensionContext } from '@earendil-works/pi-coding-agent';
 
 import { DEFAULT_CONFIG } from './config.ts';

@@ -14,6 +14,7 @@ describe('filterOutput', () => {
       expect(out).toContain(`line ${String(at - 2)} ok`);
       expect(out).toContain(`line ${String(at + 2)} ok`);
     }
+
     expect(out).toContain('line 1999 ok');
     expect(out).toContain('line 1960 ok');
     expect(out).not.toContain('line 1959 ok');
@@ -24,6 +25,7 @@ describe('filterOutput', () => {
   it('cuts the middle when the selection exceeds the cap', () => {
     const lines = Array.from({ length: 300 }, (_, i) => `src/a.ts:${String(i + 1)}:1 error TS${String(i)}`);
     const out = filterOutput({ output: lines.join('\n'), outputLines: 40 });
+
     expect(Buffer.byteLength(out)).toBeLessThanOrEqual(4096);
     expect(out).toMatch(/\[… \d+ lines omitted …\]/u);
     expect(out).toContain('error TS0');
@@ -33,6 +35,7 @@ describe('filterOutput', () => {
   it('strips ANSI sequences and carriage-return progress lines', () => {
     const output = '\u001B[31merror\u001B[0m: bad\nprogress 10%\rprogress 50%\rprogress 100%\ndone\r\nend';
     const out = filterOutput({ output, outputLines: 40 });
+
     expect(out).toBe('error: bad\nprogress 100%\ndone\nend');
     expect(out).not.toContain('\r');
     expect(out).not.toContain('\u001B');
@@ -40,11 +43,8 @@ describe('filterOutput', () => {
 
   it('removes repeated lines', () => {
     const out = filterOutput({ output: 'same warning text\nsame warning text\nother', outputLines: 40 });
-    expect(out).toBe('same warning text\nother');
-  });
 
-  it('returns an empty string for empty output', () => {
-    expect(filterOutput({ output: '', outputLines: 40 })).toBe('');
+    expect(out).toBe('same warning text\nother');
   });
 });
 

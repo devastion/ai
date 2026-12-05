@@ -17,6 +17,7 @@ describe('detectCommands', () => {
     const fs = fsOf({
       '/p/package.json': JSON.stringify({ scripts: { test: 'vitest', lint: 'x', typecheck: 'y' } }),
     });
+
     expect(detectCommands('/p', fs, BOTH)).toStrictEqual([
       { name: 'typecheck', cmd: ['npm', 'run', '-s', 'typecheck'] },
       { name: 'lint', cmd: ['npm', 'run', '-s', 'lint'] },
@@ -27,9 +28,12 @@ describe('detectCommands', () => {
   it('skips the npm placeholder test script', () => {
     const scripts = { test: 'echo Error: no test specified && exit 1', lint: 'x' };
     const fs = fsOf({ '/p/package.json': JSON.stringify({ scripts }) });
+
     expect(detectCommands('/p', fs, BOTH).map((spec) => spec.name)).toStrictEqual(['lint']);
+
     const quoted = { test: 'echo "Error: no test specified" && exit 1' };
     const fsQuoted = fsOf({ '/p/package.json': JSON.stringify({ scripts: quoted }) });
+
     expect(detectCommands('/p', fsQuoted, BOTH)).toStrictEqual([]);
   });
 
@@ -38,6 +42,7 @@ describe('detectCommands', () => {
       '/p/.venv/bin/ruff',
       '/p/.venv/bin/pytest',
     ]);
+
     expect(detectCommands('/p', fs, BOTH)).toStrictEqual([
       { name: 'ruff', cmd: ['.venv/bin/ruff', 'check', '--no-fix'] },
       { name: 'pytest', cmd: ['.venv/bin/pytest', '-q', '-x'] },
@@ -46,8 +51,11 @@ describe('detectCommands', () => {
 
   it('finds pyright from pyrightconfig.json or [tool.pyright]', () => {
     const bins = ['/p/.venv/bin/pyright'];
+
     expect(detectCommands('/p', fsOf({ '/p/pyrightconfig.json': '{}' }, bins), BOTH)).toHaveLength(1);
+
     const table = fsOf({ '/p/pyproject.toml': '[tool.pyright]\n' }, bins);
+
     expect(detectCommands('/p', table, BOTH)).toStrictEqual([{ name: 'pyright', cmd: ['.venv/bin/pyright'] }]);
   });
 
@@ -57,6 +65,7 @@ describe('detectCommands', () => {
 
   it('falls back to a Makefile check target', () => {
     const fs = fsOf({ '/p/Makefile': 'build:\n\tcc\ncheck:\n\ttrue\n' });
+
     expect(detectCommands('/p', fs, BOTH)).toStrictEqual([{ name: 'check', cmd: ['make', 'check'] }]);
   });
 
@@ -68,6 +77,7 @@ describe('detectCommands', () => {
       },
       ['/p/.venv/bin/pytest'],
     );
+
     expect(detectCommands('/p', fs, { includeTests: false }).map((spec) => spec.name)).toStrictEqual(['lint']);
   });
 

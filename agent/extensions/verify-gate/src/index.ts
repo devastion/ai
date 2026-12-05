@@ -1,7 +1,6 @@
-/* oxlint-disable eslint/no-param-reassign -- the session state is a mutable holder that these helpers update */
 import { join } from 'node:path';
 
-import { parseSshStatus, SSH_STATUS_EVENT, SSH_STATUS_REQUEST_EVENT } from '@devastion/pi-lib';
+import { requestSshStatus, subscribeSshStatus } from '@devastion/pi-lib';
 import { CONFIG_DIR_NAME } from '@earendil-works/pi-coding-agent';
 import type { ExtensionAPI, ExtensionContext } from '@earendil-works/pi-coding-agent';
 
@@ -33,13 +32,10 @@ async function loadSessionConfig(env: Env, ctx: ExtensionContext): Promise<void>
 }
 
 function followSsh(pi: ExtensionAPI, state: State): () => void {
-  const unsubscribe = pi.events.on(SSH_STATUS_EVENT, (payload) => {
-    const status = parseSshStatus(payload);
-    if (status !== undefined) {
-      setSsh(state, status.active);
-    }
+  const unsubscribe = subscribeSshStatus(pi.events, (status) => {
+    setSsh(state, status.active);
   });
-  pi.events.emit(SSH_STATUS_REQUEST_EVENT, {});
+  requestSshStatus(pi.events);
   return unsubscribe;
 }
 
@@ -87,7 +83,6 @@ export function createVerifyGate(pi: ExtensionAPI, deps: Deps): void {
   registerVerifyGateCommand(env);
 }
 
-// oxlint-disable-next-line import/no-default-export -- pi loads an extension through its default export
 export default function verifyGate(pi: ExtensionAPI): void {
   createVerifyGate(pi, realDeps());
 }

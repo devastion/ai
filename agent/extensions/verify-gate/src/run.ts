@@ -1,4 +1,6 @@
-import { delimiter, isAbsolute, join } from 'node:path';
+import { isAbsolute, join } from 'node:path';
+
+import { findOnPath } from '@devastion/pi-lib';
 
 import type { ExecFn } from './changes.ts';
 import type { CommandSpec } from './config.ts';
@@ -41,11 +43,7 @@ export function resolveBinary(
     const path = isAbsolute(bin) ? bin : join(cwd, bin);
     return isExecutable(path) ? path : undefined;
   }
-  return (env.PATH ?? '')
-    .split(delimiter)
-    .filter((dir) => dir !== '')
-    .map((dir) => join(dir, bin))
-    .find((path) => isExecutable(path));
+  return findOnPath(bin, env.PATH, isExecutable);
 }
 
 async function runOne(
@@ -102,7 +100,6 @@ export async function runChecks(input: RunInput): Promise<RunOutcome> {
     if (input.signal.aborted) {
       return { kind: 'aborted' };
     }
-    // oxlint-disable-next-line eslint/no-await-in-loop -- checks run in order and stop at the first failure
     const outcome = await step(input, spec);
     if (outcome === 'aborted') {
       return { kind: 'aborted' };

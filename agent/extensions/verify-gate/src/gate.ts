@@ -1,4 +1,4 @@
-/* oxlint-disable eslint/no-param-reassign, import/max-dependencies -- the session state is a mutable holder that these helpers update */
+/* oxlint-disable import/max-dependencies -- the session state is a mutable holder that these helpers update */
 import { join } from 'node:path';
 
 import { emitMetric } from '@devastion/pi-lib';

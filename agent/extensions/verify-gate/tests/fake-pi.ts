@@ -1,5 +1,4 @@
-/* oxlint-disable typescript/promise-function-async -- test doubles record into mutable arrays and are partial fakes of pi's API */
-/* oxlint-disable typescript/explicit-function-return-type, typescript/explicit-module-boundary-types -- the harness wires a whole fake session; its return type is inferred and exported as `Harness` */
+/* oxlint-disable typescript/explicit-module-boundary-types -- the harness wires a whole fake session; its return type is inferred and exported as `Harness` */
 import { createFakePiCore, createUiRecord, recordingUi } from '@devastion/pi-lib/testing';
 import type { ExecCall, Responder } from '@devastion/pi-lib/testing';
 import type { ExecResult } from '@earendil-works/pi-coding-agent';
@@ -11,7 +10,6 @@ const FLUSH_TURNS = 5;
 
 export async function flush(): Promise<void> {
   for (let i = 0; i < FLUSH_TURNS; i += 1) {
-    // oxlint-disable-next-line eslint/no-await-in-loop -- each turn must complete before the next
     await new Promise<void>((resolve) => {
       setImmediate(resolve);
     });

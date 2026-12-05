@@ -73,12 +73,14 @@ describe.runIf(gitAvailable())('fingerprint', () => {
 
   it('is undefined outside a git repository', async () => {
     workspace = createWorkspace();
+
     await expect(fingerprint(exec, workspace.project, stat)).resolves.toBeUndefined();
   });
 
   it('is stable while nothing changes', async () => {
     const project = repo();
     const first = await fingerprint(exec, project, stat);
+
     expect(first).toBeTypeOf('string');
     await expect(fingerprint(exec, project, stat)).resolves.toBe(first);
   });
@@ -88,11 +90,16 @@ describe.runIf(gitAvailable())('fingerprint', () => {
     const clean = await fingerprint(exec, project, stat);
     write(project, 'a.ts', 'two\n');
     const modified = await fingerprint(exec, project, stat);
+
     expect(modified).not.toBe(clean);
+
     write(project, 'a.ts', 'three!\n');
     const again = await fingerprint(exec, project, stat);
+
     expect(again).not.toBe(modified);
+
     write(project, 'new.ts', 'x');
+
     await expect(fingerprint(exec, project, stat)).resolves.not.toBe(again);
   });
 
@@ -101,6 +108,7 @@ describe.runIf(gitAvailable())('fingerprint', () => {
     write(project, 'a.ts', 'two\n');
     const before = await fingerprint(exec, project, stat);
     utimesSync(join(project, 'a.ts'), new Date(1), new Date(1));
+
     await expect(fingerprint(exec, project, stat)).resolves.not.toBe(before);
   });
 
@@ -109,6 +117,7 @@ describe.runIf(gitAvailable())('fingerprint', () => {
     userGit(project, 'mv', 'a.ts', 'b.ts');
     write(project, 'sub/x.ts', 'x');
     const root = await fingerprint(exec, project, stat);
+
     expect(root).toBeTypeOf('string');
     await expect(fingerprint(exec, join(project, 'sub'), stat)).resolves.toBe(root);
   });

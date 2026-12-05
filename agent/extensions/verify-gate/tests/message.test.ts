@@ -15,6 +15,7 @@ describe('buildMessage', () => {
         output: 'a.ts:1:1 error',
       },
     });
+
     expect(text).toBe(
       [
         '<verify-gate round="1/2">',
@@ -33,6 +34,7 @@ describe('buildMessage', () => {
       maxRounds: 2,
       failure: { name: 'a"b', command: 'x <y>', exit: 'timeout', log: 'l', output: '' },
     });
+
     expect(text).toContain('name="a&quot;b" command="x &lt;y&gt;" exit="timeout"');
   });
 });

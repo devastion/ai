@@ -30,6 +30,7 @@ describe('verify-gate configuration', () => {
     const h = await started({ cwd, respond: scripted({ typecheck: failing('bad') }) });
     await h.prompt();
     await h.edit();
+
     await expect(h.settle()).resolves.toBeUndefined();
     expect(h.status()).toBe('✗ checks');
     expect(h.notifications.at(-1)?.message).toContain('after 0 rounds');
@@ -43,6 +44,7 @@ describe('verify-gate configuration', () => {
     await h.prompt();
     await h.edit();
     await h.settle();
+
     expect(h.calls.map((c) => [c.command, c.args, c.options?.timeout])).toStrictEqual([
       ['/usr/bin/mycheck', ['--x'], 7000],
     ]);
@@ -59,6 +61,7 @@ describe('verify-gate configuration', () => {
     await h.prompt();
     await h.edit();
     await h.settle();
+
     expect(h.calls).toStrictEqual([]);
     expect(h.notifications.map((n) => n.message)).toStrictEqual([
       'verify-gate: no checks found; configure commands in verify-gate.json',
@@ -69,6 +72,7 @@ describe('verify-gate configuration', () => {
     const cwd = project({ maxRounds: 9, outputLines: 'many', enabled: false });
     const h = await started({ cwd });
     const messages = h.notifications.map((n) => n.message);
+
     expect(messages).toHaveLength(2);
     expect(messages[0]).toContain('invalid maxRounds');
     expect(messages[1]).toContain('invalid outputLines');
@@ -78,6 +82,7 @@ describe('verify-gate configuration', () => {
   it('does not crash on a config that is not an object', async () => {
     const cwd = project([1]);
     const h = await started({ cwd });
+
     expect(h.notifications[0]?.message).toContain('must contain a JSON object');
   });
 });
