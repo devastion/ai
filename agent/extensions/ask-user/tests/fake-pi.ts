@@ -10,6 +10,7 @@ export type Registered = {
   promptSnippet: string;
   promptGuidelines: string[];
   exposure: string;
+  defaultActive?: boolean;
   outputSchema: unknown;
   parameters: unknown;
   execute: (
@@ -43,11 +44,13 @@ export type PendingDialog = {
   options: unknown;
   /** Keys as raw data, same as a terminal would send. */
   press: (...data: string[]) => void;
+  pressBatch: (...data: string[]) => void;
 };
 
 export type FakeUi = UiRecord & {
   selects: Array<{ title: string; options: string[]; opts: unknown }>;
   dialogs: PendingDialog[];
+  terminal: { columns: number; rows: number };
   /** Answers select calls in order; `undefined` dismisses. */
   selectAnswers: Array<string | undefined>;
   inputAnswers: Array<string | undefined>;
@@ -98,12 +101,19 @@ const THEME = {
 
 export type FakePi = {
   api: ExtensionAPI;
-  tool: () => Registered;
+  tool: (name?: string) => Registered;
   emit: (name: string, event: unknown, ctx: FakeContext) => Promise<void>;
 };
 
 export function createFakeUi(): FakeUi {
-  return { ...createUiRecord(), selects: [], dialogs: [], selectAnswers: [], inputAnswers: [] };
+  return {
+    ...createUiRecord(),
+    selects: [],
+    dialogs: [],
+    terminal: { columns: 80, rows: 24 },
+    selectAnswers: [],
+    inputAnswers: [],
+  };
 }
 
 export function createContext(
@@ -128,11 +138,18 @@ export function createContext(
           finish = resolve;
         });
         const kb = { matches: (data: string, id: string): boolean => BINDINGS[id] === data };
-        const component = factory({ requestRender: () => {} }, THEME, kb, finish);
+        const component = factory({ terminal: ui.terminal, requestRender: () => {} }, THEME, kb, finish);
+        component.render(ui.terminal.columns);
         ui.dialogs.push({
           component,
           options: customOptions,
           press: (...data) => {
+            for (const item of data) {
+              component.handleInput?.(item);
+              component.render(ui.terminal.columns);
+            }
+          },
+          pressBatch: (...data) => {
             for (const item of data) {
               component.handleInput?.(item);
             }
@@ -145,21 +162,22 @@ export function createContext(
 }
 
 export function createFakePi(): FakePi {
-  let registered: Registered | undefined;
+  const registered = new Map<string, Registered>();
   const core = createFakePiCore({
     api: {
       registerTool: (tool: Registered): void => {
-        registered = tool;
+        registered.set(tool.name, tool);
       },
     },
   });
   return {
     api: core.api,
-    tool: () => {
-      if (registered === undefined) {
+    tool: (name = 'ask_user') => {
+      const tool = registered.get(name);
+      if (tool === undefined) {
         throw new Error('no tool registered');
       }
-      return registered;
+      return tool;
     },
     emit: async (name, event, ctx) => {
       await core.emit(name, event, ctx);

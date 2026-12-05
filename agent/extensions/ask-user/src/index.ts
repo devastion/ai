@@ -1,13 +1,16 @@
 import type { ExtensionAPI, ExtensionToolContext } from '@earendil-works/pi-coding-agent';
 
+import { registerApproval } from './approval.ts';
 import { defaultConfig, loadConfig } from './config.ts';
 import { askDialog } from './dialog.ts';
 import { askFallback } from './fallback.ts';
+import { registerQna } from './qna.ts';
 import { CallQueue } from './queue.ts';
 import { renderCall, renderOutcome } from './render.ts';
 import { buildResult, defaultAnswers, noAnswers } from './result.ts';
 import type { ToolResult } from './result.ts';
 import { AskUserDetailsSchema, AskUserParamsSchema } from './schema.ts';
+// oxlint-disable-next-line import/max-dependencies -- the entry point registers the tools and command
 import type { AskUserParams, Collected } from './types.ts';
 import { validateParams } from './validate.ts';
 
@@ -31,7 +34,7 @@ const GUIDELINES: string[] = [
   'Do not use ask_user for things you can verify yourself, for trivial choices with a conventional default, or for questions the user already answered in this session.',
   'Batch related questions into one ask_user call (up to 4) instead of asking one at a time.',
   'In ask_user, put your recommended option first and set recommended: true on it; give every option a one-line description of its consequence.',
-  'Do not use ask_user to get approval for destructive or publishing actions; those are handled by guard.',
+  'When using ask_user for consent, present the exact action and target separately first: ask_user can normalize whitespace. Require an explicit affirmative user answer (answered, source user), never defaults, timeout, cancellation or unavailable. Guard does not replace consent.',
   'After ask_user returns, act on the answers. If status is cancelled or unavailable, follow the instruction in the result instead of asking again.',
 ];
 
@@ -78,10 +81,9 @@ function combine(...signals: Array<AbortSignal | undefined>): AbortSignal | unde
   return present.length === 0 ? undefined : AbortSignal.any(present);
 }
 
-/** `ask_user` asks the user structured multiple-choice questions and returns the answers. */
-export default function askUser(pi: ExtensionAPI): void {
-  const queue = new CallQueue();
+export function registerAskUserInternal(pi: ExtensionAPI, queue: CallQueue): void {
   let config = defaultConfig();
+  registerApproval(pi);
 
   pi.on('session_start', async (_event, ctx) => {
     const loaded = await loadConfig();
@@ -121,4 +123,10 @@ export default function askUser(pi: ExtensionAPI): void {
     renderResult: (result, options, theme, context) =>
       renderOutcome(result, options, { theme, args: context.args }),
   });
+}
+
+/** `ask_user` asks the user structured multiple-choice questions and returns the answers. */
+export default function askUser(pi: ExtensionAPI): void {
+  registerAskUserInternal(pi, new CallQueue());
+  registerQna(pi);
 }
