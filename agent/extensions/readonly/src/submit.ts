@@ -48,10 +48,20 @@ function record(env: Env, plan: Plan, decision: Decision, feedback?: string): vo
   emitMetric(env.pi.events, 'readonly', 'decision', { decision, steps: steps.length });
 }
 
-async function approve(env: Env, ctx: ExtensionContext, plan: Plan): Promise<Outcome> {
+async function approve(
+  env: Env,
+  ctx: ExtensionContext,
+  plan: Plan,
+  signal: AbortSignal | undefined,
+): Promise<Outcome> {
   leave(env, ctx);
   const pending: Array<Promise<boolean>> = [];
-  env.pi.events.emit('plan-mode/approved/v1', { goal: plan.goal, steps: plan.steps, pending });
+  env.pi.events.emit('plan-mode/approved/v1', {
+    goal: plan.goal,
+    steps: plan.steps,
+    pending,
+    ...withSignal(signal),
+  });
   const results = await Promise.all(pending);
   const seeded = results.includes(true);
   const todoNote = seeded ? '\n\nThe plan steps are in the todo list.' : '';
@@ -98,7 +108,7 @@ async function decide(
   });
   if (choice === EXECUTE) {
     record(env, plan, 'execute');
-    return approve(env, ctx, plan);
+    return approve(env, ctx, plan, signal);
   }
   if (choice === REFINE) {
     const feedback = await refine(ctx, signal);

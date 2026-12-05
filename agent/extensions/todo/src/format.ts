@@ -12,7 +12,16 @@ export function line(item: Item): string {
 }
 export function list(state: TodoState): string {
   return state.items.length > 0
-    ? state.items.map((item) => line(item)).join('\n')
+    ? state.items
+        .map((item) =>
+          (item.verify?.trim() ?? '') === ''
+            ? line(item)
+            : `${line(item)}\n${(item.verify ?? '')
+                .split(/\r?\n/u)
+                .map((part) => `  verify: ${part}`)
+                .join('\n')}`,
+        )
+        .join('\n')
     : 'No todo items.';
 }
 export function widget(

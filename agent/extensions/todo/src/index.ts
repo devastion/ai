@@ -5,13 +5,14 @@ import { join } from 'node:path';
 import { emitMetric, isRecord } from '@devastion/pi-lib';
 import { getAgentDir } from '@earendil-works/pi-coding-agent';
 import type { ExtensionAPI, ExtensionContext } from '@earendil-works/pi-coding-agent';
-import { Text, truncateToWidth } from '@earendil-works/pi-tui';
+import { Text } from '@earendil-works/pi-tui';
 import { Type } from 'typebox';
 
-import { list, widget } from './format.ts';
+import { list } from './format.ts';
 import { restore } from './restore.ts';
 import { applyAction, emptyState } from './state.ts';
 import type { Action, TodoState } from './state.ts';
+import { createTodoUi } from './ui.ts';
 
 /* oxlint-disable new-cap, unicorn/max-nested-calls -- TypeBox uses capitalized nested builders */
 const schema = Type.Object({
@@ -40,9 +41,7 @@ const schema = Type.Object({
 });
 /* oxlint-enable new-cap, unicorn/max-nested-calls */
 type Config = { remindOnSettle: boolean; widgetLines: number; hideAfterDoneSec: number };
-const MS_PER_SECOND = 1000;
 const MIN_WIDGET_LINES = 2;
-const ANIMATION_INTERVAL_MS = 250;
 const defaults: Config = {
   remindOnSettle: true,
   widgetLines: 8,
@@ -54,10 +53,12 @@ export function createTodo(pi: ExtensionAPI): void {
   let ctx: ExtensionContext | undefined;
   let config = defaults;
   let enabled = true;
-  let hidden = false;
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  let sessionActive = false;
+  let sessionController = new AbortController();
+  const ui = createTodoUi();
+  let committing = false;
+  let branchVersion = 0;
   let reminded = false;
-  let generation = 0;
   let startIds = new Set<number>();
   function unfinished(): TodoState['items'] {
     return state.items.filter((item) => item.status !== 'done' && item.status !== 'cancelled');
@@ -66,57 +67,10 @@ export function createTodo(pi: ExtensionAPI): void {
     if (!ctx) {
       return;
     }
-    if (timer) {
-      clearTimeout(timer);
-    }
     const done = state.items.filter((item) => item.status === 'done').length;
     const open = unfinished();
     const active = state.items.find((item) => item.status === 'in_progress');
-    ctx.ui.setStatus(
-      'todo',
-      open.length > 0 ? `☑ ${String(done)}/${String(state.items.length)}` : undefined,
-    );
-    if (enabled && !hidden && state.items.length > 0 && ctx.mode === 'tui') {
-      const snapshot = state;
-      const max = config.widgetLines;
-      ctx.ui.setWidget('todo', (tui, theme) => {
-        const frames = ['◐', '◓', '◑', '◒'];
-        let frame = 0;
-        const ticker = snapshot.items.some((item) => item.status === 'in_progress')
-          ? setInterval(() => {
-              frame = (frame + 1) % frames.length;
-              tui.requestRender();
-            }, ANIMATION_INTERVAL_MS)
-          : undefined;
-        return {
-          render: (width) =>
-            widget(snapshot, max, frames[frame] ?? '◐', (tone, text) => theme.fg(tone, text)).map(
-              (text) => truncateToWidth(text, width),
-            ),
-          invalidate: () => {
-            // No cached rendering.
-          },
-          dispose: () => {
-            if (ticker) {
-              clearInterval(ticker);
-            }
-          },
-        };
-      });
-    } else {
-      ctx.ui.setWidget(
-        'todo',
-        enabled && !hidden && state.items.length > 0
-          ? widget(state, config.widgetLines, '◐', (_tone, text) => text)
-          : undefined,
-      );
-    }
-    if (open.length === 0 && state.items.length > 0 && !hidden) {
-      timer = setTimeout(() => {
-        hidden = true;
-        ctx?.ui.setWidget('todo', undefined);
-      }, config.hideAfterDoneSec * MS_PER_SECOND);
-    }
+    ui.publish(ctx, state, enabled, config.widgetLines, config.hideAfterDoneSec);
     pi.events.emit('todo/status/v1', {
       total: state.items.length,
       done,
@@ -132,23 +86,104 @@ export function createTodo(pi: ExtensionAPI): void {
       });
     }
   }
-  function commit(next: TodoState, action: string, status?: string): void {
-    state = next;
-    hidden = false;
-    pi.appendEntry('todo:state', state);
-    publish(action, status);
+  function commit(next: TodoState, action: string, status?: string): boolean {
+    if (committing) {
+      throw new Error('Todo mutation already in progress.');
+    }
+    const context = ctx;
+    if (!context) {
+      throw new Error('Todo session is unavailable.');
+    }
+    const version = branchVersion;
+    const manager = context.sessionManager;
+    const originalBranch = manager.getBranch();
+    const entries =
+      typeof manager.getEntries === 'function' ? manager.getEntries() : manager.getBranch();
+    const before = new Set(entries);
+    function isNewEntry(entry: (typeof entries)[number]): boolean {
+      return (
+        !before.has(entry) &&
+        entry.type === 'custom' &&
+        entry.customType === 'todo:state' &&
+        entry.data === next
+      );
+    }
+    function currentBranch(): ReturnType<typeof manager.getBranch> {
+      return (ctx?.sessionManager ?? manager).getBranch();
+    }
+    function isActive(branch: ReturnType<typeof manager.getBranch>): boolean {
+      return (
+        ctx?.sessionManager === manager &&
+        version === branchVersion &&
+        branch.some((entry) => isNewEntry(entry))
+      );
+    }
+    committing = true;
+    try {
+      let appendError: unknown;
+      let failed = false;
+      try {
+        pi.appendEntry('todo:state', next);
+      } catch (error) {
+        failed = true;
+        appendError = error;
+      }
+      const branch = currentBranch();
+      let active = isActive(branch);
+      const unchanged =
+        ctx?.sessionManager === manager &&
+        version === branchVersion &&
+        branch.length === originalBranch.length &&
+        branch.every((entry, index) => entry === originalBranch[index]);
+      if (active) {
+        state = next;
+      } else if (!unchanged) {
+        state = restore(branch);
+        ui.advance();
+      }
+      if (failed) {
+        const all =
+          typeof manager.getEntries === 'function' ? manager.getEntries() : manager.getBranch();
+        if (!all.some((entry) => isNewEntry(entry))) {
+          throw appendError;
+        }
+      }
+      if (active) {
+        try {
+          ui.reveal();
+          publish(action, status);
+        } catch (error) {
+          // oxlint-disable-next-line eslint/no-console -- a committed mutation must not be reported as failed
+          console.error('todo: committed but publication failed', error);
+        }
+        const after = currentBranch();
+        active = isActive(after);
+        if (!active) {
+          state = restore(after);
+          ui.advance();
+        }
+      }
+      return active;
+    } finally {
+      committing = false;
+    }
   }
   function message(content: string): void {
     pi.sendMessage({ customType: 'todo', content, display: true }, { deliverAs: 'nextTurn' });
   }
   function follow(context: ExtensionContext): void {
-    generation += 1;
+    branchVersion += 1;
+    ui.advance();
     ctx = context;
     state = restore(context.sessionManager.getBranch());
-    hidden = false;
+    ui.reveal();
     publish('restore');
   }
   pi.on('session_start', async (_event, context) => {
+    sessionController.abort();
+    const controller = new AbortController();
+    sessionController = controller;
+    sessionActive = false;
     try {
       const path = join(getAgentDir(), 'todo.json');
       const text = await readFile(path, 'utf8');
@@ -171,7 +206,11 @@ export function createTodo(pi: ExtensionAPI): void {
     } catch {
       config = defaults;
     }
+    if (controller.signal.aborted) {
+      return;
+    }
     enabled = true;
+    sessionActive = true;
     follow(context);
   });
   pi.on('session_tree', (_event, context) => {
@@ -184,10 +223,9 @@ export function createTodo(pi: ExtensionAPI): void {
     }
   });
   pi.on('session_shutdown', () => {
-    if (timer) {
-      clearTimeout(timer);
-    }
-    ctx?.ui.setWidget('todo', undefined);
+    sessionActive = false;
+    sessionController.abort();
+    ui.shutdown(ctx);
   });
   pi.on('before_agent_start', () => {
     reminded = false;
@@ -231,10 +269,11 @@ export function createTodo(pi: ExtensionAPI): void {
       'Mark an item in_progress before working on it and done immediately after verifying it.',
       'Use blocked with a note instead of silently skipping.',
       'Never mark an item done without verifying it when it has a verify field.',
+      'Set cannot replace unfinished user or approved-plan items, including blocked items; use add or update. Individual remove is allowed.',
     ],
     parameters: schema,
     // oxlint-disable-next-line eslint/max-params, eslint/require-await, typescript/require-await -- pi defines this async tool signature
-    execute: async (_id, args, _signal, _update, context) => {
+    execute: async (_id, args, signal, _update, context) => {
       ctx = context;
       try {
         let action: Action;
@@ -262,20 +301,32 @@ export function createTodo(pi: ExtensionAPI): void {
         } else {
           action = { action: 'list' };
         }
-        state = applyAction(state, action);
+        const next = applyAction(state, action);
+        if (action.action !== 'list') {
+          if (signal?.aborted === true) {
+            throw new Error('Todo mutation aborted.');
+          }
+          if (
+            !commit(next, action.action, action.action === 'update' ? action.status : undefined)
+          ) {
+            return {
+              content: [{ type: 'text', text: 'Todo mutation committed on a different branch.' }],
+              details: { state: structuredClone(state) },
+            };
+          }
+        }
         const change =
           action.action === 'update'
             ? `#${String(action.id)} → ${action.status ?? 'updated'}`
             : action.action;
-        if (action.action !== 'list') {
-          hidden = false;
-          publish(action.action, action.action === 'update' ? action.status : undefined);
-        }
-        return { content: [{ type: 'text', text: `${change}\n${list(state)}` }], details: state };
+        return {
+          content: [{ type: 'text', text: `${change}\n${list(next)}` }],
+          details: { state: structuredClone(next) },
+        };
       } catch (error) {
         return {
           content: [{ type: 'text', text: error instanceof Error ? error.message : String(error) }],
-          details: state,
+          details: { state: structuredClone(state) },
           isError: true,
         };
       }
@@ -309,8 +360,8 @@ export function createTodo(pi: ExtensionAPI): void {
             source: 'user',
           });
           const item = next.items.at(-1);
-          commit(next, 'add');
-          if (item) {
+          const active = commit(next, 'add');
+          if (active && item) {
             message(`The user added todo #${String(item.id)}: ${item.title}`);
           }
           return;
@@ -323,8 +374,11 @@ export function createTodo(pi: ExtensionAPI): void {
             status: cmd === 'done' ? 'done' : 'cancelled',
             ...(cmd === 'drop' ? { note: 'by user' } : {}),
           });
-          commit(next, cmd);
-          message(`The user marked todo #${String(id)} ${cmd === 'done' ? 'done' : 'cancelled'}.`);
+          if (commit(next, cmd)) {
+            message(
+              `The user marked todo #${String(id)} ${cmd === 'done' ? 'done' : 'cancelled'}.`,
+            );
+          }
           return;
         }
         if (cmd === 'clear' && (value === '' || value === 'done')) {
@@ -336,14 +390,13 @@ export function createTodo(pi: ExtensionAPI): void {
               );
               return;
             }
-            const initialState = state;
-            const initialGeneration = generation;
+            const snapshot = ui.snapshot(state);
             if (
               !(await context.ui.confirm('Clear unfinished todo items?', 'Remove all todo items?'))
             ) {
               return;
             }
-            if (generation !== initialGeneration || state !== initialState) {
+            if (!ui.isCurrent(snapshot, state)) {
               context.ui.notify('Todo list or branch changed; nothing was cleared.', 'warning');
               return;
             }
@@ -361,10 +414,21 @@ export function createTodo(pi: ExtensionAPI): void {
     },
   });
   pi.events.on('plan-mode/approved/v1', (payload) => {
-    if (!ctx || !isRecord(payload) || !Array.isArray(payload['steps'])) {
+    if (!sessionActive || !ctx || !isRecord(payload) || !Array.isArray(payload['steps'])) {
       return;
     }
     const context = ctx;
+    const submitSignal = payload['signal'] instanceof AbortSignal ? payload['signal'] : undefined;
+    const signal =
+      submitSignal === undefined
+        ? sessionController.signal
+        : AbortSignal.any([sessionController.signal, submitSignal]);
+    function aborted(): boolean {
+      return signal.aborted;
+    }
+    function isActive(): boolean {
+      return sessionActive;
+    }
     const steps: unknown[] = payload['steps'];
     const items: Array<{ title: string; verify?: string }> = [];
     for (const step of steps) {
@@ -381,18 +445,28 @@ export function createTodo(pi: ExtensionAPI): void {
       }
       items.push(item);
     }
-    const currentGeneration = generation;
-    const initialState = state;
+    const snapshot = ui.snapshot(state);
     async function seed(): Promise<boolean> {
       try {
-        const replace =
-          unfinished().length === 0 ||
-          (context.hasUI &&
-            (await context.ui.confirm(
-              'Replace the current todo list with the plan?',
-              'Replace the current todo list with the plan?',
-            )));
-        if (generation !== currentGeneration || state !== initialState) {
+        if (!isActive() || aborted() || !ui.isCurrent(snapshot, state)) {
+          return false;
+        }
+        let replace = unfinished().length === 0;
+        if (!replace && context.hasUI) {
+          const choice = await context.ui.select(
+            'Add approved plan to todos',
+            ['Append', 'Replace', 'Cancel'],
+            { signal },
+          );
+          if (choice !== 'Append' && choice !== 'Replace') {
+            return false;
+          }
+          replace = choice === 'Replace';
+        }
+        if (!sessionActive || aborted()) {
+          return false;
+        }
+        if (!ui.isCurrent(snapshot, state)) {
           context.ui.notify(
             'todo: list or branch changed while approving the plan; plan was not seeded.',
             'warning',
@@ -400,8 +474,7 @@ export function createTodo(pi: ExtensionAPI): void {
           return false;
         }
         const base = replace ? { ...state, items: [] } : state;
-        commit(applyAction(base, { action: 'add', items, source: 'plan' }), 'plan');
-        return true;
+        return commit(applyAction(base, { action: 'add', items, source: 'plan' }), 'plan');
       } catch (error) {
         context.ui.notify(
           `todo: ${error instanceof Error ? error.message : String(error)}`,
@@ -410,7 +483,8 @@ export function createTodo(pi: ExtensionAPI): void {
         return false;
       }
     }
-    const pending = seed();
+    // oxlint-disable-next-line promise/prefer-await-to-then -- register the promise before seeding
+    const pending = Promise.resolve().then(seed);
     if (Array.isArray(payload['pending'])) {
       payload['pending'].push(pending);
     }
