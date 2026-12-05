@@ -22,7 +22,6 @@ export async function trimChain(shadow: Shadow, keep: number): Promise<boolean> 
   for (const step of plan) {
     const args = ['commit-tree', step.tree, ...(parent === undefined ? [] : ['-p', parent])];
     const when = `${String(step.time)} +0000`;
-    // oxlint-disable-next-line eslint/no-await-in-loop -- each commit needs its parent's hash
     parent = await shadow.gitLine([...args, '-m', step.message], {
       env: { GIT_AUTHOR_DATE: when, GIT_COMMITTER_DATE: when },
     });
@@ -61,9 +60,7 @@ export async function deleteStaleSessions(
     shadow.sessionId,
   );
   for (const id of stale) {
-    // oxlint-disable-next-line eslint/no-await-in-loop -- few refs; one git process at a time
     await shadow.git(['update-ref', '-d', `${REF_PREFIX}${id}`]);
-    // oxlint-disable-next-line eslint/no-await-in-loop -- as above
     await rm(shadow.indexPath(id), { force: true });
   }
   return stale;

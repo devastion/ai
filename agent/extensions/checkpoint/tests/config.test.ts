@@ -1,4 +1,3 @@
-/* oxlint-disable vitest/prefer-to-be-truthy, vitest/prefer-to-be -- boolean results are asserted with toStrictEqual on the value */
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -17,6 +16,7 @@ describe('parseConfig', () => {
       { enabled: false, maxFileSizeMB: 2, extraExcludes: ['*.log'], fileChangingTools: ['edit'] },
       'c.json',
     );
+
     expect(config).toMatchObject({
       enabled: false,
       maxFileSizeMB: 2,
@@ -31,6 +31,7 @@ describe('parseConfig', () => {
       { maxFiles: 'many', keepPerSession: 0, enabled: 'yes', extraExcludes: [1], maxAgeDays: 3 },
       'c.json',
     );
+
     expect(config.maxFiles).toBe(20_000);
     expect(config.keepPerSession).toBe(100);
     expect(config.enabled).toStrictEqual(true);
@@ -47,6 +48,7 @@ describe('parseConfig', () => {
 describe('loadConfig', () => {
   it('gives the defaults without a warning when the file is missing', async () => {
     const result = await loadConfig(join(tmpdir(), 'checkpoint-missing', 'c.json'));
+
     expect(result).toStrictEqual({ config: defaultConfig(), warnings: [] });
   });
 
@@ -56,6 +58,7 @@ describe('loadConfig', () => {
       const path = join(dir, 'c.json');
       await writeFile(path, '{nope');
       const result = await loadConfig(path);
+
       expect(result.config).toStrictEqual(defaultConfig());
       expect(result.warnings).toHaveLength(1);
     } finally {

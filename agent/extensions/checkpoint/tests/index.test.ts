@@ -1,4 +1,4 @@
-/* oxlint-disable unicorn/no-null, vitest/prefer-to-be-truthy, vitest/prefer-to-be-falsy, max-lines, typescript/require-await, require-await -- integration scenarios drive the extension through several steps each; booleans are asserted with toStrictEqual */
+/* oxlint-disable max-lines, typescript/require-await, require-await -- integration scenarios drive the extension through several steps each; booleans are asserted with toStrictEqual */
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -116,6 +116,7 @@ describe.runIf(gitAvailable())('checkpoint extension', () => {
       await s.tool('read');
       await s.tool('grep');
       await s.tool('bash', { command: 'ls -la && git status' });
+
       expect(s.pi.entries).toHaveLength(0);
       expect(existsSync(await s.shadowDir())).toBe(false);
       expect(status(s)).toBeUndefined();
@@ -128,6 +129,7 @@ describe.runIf(gitAvailable())('checkpoint extension', () => {
       await s.nextTurn();
       await Promise.all([s.tool('write'), s.tool('edit'), s.tool('edit')]);
       await s.tool('bash', { command: 'make' });
+
       expect(s.pi.entries).toHaveLength(1);
       expect(s.pi.entries[0]).toMatchObject({
         type: 'checkpoint:created',
@@ -143,6 +145,7 @@ describe.runIf(gitAvailable())('checkpoint extension', () => {
       await s.start();
       await idleTurn(s);
       await idleTurn(s, 'bash');
+
       expect(s.pi.entries).toHaveLength(1);
       await expect(chainLength(s)).resolves.toBe(1);
     });
@@ -164,6 +167,7 @@ describe.runIf(gitAvailable())('checkpoint extension', () => {
       await turn(s, () => {
         write(s.workspace.project, 'a.ts', 'v4');
       });
+
       expect(status(s)).toBe('⎌ 3');
       expect(s.pi.entries).toHaveLength(3);
     });
@@ -175,6 +179,7 @@ describe.runIf(gitAvailable())('checkpoint extension', () => {
       await s.start();
       await s.pi.emit('before_agent_start', { type: 'before_agent_start', prompt: 'fix the parser' }, s.ctx);
       await idleTurn(s);
+
       expect(s.pi.entries[0]?.data).toMatchObject({ prompt: 'fix the parser', skipped: ['big.bin'] });
     });
 
@@ -183,6 +188,7 @@ describe.runIf(gitAvailable())('checkpoint extension', () => {
       write(s.workspace.project, 'a.ts', 'one');
       await s.start();
       await idleTurn(s);
+
       expect(s.pi.entries).toHaveLength(0);
       expect(status(s)).toBeUndefined();
     });
@@ -192,6 +198,7 @@ describe.runIf(gitAvailable())('checkpoint extension', () => {
       write(s.workspace.project, 'a.ts', 'one');
       await s.start();
       await idleTurn(s);
+
       expect(warnings(s.ui)).toHaveLength(1);
       expect(s.pi.entries).toHaveLength(1);
     });
@@ -210,10 +217,13 @@ describe.runIf(gitAvailable())('checkpoint extension', () => {
         write(s.workspace.project, 'a.ts', 'v4');
       });
       await s.ext.settled();
+
       await expect(chainLength(s)).resolves.toBe(2);
+
       const dir = await s.shadowDir();
       const trees = shadowGit(dir, 'log', '--format=%T', 'refs/pi/session-a').trim().split('\n');
       const logged = s.pi.entries.map((entry) => (entry.data as { tree: string }).tree);
+
       expect(trees).toStrictEqual(logged.slice(1).toReversed());
     });
 
@@ -232,6 +242,7 @@ describe.runIf(gitAvailable())('checkpoint extension', () => {
       await turn(child, () => {
         write(child.workspace.project, 'a.ts', 'v3');
       });
+
       await expect(chainLength(child, 'child-id')).resolves.toBe(2);
       await expect(chainLength(child, 'parent-id')).resolves.toBe(1);
     });
@@ -244,6 +255,7 @@ describe.runIf(gitAvailable())('checkpoint extension', () => {
       await s.start();
       await idleTurn(s);
       await idleTurn(s, 'edit');
+
       expect(warnings(s.ui)).toStrictEqual(['checkpoint: git not found; checkpoints are off for this session']);
       expect(s.pi.entries).toHaveLength(0);
     });
@@ -255,6 +267,7 @@ describe.runIf(gitAvailable())('checkpoint extension', () => {
       await idleTurn(s);
       await idleTurn(s);
       const found = warnings(s.ui);
+
       expect(found).toHaveLength(1);
       expect(found[0]).toMatch(
         /^checkpoint: snapshot failed \(.*timed out after 50 ms\); \/undo won't cover this turn$/u,
@@ -268,6 +281,7 @@ describe.runIf(gitAvailable())('checkpoint extension', () => {
       await s.start();
       await idleTurn(s);
       await idleTurn(s);
+
       expect(warnings(s.ui)).toHaveLength(1);
       expect(warnings(s.ui)[0]).toContain('exceed maxFiles');
       expect(s.pi.entries).toHaveLength(0);
@@ -278,6 +292,7 @@ describe.runIf(gitAvailable())('checkpoint extension', () => {
       write(s.workspace.project, 'a.ts', '1');
       await s.start();
       await idleTurn(s);
+
       expect(warnings(s.ui)[0]).toContain('fatal: broken');
     });
   });
@@ -287,6 +302,7 @@ describe.runIf(gitAvailable())('checkpoint extension', () => {
       const s = await prepared();
       const { project } = s.workspace;
       await s.command('undo');
+
       expect(s.ui.confirms).toStrictEqual([
         {
           title: 'Restore checkpoint 1?',
@@ -303,6 +319,7 @@ describe.runIf(gitAvailable())('checkpoint extension', () => {
       expect(status(s)).toBe('⎌ 1');
 
       await s.command('undo');
+
       expect(s.ui.confirms.at(-1)?.title).toBe('Restore checkpoint 2?');
       expect([readProject(project, 'a.ts'), readProject(project, 'b.ts'), readProject(project, 'c.ts')]).toStrictEqual([
         'a2',
@@ -324,6 +341,7 @@ describe.runIf(gitAvailable())('checkpoint extension', () => {
         write(project, 'out.log', 'log2');
       });
       await s.command('undo');
+
       expect(readProject(project, 'a.ts')).toBe('a1');
       expect(readProject(project, 'out.log')).toBe('log2');
     });
@@ -332,6 +350,7 @@ describe.runIf(gitAvailable())('checkpoint extension', () => {
       const s = await prepared();
       s.ui.confirmAnswer = false;
       await s.command('undo');
+
       expect(readProject(s.workspace.project, 'a.ts')).toBe('a2');
       await expect(chainLength(s)).resolves.toBe(1);
       expect(messagesOf(s.ui).some((message) => message.startsWith('Restored'))).toBe(false);
@@ -344,6 +363,7 @@ describe.runIf(gitAvailable())('checkpoint extension', () => {
       const s = await prepared({ context });
       await s.command('undo');
       await s.command('checkpoint', 'restore 1');
+
       expect(s.ui.confirms).toHaveLength(0);
       expect(
         messagesOf(s.ui).filter((m) => m === 'Restore only works while the agent is idle, with a UI.'),
@@ -357,9 +377,12 @@ describe.runIf(gitAvailable())('checkpoint extension', () => {
       write(s.workspace.project, 'a.ts', 'a1');
       await s.start();
       await s.command('undo');
+
       expect(messagesOf(s.ui)).toContain('No checkpoints to restore.');
+
       await idleTurn(s);
       await s.command('undo');
+
       expect(messagesOf(s.ui)).toContain('Nothing to undo: the files match the newest checkpoint.');
     });
   });
@@ -370,6 +393,7 @@ describe.runIf(gitAvailable())('checkpoint extension', () => {
       s.ui.selectAnswer = undefined;
       await s.command('checkpoint');
       const [select] = s.ui.selects;
+
       expect(select?.title).toMatch(/^Checkpoints: 1 · [\d.]+ (?:B|KB|MB|GB) on disk$/u);
       expect(select?.options).toHaveLength(1);
       expect(select?.options[0]).toMatch(/^\[1\] \d\d:\d\d turn 0 · fix it · 1 files$/u);
@@ -379,6 +403,7 @@ describe.runIf(gitAvailable())('checkpoint extension', () => {
     it('restores the entry chosen from the list', async () => {
       const s = await withPrompt();
       await s.command('checkpoint', 'list');
+
       expect(s.ui.confirms[0]?.title).toBe('Restore checkpoint 1?');
       expect(readProject(s.workspace.project, 'a.ts')).toBe('a1\n');
     });
@@ -386,6 +411,7 @@ describe.runIf(gitAvailable())('checkpoint extension', () => {
     it('posts the list without a TUI', async () => {
       const s = await withPrompt({ context: { mode: 'print', hasUI: false } });
       await s.command('checkpoint', 'list');
+
       expect(s.pi.messages).toHaveLength(1);
       expect(s.pi.messages[0]?.customType).toBe('checkpoint:list');
       expect(s.pi.messages[0]?.content).toMatch(/\[1\] \d\d:\d\d turn 0 · fix it · 1 files/u);
@@ -394,6 +420,7 @@ describe.runIf(gitAvailable())('checkpoint extension', () => {
     it('shows a diff stat and the files skipped for size', async () => {
       const s = await withPrompt();
       await s.command('checkpoint', 'diff 1');
+
       expect(s.pi.messages[0]?.customType).toBe('checkpoint:diff');
       expect(s.pi.messages[0]?.content).toContain('a.ts');
       expect(s.pi.messages[0]?.content).toContain('big.bin  skipped (size)');
@@ -402,6 +429,7 @@ describe.runIf(gitAvailable())('checkpoint extension', () => {
     it('restores a numbered checkpoint', async () => {
       const s = await withPrompt();
       await s.command('checkpoint', 'restore 1');
+
       expect(readProject(s.workspace.project, 'a.ts')).toBe('a1\n');
       expect(messagesOf(s.ui).some((m) => m.startsWith('Restored checkpoint 1 ('))).toBe(true);
     });
@@ -410,11 +438,16 @@ describe.runIf(gitAvailable())('checkpoint extension', () => {
       const s = await withPrompt();
       write(s.workspace.project, 'a.ts', 'a3\n');
       await s.command('checkpoint', 'save');
+
       expect(status(s)).toBe('⎌ 2');
+
       await s.command('checkpoint', 'save');
+
       expect(status(s)).toBe('⎌ 2');
       expect(messagesOf(s.ui)).toContain('Nothing changed since the last checkpoint.');
+
       const dir = await s.shadowDir();
+
       expect(shadowGit(dir, 'log', '-1', '--format=%s', 'refs/pi/session-a')).toContain('"reason":"manual"');
     });
 
@@ -422,6 +455,7 @@ describe.runIf(gitAvailable())('checkpoint extension', () => {
       const s = await withPrompt();
       await s.command('checkpoint', 'restore 9');
       await s.command('checkpoint', 'bogus');
+
       expect(warnings(s.ui)).toHaveLength(2);
     });
 
@@ -429,6 +463,7 @@ describe.runIf(gitAvailable())('checkpoint extension', () => {
       const s = open();
       await s.start();
       await s.command('checkpoint');
+
       expect(messagesOf(s.ui)).toContain('No checkpoints yet.');
     });
   });
@@ -441,12 +476,15 @@ describe.runIf(gitAvailable())('checkpoint extension', () => {
       await Promise.all([one.start(), two.start()]);
       await Promise.all([one.nextTurn(), two.nextTurn()]);
       await Promise.all([one.tool('write'), two.tool('write')]);
+
       expect(warnings(one.ui)).toStrictEqual([]);
       expect(warnings(two.ui)).toStrictEqual([]);
       expect(status(one)).toBe('⎌ 1');
       expect(status(two)).toBe('⎌ 1');
+
       const dir = await one.shadowDir();
       const refs = shadowGit(dir, 'for-each-ref', '--format=%(refname)', 'refs/pi/').trim().split('\n');
+
       expect(refs.toSorted()).toStrictEqual(['refs/pi/s1', 'refs/pi/s2']);
       expect(existsSync(join(dir, 'index-s1'))).toBe(true);
       expect(existsSync(join(dir, 'index-s2'))).toBe(true);
@@ -461,6 +499,7 @@ describe.runIf(gitAvailable())('checkpoint extension', () => {
         write(project, 'a.ts', 'a2');
       });
       await s.pi.emit('session_tree', { type: 'session_tree', newLeafId: 'x', oldLeafId: 'y' }, s.ctx);
+
       expect(messagesOf(s.ui)).toContain(NEWER_FILES_NOTICE);
       expect(readProject(project, 'a.ts')).toBe('a2');
     });
@@ -475,6 +514,7 @@ describe.runIf(gitAvailable())('checkpoint extension', () => {
       const empty = open({ context: { branch: [] }, workspace: s.workspace });
       await empty.start();
       await empty.pi.emit('session_tree', { type: 'session_tree', newLeafId: 'x', oldLeafId: 'y' }, empty.ctx);
+
       expect(messagesOf(s.ui)).not.toContain(NEWER_FILES_NOTICE);
       expect(messagesOf(empty.ui)).not.toContain(NEWER_FILES_NOTICE);
     });
@@ -504,12 +544,15 @@ describe.runIf(gitAvailable())('checkpoint extension', () => {
       const second = open({ workspace: first.workspace, context: { sessionId: 'new-session' } });
       await second.start();
       const refs = shadowGit(dir, 'for-each-ref', '--format=%(refname)', 'refs/pi/').trim().split('\n');
+
       expect(refs).toStrictEqual(['refs/pi/old-session']);
       expect(existsSync(join(dir, 'index-stale'))).toBe(false);
       expect(existsSync(join(dir, 'pi-last-gc'))).toBe(true);
+
       const marker = readFileSync(join(dir, 'pi-last-gc'), 'utf8');
       const third = open({ workspace: first.workspace, context: { sessionId: 'third' } });
       await third.start();
+
       expect(readFileSync(join(dir, 'pi-last-gc'), 'utf8')).toBe(marker);
     });
   });
@@ -522,6 +565,7 @@ describe.runIf(gitAvailable())('checkpoint extension', () => {
         requests.push(payload);
       });
       await s.start();
+
       expect(requests).toHaveLength(1);
     });
 
@@ -533,24 +577,33 @@ describe.runIf(gitAvailable())('checkpoint extension', () => {
       await turn(s, () => {
         write(project, 'a.ts', 'a2');
       });
+
       expect(status(s)).toBe('⎌ 1');
 
       s.pi.publish(SSH_STATUS_EVENT, { active: { host: 'devbox', path: '/srv', os: 'Linux', since: 1 } });
+
       expect(status(s)).toBe('⎌ off (ssh)');
+
       await turn(s, () => {
         write(project, 'a.ts', 'a3');
       });
+
       expect(s.pi.entries).toHaveLength(1);
+
       await s.command('undo');
       await s.command('checkpoint', 'restore 1');
+
       expect(messagesOf(s.ui).filter((m) => m === 'Checkpoints are local only; disconnect SSH first.')).toHaveLength(2);
       expect(readProject(project, 'a.ts')).toBe('a3');
 
       s.pi.publish(SSH_STATUS_EVENT, { active: null });
+
       expect(status(s)).toBe('⎌ 1');
+
       await turn(s, () => {
         write(project, 'a.ts', 'a4');
       });
+
       expect(s.pi.entries).toHaveLength(2);
     });
   });
@@ -570,6 +623,7 @@ describe('checkpoint metrics event', () => {
       write(project, 'a.ts', 'a2');
     });
     await s.command('undo');
+
     expect(seen).toStrictEqual([
       { ext: 'checkpoint', name: 'snapshot', data: { files: 1 } },
       { ext: 'checkpoint', name: 'restore', data: { files: 1 } },

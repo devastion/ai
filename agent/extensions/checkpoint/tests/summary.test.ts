@@ -1,4 +1,3 @@
-/* oxlint-disable unicorn/no-null -- commit metadata uses a null entry id */
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -15,11 +14,13 @@ import {
 describe('commit metadata', () => {
   it('round-trips through JSON', () => {
     const meta = { session: 's1', turn: 2, entryId: 'e9', reason: 'auto' } as const;
+
     expect(parseMeta(encodeMeta(meta))).toStrictEqual(meta);
   });
 
   it('accepts a null entry id', () => {
     const meta = { session: 's1', turn: 0, entryId: null, reason: 'manual' } as const;
+
     expect(parseMeta(encodeMeta(meta))).toStrictEqual(meta);
   });
 
@@ -34,6 +35,7 @@ describe('commit metadata', () => {
 describe('restore counts', () => {
   it('counts modified, restored (in the target only) and deleted (in the current files only)', () => {
     const counts = countNameStatus('M\ta.ts\nA\tb.ts\nD\tc.ts\nM\td.ts\nT\te.ts\n');
+
     expect(counts).toStrictEqual({ modified: 3, restored: 1, deleted: 1 });
     expect(describeCounts(counts)).toBe('3 modified, 1 restored, 1 deleted');
   });
@@ -53,6 +55,7 @@ describe('diff text', () => {
   it('keeps 40 lines and says how many were cut', () => {
     const text = Array.from({ length: 45 }, (_, index) => `line ${String(index)}`).join('\n');
     const lines = limitLines(`${text}\n`).split('\n');
+
     expect(lines).toHaveLength(41);
     expect(lines.at(-1)).toBe('… 5 more lines');
   });

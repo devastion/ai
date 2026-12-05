@@ -1,4 +1,4 @@
-/* oxlint-disable typescript/require-await, require-await, vitest/prefer-to-be-falsy -- booleans are asserted with toStrictEqual on the value */
+/* oxlint-disable typescript/require-await, require-await -- booleans are asserted with toStrictEqual on the value */
 import { chmodSync, existsSync, readFileSync, rmSync, statSync, utimesSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -62,6 +62,7 @@ describe.runIf(gitAvailable())('takeSnapshot', () => {
     write(workspace.project, 'a.ts', 'one');
     write(workspace.project, 'src/b.ts', 'two');
     const outcome = await created(shadow);
+
     expect(existsSync(join(workspace.project, '.git'))).toBe(false);
     expect(outcome.filesChanged).toBe(2);
     await expect(filesIn(shadow, outcome.tree)).resolves.toStrictEqual(['a.ts', 'src/b.ts']);
@@ -72,10 +73,13 @@ describe.runIf(gitAvailable())('takeSnapshot', () => {
     write(workspace.project, 'a.ts', 'one');
     const first = await created(shadow);
     const second = await snap(shadow);
+
     expect(second).toStrictEqual({ kind: 'reused', commit: first.commit, tree: first.tree });
     await expect(readChain(shadow)).resolves.toHaveLength(1);
+
     write(workspace.project, 'a.ts', 'changed');
     await created(shadow);
+
     await expect(readChain(shadow)).resolves.toHaveLength(2);
   });
 
@@ -96,6 +100,7 @@ describe.runIf(gitAvailable())('takeSnapshot', () => {
     write(project, '.gitignore', 'out.log\n');
     write(project, 'custom.tmp', 'x');
     const outcome = await created(shadow, { ...defaultConfig(), extraExcludes: ['*.tmp'] });
+
     await expect(filesIn(shadow, outcome.tree)).resolves.toStrictEqual(['.env.example', '.gitignore', 'keep.ts']);
   });
 
@@ -104,6 +109,7 @@ describe.runIf(gitAvailable())('takeSnapshot', () => {
     write(workspace.project, 'small.ts', 'x');
     write(workspace.project, 'big.bin', Buffer.alloc(8 * MB));
     const outcome = await created(shadow);
+
     expect(outcome.skipped).toStrictEqual(['big.bin']);
     await expect(filesIn(shadow, outcome.tree)).resolves.toStrictEqual(['small.ts']);
   });
@@ -115,6 +121,7 @@ describe.runIf(gitAvailable())('takeSnapshot', () => {
     await created(shadow);
     write(workspace.project, 'data.bin', Buffer.alloc(8 * MB));
     const outcome = await created(shadow);
+
     await expect(filesIn(shadow, outcome.tree)).resolves.toStrictEqual(['other.ts']);
   });
 
@@ -125,6 +132,7 @@ describe.runIf(gitAvailable())('takeSnapshot', () => {
     await created(shadow);
     rmSync(join(workspace.project, 'b.ts'));
     const outcome = await created(shadow);
+
     await expect(filesIn(shadow, outcome.tree)).resolves.toStrictEqual(['a.ts']);
   });
 
@@ -133,6 +141,7 @@ describe.runIf(gitAvailable())('takeSnapshot', () => {
     write(workspace.project, 'a.ts', '1');
     write(workspace.project, 'b.ts', '2');
     const outcome = await snap(shadow, { ...defaultConfig(), maxFiles: 1 });
+
     expect(outcome).toStrictEqual({ kind: 'too-many', count: 2 });
     await expect(readChain(shadow)).resolves.toHaveLength(0);
   });
@@ -161,6 +170,7 @@ describe.runIf(gitAvailable())('takeSnapshot', () => {
     await created(shadow);
     write(project, 'a.ts', 'four');
     await created(shadow);
+
     expect(statSync(indexPath).mtimeMs).toBe(indexBefore.mtime);
     expect(readFileSync(indexPath).toString('hex')).toBe(indexBefore.bytes);
     expect(userGit(project, 'status', '--porcelain=v2', '--branch')).toBe(before.status);
@@ -184,6 +194,7 @@ describe.runIf(gitAvailable())('takeSnapshot', () => {
     chmodSync(join(shadow.dir, 'hooks/pre-commit'), 0o755);
     write(project, 'a.ts', 'two');
     await created(shadow);
+
     expect(existsSync(marker)).toBe(false);
   });
 });

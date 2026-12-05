@@ -1,4 +1,3 @@
-/* oxlint-disable unicorn/no-null -- commit metadata uses a null entry id */
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -32,12 +31,14 @@ const notes = new Map([
 describe('buildItems', () => {
   it('numbers from the oldest and lists the newest first', () => {
     const items = buildItems(chain, notes);
+
     expect(items.map((item) => item.n)).toStrictEqual([4, 3, 2, 1]);
     expect(items.map((item) => item.tree)).toStrictEqual(['t4', 't3', 't2', 't1']);
   });
 
   it('labels snapshots that have no prompt', () => {
     const items = buildItems(chain, notes);
+
     expect(items.find((item) => item.n === 3)?.prompt).toBe('before restore');
     expect(items.find((item) => item.n === 4)?.prompt).toBe('manual snapshot');
   });
@@ -46,6 +47,7 @@ describe('buildItems', () => {
 describe('formatItem', () => {
   it('formats [n] time turn prompt files', () => {
     const first = buildItems(chain, notes).find((item) => item.n === 1);
+
     expect(first).toBeDefined();
     expect(formatItem(first as NonNullable<typeof first>)).toBe(
       `[1] ${formatClock(1_700_000_060)} turn 1 · fix the parser · 3 files`,
@@ -55,11 +57,13 @@ describe('formatItem', () => {
   it('cuts the prompt at 50 characters', () => {
     const second = buildItems(chain, notes).find((item) => item.n === 2);
     const line = formatItem(second as NonNullable<typeof second>);
+
     expect(line).toContain(` · ${'x'.repeat(49)}… · 1 files`);
   });
 
   it('shows ? when the file count is unknown', () => {
     const fourth = buildItems(chain, notes).find((item) => item.n === 4);
+
     expect(formatItem(fourth as NonNullable<typeof fourth>)).toMatch(/ · \? files$/u);
   });
 
@@ -80,7 +84,9 @@ describe('selection', () => {
   it('picks the newest snapshot whose tree differs', () => {
     expect(newestDiffering(items, 't4')?.tree).toBe('t3');
     expect(newestDiffering(items, 'tX')?.tree).toBe('t4');
+
     const single = buildItems([record('t1', 1)], notes);
+
     expect(newestDiffering(single, 't1')).toBeUndefined();
   });
 

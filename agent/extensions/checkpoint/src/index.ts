@@ -2,9 +2,8 @@ import {
   completeSubcommands,
   describeError,
   isRecord,
-  parseSshStatus,
-  SSH_STATUS_EVENT,
-  SSH_STATUS_REQUEST_EVENT,
+  requestSshStatus,
+  subscribeSshStatus,
 } from '@devastion/pi-lib';
 import { agentConfigPath } from '@devastion/pi-lib/config';
 import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
@@ -78,13 +77,10 @@ export function createCheckpoint(deps: SessionDeps): Checkpoint {
 
       pi.on('session_start', async (_event, ctx) => {
         unsubscribe?.();
-        unsubscribe = pi.events.on(SSH_STATUS_EVENT, (payload) => {
-          const status = parseSshStatus(payload);
-          if (status !== undefined) {
-            state.setSsh(status.active);
-          }
+        unsubscribe = subscribeSshStatus(pi.events, (status) => {
+          state.setSsh(status.active);
         });
-        pi.events.emit(SSH_STATUS_REQUEST_EVENT, {});
+        requestSshStatus(pi.events);
         try {
           await state.start(ctx);
         } catch (error: unknown) {
@@ -140,7 +136,6 @@ export function createCheckpoint(deps: SessionDeps): Checkpoint {
 }
 
 /** Snapshots project files before each file-changing turn so `/undo` can restore them. */
-// oxlint-disable-next-line import/no-default-export -- pi loads an extension through its default export
 export default function checkpoint(pi: ExtensionAPI): void {
   createCheckpoint(realDeps()).install(pi);
 }

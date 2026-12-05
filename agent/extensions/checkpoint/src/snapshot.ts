@@ -29,7 +29,6 @@ async function classify(
   const result: Classified = { keep: [], large: [], vanished: [] };
   for (let start = 0; start < paths.length; start += STAT_BATCH) {
     const batch = paths.slice(start, start + STAT_BATCH);
-    // oxlint-disable-next-line eslint/no-await-in-loop -- batches bound the number of open file handles
     const infos = await Promise.all(
       batch.map(async (path) => {
         const info = await tryLstat(join(workTree, path));

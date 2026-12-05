@@ -1,4 +1,3 @@
-/* oxlint-disable vitest/prefer-to-be-truthy, vitest/prefer-to-be-falsy, vitest/prefer-to-be -- boolean results are asserted with toStrictEqual on the value */
 import { describe, expect, it } from 'vitest';
 
 import type { SnapshotRecord } from '../src/list.ts';
@@ -23,6 +22,7 @@ describe('planRewrite', () => {
 
   it('keeps the newest commits, oldest first, with the same trees', () => {
     const plan = planRewrite(chainOf(101), 100);
+
     expect(plan).toHaveLength(100);
     expect(plan?.at(0)?.tree).toBe('t1');
     expect(plan?.at(-1)?.tree).toBe('t100');

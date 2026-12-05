@@ -1,5 +1,5 @@
 /* oxlint-disable typescript/require-await, require-await -- test doubles return resolved promises */
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { parseConfig } from '../src/config.ts';
@@ -86,8 +86,4 @@ export function messagesOf(ui: FakeUi): string[] {
 export function readProject(project: string, path: string): string | undefined {
   const full = join(project, path);
   return existsSync(full) ? readFileSync(full, 'utf8') : undefined;
-}
-
-export function shadowFiles(dir: string): string[] {
-  return existsSync(dir) ? readdirSync(dir) : [];
 }

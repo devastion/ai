@@ -1,4 +1,3 @@
-/* oxlint-disable vitest/prefer-to-be-truthy, vitest/prefer-to-be-falsy -- booleans are asserted with toStrictEqual on the value */
 import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -59,8 +58,11 @@ describe.runIf(gitAvailable())('restore', () => {
     rmSync(join(project, 'b.ts'));
     write(project, 'c.ts', 'c1');
     const plan = await planRestore(shadow, config, tree);
+
     expect(plan.kind === 'ready' && plan.counts).toStrictEqual({ modified: 1, restored: 1, deleted: 1 });
+
     await applyRestore(shadow, config, { targetTree: tree, meta });
+
     expect(read(project, 'a.ts')).toBe('a1');
     expect(read(project, 'b.ts')).toBe('b1');
     expect(read(project, 'c.ts')).toBeUndefined();
@@ -71,8 +73,11 @@ describe.runIf(gitAvailable())('restore', () => {
     write(workspace.project, 'a.ts', 'a1');
     const tree = await snapshotTree(shadow);
     write(workspace.project, 'a.ts', 'a2');
+
     await expect(applyRestore(shadow, config, { targetTree: tree, meta })).resolves.toBe(true);
+
     const chain = await readChain(shadow);
+
     expect(chain).toHaveLength(2);
     expect(chain.at(-1)?.message).toContain('"reason":"pre-restore"');
     // Restoring to where the files already are adds nothing.
@@ -84,6 +89,7 @@ describe.runIf(gitAvailable())('restore', () => {
     const { workspace, shadow } = await setup();
     write(workspace.project, 'a.ts', 'a1');
     const tree = await snapshotTree(shadow);
+
     await expect(applyRestore(shadow, config, { targetTree: tree, meta })).resolves.toBe(false);
     await expect(readChain(shadow)).resolves.toHaveLength(1);
   });
@@ -99,6 +105,7 @@ describe.runIf(gitAvailable())('restore', () => {
     write(project, 'out.log', 'log2');
     write(project, '.env', 'SECRET=1');
     await applyRestore(shadow, config, { targetTree: tree, meta });
+
     expect(read(project, 'a.ts')).toBe('a1');
     expect(read(project, 'out.log')).toBe('log2');
     expect(read(project, '.env')).toBe('SECRET=1');
@@ -118,6 +125,7 @@ describe.runIf(gitAvailable())('restore', () => {
     const index = readFileSync(join(project, '.git', 'index')).toString('hex');
     const heads = userGit(project, 'branch', '--list', '-vv');
     await applyRestore(shadow, config, { targetTree: tree, meta });
+
     expect(read(project, 'a.ts')).toBe('a2');
     expect(readFileSync(join(project, '.git', 'index')).toString('hex')).toBe(index);
     expect(userGit(project, 'branch', '--list', '-vv')).toBe(heads);
@@ -130,6 +138,7 @@ describe.runIf(gitAvailable())('restore', () => {
     write(workspace.project, 'a.ts', 'a1\n');
     const tree = await snapshotTree(shadow);
     write(workspace.project, 'a.ts', 'a1\nmore\n');
+
     await expect(diffSinceCheckpoint(shadow, config, tree)).resolves.toContain('a.ts');
   });
 });
