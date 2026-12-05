@@ -37,8 +37,11 @@ describe('tracker', () => {
   it('reports untracked, then unchanged after a read', () => {
     const tracker = make();
     const path = file('a.ts', 'one');
+
     expect(tracker.inspect(path).state).toBe('untracked');
+
     tracker.record(path, 'read');
+
     expect(tracker.inspect(path).state).toBe('unchanged');
   });
 
@@ -47,8 +50,11 @@ describe('tracker', () => {
     const path = file('a.ts', 'one');
     tracker.record(path, 'read');
     file('a.ts', 'two');
+
     expect(tracker.inspect(path).state).toBe('outside');
+
     tracker.record(path, 'read');
+
     expect(tracker.inspect(path).state).toBe('unchanged');
   });
 
@@ -60,6 +66,7 @@ describe('tracker', () => {
     file('a.ts', 'two!', 2000);
     tracker.afterBash('1', 'prettier --write a.ts');
     const inspection = tracker.inspect(path);
+
     expect(inspection.state).toBe('bash');
     expect(inspection.bashCommand).toBe('prettier --write a.ts');
   });
@@ -72,6 +79,7 @@ describe('tracker', () => {
     file('a.ts', 'two!', 2000);
     tracker.afterBash('1', 'fmt');
     file('a.ts', 'three', 3000);
+
     expect(tracker.inspect(path).state).toBe('outside');
   });
 
@@ -82,6 +90,7 @@ describe('tracker', () => {
     tracker.beginBash('1');
     utimesSync(path, 2000, 2000);
     tracker.afterBash('1', 'touch a.ts');
+
     expect(tracker.inspect(path).state).toBe('unchanged');
   });
 
@@ -93,6 +102,7 @@ describe('tracker', () => {
     tracker.beginBash('1');
     file('a.ts', 'edited by bash too', 3000);
     tracker.afterBash('1', 'pnpm test');
+
     expect(tracker.inspect(path).state).toBe('outside');
   });
 
@@ -102,12 +112,14 @@ describe('tracker', () => {
     tracker.record(path, 'read');
     file('a.ts', 'two!', 2000);
     tracker.afterBash('unknown', 'fmt');
+
     expect(tracker.inspect(path).state).toBe('outside');
   });
 
   it('does not track a directory', () => {
     const tracker = make();
     tracker.record(dir, 'read');
+
     expect(tracker.has(dir)).toBeFalsy();
   });
 
@@ -121,6 +133,7 @@ describe('tracker', () => {
       { maxFiles: 10, maxBytes: 10 },
     );
     fake.record('/x', 'read');
+
     expect(fake.has('/x')).toBeFalsy();
   });
 
@@ -129,6 +142,7 @@ describe('tracker', () => {
     const path = file('a.ts', 'one', 1000);
     tracker.record(path, 'self');
     file('a.ts', 'edited', 2000);
+
     expect(tracker.inspect(path).state).toBe('outside');
   });
 
@@ -136,6 +150,7 @@ describe('tracker', () => {
     const tracker = createTracker(realFs, { maxFiles: 10, maxBytes: 10 });
     const path = file('big.bin', 'x'.repeat(11));
     tracker.record(path, 'read');
+
     expect(tracker.has(path)).toBeFalsy();
     expect(tracker.inspect(path).state).toBe('untracked');
   });
@@ -149,6 +164,7 @@ describe('tracker', () => {
     // a becomes the most recently used
     tracker.inspect(paths[0] ?? '');
     tracker.record(paths[3] ?? '', 'read');
+
     expect(tracker.size()).toBe(3);
     expect(tracker.has(paths[1] ?? '')).toBeFalsy();
     expect(tracker.has(paths[0] ?? '')).toBeTruthy();
@@ -159,6 +175,7 @@ describe('tracker', () => {
     const path = file('a.ts', 'one');
     mkdirSync(join(dir, 'sub'));
     symlinkSync(path, join(dir, 'sub', 'link.ts'));
+
     expect(tracker.resolvePath(dir, 'sub/link.ts')).toBe(path);
     expect(tracker.resolvePath(dir, 'nope.ts')).toBeUndefined();
   });

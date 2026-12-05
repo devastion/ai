@@ -58,7 +58,6 @@ export type Tracker = {
 
 function statOrUndefined(path: string): Stat | undefined {
   try {
-    // oxlint-disable-next-line node/no-sync -- the injected TrackerFs contract is synchronous
     const stats = statSync(path);
     return { mtimeMs: stats.mtimeMs, size: stats.size, isFile: stats.isFile() };
   } catch {
@@ -68,7 +67,6 @@ function statOrUndefined(path: string): Stat | undefined {
 
 function readOrUndefined(path: string): Uint8Array | undefined {
   try {
-    // oxlint-disable-next-line node/no-sync -- the injected TrackerFs contract is synchronous
     return readFileSync(path);
   } catch {
     return undefined;
@@ -77,7 +75,6 @@ function readOrUndefined(path: string): Uint8Array | undefined {
 
 function realpathOrUndefined(path: string): string | undefined {
   try {
-    // oxlint-disable-next-line node/no-sync -- the injected TrackerFs contract is synchronous
     return realpathSync(path);
   } catch {
     return undefined;

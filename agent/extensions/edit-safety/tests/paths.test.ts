@@ -46,9 +46,12 @@ describe('edit-safety path forms', () => {
     const h = await started();
     put('a.ts', 'one', 1000);
     await h.read('@a.ts');
+
     await expect(h.write('a.ts')).resolves.toBeUndefined();
+
     put('a.ts', 'two', 2000);
     const reply = await h.write('a.ts');
+
     expect(reply).toMatchObject({ block: true });
   });
 
@@ -56,9 +59,12 @@ describe('edit-safety path forms', () => {
     const h = await started();
     put('a.ts', 'one', 1000);
     await h.read('~/a.ts');
+
     await expect(h.write(join(home, 'a.ts'))).resolves.toBeUndefined();
+
     put('a.ts', 'two', 2000);
     const reply = await h.write('~/a.ts');
+
     expect(reply).toMatchObject({ block: true });
   });
 
@@ -68,6 +74,7 @@ describe('edit-safety path forms', () => {
     await h.read(`file://${path}`);
     put('a.ts', 'two', 2000);
     const reply = await h.edit(path);
+
     expect(reply).toMatchObject({ block: true });
   });
 
@@ -77,6 +84,7 @@ describe('edit-safety path forms', () => {
     await h.read(path.replace('my file', 'my\u00A0file'));
     put('my file.ts', 'two', 2000);
     const reply = await h.edit(path);
+
     expect(reply).toMatchObject({ block: true });
   });
 });

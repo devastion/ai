@@ -1,4 +1,4 @@
-/* oxlint-disable require-await, typescript/explicit-function-return-type, typescript/explicit-module-boundary-types -- the harness wires a whole fake session; its return type is inferred */
+/* oxlint-disable require-await, typescript/explicit-module-boundary-types -- the harness wires a whole fake session; its return type is inferred */
 import { createFakePiCore, createUiRecord, recordingUi } from '@devastion/pi-lib/testing';
 
 import { createEditSafety } from '../src/index.ts';

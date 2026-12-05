@@ -1,10 +1,8 @@
-/* oxlint-disable eslint/no-param-reassign -- the session state is a mutable holder that these helpers update */
 import {
   completeSubcommands,
   emitMetric,
-  parseSshStatus,
-  SSH_STATUS_EVENT,
-  SSH_STATUS_REQUEST_EVENT,
+  requestSshStatus,
+  subscribeSshStatus,
 } from '@devastion/pi-lib';
 import type {
   ExtensionAPI,
@@ -94,13 +92,10 @@ function describeSwitch(state: State, sub: 'on' | 'off'): string {
 }
 
 function followSsh(pi: ExtensionAPI, state: State): () => void {
-  const unsubscribe = pi.events.on(SSH_STATUS_EVENT, (payload) => {
-    const status = parseSshStatus(payload);
-    if (status !== undefined) {
-      state.ssh = status.active;
-    }
+  const unsubscribe = subscribeSshStatus(pi.events, (status) => {
+    state.ssh = status.active;
   });
-  pi.events.emit(SSH_STATUS_REQUEST_EVENT, {});
+  requestSshStatus(pi.events);
   return unsubscribe;
 }
 
@@ -250,7 +245,6 @@ export function createEditSafety(pi: ExtensionAPI, deps: Deps): void {
   });
 }
 
-// oxlint-disable-next-line import/no-default-export -- pi loads the default export of the extension entry
 export default function editSafety(pi: ExtensionAPI): void {
   createEditSafety(pi, { fs: realFs, configPath });
 }

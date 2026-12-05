@@ -51,12 +51,14 @@ describe('decide', () => {
 
   it('cuts the command to 80 characters', () => {
     const reason = blocked('bash', 'write', { bashCommand: 'x'.repeat(200) });
+
     expect(reason).toContain(`\`${'x'.repeat(80)}\``);
   });
 
   it('blocks edit and write after an outside change, with the time', () => {
     const message =
       '/r/a.ts changed outside this session since you last read it (at 09:05:07). Re-read it before editing; someone may have edited it.';
+
     expect(blocked('outside', 'edit')).toBe(message);
     expect(blocked('outside', 'write')).toBe(message);
   });
