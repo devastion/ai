@@ -56,13 +56,6 @@ import { upgradePrompt } from './prompts/code/upgrade.ts';
 import { docsPrompt } from './prompts/docs/docs.ts';
 import { reportPrompt } from './prompts/docs/report.ts';
 import { specPrompt } from './prompts/docs/spec.ts';
-import { ciPrompt } from './prompts/git/ci.ts';
-import { commitPrompt } from './prompts/git/commit.ts';
-import { prPrompt } from './prompts/git/pr.ts';
-import { readyPrompt } from './prompts/git/ready.ts';
-import { releaseNotesPrompt } from './prompts/git/release-notes.ts';
-import { resolveConflictsPrompt } from './prompts/git/resolve-conflicts.ts';
-import { triagePrompt } from './prompts/git/triage.ts';
 import { nixPrompt } from './prompts/infra/nix.ts';
 import { logsPrompt } from './prompts/ops/logs.ts';
 import { postmortemPrompt } from './prompts/ops/postmortem.ts';
@@ -213,8 +206,6 @@ export const prompts: readonly PromptEntry[] = [
   { name: 'test', doc: testPrompt },
   { name: 'docs', doc: docsPrompt },
   { name: 'report', doc: reportPrompt },
-  { name: 'commit', doc: commitPrompt },
-  { name: 'pr', doc: prPrompt },
   { name: 'logs', doc: logsPrompt },
   { name: 'review', doc: reviewPrompt },
   { name: 'security', doc: securityPrompt },
@@ -233,11 +224,6 @@ export const prompts: readonly PromptEntry[] = [
   { name: 'postmortem', doc: postmortemPrompt },
   { name: 'verify', doc: verifyPrompt },
   { name: 'threat-model', doc: threatModelPrompt },
-  { name: 'ready', doc: readyPrompt },
-  { name: 'release-notes', doc: releaseNotesPrompt },
-  { name: 'resolve-conflicts', doc: resolveConflictsPrompt },
   { name: 'nix', doc: nixPrompt },
-  { name: 'ci', doc: ciPrompt },
-  { name: 'triage', doc: triagePrompt },
   { name: 'script', doc: scriptPrompt },
 ];

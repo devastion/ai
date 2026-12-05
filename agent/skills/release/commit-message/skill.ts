@@ -11,7 +11,7 @@ export const commitMessage: Doc = skillDoc({
   title: 'Commit message',
   intro: [
     p(
-      `Turn the working tree into small commits with messages that explain why. ${code('/commit')} writes one message for the staged changes. ${code('/commit atomic')} splits tracked changes into commits by file, and ${code('/commit atomic hunks')} also splits files by hunk, after approval. Use this skill for manual hunk-level work or when the user wants to write the commits by hand.`,
+      `Write focused commit messages that explain why. ${code('/commit')} currently drafts a plan from existing staged changes but cannot execute commits. ${code('--mono')} selects one commit and ${code('--atomic')} selects an atomic sequence. Use ${code('--conventional')} or ${code('--imperative')} to choose a style. The manual workflow below is separate and may stage working-tree changes when the user asks for that work.`,
     ),
   ],
   defaults: [
@@ -23,7 +23,7 @@ export const commitMessage: Doc = skillDoc({
   workflow: [
     ol([
       'Group changes by purpose. One purpose is one commit. Unrelated changes (feature, fix, formatting, dependency bump) are separate commits.',
-      `Pick the style the way ${code('/commit')} does: Conventional Commits when more than half of the last 30 subjects use it, otherwise imperative. ${code('check-message.ts')} applies the same rule.`,
+      `Use the requested style, or detect it from history: conventional when more than half of the last 30 non-merge subjects have a lowercase conventional-shaped prefix (including types outside the allowed list), otherwise imperative, including when history is unavailable. ${code('check-message.py')} applies the same rule; new messages must use the allowed types below.`,
       'Stage the paths of one group.',
       item(
         'Write the message:',
@@ -43,7 +43,7 @@ export const commitMessage: Doc = skillDoc({
     ul([
       `${code('git diff --cached --stat')} lists only the intended paths before each commit.`,
       `${code('git status --short')} is empty, or shows only changes you left out on purpose, after the last commit.`,
-      `${code('node scripts/check-message.ts HEAD')} prints ${code('PASS')} after each commit (resolve ${code('scripts/')} against this skill's directory). It detects the style, then checks the subject form, length and period, the blank line, body wrap and the ${code('!')} and ${code('BREAKING CHANGE:')} pair. Check a draft before you commit with ${code('node scripts/check-message.ts <file>')} or ${code('-')} for stdin. Force a style with ${code('--style conventional')} or ${code('--style imperative')}.`,
+      `${code('python3 scripts/check-message.py HEAD')} prints ${code('PASS')} after each commit (resolve ${code('scripts/')} against this skill's directory). It detects the style, then checks the subject form, length and period, the blank line, body wrap and the ${code('!')} and ${code('BREAKING CHANGE:')} pair. Check a draft before you commit with ${code('python3 scripts/check-message.py <file>')} or ${code('-')} for stdin. Force a style with ${code('--style conventional')} or ${code('--style imperative')}.`,
     ]),
   ],
   gotchas: [
