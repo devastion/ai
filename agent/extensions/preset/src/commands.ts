@@ -4,11 +4,12 @@ import type { ExtensionAPI, ExtensionContext } from '@earendil-works/pi-coding-a
 import { unavailableReason } from './apply.ts';
 import type { Session } from './session.ts';
 import { resolveTiers } from './tiers.ts';
-import { TIERS } from './types.ts';
+import { TIERS, isTier } from './types.ts';
 
 const SUBCOMMANDS = [
   { value: 'status', description: 'Show the active preset and its tiers' },
   { value: 'list', description: 'List the presets' },
+  { value: 'main', description: 'Switch only the main model to a tier' },
 ] as const;
 
 function listLines(session: Session, ctx: ExtensionContext): string[] {
@@ -30,8 +31,9 @@ function statusText(session: Session, pi: ExtensionAPI, ctx: ExtensionContext): 
   if (active === undefined) {
     return 'No preset active.';
   }
-  const { entry, tiers } = active;
-  const main = tiers[entry.preset.main.tier];
+  const { entry } = active;
+  const main = entry.preset.tiers[entry.preset.main.tier];
+  const actual = ctx.model === undefined ? 'none' : `${ctx.model.provider}/${ctx.model.id}`;
   // Re-resolve so a login since the last apply shows up.
   const fresh = resolveTiers(entry.preset, ctx.modelRegistry).map;
   const tierLines = TIERS.map((tier) => {
@@ -40,7 +42,8 @@ function statusText(session: Session, pi: ExtensionAPI, ctx: ExtensionContext): 
   });
   return [
     `Preset: ${entry.name} (${entry.source})`,
-    `Main: ${main.provider}/${main.model}, thinking ${pi.getThinkingLevel()}`,
+    `Main: ${actual}, thinking ${pi.getThinkingLevel()}`,
+    `Configured main: ${entry.preset.main.tier} → ${main.provider}/${main.model}`,
     ...tierLines,
     'Subagents: tier overrides on Agent tool calls (mechanism B); @mentions, schedules, RPC and workflows inherit the parent model',
   ].join('\n');
@@ -57,10 +60,27 @@ async function select(session: Session, ctx: ExtensionContext): Promise<string |
   return choice === undefined ? undefined : names[lines.indexOf(choice)];
 }
 
+function selectsNamedMain(words: readonly string[], session: Session): boolean {
+  return (
+    session.presets().has('main') &&
+    ['main', 'main --session', '--session main'].includes(words.join(' '))
+  );
+}
+
 export function registerPresetCommand(pi: ExtensionAPI, session: Session): void {
   pi.registerCommand('preset', {
-    description: 'Switch the model provider: /preset [name|status|list] [--session]',
+    description: 'Switch presets or the main model: /preset [name|status|list|main] [--session]',
     getArgumentCompletions: (prefix: string) => {
+      const match = /^main\s+(?<tier>[^\s]*)$/u.exec(prefix);
+      if (match !== null) {
+        const items = TIERS.filter((tier) => tier.startsWith(match.groups?.['tier'] ?? '')).map(
+          (tier) => ({
+            value: `main ${tier}`,
+            label: `main ${tier}`,
+          }),
+        );
+        return items.length === 0 ? null : items;
+      }
       const names = [...session.presets().values()].map((e) => ({
         value: e.name,
         description: e.preset.description,
@@ -70,7 +90,14 @@ export function registerPresetCommand(pi: ExtensionAPI, session: Session): void 
     handler: async (args, ctx) => {
       const words = args.trim().split(/\s+/u).filter(Boolean);
       const first = words.find((word) => word !== '--session');
-      if (first === 'status') {
+      if (first === 'main' && !selectsNamedMain(words, session)) {
+        const [, tier, ...extra] = words;
+        if (extra.length > 0 || !isTier(tier)) {
+          ctx.ui.notify('Usage: /preset main <strong|mid|cheap>', 'error');
+        } else {
+          await session.switchMain(ctx, tier);
+        }
+      } else if (first === 'status') {
         ctx.ui.notify(statusText(session, pi, ctx), 'info');
       } else if (first === 'list') {
         ctx.ui.notify(listLines(session, ctx).join('\n') || 'No presets defined', 'info');

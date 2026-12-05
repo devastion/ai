@@ -10,14 +10,15 @@ import type {
   ModelRegistry,
 } from '@earendil-works/pi-coding-agent';
 
-import { applyPreset } from './apply.ts';
+import { applyPreset, noCredentials } from './apply.ts';
 import type { ApplyDeps, ApplyReport } from './apply.ts';
 import { loadConfig } from './config.ts';
 import type { PresetConfig } from './config.ts';
 import { loadPresets } from './load.ts';
 import type { LoadedPresets } from './load.ts';
 import { STATE_ENTRY, confirmedOnBranch, resolveStartup, writeStateFile } from './state.ts';
-import type { PresetEntry, TierMap } from './types.ts';
+import { resolveTier } from './tiers.ts';
+import type { PresetEntry, Tier, TierMap } from './types.ts';
 
 const STATUS_KEY = 'preset';
 
@@ -42,6 +43,7 @@ export type Session = {
   readonly projectDir: () => string | undefined;
   readonly reload: (ctx: ExtensionContext) => Promise<void>;
   readonly activate: (ctx: ExtensionContext, name: string, mode: ApplyMode) => Promise<boolean>;
+  readonly switchMain: (ctx: ExtensionContext, tier: Tier) => Promise<void>;
   readonly startup: (ctx: ExtensionContext, reason: string) => Promise<void>;
   readonly publish: () => void;
   readonly settled: (ctx: ExtensionContext) => Promise<void>;
@@ -195,6 +197,36 @@ export class PresetSession implements Session {
     }
     await this.commit(ctx, { entry, tiers: report.tiers }, report, mode);
     return true;
+  }
+
+  public async switchMain(ctx: ExtensionContext, tier: Tier): Promise<void> {
+    if (!ctx.isIdle()) {
+      ctx.ui.notify('Cannot switch the main model while the agent is running', 'warning');
+      return;
+    }
+    if (this.current === undefined) {
+      ctx.ui.notify('No preset active.', 'warning');
+      return;
+    }
+    const { resolved, model } = resolveTier(
+      this.current.entry.preset.tiers[tier],
+      ctx.modelRegistry,
+    );
+    if (model === undefined) {
+      ctx.ui.notify(`${resolved.provider}/${resolved.model} is not registered`, 'error');
+      return;
+    }
+    if (!resolved.available) {
+      ctx.ui.notify(noCredentials(resolved.provider), 'error');
+      return;
+    }
+    const thinking = this.pi.getThinkingLevel();
+    if (!(await this.pi.setModel(model))) {
+      ctx.ui.notify(noCredentials(resolved.provider), 'error');
+      return;
+    }
+    this.pi.setThinkingLevel(thinking);
+    ctx.ui.notify(`Main model: ${resolved.provider}/${resolved.model}`, 'info');
   }
 
   private async commit(
