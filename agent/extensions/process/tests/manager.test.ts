@@ -24,6 +24,7 @@ describe('process manager start', () => {
       command: node(`console.log("booting"); setTimeout(() => console.log("server listening"), 100); ${IDLE}`),
       ready: { pattern: 'listening' },
     });
+
     expect(result).toMatchObject({ isError: false });
     expect(result.text).toMatch(/^web ready in \d+\.\ds \(pid \d+\)\nbooting\nserver listening$/u);
     expect(manager.running().map((job) => job.name)).toStrictEqual(['web']);
@@ -38,6 +39,7 @@ describe('process manager start', () => {
       command: node(`require("net").createServer().listen(${String(port)}, "127.0.0.1"); ${IDLE}`),
       ready: { port },
     });
+
     expect(result.text).toMatch(/^api ready in /u);
     expect(manager.status().running[0]).toMatchObject({ name: 'api', port });
   });
@@ -51,6 +53,7 @@ describe('process manager start', () => {
       command: node(`require("net").createServer().listen(${String(port)}, "::1"); ${IDLE}`),
       ready: { port },
     });
+
     expect(result.text).toMatch(/^v6 ready in /u);
   });
 
@@ -61,6 +64,7 @@ describe('process manager start', () => {
       root: dir,
       command: node(`console.log("hello"); ${IDLE}`),
     });
+
     expect(result).toMatchObject({ isError: false });
     expect(result.text).toMatch(/^watch started \(pid \d+\)\nhello$/u);
   });
@@ -73,6 +77,7 @@ describe('process manager start', () => {
       command: node('console.log("boom"); process.exit(3)'),
       ready: { pattern: 'never' },
     });
+
     expect(result).toMatchObject({ isError: true });
     expect(result.text).toMatch(/^bad exited with code 3 after \d+\.\ds\nboom$/u);
     // The start result told the agent, so no exit notice is due.
@@ -87,6 +92,7 @@ describe('process manager start', () => {
       command: node(`console.log("warming"); ${IDLE}`),
       ready: { pattern: 'never', timeoutSec: 0.3 },
     });
+
     expect(result).toStrictEqual({
       text: 'slow is running but not ready after 0.3s\nwarming',
       isError: false,
@@ -104,6 +110,7 @@ describe('process manager start', () => {
       { name: 'gone', root: dir, command: node(IDLE), ready: { pattern: 'never' } },
       controller.signal,
     );
+
     expect(result).toStrictEqual({ text: 'start aborted; gone stopped', isError: true });
     expect(manager.get('gone')?.state).toBe('exited');
   });
@@ -112,16 +119,23 @@ describe('process manager start', () => {
     const { manager, dir } = await setup({ maxProcesses: 1 });
     const base = { root: dir, command: node(IDLE) };
     const bad = await manager.start({ ...base, name: 'Bad Name' });
+
     expect(bad).toMatchObject({ isError: true });
+
     const first = await manager.start({ ...base, name: 'one' });
+
     expect(first).toMatchObject({ isError: false });
+
     const pid = manager.get('one')?.pid;
     const duplicate = await manager.start({ ...base, name: 'one' });
+
     expect(duplicate).toStrictEqual({
       text: `one is already running (pid ${String(pid)}). Use restart or another name.`,
       isError: true,
     });
+
     const crowded = await manager.start({ ...base, name: 'two' });
+
     expect(crowded.text).toContain('maxProcesses');
   });
 
@@ -129,10 +143,15 @@ describe('process manager start', () => {
     const { manager, dir } = await setup();
     const base = { root: dir, command: node(IDLE) };
     const outside = await manager.start({ ...base, name: 'a', cwd: '..' });
+
     expect(outside.text).toContain('outside the project');
+
     const missing = await manager.start({ ...base, name: 'a', cwd: 'nope' });
+
     expect(missing.text).toContain('does not exist');
+
     const inside = await manager.start({ ...base, name: 'a', cwd: '.' });
+
     expect(inside).toMatchObject({ isError: false });
   });
 
@@ -141,6 +160,7 @@ describe('process manager start', () => {
     await manager.start({ name: 'once', root: dir, command: node('process.exit(0)') });
     await sleep(100);
     const again = await manager.start({ name: 'once', root: dir, command: node(IDLE) });
+
     expect(again).toMatchObject({ isError: false });
   });
 
@@ -148,12 +168,15 @@ describe('process manager start', () => {
     const { manager, dir } = await setup();
     const base = { name: 'twin', root: dir, command: node(IDLE) };
     const results = await Promise.all([manager.start(base), manager.start(base)]);
+
     expect(results.map((result) => result.isError).toSorted((a, b) => Number(a) - Number(b))).toStrictEqual([
       false,
       true,
     ]);
     expect(manager.running()).toHaveLength(1);
+
     const refused = results.find((result) => result.isError);
+
     expect(refused?.text).toContain('already running');
   });
 
@@ -165,6 +188,7 @@ describe('process manager start', () => {
         return result;
       }),
     );
+
     expect(results.filter((result) => !result.isError)).toHaveLength(2);
     expect(results.filter((result) => result.text.includes('maxProcesses'))).toHaveLength(2);
     expect(manager.running()).toHaveLength(2);
@@ -173,8 +197,11 @@ describe('process manager start', () => {
   it('ac7: a failed start releases its name and slot', async () => {
     const { manager, dir } = await setup({ maxProcesses: 1 });
     const missing = await manager.start({ name: 'a', root: dir, command: node(IDLE), cwd: 'nope' });
+
     expect(missing).toMatchObject({ isError: true });
+
     const ok = await manager.start({ name: 'a', root: dir, command: node(IDLE) });
+
     expect(ok).toMatchObject({ isError: false });
   });
 
@@ -183,9 +210,12 @@ describe('process manager start', () => {
     const pending = manager.start({ name: 'late', root: dir, command: node(IDLE) });
     await manager.dispose(100);
     const result = await pending;
+
     expect(result).toMatchObject({ isError: true });
     expect(manager.running()).toHaveLength(0);
+
     const again = await manager.start({ name: 'after', root: dir, command: node(IDLE) });
+
     expect(again).toStrictEqual({ text: 'the process manager is shut down', isError: true });
     expect(manager.get('after')).toBeUndefined();
   });

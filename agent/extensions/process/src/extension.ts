@@ -126,7 +126,6 @@ export class ProcessExtension {
   }
 
   #exited(session: Session, info: ExitInfo): void {
-    // oxlint-disable-next-line unicorn/no-null -- the entry's wire format uses null for "none"
     const none = null;
     this.#pi.appendEntry(EXIT_ENTRY, {
       name: info.name,

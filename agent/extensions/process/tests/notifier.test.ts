@@ -55,8 +55,11 @@ describe('exit notifier', () => {
     notifier.add(exit('web', 2, ['second']));
     c.advance(2000);
     notifier.add(exit('web', 3, ['third']));
+
     expect(notices.map((notice) => notice.headline)).toStrictEqual(['Background process web exited with code 1.']);
+
     c.advance(NOTICE_WINDOW_MS);
+
     expect(notices.map((notice) => notice.headline)).toStrictEqual([
       'Background process web exited with code 1.',
       'Background process web exited 2 times; the last with code 3.',
@@ -74,6 +77,7 @@ describe('exit notifier', () => {
     notifier.add(exit('b', 1));
     c.advance(NOTICE_WINDOW_MS);
     notifier.add(exit('a', 2));
+
     expect(notices).toHaveLength(3);
   });
 
@@ -87,6 +91,7 @@ describe('exit notifier', () => {
     notifier.add(exit('a', 2));
     notifier.dispose();
     c.advance(NOTICE_WINDOW_MS * 2);
+
     expect(notices).toHaveLength(1);
   });
 });
@@ -99,8 +104,11 @@ describe('exit guards', () => {
       kills += 1;
     }, proc);
     proc.listeners.get('exit')?.[0]?.();
+
     expect(kills).toBe(1);
+
     remove();
+
     expect(['exit', 'SIGTERM', 'SIGHUP'].map((event) => proc.listenerCount(event))).toStrictEqual([0, 0, 0]);
   });
 
@@ -111,6 +119,7 @@ describe('exit guards', () => {
       kills += 1;
     }, proc);
     proc.listeners.get('SIGHUP')?.[0]?.();
+
     expect(kills).toBe(1);
     expect(proc.kills).toStrictEqual(['SIGHUP']);
   });
@@ -120,6 +129,7 @@ describe('exit guards', () => {
     installExitGuards((): void => undefined, proc);
     proc.on('SIGTERM', (): void => undefined);
     proc.listeners.get('SIGTERM')?.[0]?.();
+
     expect(proc.kills).toStrictEqual([]);
   });
 });

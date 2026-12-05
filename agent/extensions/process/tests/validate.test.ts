@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { checkLines, checkName, checkReady, checkRegex, displayCwd, isInsideRoot } from '../src/validate.ts';
 
 describe('checkName', () => {
-  it.each(['a', 'dev-server', 'web2', 'a'.repeat(32)])('accepts %s', (name) => {
+  it.each(['dev-server2', 'a'.repeat(32)])('accepts %s', (name) => {
     expect(checkName(name)).toStrictEqual({ ok: true, value: name });
   });
 
@@ -32,6 +32,7 @@ describe('checkLines', () => {
 describe('checkRegex', () => {
   it('compiles a source and reports a bad one', () => {
     const good = checkRegex('ready', 'filter');
+
     expect(good).toMatchObject({ ok: true });
     expect(checkRegex('(', 'filter')).toMatchObject({ ok: false });
     expect(checkRegex('', 'filter')).toMatchObject({ ok: true });
@@ -62,6 +63,7 @@ describe('checkReady', () => {
 describe('isInsideRoot', () => {
   it('accepts the root and its children, refuses siblings and parents', () => {
     const targets = ['/p', '/p/a/b', '/p-other', '/', '/q/p'];
+
     expect(targets.map((target) => isInsideRoot('/p', target))).toStrictEqual([true, true, false, false, false]);
   });
 

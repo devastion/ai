@@ -61,7 +61,6 @@ export function fakeProc(): ProcessLike & {
   };
 }
 
-// oxlint-disable-next-line unicorn/no-null -- the wire format uses null for "none"
 const NO_SSH = null;
 
 export type SetupOptions = {

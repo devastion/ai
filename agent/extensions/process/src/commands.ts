@@ -35,7 +35,6 @@ export function psCompletions(
     value: `${sub['cmd'] ?? ''} ${name}`,
     label: name,
   }));
-  // oxlint-disable-next-line unicorn/no-null -- pi's completion API uses null for "no items"
   return items.length > 0 ? items : null;
 }
 

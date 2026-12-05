@@ -41,6 +41,7 @@ describe('process config', () => {
         env: { PORT: '3000' },
       }),
     );
+
     expect(loaded).toStrictEqual({
       config: {
         maxProcesses: 2,
@@ -63,6 +64,7 @@ describe('process config', () => {
         extra: true,
       }),
     );
+
     expect(loaded.config).toStrictEqual({ ...DEFAULT_CONFIG, env: { B: 'ok' } });
     expect(loaded.warnings).toHaveLength(5);
     expect(loaded.warnings.join('\n')).toContain('"maxProcesses" must be an integer >= 1');
@@ -71,6 +73,7 @@ describe('process config', () => {
 
   it('reports a file that is not JSON or not an object', async () => {
     const bad = await load('{nope');
+
     expect(bad.config).toStrictEqual(DEFAULT_CONFIG);
     expect(bad.warnings[0]).toContain('not valid JSON');
     expect(parseConfig([], '/x').warnings[0]).toContain('must hold a JSON object');

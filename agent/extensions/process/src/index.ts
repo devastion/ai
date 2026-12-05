@@ -17,7 +17,6 @@ export function createProcessExtension(deps: Deps): (pi: ExtensionAPI) => void {
 }
 
 /** Runs and manages background processes (dev servers, watchers); stops them with the session. */
-// oxlint-disable-next-line import/no-default-export -- pi loads an extension through its default export
 export default function processExtension(pi: ExtensionAPI): void {
   createProcessExtension(realDeps())(pi);
 }

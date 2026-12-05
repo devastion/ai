@@ -58,12 +58,14 @@ describe('waitForReady', () => {
     );
     s.emit('booting');
     s.emit('listening on 3000');
+
     await expect(wait).resolves.toStrictEqual({ kind: 'ready', via: 'pattern' });
     expect(s.subscribers()).toBe(0);
   });
 
   it('is ready when the pattern is already in the log', async () => {
     const s = source(['listening']);
+
     await expect(
       waitForReady(
         { ...NONE, pattern: /listening/u },
@@ -81,6 +83,7 @@ describe('waitForReady', () => {
       return calls > 4;
     });
     const outcome = await waitForReady({ ...NONE, port: 3000, pollMs: 5 }, s.source, deps);
+
     expect(outcome).toStrictEqual({ kind: 'ready', via: 'port' });
     expect(deps.hosts.slice(0, 2)).toStrictEqual(['127.0.0.1', '::1']);
   });
@@ -88,6 +91,7 @@ describe('waitForReady', () => {
   it('counts a server that binds only ::1 as ready', async () => {
     const s = source();
     const deps = net((host) => host === '::1');
+
     await expect(waitForReady({ ...NONE, port: 3000, pollMs: 5 }, s.source, deps)).resolves.toStrictEqual({
       kind: 'ready',
       via: 'port',
@@ -102,11 +106,13 @@ describe('waitForReady', () => {
       net(() => false),
     );
     s.exit();
+
     await expect(wait).resolves.toStrictEqual({ kind: 'exited' });
   });
 
   it('times out', async () => {
     const s = source();
+
     await expect(
       waitForReady(
         { ...NONE, pattern: /never/u, timeoutMs: 20 },
@@ -126,6 +132,7 @@ describe('waitForReady', () => {
       net(() => false),
     );
     controller.abort();
+
     await expect(wait).resolves.toStrictEqual({ kind: 'aborted' });
     await expect(
       waitForReady(

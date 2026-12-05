@@ -12,7 +12,6 @@ import { IDLE, alive, node } from './manager-harness.ts';
  * AC13 config warnings; AC15 exit notices; AC16 shutdown and lifecycle; AC17 ssh refusal.
  */
 
-// oxlint-disable-next-line unicorn/no-null -- the wire format uses null for "none"
 const NO_SSH = null;
 
 type Harness = Awaited<ReturnType<typeof setup>>;
@@ -34,6 +33,7 @@ describe('process extension', () => {
   it('ac9: registers the tool and /ps at load, inactive until session_start', async () => {
     const h = await open();
     const tool = h.core.tools.get('process');
+
     expect(tool).toMatchObject({ name: 'process', defaultActive: false });
     expect(tool?.description).toBe(
       'Run and manage background processes (dev servers, watchers). Use start with a ready check, then logs to read output. Use bash for commands that finish on their own. Everything you start is stopped when the session ends.',
@@ -41,7 +41,9 @@ describe('process extension', () => {
     expect(h.core.handlerCount('session_start')).toBe(1);
     await expect(h.core.command('ps', '', h.ctx)).resolves.toBeUndefined();
     expect(h.core.activeTools).not.toContain('process');
+
     await h.start();
+
     expect(h.core.activeTools).toContain('process');
   });
 
@@ -53,10 +55,13 @@ describe('process extension', () => {
     });
     await h.start();
     const started = await h.run({ action: 'start', name: 'srv', command: node(IDLE) });
+
     expect(started).toMatchObject({ isError: false });
     expect(h.ui.statuses.get('process')).toBe('⚙ 1');
     expect(published.at(-1)).toMatchObject({ running: [{ name: 'srv' }] });
+
     await h.run({ action: 'stop', name: 'srv' });
+
     expect(h.ui.statuses.get('process')).toBeUndefined();
     expect(published.at(-1)).toStrictEqual({ running: [] });
   });
@@ -64,11 +69,13 @@ describe('process extension', () => {
   it('ac10: without a guard answer it warns once and refuses every action', async () => {
     const h = await open({ guard: false });
     await h.start();
+
     expect(h.ui.notifications.filter((item) => item.message === GUARD_MISSING)).toHaveLength(1);
     expect(h.core.activeTools).not.toContain('process');
+
     for (const action of ['list', 'start', 'logs', 'stop']) {
-      // oxlint-disable-next-line eslint/no-await-in-loop -- sequential, each result is checked
       const result = await h.run({ action, name: 'x', command: 'true' });
+
       expect(result).toMatchObject({ isError: true });
       expect(result.content[0]?.text).toBe(GUARD_MISSING);
     }
@@ -77,16 +84,22 @@ describe('process extension', () => {
   it('ac13: reports an invalid process.json and keeps working', async () => {
     const h = await open({ config: '{"maxProcesses": 0}' });
     await h.start();
+
     expect(h.ui.notifications.map((item) => item.message).join('\n')).toContain('maxProcesses');
+
     const result = await h.run({ action: 'list' });
+
     expect(result.content[0]?.text).toBe('No background processes.');
   });
 
   it('ac17: refuses every action while ssh is active', async () => {
     const h = await open({ ssh: { path: '/srv/app' } });
     await h.start();
+
     expect(h.core.activeTools).not.toContain('process');
+
     const result = await h.run({ action: 'list' });
+
     expect(result).toMatchObject({ isError: true });
     expect(result.content[0]?.text).toContain('unavailable while ssh is active (/srv/app)');
   });
@@ -95,8 +108,11 @@ describe('process extension', () => {
     const h = await open();
     await h.start();
     h.core.events.emit('ssh/status/v1', { active: { path: '/x' } });
+
     expect(h.core.activeTools).not.toContain('process');
+
     h.core.events.emit('ssh/status/v1', { active: NO_SSH });
+
     expect(h.core.activeTools).toContain('process');
   });
 
@@ -106,14 +122,18 @@ describe('process extension', () => {
     h.core.api.setActiveTools(h.core.activeTools.filter((name) => name !== 'process'));
     h.core.events.emit('ssh/status/v1', { active: { path: '/x' } });
     h.core.events.emit('ssh/status/v1', { active: NO_SSH });
+
     expect(h.core.activeTools).not.toContain('process');
   });
 
   it('ac17: restores the tool after ssh when ssh was already active at session start', async () => {
     const h = await open({ ssh: { path: '/srv/app' } });
     await h.start();
+
     expect(h.core.activeTools).not.toContain('process');
+
     h.core.events.emit('ssh/status/v1', { active: NO_SSH });
+
     expect(h.core.activeTools).toContain('process');
   });
 
@@ -127,8 +147,8 @@ describe('process extension', () => {
       ready: { pattern: 'up' },
     });
     for (const action of ['send', 'logs', 'stop', 'list', 'restart']) {
-      // oxlint-disable-next-line eslint/no-await-in-loop -- sequential, each result is checked
       const result = await h.run({ action, name: 'srv', cwd: '..', input: 'x' });
+
       expect(result).toMatchObject({ isError: true });
       expect(result.content[0]?.text).toContain('cwd is only accepted by start');
     }
@@ -139,6 +159,7 @@ describe('process extension', () => {
       command: node(`console.log("up"); ${IDLE}`),
       ready: { pattern: 'up' },
     });
+
     expect(restarted).toMatchObject({ isError: false });
   });
 
@@ -154,6 +175,7 @@ describe('process extension', () => {
       ready: { pattern: 'up' },
     });
     await sleep(1500);
+
     expect(h.core.entries).toStrictEqual([{ type: 'process:exit', data: { name: 'crashy', code: 4, signal: NO_SSH } }]);
     expect(h.ui.notifications.at(-1)?.message).toBe('Background process crashy exited with code 4.');
     expect(h.sent).toHaveLength(1);
@@ -175,6 +197,7 @@ describe('process extension', () => {
     await h.run({ action: 'start', name: 'b', command: node(IDLE) });
     await h.run({ action: 'stop', name: 'b' });
     await sleep(1500);
+
     expect(h.sent.map((item) => item.options)).toStrictEqual([{ deliverAs: 'steer' }]);
     expect(h.core.entries.map((entry) => entry.data)).toMatchObject([{ name: 'a', code: 1 }]);
   });
@@ -182,12 +205,15 @@ describe('process extension', () => {
   it('ac16: shutdown stops every process and removes the exit handlers', async () => {
     const h = await open();
     await h.start();
+
     expect(h.proc.listenerCount('exit')).toBe(1);
+
     await h.run({ action: 'start', name: 'srv', command: node(IDLE) });
     const listed = await h.run({ action: 'list' });
     const pid = listed.content[0]?.text.split(' · ')[1] ?? '0';
     await h.core.emit('session_shutdown', { reason: 'quit' }, h.ctx);
     await sleep(300);
+
     expect({ alive: alive(Number(pid)) }).toStrictEqual({ alive: false });
     expect(h.proc.listenerCount('exit')).toBe(0);
     expect(h.proc.listenerCount('SIGTERM')).toBe(0);
@@ -204,13 +230,20 @@ describe('process extension', () => {
       ready: { pattern: 'hello' },
     });
     await h.core.command('ps', '', h.ctx);
+
     expect(h.ui.notifications.at(-1)?.message).toMatch(/^srv · \d+ · running \d+s · \. · /u);
+
     await h.core.command('ps', 'logs srv', h.ctx);
+
     expect(h.ui.notifications.at(-1)?.message).toBe('srv · running · 1 new lines\nhello');
+
     const again = await h.run({ action: 'logs', name: 'srv' });
+
     expect(again.content[0]?.text).toBe('srv · running · 0 new lines');
     await expect(h.core.completions('ps', 'stop s')).resolves.toStrictEqual([{ value: 'stop srv', label: 'srv' }]);
+
     await h.core.command('ps', 'stop all', h.ctx);
+
     expect(h.ui.notifications.at(-1)?.message).toBe('Stopped: srv');
   });
 
@@ -218,6 +251,7 @@ describe('process extension', () => {
     const h = await open();
     await h.start('resume');
     await h.core.command('ps', '', h.ctx);
+
     expect(h.ui.notifications.at(-1)?.message).toBe(
       "The previous session's processes were stopped.\nNo background processes.",
     );

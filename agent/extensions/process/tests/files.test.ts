@@ -25,7 +25,6 @@ async function age(path: string, days: number): Promise<void> {
 describe('cleanOldLogs', () => {
   afterEach(async () => {
     for (const dir of dirs.splice(0)) {
-      // oxlint-disable-next-line eslint/no-await-in-loop -- few directories, sequential is fine
       await rm(dir, { recursive: true, force: true });
     }
   });
@@ -44,6 +43,7 @@ describe('cleanOldLogs', () => {
     await age(join(fresh, 'b-1.log'), 6);
     await age(join(fresh, 'c-1.log'), 9);
     await cleanOldLogs(tmp, Date.now());
+
     await expect(readdir(join(tmp, 'pi-process'))).resolves.toStrictEqual(['new-session']);
     await expect(readdir(fresh)).resolves.toStrictEqual(['b-1.log']);
   });
@@ -59,6 +59,7 @@ describe('cleanOldLogs', () => {
     await symlink(outside, join(root, 'link'));
     await symlink(join(outside, 'victim.log'), join(root, 'real', 'l.log'));
     await cleanOldLogs(tmp, Date.now());
+
     await expect(readdir(outside)).resolves.toStrictEqual(['victim.log']);
     await expect(readdir(join(root, 'real'))).resolves.toStrictEqual(['l.log']);
   });
@@ -71,6 +72,7 @@ describe('cleanOldLogs', () => {
     await age(join(outside, 's', 'v.log'), 30);
     await symlink(outside, join(tmp, 'pi-process'));
     await cleanOldLogs(tmp, Date.now());
+
     await expect(readdir(join(outside, 's'))).resolves.toStrictEqual(['v.log']);
   });
 });
@@ -85,7 +87,6 @@ describe('sessionLogDir', () => {
 describe('ensureLogDir', () => {
   afterEach(async () => {
     for (const dir of dirs.splice(0)) {
-      // oxlint-disable-next-line eslint/no-await-in-loop -- few directories, sequential is fine
       await rm(dir, { recursive: true, force: true });
     }
   });
@@ -95,6 +96,7 @@ describe('ensureLogDir', () => {
     const dir = sessionLogDir(tmp, 's');
     await ensureLogDir(dir);
     const modes = [await stat(join(tmp, 'pi-process')), await stat(dir)].map((info) => info.mode % 0o1000);
+
     expect(modes).toStrictEqual([0o700, 0o700]);
   });
 
@@ -102,6 +104,7 @@ describe('ensureLogDir', () => {
     const tmp = await temp();
     await mkdir(join(tmp, 'pi-process'));
     await chmod(join(tmp, 'pi-process'), 0o755);
+
     await expect(ensureLogDir(sessionLogDir(tmp, 's'))).rejects.toThrow('mode 0700');
   });
 
@@ -109,6 +112,7 @@ describe('ensureLogDir', () => {
     const tmp = await temp();
     const outside = await temp();
     await symlink(outside, join(tmp, 'pi-process'));
+
     await expect(ensureLogDir(sessionLogDir(tmp, 's'))).rejects.toThrow('not a directory');
     await expect(readdir(outside)).resolves.toStrictEqual([]);
   });
