@@ -44,11 +44,13 @@ describe('ask_user registration', () => {
     askUser(fake.api);
     const ui = createFakeUi();
     await fake.emit('session_start', {}, createContext(ui));
+
     expect(ui.notifications.map((n) => n.type).filter((type) => type !== 'warning')).toStrictEqual([]);
   });
 
   it('throws validation errors from execute', async () => {
     const { tool, ctx } = setup();
+
     await expect(run(tool, { questions: [] }, ctx)).rejects.toThrow(
       'ask_user: questions must contain 1–4 items, got 0',
     );
@@ -73,9 +75,12 @@ describe('ask_user execute', () => {
     await vi.waitFor(() => {
       expect(ui.dialogs).toHaveLength(1);
     });
+
     expect(ui.dialogs[0]?.options).toMatchObject({ overlay: true, blocked: { kind: 'question' } });
+
     ui.dialogs[0]?.press(KEYS.enter, KEYS.enter);
     const result = await pending;
+
     expect(result.content[0]?.text).toBe('Auth: JWT');
     expect(result.details['status']).toBe('answered');
     expect(result.structuredContent).toStrictEqual(result.details);
@@ -84,6 +89,7 @@ describe('ask_user execute', () => {
 
   it('moves with j and k as with the arrow keys', async () => {
     const viaK = await answerWith('k', KEYS.enter, KEYS.enter);
+
     expect(viaK).toBeDefined();
     await expect(answerWith(KEYS.up, KEYS.enter, KEYS.enter)).resolves.toStrictEqual(viaK);
   });
@@ -96,6 +102,7 @@ describe('ask_user execute', () => {
     });
     ui.dialogs[0]?.press(KEYS.escape);
     const result = await pending;
+
     expect(result.details['status']).toBe('cancelled');
     expect(result.content[0]?.text).toContain('Do not ask them again');
   });
@@ -109,6 +116,7 @@ describe('ask_user execute', () => {
     });
     controller.abort();
     const result = await pending;
+
     expect(result.details['status']).toBe('cancelled');
   });
 
@@ -117,6 +125,7 @@ describe('ask_user execute', () => {
     const ctx = createContext(ui, { hasUI: false });
     const withDefault = { ...jwt, default: ['JWT'] };
     const result = await run(tool, { questions: [withDefault] }, ctx);
+
     expect(result.details['status']).toBe('unavailable');
     expect(result.details['answers']).toStrictEqual([{ header: 'Auth', selected: ['JWT'], source: 'default' }]);
     expect(result.content[0]?.text).toMatch(/State them as assumptions in your reply\.$/u);
@@ -125,6 +134,7 @@ describe('ask_user execute', () => {
   it('reports source none for a question without default', async () => {
     const { tool, ui } = setup();
     const result = await run(tool, { questions: [jwt] }, createContext(ui, { hasUI: false }));
+
     expect(result.details['answers']).toStrictEqual([{ header: 'Auth', selected: [], source: 'none' }]);
     expect(result.content[0]?.text).toMatch(
       /^No user is available to answer\. Proceed with the most reasonable assumption/u,
@@ -136,9 +146,12 @@ describe('ask_user execute', () => {
     const { tool, ui, ctx } = setup();
     const pending = run(tool, { questions: [{ ...jwt, default: ['JWT'] }] }, ctx);
     await vi.advanceTimersByTimeAsync(0);
+
     expect(ui.dialogs).toHaveLength(1);
+
     await vi.advanceTimersByTimeAsync(600_000);
     const result = await pending;
+
     expect(result.details['status']).toBe('timeout');
     expect(result.content[0]?.text).toMatch(/^No answer within 10 minutes\./u);
     expect(result.details['answers']).toStrictEqual([{ header: 'Auth', selected: ['JWT'], source: 'default' }]);
@@ -149,6 +162,7 @@ describe('ask_user execute', () => {
     const ctx = createContext(ui, { mode: 'rpc' });
     ui.selectAnswers.push(undefined);
     const result = await run(tool, { questions: [jwt] }, ctx);
+
     expect(result.details['status']).toBe('cancelled');
     expect(ui.selects[0]?.opts).toMatchObject({ blockedKind: 'question' });
   });
@@ -161,7 +175,9 @@ describe('ask_user execute', () => {
       expect(ui.dialogs).toHaveLength(1);
     });
     await sleep(10);
+
     expect(ui.dialogs).toHaveLength(1);
+
     ui.dialogs[0]?.press(KEYS.enter, KEYS.enter);
     await first;
     await vi.waitFor(() => {
@@ -169,6 +185,7 @@ describe('ask_user execute', () => {
     });
     ui.dialogs[1]?.press(KEYS.escape);
     const result = await second;
+
     expect(result.details['status']).toBe('cancelled');
   });
 
@@ -177,9 +194,12 @@ describe('ask_user execute', () => {
     ctx.ui.custom = async () => {
       throw new Error('boom');
     };
+
     await expect(run(tool, { questions: [jwt] }, ctx)).rejects.toThrow('boom');
+
     const next = run(tool, { questions: [jwt] }, createContext(ui, { hasUI: false }));
     const result = await next;
+
     expect(result.details['status']).toBe('unavailable');
   });
 });
@@ -190,12 +210,17 @@ describe('ask_user rendering', () => {
   it('renders the call, partial and collapsed results', async () => {
     const { tool, ui } = setup();
     const call = tool.renderCall({ questions: [jwt, { header: 'DB' }] }, theme, {});
+
     expect(call.render(80).join('')).toContain('ask_user');
     expect(call.render(80).join('')).toContain('Auth · DB');
+
     const partial = tool.renderResult({}, { expanded: false, isPartial: true }, theme, {});
+
     expect(partial.render(80).join('')).toContain('waiting for answer…');
+
     const result = await run(tool, { questions: [jwt] }, createContext(ui, { hasUI: false }));
     const line = tool.renderResult(result, { expanded: false, isPartial: false }, theme, {});
+
     expect(line.render(80).join('')).toContain('(no user)');
   });
 
@@ -211,9 +236,12 @@ describe('ask_user rendering', () => {
     };
     const args = { questions: [jwt] };
     const short = tool.renderResult(result, { expanded: false, isPartial: false }, theme, { args });
+
     expect(short.render(80).join('')).toContain('Auth → JWT, and more');
+
     const full = tool.renderResult(result, { expanded: true, isPartial: false }, theme, { args });
     const text = full.render(80).join('\n');
+
     expect(text).toContain('Which auth?');
     expect(text).toContain('✓ JWT');
     expect(text).toContain('Session');

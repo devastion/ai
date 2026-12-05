@@ -31,13 +31,17 @@ describe('validateParams', () => {
 
   it('rejects zero and five questions', () => {
     expect(messageOf({ questions: [] })).toBe('ask_user: questions must contain 1–4 items, got 0');
+
     const five = Array.from({ length: 5 }, () => question());
+
     expect(messageOf({ questions: five })).toBe('ask_user: questions must contain 1–4 items, got 5');
   });
 
   it('rejects one and seven options', () => {
     expect(check({ options: opts('A') })).toBe('ask_user: questions[0].options must contain 2–6 items, got 1');
+
     const seven = opts('A', 'B', 'C', 'D', 'E', 'F', 'G');
+
     expect(messageOf({ questions: [question(), question({ options: seven })] })).toBe(
       'ask_user: questions[1].options must contain 2–6 items, got 7',
     );
@@ -69,6 +73,7 @@ describe('validateParams', () => {
       { label: 'A', recommended: true },
       { label: 'B', recommended: true },
     ];
+
     expect(check({ options })).toBe('ask_user: questions[0] has more than one recommended option');
   });
 
@@ -85,6 +90,7 @@ describe('validateParams', () => {
 
   it('rejects params over 8192 characters', () => {
     const long = { label: 'A', description: 'x'.repeat(9000) };
+
     expect(check({ options: [long, { label: 'B' }] })).toBe(
       'ask_user: questions too long; shorten options and descriptions',
     );

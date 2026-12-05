@@ -35,6 +35,7 @@ describe('askFallback', () => {
 
   it('maps a displayed choice back to its label', async () => {
     const result = await askFallback(ui(['JWT — Stateless']), [single], options);
+
     expect(result).toStrictEqual({
       status: 'answered',
       answers: [{ header: 'Auth', selected: ['JWT'], source: 'user' }],
@@ -43,6 +44,7 @@ describe('askFallback', () => {
 
   it('asks for free text on Other…', async () => {
     const result = await askFallback(ui([OTHER_LABEL], ['custom']), [single], options);
+
     expect(result).toStrictEqual({
       status: 'answered',
       answers: [{ header: 'Auth', selected: [], other: 'custom', source: 'user' }],
@@ -55,6 +57,7 @@ describe('askFallback', () => {
       [multi],
       options,
     );
+
     expect(result).toStrictEqual({
       status: 'answered',
       answers: [{ header: 'Many', selected: ['JWT'], source: 'user' }],
@@ -70,6 +73,7 @@ describe('askFallback', () => {
       input: async () => Promise.resolve(nothing()),
     };
     const result = await askFallback(slow, [single], { ...options, timeoutMs: 5 });
+
     expect(result).toStrictEqual({ status: 'timeout' });
   });
 });

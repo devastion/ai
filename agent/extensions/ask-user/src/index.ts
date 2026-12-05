@@ -79,7 +79,6 @@ function combine(...signals: Array<AbortSignal | undefined>): AbortSignal | unde
 }
 
 /** `ask_user` asks the user structured multiple-choice questions and returns the answers. */
-// oxlint-disable-next-line import/no-default-export -- pi loads an extension through its default export
 export default function askUser(pi: ExtensionAPI): void {
   const queue = new CallQueue();
   let config = defaultConfig();
