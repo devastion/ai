@@ -27,6 +27,7 @@ describe('pi Markdown renderer', () => {
     ['fence with js', '```js\nconst c = "#ff8800";\n```'],
   ])('%s', (_name, markdown) => {
     const out = render(markdown);
+
     expect(out).toContain(SWATCH);
     expect(stripTerminalSequences(out)).toContain('#ff8800');
   });

@@ -49,6 +49,7 @@ describe('findColors', () => {
 
   it('stays fast on long hex runs', () => {
     const text = `#${'a'.repeat(200_000)}`;
+
     expect(findColors(text)).toStrictEqual([]);
   });
 });

@@ -34,7 +34,6 @@ export function createSwatches(pi: ExtensionAPI, deps: Deps): void {
   );
 }
 
-// oxlint-disable-next-line import/no-default-export -- pi loads an extension through its default export
 export default function swatches(pi: ExtensionAPI): void {
   createSwatches(pi, defaultDeps());
 }
