@@ -82,6 +82,7 @@ describe('formatCall', () => {
 
   it('cuts a long bash command to 100 characters', () => {
     const line = formatCall('bash', { command: 'x'.repeat(300) }, theme, '/proj');
+
     expect(line).toContain(`${'x'.repeat(100)}…`);
     expect(line).not.toContain('x'.repeat(101));
   });
@@ -102,16 +103,19 @@ describe('formatDuration', () => {
 describe('compact results', () => {
   it('summarises a read', () => {
     const text = Array.from({ length: 200 }, (_, index) => `l${String(index)}`).join('\n');
+
     expect(result('read', { text })).toBe('[success]200 lines[/success]');
   });
 
   it('shows the exit code in the error colour', () => {
     const text = 'boom\n\nCommand exited with code 1';
+
     expect(result('bash', { text }, { isError: true })).toBe('[error]exit 1[/error]');
   });
 
   it('summarises an edit from the diff', () => {
     const diff = '+ 1 a\n+ 2 b\n+ 3 c\n- 4 d\n 5 e';
+
     expect(result('edit', { text: 'ok', details: { diff } })).toBe('[success]+3 −1[/success]');
   });
 
@@ -122,6 +126,7 @@ describe('compact results', () => {
       'c.ts:1: x',
       'd.ts:1: x',
     ].join('\n');
+
     expect(result('grep', { text })).toBe('[success]12 matches in 4 files[/success]');
   });
 
@@ -134,6 +139,7 @@ describe('compact results', () => {
       'token [REDACTED:key] and [REDACTED:email]',
     ].join('\n');
     const line = result('ls', { text });
+
     expect(line).toContain('rules: sql');
     expect(line).toContain('2 redacted');
     expect(line).not.toContain('rule text');
@@ -156,6 +162,7 @@ describe('expanded results', () => {
       '\n',
     );
     const output = result('bash', { text }, { expanded: true }, 2);
+
     expect(output).toContain('one');
     expect(output).toContain('two');
     expect(output).not.toContain('three');
@@ -165,6 +172,7 @@ describe('expanded results', () => {
 
   it('colours diff lines', () => {
     const output = result('edit', { text: 'ok', details: { diff: '+ 1 a\n- 2 b\n 3 c' } }, { expanded: true });
+
     expect(output).toContain('[toolDiffAdded]+ 1 a[/toolDiffAdded]');
     expect(output).toContain('[toolDiffRemoved]- 2 b[/toolDiffRemoved]');
   });

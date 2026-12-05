@@ -254,7 +254,6 @@ function registerModeCommand(pi: ExtensionAPI, state: RendererState): void {
         value: item,
         label: item,
       }));
-      // oxlint-disable-next-line unicorn/no-null -- pi's completion type returns null for no items
       return items.length > 0 ? items : null;
     },
     handler: async (args, ctx) => {
@@ -287,7 +286,6 @@ export function createToolRendererExtension(
 }
 
 /** Draws read, bash, edit, write, grep, find and ls calls as one-line summaries. */
-// oxlint-disable-next-line import/no-default-export -- pi loads an extension through its default export
 export default function toolRenderer(pi: ExtensionAPI): void {
   createToolRendererExtension()(pi);
 }

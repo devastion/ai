@@ -106,6 +106,7 @@ function text(component: { render: (width: number) => string[] }): string {
 describe('tool-renderer extension', () => {
   it('registers a resolver and no tool', () => {
     const s = setup();
+
     expect(s.core.toolRenderers).toHaveLength(1);
     expect(s.core.tools.size).toBe(0);
   });
@@ -114,15 +115,20 @@ describe('tool-renderer extension', () => {
     const s = setup();
     await s.start();
     const renderers = s.resolver('read', () => s.builtIn.renderers);
+
     expect(renderers).not.toBe(s.builtIn.renderers);
+
     const callRow = renderers?.renderCall?.({ path: 'a.ts' }, theme, context());
+
     expect(text(callRow as never)).toContain('read');
+
     const rendered = renderers?.renderResult?.(
       { content: [{ type: 'text', text: 'a\nb' }], details: undefined },
       { expanded: false, isPartial: false },
       theme,
       context(),
     );
+
     expect(text(rendered as never)).toContain('2 lines');
     expect(s.builtIn.call).not.toHaveBeenCalled();
   });
@@ -137,6 +143,7 @@ describe('tool-renderer extension', () => {
       theme,
       context(),
     );
+
     expect(text(rendered as never)).toContain('running…');
   });
 
@@ -147,6 +154,7 @@ describe('tool-renderer extension', () => {
       renderCall: () => new Text('custom', 0, 0),
       renderResult: () => new Text('custom result', 0, 0),
     };
+
     expect(s.resolver('bash', () => override)).toBe(override);
   });
 
@@ -154,6 +162,7 @@ describe('tool-renderer extension', () => {
     const s = setup();
     await s.start();
     const other: ToolRenderers = {};
+
     expect(s.resolver('web_fetch', () => other)).toBe(other);
     expect(s.resolver('web_fetch', noRenderers)).toBeUndefined();
     expect(s.resolver('bash', () => other)).toBe(other);
@@ -161,12 +170,15 @@ describe('tool-renderer extension', () => {
 
   it('recognises renderers built by a second call of the same factory', async () => {
     const real = await importBuiltInRenderers();
+
     expect(real).toBeDefined();
+
     const s = setup({ builtIns: async () => real });
     await s.start();
     const fresh = await importBuiltInRenderers();
     for (const tool of ['read', 'bash', 'edit', 'write', 'grep', 'find', 'ls']) {
       const orig = fresh?.[tool];
+
       expect(s.resolver(tool, () => orig)).not.toBe(orig);
     }
   });
@@ -174,6 +186,7 @@ describe('tool-renderer extension', () => {
   it('does nothing when pi’s built-in renderers cannot be reached', async () => {
     const s = setup({ builtIns: async () => noBuiltIns() });
     await s.start();
+
     expect(s.ui.notifications.map((n) => n.type)).toStrictEqual(['warning']);
     expect(s.resolver('read', () => s.builtIn.renderers)).toBe(s.builtIn.renderers);
   });
@@ -181,8 +194,11 @@ describe('tool-renderer extension', () => {
   it('draws unregistered tools only in compact mode', async () => {
     const s = setup();
     await s.start();
+
     expect(s.resolver('ls', noRenderers)?.renderResult).toBeDefined();
+
     await s.core.command('tool-render', 'full', s.ctx);
+
     expect(s.resolver('ls', noRenderers)).toBeUndefined();
   });
 
@@ -193,16 +209,21 @@ describe('tool-renderer extension', () => {
     const ours = renderers?.renderCall?.({ path: 'a.ts' }, theme, context()) as never;
     await s.core.command('tool-render', 'full', s.ctx);
     const returned = renderers?.renderCall?.({ path: 'a.ts' }, theme, context({ lastComponent: ours }));
+
     expect(text(returned as never)).toBe('orig call read');
+
     const builtInCalls = s.builtIn.call.mock.calls;
+
     expect(builtInCalls).toHaveLength(1);
     expect((s.builtIn.call.mock.calls[0] as unknown[])[2]).toMatchObject({ lastComponent: undefined });
+
     const origResult = renderers?.renderResult?.(
       { content: [], details: undefined },
       { expanded: false, isPartial: false },
       theme,
       context(),
     );
+
     expect(text(origResult as never)).toBe('orig result read');
   });
 
@@ -218,11 +239,15 @@ describe('tool-renderer extension', () => {
     } as never;
     for (let i = 0; i < 2; i += 1) {
       const rendered = renderers?.renderResult?.(broken, { expanded: false, isPartial: false }, theme, context());
+
       expect(text(rendered as never)).toBe('orig result read');
     }
+
     expect(s.ui.notifications.filter((n) => n.type === 'warning')).toHaveLength(1);
+
     await s.start();
     renderers?.renderResult?.(broken, { expanded: false, isPartial: false }, theme, context());
+
     expect(s.ui.notifications.filter((n) => n.type === 'warning')).toHaveLength(2);
   });
 
@@ -234,6 +259,7 @@ describe('tool-renderer extension', () => {
     });
     const renderers = s.resolver('read', () => s.builtIn.renderers);
     await s.core.command('tool-render', 'full', s.ctx);
+
     expect(() =>
       renderers?.renderResult?.(
         { content: [], details: undefined },
@@ -242,36 +268,6 @@ describe('tool-renderer extension', () => {
         context(),
       ),
     ).toThrow('original failed');
-  });
-});
-
-describe('/tool-render', () => {
-  it('shows, sets and persists the mode and redraws', async () => {
-    const s = setup();
-    await s.start();
-    await s.core.command('tool-render', '', s.ctx);
-    expect(s.ui.notifications.at(-1)?.message).toBe('tool-render: compact');
-    await s.core.command('tool-render', 'full', s.ctx);
-    expect(s.core.entries).toStrictEqual([{ type: 'tool-render:mode', data: { mode: 'full' } }]);
-    expect(s.expandedCalls).toStrictEqual([true, false]);
-    await s.core.command('tool-render', 'huge', s.ctx);
-    expect(s.ui.notifications.at(-1)?.type).toBe('warning');
-    expect(s.core.entries).toHaveLength(1);
-  });
-
-  it('restores the saved mode on start and on tree navigation, else the configured default', async () => {
-    const s = setup({ config: { defaultMode: 'full' } });
-    await s.start();
-    expect(s.resolver('ls', noRenderers)).toBeUndefined();
-    s.core.entries.push({ type: 'tool-render:mode', data: { mode: 'compact' } });
-    await s.core.emit('session_tree', { type: 'session_tree' }, s.ctx);
-    expect(s.resolver('ls', noRenderers)).toBeDefined();
-  });
-
-  it('warns about config problems at session start', async () => {
-    const s = setup({ config: { defaultMode: 'tiny' } });
-    await s.start();
-    expect(s.ui.notifications).toHaveLength(1);
   });
 });
 

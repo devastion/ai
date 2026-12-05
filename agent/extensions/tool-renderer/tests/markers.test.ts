@@ -12,6 +12,7 @@ const DIAGNOSTICS = [
 describe('extractMarkers', () => {
   it('counts diagnostics across blocks', () => {
     const text = `ok\n\n${DIAGNOSTICS}\n<diagnostics checker="oxlint" scope="elsewhere" count="1">\nx\n</diagnostics>`;
+
     expect(extractMarkers(text)).toStrictEqual(['⚠ 3 diagnostics']);
   });
 
@@ -28,11 +29,13 @@ describe('extractMarkers', () => {
 
   it('names the rules file without its extension', () => {
     const text = '<rules file="sql.md" applies-to="**/*.sql">\nuse CTEs\n</rules>';
+
     expect(extractMarkers(text)).toStrictEqual(['rules: sql']);
   });
 
   it('reads the output-filter note', () => {
     const text = 'x\n[output-filter: removed 12 lines (ansi, dedupe). Full output: /tmp/f]';
+
     expect(extractMarkers(text)).toStrictEqual(['filtered −12']);
   });
 
@@ -58,6 +61,7 @@ describe('stripMarkerBlocks', () => {
       '<diagnostics checker="tsc" status="pending"/>',
       '[output-filter: removed 3 lines (dedupe). Full output: /tmp/f]',
     ].join('\n');
+
     expect(stripMarkerBlocks(text)).toBe('real output');
   });
 
