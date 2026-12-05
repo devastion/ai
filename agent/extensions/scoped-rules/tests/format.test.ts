@@ -10,12 +10,14 @@ function match(file: string, body: string, glob = '**/*.sql'): RuleMatch {
 describe('formatRules', () => {
   it('writes one block with the file and the glob', () => {
     const out = formatRules([match('sql.md', '- be reversible')]);
+
     expect(out.text).toBe('<rules file="sql.md" applies-to="**/*.sql">\n- be reversible\n</rules>');
     expect(out.files).toStrictEqual(['sql.md']);
   });
 
   it('keeps the order of the matches and separates the blocks', () => {
     const out = formatRules([match('a.md', 'A'), match('b.md', 'B')]);
+
     expect(out.files).toStrictEqual(['a.md', 'b.md']);
     expect(out.text.indexOf('a.md')).toBeLessThan(out.text.indexOf('b.md'));
     expect(out.text).toContain('</rules>\n<rules file="b.md"');
@@ -31,6 +33,7 @@ describe('formatRules', () => {
       match('b.md', 'b'.repeat(3400)),
       match('c.md', 'c'.repeat(3400)),
     ]);
+
     expect(Buffer.byteLength(out.text)).toBeLessThanOrEqual(8192);
     expect(out.files).toStrictEqual(['a.md', 'b.md', 'c.md']);
     expect(out.text).toContain('[truncated]');
@@ -38,6 +41,7 @@ describe('formatRules', () => {
 
   it('leaves out a rule that has no room, so it can show later', () => {
     const out = formatRules([match('a.md', 'a'.repeat(100)), match('b.md', 'b')], 150);
+
     expect(out.files).toStrictEqual(['a.md']);
     expect(out.text).not.toContain('b.md');
   });

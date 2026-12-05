@@ -32,6 +32,7 @@ describe('loadRules', () => {
   it('parses description, globs and body', () => {
     put(globalDir, 'sql.md', SQL);
     const { rules, warnings } = loadRules(realDeps.fs, { globalDir });
+
     expect(warnings).toStrictEqual([]);
     expect(rules).toStrictEqual([
       {
@@ -48,6 +49,7 @@ describe('loadRules', () => {
     put(globalDir, 'a.md', '---\ndescription: d\nglobs: "src/**"\n---\nbody');
     put(globalDir, 'notes.txt', 'x');
     const { rules } = loadRules(realDeps.fs, { globalDir });
+
     expect(rules.map((rule) => [rule.file, rule.globs])).toStrictEqual([['a.md', ['src/**']]]);
   });
 
@@ -56,6 +58,7 @@ describe('loadRules', () => {
     put(globalDir, 'other.md', '---\ndescription: o\nglobs: ["o/**"]\n---\no');
     put(projectDir, 'sql.md', '---\ndescription: project sql\nglobs: ["db/**"]\n---\nproject');
     const { rules } = loadRules(realDeps.fs, { globalDir, projectDir });
+
     expect(rules.map((rule) => [rule.file, rule.source, rule.body])).toStrictEqual([
       ['other.md', 'global', 'o'],
       ['sql.md', 'project', 'project'],
@@ -64,6 +67,7 @@ describe('loadRules', () => {
 
   it('does not read project rules without a project dir', () => {
     put(projectDir, 'sql.md', SQL);
+
     expect(loadRules(realDeps.fs, { globalDir }).rules).toStrictEqual([]);
   });
 
@@ -78,6 +82,7 @@ describe('loadRules', () => {
   it('truncates a rule over 4 KB with one warning', () => {
     put(globalDir, 'big.md', `---\ndescription: big\nglobs: ["**"]\n---\n${'x'.repeat(5000)}`);
     const { rules, warnings } = loadRules(realDeps.fs, { globalDir });
+
     expect(rules[0]?.body.length).toBe(4096);
     expect(warnings).toHaveLength(1);
     expect(warnings[0]).toContain('big.md');
@@ -87,6 +92,7 @@ describe('loadRules', () => {
     put(globalDir, 'bad.md', '---\nglobs: ["**"]\n---\nbody');
     put(globalDir, 'ok.md', SQL);
     const { rules, skipped } = loadRules(realDeps.fs, { globalDir });
+
     expect(rules.map((rule) => rule.file)).toStrictEqual(['ok.md']);
     expect(skipped).toHaveLength(1);
     expect(skipped[0]).toContain('bad.md');
@@ -97,6 +103,7 @@ describe('loadRules', () => {
     put(globalDir, 'none.md', '---\ndescription: d\n---\nbody');
     put(globalDir, 'num.md', '---\ndescription: d\nglobs: [1]\n---\nbody');
     const { rules, skipped } = loadRules(realDeps.fs, { globalDir });
+
     expect(rules).toStrictEqual([]);
     expect(skipped).toHaveLength(2);
   });
@@ -104,6 +111,7 @@ describe('loadRules', () => {
   it('skips a file with invalid frontmatter instead of throwing', () => {
     put(globalDir, 'broken.md', '---\ndescription: [unclosed\n---\nbody');
     const { rules, skipped } = loadRules(realDeps.fs, { globalDir });
+
     expect(rules).toStrictEqual([]);
     expect(skipped).toHaveLength(1);
   });
@@ -112,6 +120,7 @@ describe('loadRules', () => {
     put(globalDir, 'q"x.md', SQL);
     put(globalDir, 'g.md', "---\ndescription: d\nglobs: ['a\"b']\n---\nbody");
     const { rules, skipped } = loadRules(realDeps.fs, { globalDir });
+
     expect(rules).toStrictEqual([]);
     expect(skipped).toHaveLength(2);
   });
@@ -119,6 +128,7 @@ describe('loadRules', () => {
   it('ends a truncated body with a marker inside the 4 KB', () => {
     put(globalDir, 'big.md', `---\ndescription: big\nglobs: ["**"]\n---\n${'x'.repeat(5000)}`);
     const body = loadRules(realDeps.fs, { globalDir }).rules[0]?.body ?? '';
+
     expect(Buffer.byteLength(body)).toBeLessThanOrEqual(4096);
     expect(body.slice(-11)).toBe('[truncated]');
   });

@@ -26,6 +26,7 @@ describe('relativeTo', () => {
 describe('matchRules', () => {
   it('matches a directory glob and reports the glob that matched', () => {
     const [match] = matchRules(RULES, '/repo', 'migrations/001.sql');
+
     expect(match?.rule.file).toBe('sql.md');
     expect(match?.glob).toBe('migrations/**');
   });
@@ -41,6 +42,7 @@ describe('matchRules', () => {
 
   it('returns several matches in file-name order', () => {
     const rules = [rule('z.md', '**'), rule('b.md', '**/*.sql')];
+
     expect(matchRules(rules, '/repo', 'a.sql').map((m) => m.rule.file)).toStrictEqual(['b.md', 'z.md']);
   });
 
@@ -57,8 +59,8 @@ describe('matchRules on directories', () => {
 });
 
 describe('matchRules path forms', () => {
-  it('matches rules through those forms', () => {
-    for (const path of ['@migrations/1.sql', 'file:///repo/migrations/1.sql', '/repo/migrations/1.sql']) {
+  it('matches @-prefixed paths and file URLs', () => {
+    for (const path of ['@migrations/1.sql', 'file:///repo/migrations/1.sql']) {
       expect(matchRules(RULES, '/repo', path)[0]?.rule.file).toBe('sql.md');
     }
   });

@@ -1,4 +1,3 @@
-/* oxlint-disable eslint/no-param-reassign -- the session state is a mutable holder that these helpers update */
 /* oxlint-disable unicorn/no-useless-undefined -- pi handlers return undefined to leave an event unchanged */
 /* oxlint-disable require-await -- pi types a command handler as returning a Promise */
 import { completeSubcommands, isRecord, warnUser } from '@devastion/pi-lib';
@@ -213,7 +212,6 @@ export function createScopedRules(pi: ExtensionAPI, deps: Deps): void {
   });
 }
 
-// oxlint-disable-next-line import/no-default-export -- pi loads an extension through its default export
 export default function scopedRules(pi: ExtensionAPI): void {
   createScopedRules(pi, realDeps);
 }

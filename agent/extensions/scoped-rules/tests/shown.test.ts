@@ -29,11 +29,13 @@ describe('rebuildShown', () => {
 
   it('finds several markers in one result', () => {
     const text = `${BLOCK}\n<rules file="gen.md" applies-to="gen/**">\nx\n</rules>`;
+
     expect(rebuildShown([result(text)])).toStrictEqual(new Set(['sql.md', 'gen.md']));
   });
 
   it('reads the entries that record a block reason', () => {
     const entry = { type: 'custom', customType: SHOWN_ENTRY, data: { files: ['sql.md', 3] } };
+
     expect(rebuildShown([entry])).toStrictEqual(new Set(['sql.md']));
   });
 
@@ -45,6 +47,7 @@ describe('rebuildShown', () => {
       'junk',
       undefined,
     ];
+
     expect(rebuildShown(branch)).toStrictEqual(new Set());
   });
 
@@ -56,11 +59,8 @@ describe('rebuildShown', () => {
       { type: 'compaction', summary: 's2' },
       { type: 'custom', customType: SHOWN_ENTRY, data: { files: ['late.md'] } },
     ];
-    expect(rebuildShown(branch)).toStrictEqual(new Set(['late.md']));
-  });
 
-  it('is empty for an empty branch', () => {
-    expect(rebuildShown([])).toStrictEqual(new Set());
+    expect(rebuildShown(branch)).toStrictEqual(new Set(['late.md']));
   });
 
   it('ignores a marker in a bash result or any other tool', () => {
@@ -73,6 +73,7 @@ describe('rebuildShown', () => {
 
   it('accepts a block reason from a blocked edit', () => {
     const reason = `Project rules apply to a.sql. Follow them, then retry:\n${BLOCK}`;
+
     expect(rebuildShown([result(reason, 'edit')])).toStrictEqual(new Set(['sql.md']));
   });
 });

@@ -1,5 +1,4 @@
-/* oxlint-disable typescript/promise-function-async -- test doubles forward to the fake core */
-/* oxlint-disable typescript/explicit-function-return-type, typescript/explicit-module-boundary-types -- the harness wires a whole fake session; its return type is inferred and exported as `Harness` */
+/* oxlint-disable typescript/explicit-module-boundary-types -- the harness wires a whole fake session; its return type is inferred and exported as `Harness` */
 import { createFakePiCore, createUiRecord, recordingUi } from '@devastion/pi-lib/testing';
 
 import { createScopedRules } from '../src/index.ts';
