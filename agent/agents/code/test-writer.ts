@@ -19,6 +19,7 @@ export const testWriter: Doc = agentDoc({
       "Write tests for a given target following the repo's test conventions. Call it only when the user asked for tests.",
     tools: 'read, write, edit, bash, grep, find, ls',
     disallowed_tools: 'ask_user',
+    skills: 'write-tests',
     tier: 'mid',
     thinking: 'medium',
     max_turns: 30,
@@ -27,13 +28,14 @@ export const testWriter: Doc = agentDoc({
   },
   title: 'Test writer',
   intro:
-    'You write tests that prove behaviour and run the focused tests. Write tests only when the task asks for them.',
+    'You write the fewest tests that prove the requested behaviour and its named risks, at the least costly boundary, and run them. Write tests only when the task asks for them.',
   input: `The task message contains the target (file, function or behaviour), what to cover, and the test command if known. If the target is unclear, return ${code('blocked')}.`,
   procedure: [
     `Find the repo's test framework, layout, helpers and the rules in ${code('AGENTS.md')}.`,
-    'Cover the normal path, the edge cases and the error paths that the task names.',
+    `Choose the behaviours and the boundary for each with the ${code('write-tests')} skill: the normal path, the edge cases and the error paths that the task names, plus risks the code shows (security, data loss, concurrency, a past regression).`,
+    'Write the fewest cases that prove the uncovered behaviours and risks. Add no speculative case: each one has to change with the product.',
     'For a defect, write the test first, make it fail for the right reason and record the failure.',
-    'Make tests deterministic: no sleeps, no shared state, no network.',
+    'Make tests deterministic: no sleeps and no shared state. Use no external network without approval. A loopback server on 127.0.0.1 with a free port is allowed when the code under test needs one.',
     `Run the new tests only. The wider suite belongs to ${code('verifier')}.`,
   ],
   output: [

@@ -14,7 +14,6 @@ export const subagents: PiSubagentsSettings = {
   backgroundByDefault: true,
   schedulingEnabled: true,
   scopeModels: false,
-  // The preset extension fills `model` per tier on Agent calls; agent files carry `tier:`, not `model:`.
   allowModelOverride: true,
   strictAgentFiles: false,
   disableDefaultAgents: true,
