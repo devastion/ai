@@ -1,4 +1,3 @@
-/* oxlint-disable eslint/no-param-reassign -- AbortSignal and the per-key records are mutable by nature; the scheduler updates the records in place */
 import { Batch } from './batch.ts';
 import type { Run } from './batch.ts';
 

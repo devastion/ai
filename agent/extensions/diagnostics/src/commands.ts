@@ -53,7 +53,6 @@ async function runNow(engine: Engine, ctx: ExtensionContext): Promise<string> {
   const blocks: Block[] = [];
   const done = new Set<Run<RunResult>>();
   for (const { target, run } of jobs) {
-    // oxlint-disable-next-line eslint/no-await-in-loop -- all runs are already queued; this only collects them
     const result = await run.promise;
     if (!done.has(run)) {
       done.add(run);

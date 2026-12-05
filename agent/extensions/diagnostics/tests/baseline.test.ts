@@ -11,6 +11,7 @@ describe('newDiagnostics', () => {
   it('compares as multisets', () => {
     const e1 = d('one');
     const e2 = d('two');
+
     expect(newDiagnostics([e1, e1], [e1, e1, e1, e2])).toStrictEqual([e1, e2]);
   });
 

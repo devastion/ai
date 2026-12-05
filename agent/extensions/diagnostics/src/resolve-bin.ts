@@ -1,8 +1,13 @@
-import { delimiter, dirname, join } from 'node:path';
+import { dirname, isAbsolute, join } from 'node:path';
+
+import { findOnPath } from '@devastion/pi-lib';
 
 import { isInside } from './roots.ts';
 
-export type BinFs = { readonly isExecutable: (path: string) => boolean };
+export type BinFs = {
+  readonly isExecutable: (path: string) => boolean;
+  readonly realpath: (path: string) => string | undefined;
+};
 
 export type ResolveContext = {
   readonly fs: BinFs;
@@ -27,11 +32,14 @@ function projectCandidates(bin: string, root: string): string[] {
   return candidates;
 }
 
-function pathCandidates(bin: string, pathVar: string): string[] {
-  return pathVar
-    .split(delimiter)
-    .filter((entry) => entry !== '')
-    .map((entry) => join(entry, bin));
+function outsideProject(path: string, project: string, ctx: ResolveContext): string | undefined {
+  if (!isAbsolute(path) || isInside(path, ctx.cwd) || isInside(path, project)) {
+    return undefined;
+  }
+  const canonical = ctx.fs.realpath(path);
+  return canonical !== undefined && isAbsolute(canonical) && !isInside(canonical, project)
+    ? canonical
+    : undefined;
 }
 
 /**
@@ -39,8 +47,21 @@ function pathCandidates(bin: string, pathVar: string): string[] {
  * `<root>/.venv/bin`, then PATH. Nothing is spawned and nothing is downloaded.
  */
 export function resolveBin(bin: string, root: string, ctx: ResolveContext): string | undefined {
-  const candidates = [...projectCandidates(bin, root), ...pathCandidates(bin, ctx.env.PATH ?? '')];
-  return candidates.find(
-    (path) => (ctx.trusted || !isInside(path, ctx.cwd)) && ctx.fs.isExecutable(path),
-  );
+  const project = ctx.trusted ? undefined : ctx.fs.realpath(ctx.cwd);
+  if (!ctx.trusted && project === undefined) {
+    return undefined;
+  }
+  let resolved: string | undefined;
+  function usable(path: string): boolean {
+    const candidate = project === undefined ? path : outsideProject(path, project, ctx);
+    if (candidate !== undefined && ctx.fs.isExecutable(candidate)) {
+      resolved = candidate;
+      return true;
+    }
+    return false;
+  }
+  if (!projectCandidates(bin, root).some((path) => usable(path))) {
+    findOnPath(bin, ctx.env.PATH, usable);
+  }
+  return resolved;
 }

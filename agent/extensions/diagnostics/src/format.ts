@@ -72,10 +72,6 @@ function renderItem(item: Item, shown: number): string {
   return `${item.open(lines.length)}\n${body.join('\n')}\n</diagnostics>`;
 }
 
-function renderAll(items: readonly Item[], shown: readonly number[]): string {
-  return items.map((item, index) => renderItem(item, shown[index] ?? 0)).join('\n');
-}
-
 function statusItem(block: Extract<Block, { kind: 'status' }>): string {
   const checker = escapeAttr(block.checker);
   return block.status === 'pending'
@@ -128,16 +124,46 @@ function toItem(block: Block, limits: FormatLimits): Item | undefined {
   return block.kind === 'file' ? fileItem(block, limits) : scopeItem(block, limits);
 }
 
-/** The index of the item to drop a line from: scope (B) items first, then file (A) items, last first. */
-function trimTarget(items: readonly Item[], shown: readonly number[]): number {
-  function lastTrimmable(trimFirst: boolean): number {
-    return items.findLastIndex(
-      (item, index) =>
-        typeof item !== 'string' && item.trimFirst === trimFirst && (shown[index] ?? 0) > 0,
-    );
+function trimItem(
+  item: Rendered,
+  initial: string,
+  initialBytes: number,
+  maxBytes: number,
+): [string, number] {
+  let text = initial;
+  let bytes = initialBytes;
+  let shown = item.lines.length;
+  while (shown > 0 && bytes > maxBytes) {
+    bytes -= Buffer.byteLength(text);
+    text = renderItem(item, --shown);
+    bytes += Buffer.byteLength(text);
   }
-  const scoped = lastTrimmable(true);
-  return scoped === -1 ? lastTrimmable(false) : scoped;
+  return [text, bytes];
+}
+
+function trimItems(
+  items: readonly Item[],
+  rendered: string[],
+  initialBytes: number,
+  maxBytes: number,
+): void {
+  let bytes = initialBytes;
+  for (const trimFirst of [true, false]) {
+    for (let index = items.length - 1; index >= 0 && bytes > maxBytes; index--) {
+      const item = items[index];
+      const text = rendered[index];
+      if (
+        item !== undefined &&
+        text !== undefined &&
+        typeof item !== 'string' &&
+        item.trimFirst === trimFirst
+      ) {
+        const [trimmed, remainingBytes] = trimItem(item, text, bytes, maxBytes);
+        rendered[index] = trimmed;
+        bytes = remainingBytes;
+      }
+    }
+  }
 }
 
 /**
@@ -152,15 +178,13 @@ export function formatBlocks(
   const items = blocks
     .map((block) => toItem(block, limits))
     .filter((item): item is Item => item !== undefined);
-  const shown = items.map((item) => (typeof item === 'string' ? 0 : item.lines.length));
-  let text = renderAll(items, shown);
-  while (Buffer.byteLength(text) > limits.maxBytes) {
-    const index = trimTarget(items, shown);
-    if (index === -1) {
-      break;
-    }
-    shown[index] = (shown[index] ?? 0) - 1;
-    text = renderAll(items, shown);
-  }
-  return text;
+  const rendered = items.map((item) =>
+    renderItem(item, typeof item === 'string' ? 0 : item.lines.length),
+  );
+  const bytes = rendered.reduce(
+    (sum, text) => sum + Buffer.byteLength(text),
+    Math.max(0, items.length - 1),
+  );
+  trimItems(items, rendered, bytes, limits.maxBytes);
+  return rendered.join('\n');
 }

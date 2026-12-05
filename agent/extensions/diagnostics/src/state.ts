@@ -1,4 +1,3 @@
-/* oxlint-disable eslint/no-param-reassign -- the session state is a mutable holder of Maps, Sets and pi's context that these helpers update */
 import type { ExtensionContext } from '@earendil-works/pi-coding-agent';
 
 import type { CheckerSpec } from './checkers.ts';

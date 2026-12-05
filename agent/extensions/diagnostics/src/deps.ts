@@ -1,4 +1,4 @@
-import { accessSync, constants, existsSync, readFileSync, statSync } from 'node:fs';
+import { accessSync, constants, existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 
 import { agentConfigPath } from '@devastion/pi-lib/config';
@@ -37,6 +37,15 @@ function isExecutableFile(path: string): boolean {
   }
 }
 
+function canonicalPath(path: string): string | undefined {
+  try {
+    // oxlint-disable-next-line node/no-sync -- the injected BinFs contract is synchronous
+    return realpathSync.native(path);
+  } catch {
+    return undefined;
+  }
+}
+
 export function realDeps(): Deps {
   return {
     clock: {
@@ -51,7 +60,10 @@ export function realDeps(): Deps {
       exists: (path) => existsSync(path),
       read: (path) => readOrUndefined(path),
     },
-    binFs: { isExecutable: (path) => isExecutableFile(path) },
+    binFs: {
+      isExecutable: (path) => isExecutableFile(path),
+      realpath: (path) => canonicalPath(path),
+    },
     env: process.env,
     tmpDir: tmpdir(),
     globalConfigPath: agentConfigPath('diagnostics.json'),

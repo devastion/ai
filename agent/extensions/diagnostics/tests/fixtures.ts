@@ -1,4 +1,3 @@
-/* oxlint-disable unicorn/no-null -- the fixtures are captured ruff JSON, which contains null */
 // Captured output of real checkers (see the parser file headers for versions). Kept as strings:
 // a `.ts` fixture with type errors would break the repository typecheck.
 

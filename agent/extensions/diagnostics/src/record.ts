@@ -1,4 +1,3 @@
-/* oxlint-disable eslint/no-param-reassign -- KeyState is a mutable holder that recordRun updates */
 import { relative, resolve } from 'node:path';
 
 import { newDiagnostics } from './baseline.ts';

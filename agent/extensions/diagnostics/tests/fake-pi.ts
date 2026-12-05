@@ -1,6 +1,4 @@
-/* oxlint-disable typescript/promise-function-async -- test doubles record into mutable arrays and are partial fakes of pi's API */
-/* oxlint-disable typescript/explicit-function-return-type, typescript/explicit-module-boundary-types -- the harness wires a whole fake session; its return type is inferred and exported as `Harness` */
-/* oxlint-disable eslint/no-await-in-loop -- the manual clock drains timers in order, wraps setImmediate in a promise and keys timers by number */
+/* oxlint-disable typescript/explicit-module-boundary-types -- the harness wires a whole fake session; its return type is inferred and exported as `Harness` */
 import { createFakePiCore, createUiRecord, recordingUi } from '@devastion/pi-lib/testing';
 import type { ExecCall, Responder } from '@devastion/pi-lib/testing';
 import type { ExecResult } from '@earendil-works/pi-coding-agent';
@@ -93,7 +91,7 @@ export function createHarness(options: HarnessOptions = {}) {
   const deps: Deps = {
     clock,
     rootFs: { exists: (p) => p in files, read: (p) => files[p] },
-    binFs: { isExecutable: (p) => bins.has(p) },
+    binFs: { isExecutable: (p) => bins.has(p), realpath: (p) => p },
     env: { PATH: '' },
     tmpDir: '/tmp',
     globalConfigPath: options.globalConfigPath ?? '/nonexistent/diagnostics.json',
