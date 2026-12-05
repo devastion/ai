@@ -1,4 +1,3 @@
-/* oxlint-disable eslint/no-param-reassign -- the session state is a mutable holder that these helpers update */
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -143,7 +142,6 @@ export function createOutputFilter(pi: ExtensionAPI, deps: Deps): void {
   registerOutputFilterCommand(pi, state);
 }
 
-// oxlint-disable-next-line import/no-default-export -- pi loads an extension through its default export
 export default function outputFilter(pi: ExtensionAPI): void {
   createOutputFilter(pi, realDeps());
 }

@@ -1,4 +1,3 @@
-/* oxlint-disable eslint/no-param-reassign -- the session state is a mutable holder that these helpers update */
 import { DEFAULT_CONFIG } from './config.ts';
 import type { Config } from './config.ts';
 

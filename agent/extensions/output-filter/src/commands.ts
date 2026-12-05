@@ -1,4 +1,3 @@
-/* oxlint-disable eslint/no-param-reassign -- the session state is a mutable holder that the command updates */
 import { completeSubcommands } from '@devastion/pi-lib';
 import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
 

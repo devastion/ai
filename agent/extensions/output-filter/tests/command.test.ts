@@ -25,11 +25,13 @@ describe('isPassthrough', () => {
       'git log -p -3',
       'git blame a.ts',
     ];
+
     expect(verdicts(commands)).toStrictEqual(commands.map(() => 'pass'));
   });
 
   it('filters everything else', () => {
     const commands = ['npm install', 'git log --oneline', 'git status', 'git', ''];
+
     expect(verdicts(commands)).toStrictEqual(commands.map(() => 'filter'));
   });
 

@@ -45,7 +45,6 @@ export async function saveFull(root: string, path: string, content: string): Pro
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt += 1) {
     const candidate = attempt === 0 ? path : `${base}-${String(attempt)}.log`;
     try {
-      // oxlint-disable-next-line eslint/no-await-in-loop -- each retry depends on the previous failure
       await writeFile(candidate, content, { encoding: 'utf8', flag: 'wx', mode: FILE_MODE });
       return candidate;
     } catch (error: unknown) {
