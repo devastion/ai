@@ -50,7 +50,10 @@ function join(items: readonly Item[]): string {
 type Frame = { readonly width: number; readonly measure: Measure };
 
 function fits(left: string, right: string, frame: Frame): boolean {
-  return frame.measure.width(left) + GAP + frame.measure.width(right) <= frame.width;
+  const leftWidth = frame.measure.width(left);
+  const rightWidth = frame.measure.width(right);
+  const gap = leftWidth === 0 || rightWidth === 0 ? 0 : GAP;
+  return leftWidth + gap + rightWidth <= frame.width;
 }
 
 function dropUntilFit(spec: LineSpec, frame: Frame): LineSpec {
@@ -67,34 +70,23 @@ function dropUntilFit(spec: LineSpec, frame: Frame): LineSpec {
   return current;
 }
 
-/** The groups still do not fit: truncate the left group, keep the right one intact. */
-function squeeze(left: string, right: string, frame: Frame): string {
-  const { width, measure } = frame;
-  const rightWidth = measure.width(right);
-  const budget = width - GAP - rightWidth;
-  if (right === '') {
-    return measure.truncate(left, width, ELLIPSIS);
-  }
-  if (budget < 1) {
-    return measure.truncate(`${left}${' '.repeat(GAP)}${right}`, width, ELLIPSIS);
-  }
-  const truncated = measure.truncate(left, budget, ELLIPSIS);
-  return `${truncated}${' '.repeat(width - measure.width(truncated) - rightWidth)}${right}`;
-}
-
 function fitLine(spec: LineSpec, frame: Frame): string {
   const { width, measure } = frame;
   const { left, right } = dropUntilFit(spec, frame);
   const leftText = join(left);
   const rightText = join(right);
-  if (!fits(leftText, rightText, frame)) {
-    return squeeze(leftText, rightText, frame);
+  const rightWidth = measure.width(rightText);
+  if (rightWidth === 0) {
+    return measure.truncate(leftText, width, ELLIPSIS);
   }
-  if (rightText === '') {
-    return leftText;
-  }
-  const spaces = width - measure.width(leftText) - measure.width(rightText);
-  return `${leftText}${' '.repeat(spaces)}${rightText}`;
+  // When the right group cannot fit by itself, truncate it rather than showing the left group.
+  const fittedRight = rightWidth > width ? measure.truncate(rightText, width, ELLIPSIS) : rightText;
+  const occupied = measure.width(fittedRight);
+  const budget = width - GAP - occupied;
+  const fittedLeft =
+    rightWidth > width || budget <= 0 ? '' : measure.truncate(leftText, budget, ELLIPSIS);
+  const spaces = width - measure.width(fittedLeft) - occupied;
+  return `${fittedLeft}${' '.repeat(spaces)}${fittedRight}`;
 }
 
 /** One string per line, none wider than `width`. */

@@ -130,10 +130,19 @@ describe('items', () => {
     expect(render(state, WIDE)[0]).toContain('◆ a, b, c +2');
   });
 
+  it('renders the thin context track and omits the marker when compaction is off', () => {
+    const state = fullState();
+
+    expect(lineAt(state, WIDE, 1)).toContain('ctx ━━━───────────│─ 21% 42k/200k');
+    expect(lineAt({ ...state, context: { used: 42_000, window: 200_000, reserve: undefined } }, WIDE, 1)).toContain(
+      'ctx ━━━───────────── 21% 42k/200k',
+    );
+  });
+
   it('shows an unknown context as ? and hides the context item without a window', () => {
     const unknown: StatusState = { ...fullState(), context: { used: undefined, window: 200_000, reserve: 16_384 } };
 
-    expect(render(unknown, WIDE)[1]).toContain('?/200k');
+    expect(render(unknown, WIDE)[1]).toContain('ctx ──────────────│─ ?/200k');
     expect(render({ ...fullState(), context: undefined }, WIDE)[1]).not.toContain('/200k');
   });
 
@@ -164,11 +173,11 @@ describe('items', () => {
 
   it('hides the statuses group when every status is hidden', () => {
     const lines = buildLines(
-      { state: fullState(), width: WIDE, now: NOW, statuses: new Map([['subagents', 'x']]) },
+      { state: fullState(), width: WIDE, now: NOW, statuses: new Map([['subagents', 'hidden-status']]) },
       plainPaint,
     );
 
-    expect(layout(lines, WIDE, PI_TUI_MEASURE)[1]).not.toContain('x');
+    expect(layout(lines, WIDE, PI_TUI_MEASURE)[1]).not.toContain('hidden-status');
   });
 });
 

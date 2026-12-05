@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  mergeRateLimits,
   parseAnthropic,
   parseCodex,
   parseDuration,
   parseOpenAi,
   parseRateLimit,
-  resetAfter,
+  needsRateRender,
+  RATE_MAX_AGE_MS,
+  visibleRateLimits,
 } from '../src/ratelimit.ts';
 
 const NOW = 1_000_000;
@@ -20,7 +23,7 @@ describe('parseAnthropic', () => {
   };
 
   it('shows the more used window when there is no representative claim', () => {
-    const limit = parseAnthropic(headers);
+    const [limit] = parseAnthropic(headers);
 
     expect(limit?.label).toBe('5h');
     expect(limit?.usedPct).toBeCloseTo(37);
@@ -28,15 +31,17 @@ describe('parseAnthropic', () => {
   });
 
   it('shows the window that the representative claim names', () => {
-    const limit = parseAnthropic({ ...headers, 'anthropic-ratelimit-unified-representative-claim': 'seven_day' });
+    const [limit] = parseAnthropic({ ...headers, 'anthropic-ratelimit-unified-representative-claim': 'seven_day' });
 
     expect(limit?.label).toBe('7d');
     expect(limit?.usedPct).toBeCloseTo(12);
   });
 
-  it('matches header names case-insensitively and returns undefined without data', () => {
-    expect(parseAnthropic({ 'Anthropic-RateLimit-Unified-5h-Utilization': '0.5' })?.label).toBe('5h');
-    expect(parseAnthropic({ 'content-type': 'x' })).toBeUndefined();
+  it('matches header names case-insensitively and returns no windows without data', () => {
+    const [window] = parseAnthropic({ 'Anthropic-RateLimit-Unified-5h-Utilization': '0.5' });
+
+    expect(window?.label).toBe('5h');
+    expect(parseAnthropic({ 'content-type': 'x' })).toStrictEqual([]);
   });
 });
 
@@ -57,8 +62,8 @@ describe('parseCodex', () => {
     );
 
     expect(windows).toStrictEqual([
-      { label: '5h', usedPct: 10, resetAt: NOW + 7_200_000, expiresAtReset: true },
-      { label: '7d', usedPct: 64, resetAt: NOW + 3_600_000, expiresAtReset: true },
+      { label: '5h', slot: 'primary', usedPct: 10, resetAt: NOW + 7_200_000, expiresAtReset: true },
+      { label: '7d', slot: 'secondary', usedPct: 64, resetAt: NOW + 3_600_000, expiresAtReset: true },
     ]);
   });
 
@@ -102,13 +107,15 @@ describe('parseCodex', () => {
       NOW,
     );
 
-    expect(windows).toStrictEqual([{ label: '5h', usedPct: 42, resetAt: NOW - 5000, expiresAtReset: true }]);
+    expect(windows).toStrictEqual([
+      { label: '5h', slot: 'primary', usedPct: 42, resetAt: NOW - 5000, expiresAtReset: true },
+    ]);
   });
 
   it('gives a window without any reset header no countdown', () => {
     expect(
       parseCodex({ 'x-codex-primary-used-percent': '42', 'x-codex-primary-reset-after-seconds': '-1' }, NOW),
-    ).toStrictEqual([{ label: 'primary', usedPct: 42 }]);
+    ).toStrictEqual([{ label: 'primary', slot: 'primary', usedPct: 42 }]);
   });
 
   it('skips missing and empty windows, and names a window without a length', () => {
@@ -117,13 +124,13 @@ describe('parseCodex', () => {
     expect(parseCodex({ 'x-codex-primary-used-percent': '0' }, NOW)).toStrictEqual([]);
     expect(
       parseCodex({ 'x-codex-primary-used-percent': '0', 'x-codex-secondary-used-percent': '3' }, NOW),
-    ).toStrictEqual([{ label: 'secondary', usedPct: 3 }]);
+    ).toStrictEqual([{ label: 'secondary', slot: 'secondary', usedPct: 3 }]);
   });
 
   it('matches header names case-insensitively', () => {
     expect(
       parseCodex({ 'X-Codex-Primary-Used-Percent': '7', 'X-Codex-Primary-Window-Minutes': '60' }, NOW),
-    ).toStrictEqual([{ label: '1h', usedPct: 7 }]);
+    ).toStrictEqual([{ label: '1h', slot: 'primary', usedPct: 7 }]);
   });
 });
 
@@ -140,13 +147,17 @@ describe('parseOpenAi', () => {
       NOW,
     );
 
-    expect(limit).toStrictEqual({ label: 'tok', usedPct: 75, resetAt: NOW + 90_000 });
+    const [tokens, requests] = limit;
+
+    expect(tokens).toStrictEqual({ label: 'tok', usedPct: 75, resetAt: NOW + 90_000 });
+    expect(requests?.label).toBe('req');
+    expect(requests?.usedPct).toBeCloseTo(10);
   });
 
   it('skips a window with a zero limit', () => {
     expect(
       parseOpenAi({ 'x-ratelimit-limit-requests': '0', 'x-ratelimit-remaining-requests': '0' }, NOW),
-    ).toBeUndefined();
+    ).toStrictEqual([]);
   });
 });
 
@@ -164,7 +175,7 @@ describe('parseRateLimit', () => {
     expect(parseRateLimit('openai', headers, NOW)).toStrictEqual([]);
   });
 
-  it('keeps one window for Anthropic and the OpenAI API', () => {
+  it('caches both windows in preference order for Anthropic and the OpenAI API', () => {
     const anthropic = parseRateLimit(
       'anthropic',
       {
@@ -184,7 +195,43 @@ describe('parseRateLimit', () => {
       NOW,
     );
 
-    expect([anthropic.map((w) => w.label), openai.map((w) => w.label)]).toStrictEqual([['5h'], ['tok']]);
+    expect([anthropic.map((w) => w.label), openai.map((w) => w.label)]).toStrictEqual([
+      ['5h', '7d'],
+      ['tok', 'req'],
+    ]);
+  });
+});
+
+describe('partial rate responses', () => {
+  it.each([
+    {
+      provider: 'anthropic',
+      first: { 'anthropic-ratelimit-unified-5h-utilization': '0.5' },
+      next: {
+        'anthropic-ratelimit-unified-7d-utilization': '0.8',
+        'anthropic-ratelimit-unified-representative-claim': 'five_hour',
+      },
+      oldLabel: '5h',
+      newLabel: '7d',
+    },
+    {
+      provider: 'openai',
+      first: { 'x-ratelimit-limit-requests': '100', 'x-ratelimit-remaining-requests': '50' },
+      next: { 'x-ratelimit-limit-tokens': '100', 'x-ratelimit-remaining-tokens': '75' },
+      oldLabel: 'req',
+      newLabel: 'tok',
+    },
+  ])('keeps omitted $provider usage and its original age cap', ({ provider, first, next, oldLabel, newLabel }) => {
+    const cached = mergeRateLimits(provider, first, [], NOW);
+    const deadline = NOW + RATE_MAX_AGE_MS;
+    const merged = mergeRateLimits(provider, next, cached, deadline - 1);
+
+    expect(visibleRateLimits(provider, merged, deadline - 1)).toMatchObject([
+      { label: oldLabel, usedPct: 50, freshUntil: deadline },
+    ]);
+    expect(visibleRateLimits(provider, merged, deadline)).toMatchObject([
+      { label: newLabel, freshUntil: deadline - 1 + RATE_MAX_AGE_MS },
+    ]);
   });
 });
 
@@ -196,7 +243,7 @@ describe('parseDuration', () => {
   });
 });
 
-describe('resetAfter', () => {
+describe('needsRateRender', () => {
   const windows = [
     { label: '5h', usedPct: 50, resetAt: NOW + 1000, expiresAtReset: true },
     { label: 'req', usedPct: 10 },
@@ -204,17 +251,17 @@ describe('resetAfter', () => {
 
   it('is true while a countdown runs and once for a reset since the previous check', () => {
     expect([
-      resetAfter(windows, NOW),
-      resetAfter(windows, NOW + 999),
+      needsRateRender(windows, NOW, NOW + 999),
+      needsRateRender(windows, NOW + 999, NOW + 1000),
       // A check delayed by hours still sees the reset that passed since the previous one.
-      resetAfter(windows, NOW - 3_600_000),
+      needsRateRender(windows, NOW, NOW + 3_600_000),
     ]).toStrictEqual([true, true, true]);
   });
 
   it('is false once the previous check was at or after every reset, or without resets', () => {
-    expect([resetAfter(windows, NOW + 1000), resetAfter([{ label: 'req', usedPct: 10 }], 0)]).toStrictEqual([
-      false,
-      false,
-    ]);
+    expect([
+      needsRateRender(windows, NOW + 1000, NOW + 1001),
+      needsRateRender([{ label: 'req', usedPct: 10 }], 0, NOW),
+    ]).toStrictEqual([false, false]);
   });
 });

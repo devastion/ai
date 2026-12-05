@@ -1,7 +1,12 @@
+import { createHash } from 'node:crypto';
+import { devNull } from 'node:os';
+
 import type { Tone } from './colors.ts';
 
 export type StatusV2 = {
   readonly branch: string;
+  /** Diff base from `branch.oid`, or `(initial)` when the branch is unborn. */
+  readonly headOid?: string;
   readonly staged: number;
   readonly modified: number;
   readonly untracked: number;
@@ -80,11 +85,13 @@ function aheadBehind(line: string | undefined): { ahead: number; behind: number 
 /** Parses `git status --porcelain=v2 --branch`. Ignored (`!`) entries are not counted. */
 export function parseStatusV2(output: string): StatusV2 {
   const lines = output.split('\n');
+  const headOid = header(lines, 'branch.oid');
   return {
     ...lines.map((line) => changeCounts(line)).reduce((a, b) => addCounts(a, b), ZERO),
     ...aheadBehind(header(lines, 'branch.ab')),
     branch: branchName(header(lines, 'branch.head')),
-    initial: header(lines, 'branch.oid')?.includes('(initial)') === true,
+    ...(headOid === undefined || headOid === '' ? {} : { headOid }),
+    initial: headOid === '(initial)',
   };
 }
 
@@ -154,7 +161,13 @@ export type GitOutcome =
   | { readonly kind: 'failed' };
 
 export const GIT_TIMEOUT_MS = 2000;
-const NOT_A_REPO = 'not a git repository';
+export function isNotRepo(result: ExecResultLike | undefined): boolean {
+  return (
+    result !== undefined &&
+    result.code !== 0 &&
+    result.stderr.toLowerCase().includes('not a git repository')
+  );
+}
 
 async function git(
   exec: ExecFn,
@@ -173,26 +186,70 @@ async function git(
   }
 }
 
-/** Runs the three git commands in parallel. Never throws. */
-export async function runGitRefresh(exec: ExecFn, cwd: string): Promise<GitOutcome> {
-  const [status, stash, diff] = await Promise.all([
-    git(exec, cwd, ['status', '--porcelain=v2', '--branch']),
-    git(exec, cwd, ['stash', 'list']),
-    git(exec, cwd, ['diff', 'HEAD', '--numstat']),
-  ]);
+const ZERO_DIFF: Numstat = { added: 0, removed: 0 };
+
+function cachedDiff(status: StatusV2, previous: GitInfo | undefined): Numstat {
+  // A different branch or base commit makes the previous diff misleading, including detached HEAD.
+  if (
+    previous?.branch !== status.branch ||
+    status.headOid === undefined ||
+    previous.headOid !== status.headOid
+  ) {
+    return ZERO_DIFF;
+  }
+  return { added: previous.added, removed: previous.removed };
+}
+
+async function emptyTree(exec: ExecFn, cwd: string): Promise<string | undefined> {
+  const format = await git(exec, cwd, ['rev-parse', '--show-object-format']);
+  const algorithm = format?.code === 0 ? format.stdout.trim() : undefined;
+  if (algorithm === 'sha1' || algorithm === 'sha256') {
+    // Git recognizes the empty tree without needing to write an object.
+    return createHash(algorithm).update('tree 0\0').digest('hex');
+  }
+  // Older Git may echo the unsupported option. Let Git hash an empty tree in its own object format.
+  const hashed = await git(exec, cwd, ['hash-object', '-t', 'tree', '--no-filters', '--', devNull]);
+  const oid = hashed?.code === 0 ? hashed.stdout.trim() : '';
+  return /^(?:[\da-f]{40}|[\da-f]{64})$/u.test(oid) ? oid : undefined;
+}
+
+async function diffCounts(
+  exec: ExecFn,
+  cwd: string,
+  status: StatusV2,
+  previous: GitInfo | undefined,
+): Promise<Numstat> {
+  // Use an explicit base: even an unborn branch can gain a HEAD between status and diff.
+  const base = status.initial ? await emptyTree(exec, cwd) : status.headOid;
+  if (base === undefined) {
+    return cachedDiff(status, previous);
+  }
+  const options = status.initial ? ['--cached'] : [];
+  const result = await git(exec, cwd, ['diff', '--numstat', ...options, base, '--']);
+  return result?.code === 0 ? parseNumstat(result.stdout) : cachedDiff(status, previous);
+}
+
+/** Runs status and stash in parallel, then diffs against the status base. Prior values must be from the same working tree. */
+export async function runGitRefresh(
+  exec: ExecFn,
+  cwd: string,
+  previous?: GitInfo,
+): Promise<GitOutcome> {
+  const statusResult = git(exec, cwd, ['status', '--porcelain=v2', '--branch']);
+  const stashResult = git(exec, cwd, ['stash', 'list']);
+  const status = await statusResult;
   if (status?.code !== 0) {
-    return status?.stderr.toLowerCase().includes(NOT_A_REPO) === true
-      ? { kind: 'not-repo' }
-      : { kind: 'failed' };
+    await stashResult;
+    return { kind: isNotRepo(status) ? 'not-repo' : 'failed' };
   }
   const parsed = parseStatusV2(status.stdout);
-  // `git diff HEAD` fails in a repository without commits; compare the index instead.
-  const numstat = parsed.initial ? await git(exec, cwd, ['diff', '--cached', '--numstat']) : diff;
-  if (stash?.code !== 0 || numstat?.code !== 0) {
-    return { kind: 'failed' };
-  }
+  const [counts, stash] = await Promise.all([diffCounts(exec, cwd, parsed, previous), stashResult]);
   return {
     kind: 'ok',
-    info: { ...parsed, ...parseNumstat(numstat.stdout), stashes: parseStashCount(stash.stdout) },
+    info: {
+      ...parsed,
+      ...counts,
+      stashes: stash?.code === 0 ? parseStashCount(stash.stdout) : (previous?.stashes ?? 0),
+    },
   };
 }

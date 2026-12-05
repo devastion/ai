@@ -1,7 +1,7 @@
 /**
  * Rate limit parsers, one per provider. Each reads response headers from
- * `after_provider_response`. Anthropic and the OpenAI API return their most relevant window;
- * Codex returns both plan windows.
+ * `after_provider_response`. Anthropic and the OpenAI API return all observed windows, ranked
+ * by display preference; Codex returns its plan windows in header order.
  *
  * Header names SOURCE: ported from the previous footer extension (compiled copy found at
  * `~/.config/pi/agent/cache/jiti/src-ratelimit.273656b4.mjs`). pi-bolt and `node_modules` hold no
@@ -20,17 +20,23 @@
 
 export type RateLimit = {
   readonly label: string;
+  /** Codex slot identity is independent of the reported window length. */
+  readonly slot?: string;
   readonly usedPct: number;
   /** Unix time in milliseconds. */
   readonly resetAt?: number;
   /** The usage starts again from zero at `resetAt`, so the window is stale and hidden after it. */
   readonly expiresAtReset?: boolean;
+  /** Absolute freshness deadline of a cached observation, assigned on ingestion. */
+  readonly freshUntil?: number;
 };
 
 type HeaderMap = Readonly<Record<string, string>>;
 
 const PERCENT = 100;
 const MS_PER_SECOND = 1000;
+// Six hours: bridge ordinary response gaps, without retaining observations indefinitely.
+export const RATE_MAX_AGE_MS = 21_600_000;
 const MINUTES_PER_HOUR = 60;
 const MINUTES_PER_DAY = 1440;
 const UNIT_MS: Readonly<Record<string, number>> = { ms: 1, s: 1000, m: 60_000, h: 3_600_000 };
@@ -73,13 +79,20 @@ function windowLabel(minutes: number): string {
   return `${String(minutes)}m`;
 }
 
-function mostUsed(windows: readonly RateLimit[]): RateLimit | undefined {
-  return windows.toSorted((a, b) => b.usedPct - a.usedPct)[0];
-}
-
 const CLAIM_WINDOWS: Readonly<Record<string, string>> = { five_hour: '5h', seven_day: '7d' };
 
-export function parseAnthropic(raw: HeaderMap): RateLimit | undefined {
+function rankWindows(windows: readonly RateLimit[], preferred?: string): RateLimit[] {
+  return windows.toSorted((a, b) => {
+    const preference = Number(b.label === preferred) - Number(a.label === preferred);
+    return preference === 0 ? b.usedPct - a.usedPct || a.label.localeCompare(b.label) : preference;
+  });
+}
+
+function anthropicClaim(headers: HeaderMap): string | undefined {
+  return CLAIM_WINDOWS[headers['anthropic-ratelimit-unified-representative-claim'] ?? ''];
+}
+
+export function parseAnthropic(raw: HeaderMap): readonly RateLimit[] {
   const h = lower(raw);
   const windows = ['5h', '7d'].flatMap((label): RateLimit[] => {
     const used = num(h[`anthropic-ratelimit-unified-${label}-utilization`]);
@@ -95,8 +108,7 @@ export function parseAnthropic(raw: HeaderMap): RateLimit | undefined {
       },
     ];
   });
-  const claimed = CLAIM_WINDOWS[h['anthropic-ratelimit-unified-representative-claim'] ?? ''];
-  return windows.find((w) => w.label === claimed) ?? mostUsed(windows);
+  return rankWindows(windows, anthropicClaim(h));
 }
 
 /**
@@ -129,6 +141,7 @@ export function parseCodex(raw: HeaderMap, now: number): readonly RateLimit[] {
     return [
       {
         label: minutes === undefined || minutes <= 0 ? name : windowLabel(minutes),
+        slot: name,
         usedPct: used,
         ...(resetAt === undefined ? {} : { resetAt, expiresAtReset: true }),
       },
@@ -136,7 +149,7 @@ export function parseCodex(raw: HeaderMap, now: number): readonly RateLimit[] {
   });
 }
 
-export function parseOpenAi(raw: HeaderMap, now: number): RateLimit | undefined {
+export function parseOpenAi(raw: HeaderMap, now: number): readonly RateLimit[] {
   const h = lower(raw);
   const windows = ['requests', 'tokens'].flatMap((kind): RateLimit[] => {
     const limit = num(h[`x-ratelimit-limit-${kind}`]);
@@ -153,24 +166,11 @@ export function parseOpenAi(raw: HeaderMap, now: number): RateLimit | undefined 
       },
     ];
   });
-  return mostUsed(windows);
+  return rankWindows(windows);
 }
 
 /**
- * True when a window resets after `since`, the time of the previous check: its countdown still
- * runs, or it reset since then and one render must update or hide it. However late the check
- * runs (sleep, a stalled event loop), a reset is seen exactly once after it passes.
- */
-export function resetAfter(windows: readonly RateLimit[], since: number): boolean {
-  return windows.some((limit) => limit.resetAt !== undefined && limit.resetAt > since);
-}
-
-function single(limit: RateLimit | undefined): readonly RateLimit[] {
-  return limit === undefined ? [] : [limit];
-}
-
-/**
- * The windows to show, in display order. Provider ids as pi names them; any other provider, or a
+ * The windows to cache. Provider ids as pi names them; any other provider, or a
  * response without rate limit headers, gives an empty list.
  */
 export function parseRateLimit(
@@ -180,16 +180,90 @@ export function parseRateLimit(
 ): readonly RateLimit[] {
   switch (provider) {
     case 'anthropic': {
-      return single(parseAnthropic(headers));
+      return parseAnthropic(headers);
     }
     case 'openai-codex': {
       return parseCodex(headers, now);
     }
     case 'openai': {
-      return single(parseOpenAi(headers, now));
+      return parseOpenAi(headers, now);
     }
     default: {
       return [];
     }
   }
+}
+
+/** A reset is not a new observation: hide old usage rather than showing it as current or zero. */
+function cacheRateLimits(windows: readonly RateLimit[], now: number): RateLimit[] {
+  const maxAge = now + RATE_MAX_AGE_MS;
+  return windows.map((limit) => ({
+    ...limit,
+    freshUntil: Math.min(maxAge, limit.resetAt ?? maxAge),
+  }));
+}
+
+export function isRateLimitFresh(limit: RateLimit, now: number): boolean {
+  return (
+    (limit.freshUntil === undefined || limit.freshUntil > now) &&
+    (limit.expiresAtReset !== true || limit.resetAt === undefined || limit.resetAt > now)
+  );
+}
+
+function windowKey(limit: RateLimit): string {
+  return limit.slot ?? limit.label;
+}
+
+/** A partial response observes only the windows it reports; others keep their original deadlines. */
+export function mergeRateLimits(
+  provider: string,
+  headers: HeaderMap,
+  previous: readonly RateLimit[],
+  now: number,
+): readonly RateLimit[] {
+  const observed = parseRateLimit(provider, headers, now);
+  if (observed.length === 0) {
+    return previous;
+  }
+  const merged = new Map(
+    previous
+      .filter((limit) => isRateLimitFresh(limit, now))
+      .map((limit) => [windowKey(limit), limit]),
+  );
+  for (const limit of cacheRateLimits(observed, now)) {
+    merged.set(windowKey(limit), limit);
+  }
+  const windows = [...merged.values()];
+  if (provider === 'openai-codex') {
+    return windows.toSorted((a, b) => windowKey(a).localeCompare(windowKey(b)));
+  }
+  return rankWindows(
+    windows,
+    provider === 'anthropic' ? anthropicClaim(lower(headers)) : undefined,
+  );
+}
+
+/** Render for a running countdown or a deadline crossed since the last check (even after sleep). */
+export function needsRateRender(
+  windows: readonly RateLimit[],
+  since: number,
+  now: number,
+): boolean {
+  return windows.some(
+    (limit) =>
+      isRateLimitFresh(limit, since) &&
+      (!isRateLimitFresh(limit, now) || (limit.resetAt !== undefined && limit.resetAt > since)),
+  );
+}
+
+/** Codex shows both windows; other providers show the highest-ranked fresh observation. */
+export function visibleRateLimits(
+  provider: string,
+  windows: readonly RateLimit[],
+  now: number,
+): readonly RateLimit[] {
+  const live = windows.filter((limit) => isRateLimitFresh(limit, now));
+  return provider === 'openai-codex'
+    ? live.toSorted((a, b) => b.usedPct - a.usedPct)
+    : live.slice(0, 1);
 }

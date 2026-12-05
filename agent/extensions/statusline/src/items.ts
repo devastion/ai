@@ -17,6 +17,7 @@ import {
 import { badges, branchTone } from './git.ts';
 import type { GitInfo } from './git.ts';
 import type { Item, LineSpec } from './layout.ts';
+import { visibleRateLimits } from './ratelimit.ts';
 import type { RateLimit } from './ratelimit.ts';
 import type { StatusState } from './store.ts';
 import { skillName } from './usage.ts';
@@ -102,23 +103,21 @@ function windowText(limit: RateLimit, now: number): string {
 
 /**
  * The most used window comes first as `rate`; the others follow as `rate-extra`, which the layout
- * drops first on a narrow line. A window past a reset that clears it is stale and left out.
+ * drops first on a narrow line. Stale observations are left out.
  */
 function rateItems(state: StatusState, paint: Painter, now: number): Item[] {
-  const windows =
-    state.model === undefined ? undefined : state.rateLimits.get(state.model.provider);
-  const live = (windows ?? []).filter(
-    (limit) => limit.expiresAtReset !== true || limit.resetAt === undefined || limit.resetAt > now,
-  );
-  return live
-    .toSorted((a, b) => b.usedPct - a.usedPct)
-    .map((limit, index) => {
-      const tone = toneByUsage(limit.usedPct);
-      const text = windowText(limit, now);
-      return index === 0
-        ? { id: 'rate' as const, text: paint(tone, `◔ ${text}`) }
-        : { id: 'rate-extra' as const, text: `${paint('dim', '·')} ${paint(tone, text)}` };
-    });
+  const provider = state.model?.provider;
+  if (provider === undefined) {
+    return [];
+  }
+  const windows = state.rateLimits.get(provider) ?? [];
+  return visibleRateLimits(provider, windows, now).map((limit, index) => {
+    const tone = toneByUsage(limit.usedPct);
+    const text = windowText(limit, now);
+    return index === 0
+      ? { id: 'rate' as const, text: paint(tone, `◔ ${text}`) }
+      : { id: 'rate-extra' as const, text: `${paint('dim', '·')} ${paint(tone, text)}` };
+  });
 }
 
 function stopwatchItem(state: StatusState, paint: Painter, now: number): Item | undefined {
@@ -145,7 +144,7 @@ function tokensItem(state: StatusState, paint: Painter): Item | undefined {
   };
 }
 
-const BAR_GLYPH = { filled: '▰', empty: '▱', marker: '┃' } as const;
+const BAR_GLYPH = { filled: '━', empty: '─', marker: '│' } as const;
 const PERCENT = 100;
 
 /** Filled cells take the usage tone, empty cells recede, the compaction marker stands out. */
@@ -164,7 +163,7 @@ function renderBar(
     context.used === undefined
       ? ''
       : ` ${String(Math.round((context.used / context.window) * PERCENT))}%`;
-  return `${cells}${paint(bar.tone, percent)} ${paint('muted', bar.numbers)}`;
+  return `${paint('dim', 'ctx')} ${cells}${paint(bar.tone, percent)} ${paint('muted', bar.numbers)}`;
 }
 
 function line2(input: ItemsInput, paint: Painter): LineSpec {

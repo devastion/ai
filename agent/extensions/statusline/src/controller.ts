@@ -1,13 +1,15 @@
+/* oxlint-disable eslint/max-lines -- session and reload ownership is kept with the event handlers */
+import { basename } from 'node:path';
+
 import type {
   ExtensionAPI,
   ExtensionContext,
   RegisteredMcpServer,
 } from '@earendil-works/pi-coding-agent';
 
-import { defaultConfig } from './config.ts';
-import type { StatuslineConfig } from './config.ts';
+import type { ConfigResult } from './config.ts';
 import { createFooter } from './footer.ts';
-import { parseRateLimit } from './ratelimit.ts';
+import { mergeRateLimits } from './ratelimit.ts';
 import { startRateTicker } from './ratetick.ts';
 import { Repo } from './repo.ts';
 import type { Closable } from './repo.ts';
@@ -16,11 +18,9 @@ import { branchUsage, contextInfo, projectSkillPath, skillsRead } from './usage.
 
 /** Seams for I/O that tests replace. */
 export type Deps = {
-  readonly loadConfig: () => Promise<{
-    config: StatuslineConfig;
-    readonly warnings: readonly string[];
-  }>;
+  readonly loadConfig: () => Promise<ConfigResult>;
   readonly watchHead: (gitDir: string, onChange: () => void) => Closable;
+  readonly gitDirIdentity: (gitDir: string) => Promise<string | undefined>;
   readonly home: () => string;
 };
 
@@ -41,6 +41,12 @@ export function countMcpServers(servers: readonly RegisteredMcpServer[]): number
   return servers.filter((server) => server.config.enabled !== false).length;
 }
 
+function warnConfig(ctx: ExtensionContext, result: ConfigResult): void {
+  for (const warning of result.warnings) {
+    ctx.ui.notify(warning, 'warning');
+  }
+}
+
 type ModelLike = { name: string; id: string; provider: string };
 
 /** VERIFIED (1.7.0 `Model`): `name` is the display name; fall back to `id` when it is empty. */
@@ -55,15 +61,14 @@ export class Controller {
   public readonly store = new Store();
   private readonly pi: ExtensionAPI;
   private readonly deps: Deps;
-  private config: StatuslineConfig = defaultConfig();
   private repo: Repo | undefined;
+  private pending = Promise.resolve();
   private active = false;
   private cwd = '';
+  private readonly observedSkillReads = new Set<string>();
   private ticker: NodeJS.Timeout | undefined;
   private usageTimer: NodeJS.Timeout | undefined;
   private rateTicker: NodeJS.Timeout | undefined;
-  /** Bumped by `stop`, so an awaited `start` can tell that its session is gone. */
-  private session = 0;
 
   public constructor(pi: ExtensionAPI, deps: Deps) {
     this.pi = pi;
@@ -75,35 +80,36 @@ export class Controller {
     if (ctx.mode !== 'tui') {
       return;
     }
-    const { session } = this;
-    this.active = true;
-    this.cwd = ctx.cwd;
-    this.repo = this.createRepo(ctx);
-    await this.loadConfig(ctx);
-    // A shutdown or another `session_start` during an await owns the controller now.
-    if (session !== this.session) {
-      return;
-    }
-    await this.initialise(ctx, this.repo);
-    if (session === this.session) {
-      clearInterval(this.rateTicker);
-      this.rateTicker = startRateTicker(this.store, () => this.ticker !== undefined);
-    }
+    const repo = this.createRepo(ctx);
+    this.repo = repo;
+    await this.track(this.initialise(ctx, repo));
   }
 
   private async initialise(ctx: ExtensionContext, repo: Repo): Promise<void> {
-    this.store.reset({ cwd: ctx.cwd, home: this.deps.home(), config: this.config });
+    const result = await this.deps.loadConfig();
+    if (this.repo !== repo) {
+      return;
+    }
+    this.cwd = ctx.cwd;
+    this.active = true;
+    this.store.reset({ cwd: ctx.cwd, home: this.deps.home(), config: result.config });
+    warnConfig(ctx, result);
     this.installFooter(ctx);
     this.syncSession(ctx);
     this.syncMcp(ctx, this.pi.getMcpServers());
     await repo.setup(ctx.cwd);
+    if (this.repo !== repo) {
+      return;
+    }
     this.rebuildSkills(ctx);
     repo.refreshNow();
+    this.rateTicker = startRateTicker(this.store, () => this.ticker !== undefined);
   }
 
   public stop(): void {
-    this.session += 1;
+    this.pending = Promise.resolve();
     this.active = false;
+    this.observedSkillReads.clear();
     clearInterval(this.ticker);
     clearTimeout(this.usageTimer);
     clearInterval(this.rateTicker);
@@ -114,17 +120,53 @@ export class Controller {
     this.repo = undefined;
   }
 
-  /** `/statusline reload`: reload the config, then force a git refresh. */
-  public async reload(ctx: ExtensionContext): Promise<string> {
-    if (!this.active) {
-      return 'statusline: active in the TUI only';
+  /** `/statusline reload`: reload the config and rediscover the repository before refreshing. */
+  public async reload(ctx: ExtensionContext): Promise<void> {
+    const { repo, pending } = this;
+    if (repo === undefined || ctx.mode !== 'tui') {
+      ctx.ui.notify('statusline: active in the TUI only', 'info');
+      return;
     }
-    const warnings = await this.loadConfig(ctx);
-    this.store.update({ config: this.config });
-    this.repo?.refreshNow();
-    return warnings === 0
-      ? 'statusline: config reloaded'
-      : `statusline: config reloaded with ${String(warnings)} warning(s)`;
+    await this.track(this.reloadAfter(pending, ctx, repo));
+  }
+
+  private async reloadAfter(
+    pending: Promise<void>,
+    ctx: ExtensionContext,
+    repo: Repo,
+  ): Promise<void> {
+    await pending;
+    if (this.repo !== repo || !this.active) {
+      return;
+    }
+    const result = await this.deps.loadConfig();
+    if (this.repo !== repo) {
+      return;
+    }
+    this.store.update({ config: result.config });
+    warnConfig(ctx, result);
+    await repo.setup(ctx.cwd);
+    if (this.repo !== repo) {
+      return;
+    }
+    this.rebuildSkills(ctx);
+    repo.refreshNow();
+    const warnings = result.warnings.length;
+    ctx.ui.notify(
+      warnings === 0
+        ? 'statusline: config reloaded'
+        : `statusline: config reloaded with ${String(warnings)} warning(s)`,
+      'info',
+    );
+  }
+
+  private track(work: Promise<void>): Promise<void> {
+    // The caller observes failures; a failed operation must not poison the session queue.
+    // oxlint-disable-next-line promise/prefer-await-to-then -- keep an independent queue tail
+    this.pending = work.catch(() => {
+      // Only the queue continues after a failure.
+    });
+    return work;
   }
 
   public onModelSelect(model: ModelLike, ctx: ExtensionContext): void {
@@ -158,6 +200,7 @@ export class Controller {
 
   public onBranchChange(ctx: ExtensionContext): void {
     if (this.active) {
+      this.observedSkillReads.clear();
       this.refreshUsage(ctx);
       this.rebuildSkills(ctx);
     }
@@ -210,9 +253,11 @@ export class Controller {
     if (!this.active || provider === undefined) {
       return;
     }
-    const limits = parseRateLimit(provider, headers, Date.now());
-    if (limits.length > 0) {
-      this.store.update({ rateLimits: new Map(this.store.state.rateLimits).set(provider, limits) });
+    const { rateLimits } = this.store.state;
+    const previous = rateLimits.get(provider) ?? [];
+    const windows = mergeRateLimits(provider, headers, previous, Date.now());
+    if (windows !== previous) {
+      this.store.update({ rateLimits: new Map(rateLimits).set(provider, windows) });
     }
   }
 
@@ -230,7 +275,11 @@ export class Controller {
         return result;
       },
       watchHead: this.deps.watchHead,
-      refreshMs: () => this.config.gitRefreshMs,
+      gitDirIdentity: this.deps.gitDirIdentity,
+      onRootsChange: () => {
+        this.rebuildSkills(ctx);
+      },
+      refreshMs: () => this.store.state.config.gitRefreshMs,
       onError: (error) => {
         ctx.ui.notify(`statusline: git refresh failed: ${String(error)}`, 'error');
       },
@@ -248,15 +297,6 @@ export class Controller {
         },
       }),
     );
-  }
-
-  private async loadConfig(ctx: ExtensionContext): Promise<number> {
-    const result = await this.deps.loadConfig();
-    this.config = result.config;
-    for (const warning of result.warnings) {
-      ctx.ui.notify(warning, 'warning');
-    }
-    return result.warnings.length;
   }
 
   private syncSession(ctx: ExtensionContext): void {
@@ -277,10 +317,22 @@ export class Controller {
 
   private rebuildSkills(ctx: ExtensionContext): void {
     const roots = this.repo?.roots ?? [];
-    this.store.update({ skills: skillsRead(ctx.sessionManager.getBranch(), this.cwd, roots) });
+    // A successful tool result can arrive before its branch entry is persisted, including during discovery.
+    const skills = new Set(skillsRead(ctx.sessionManager.getBranch(), this.cwd, roots));
+    for (const raw of this.observedSkillReads) {
+      const path = projectSkillPath(raw, this.cwd, roots);
+      if (path !== undefined) {
+        skills.add(path);
+      }
+    }
+    this.store.update({ skills: [...skills] });
   }
 
   private addSkill(raw: string): void {
+    if (basename(raw) !== 'SKILL.md') {
+      return;
+    }
+    this.observedSkillReads.add(raw);
     const path = projectSkillPath(raw, this.cwd, this.repo?.roots ?? []);
     const { skills } = this.store.state;
     if (path !== undefined && !skills.includes(path)) {

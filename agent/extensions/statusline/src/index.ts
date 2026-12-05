@@ -1,4 +1,5 @@
 import { watch } from 'node:fs';
+import { stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
@@ -27,6 +28,18 @@ function watchHead(gitDir: string, onChange: () => void): { close: () => void } 
   return watcher;
 }
 
+async function gitDirIdentity(gitDir: string): Promise<string | undefined> {
+  try {
+    const info = await stat(gitDir, { bigint: true });
+    return info.isDirectory() && info.ino !== 0n
+      ? `${String(info.dev)}:${String(info.ino)}:${String(info.birthtimeNs)}`
+      : undefined;
+  } catch {
+    // A Git path without a filesystem identity is not proof of continuity across reload.
+    return undefined;
+  }
+}
+
 export function defaultDeps(): Deps {
   return {
     loadConfig: async () => {
@@ -34,6 +47,7 @@ export function defaultDeps(): Deps {
       return result;
     },
     watchHead,
+    gitDirIdentity,
     home: homedir,
   };
 }
@@ -88,11 +102,11 @@ function onRun(pi: ExtensionAPI, controller: Controller): void {
     description: 'Footer; subcommand: reload (reload the config and refresh git)',
     getArgumentCompletions: (prefix) => completeSubcommands(SUBCOMMANDS, prefix),
     handler: async (args, ctx) => {
-      const message =
-        args.trim() === 'reload'
-          ? await controller.reload(ctx)
-          : 'statusline: usage /statusline reload';
-      ctx.ui.notify(message, 'info');
+      if (args.trim() === 'reload') {
+        await controller.reload(ctx);
+      } else {
+        ctx.ui.notify('statusline: usage /statusline reload', 'info');
+      }
     },
   });
 }

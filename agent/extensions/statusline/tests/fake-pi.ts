@@ -4,6 +4,7 @@ import type { ExtensionAPI, ExtensionContext } from '@earendil-works/pi-coding-a
 import { vi } from 'vitest';
 
 export type ExecScript = (args: readonly string[]) => ExecReply;
+type FakeExec = (command: string, args: string[], options?: Parameters<ExtensionAPI['exec']>[2]) => Promise<ExecReply>;
 
 export type FooterFactory = (
   tui: { requestRender: () => void },
@@ -29,7 +30,7 @@ export type SessionOptions = {
 export type FakePi = {
   api: ExtensionAPI;
   ui: FakeUi;
-  exec: ReturnType<typeof vi.fn>;
+  exec: ReturnType<typeof vi.fn<FakeExec>>;
   mcpServers: Array<{ name: string; config: { enabled?: boolean } }>;
   context: (options?: SessionOptions) => ExtensionContext;
   emit: (name: string, event: unknown, ctx: ExtensionContext) => Promise<void>;
@@ -48,7 +49,7 @@ function out(stdout: string): ExecReply {
 const STATUS_REPLY = '# branch.oid abc\n# branch.head main\n# branch.ab +1 -0\n1 M. N... a b c d e f x\n';
 
 /** A repository on `main`, one ahead, with one staged file and a 10/2 line diff. */
-export function REPO_REPLY(args: readonly string[]): ExecReply {
+export function repoReply(args: readonly string[]): ExecReply {
   const sub = args.find((arg) => ['rev-parse', 'status', 'stash', 'diff'].includes(arg)) ?? '';
   const replies: Readonly<Record<string, string>> = {
     'rev-parse': '.git\n/repo\n',
@@ -58,12 +59,10 @@ export function REPO_REPLY(args: readonly string[]): ExecReply {
   return out(replies[sub] ?? '');
 }
 
-export function createFakePi(script: ExecScript = REPO_REPLY): FakePi {
+export function createFakePi(script: ExecScript = repoReply): FakePi {
   const mcpServers: FakePi['mcpServers'] = [];
   const ui: FakeUi = { footer: undefined, footerSets: 0, ...createUiRecord() };
-  const exec = vi.fn<(command: string, args: string[]) => Promise<ExecReply>>((_command, args) =>
-    Promise.resolve(script(args)),
-  );
+  const exec = vi.fn<FakeExec>((_command, args) => Promise.resolve(script(args)));
   const core = createFakePiCore({
     api: {
       exec,
