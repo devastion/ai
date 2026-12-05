@@ -166,7 +166,6 @@ export async function loadPresets(paths: {
     layers.push([paths.projectPath, 'project']);
   }
   for (const [path, source] of layers) {
-    // oxlint-disable-next-line no-await-in-loop -- the project layer must win, so the order matters
     const parsed = parsePresetFile(await read(path), path, source);
     for (const entry of parsed.entries) {
       presets.set(entry.name, entry);

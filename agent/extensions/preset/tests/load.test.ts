@@ -39,6 +39,7 @@ describe('loadPresets', () => {
       projectPath: 'p',
       read: async (path) => ok(reads.get(path))(),
     });
+
     expect(result.presets.get('a')).toMatchObject({ source: 'project', preset: { description: 'project' } });
     expect(result.presets.get('b')?.source).toBe('global');
     expect(result.warnings).toStrictEqual([]);
@@ -49,6 +50,7 @@ describe('loadPresets', () => {
       globalPath: 'g',
       read: ok({ good: makePreset('a'), bad: { description: 'x' } }),
     });
+
     expect([...result.presets.keys()]).toStrictEqual(['good']);
     expect(result.warnings).toHaveLength(1);
     expect(result.warnings[0]).toContain('"bad"');
@@ -59,6 +61,7 @@ describe('loadPresets', () => {
       globalPath: 'g',
       read: async () => Promise.resolve({ kind: 'invalid' as const, error: new Error('x') }),
     });
+
     expect(result.presets.size).toBe(0);
     expect(result.warnings).toHaveLength(1);
   });
@@ -68,6 +71,7 @@ describe('loadPresets', () => {
       globalPath: 'g',
       read: async () => Promise.resolve({ kind: 'missing' as const }),
     });
+
     expect(result.warnings).toStrictEqual([]);
   });
 });

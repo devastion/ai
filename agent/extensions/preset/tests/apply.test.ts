@@ -37,6 +37,7 @@ describe('applyPreset', () => {
   it('sets the main model and thinking', async () => {
     const [d, calls] = deps(['a']);
     const report = await applyPreset(d, makeEntry('a'), FRESH);
+
     expect(report).toMatchObject({ kind: 'applied', main: { provider: 'a', model: 'big' }, unavailable: [] });
     expect(calls).toMatchObject({ models: ['a/big'], thinking: ['high'] });
   });
@@ -44,6 +45,7 @@ describe('applyPreset', () => {
   it('refuses without credentials and changes nothing', async () => {
     const [d, calls] = deps([]);
     const report = await applyPreset(d, makeEntry('a'), FRESH);
+
     expect(report).toStrictEqual({ kind: 'refused', reason: 'No credentials for a; run /login a or set its API key.' });
     expect(calls.models).toStrictEqual([]);
   });
@@ -51,37 +53,46 @@ describe('applyPreset', () => {
   it('refuses when pi.setModel reports no credentials', async () => {
     const [d, calls] = deps(['a'], { setModel: false });
     const report = await applyPreset(d, makeEntry('a'), FRESH);
+
     expect(report.kind).toBe('refused');
     expect(calls.thinking).toStrictEqual([]);
   });
 
   it('refuses when the main model is not registered', async () => {
     const [d] = deps(['a'], { known: ['a/medium'] });
+
     await expect(applyPreset(d, makeEntry('a'), FRESH)).resolves.toMatchObject({ kind: 'refused' });
   });
 
   it('asks for confirmation once and stops on no', async () => {
     const entry = makeEntry('a', { confirm: 'Sure?' });
     const [no, noCalls] = deps(['a'], { answer: false });
+
     await expect(applyPreset(no, entry, FRESH)).resolves.toStrictEqual({ kind: 'declined' });
     expect(noCalls.models).toStrictEqual([]);
+
     const [yes, yesCalls] = deps(['a']);
+
     expect((await applyPreset(yes, entry, FRESH)).kind).toBe('applied');
     expect(yesCalls.confirms).toStrictEqual(['a']);
+
     const [again, againCalls] = deps(['a']);
     await applyPreset(again, entry, { confirmed: true, keepMainModel: false });
+
     expect(againCalls.confirms).toStrictEqual([]);
   });
 
   it('applies with one tier missing and lists it', async () => {
     const [d] = deps(['a'], { known: ['a/big', 'a/medium'] });
     const report = await applyPreset(d, makeEntry('a'), FRESH);
+
     expect(report).toMatchObject({ kind: 'applied', unavailable: ['cheap (model not registered)'] });
   });
 
   it('keeps the main model when told to, but still returns the tiers', async () => {
     const [d, calls] = deps(['a']);
     const report = await applyPreset(d, makeEntry('a'), { confirmed: false, keepMainModel: true });
+
     expect(report.kind).toBe('applied');
     expect(calls).toMatchObject({ models: [], thinking: [] });
   });

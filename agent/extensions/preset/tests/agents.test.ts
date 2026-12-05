@@ -39,15 +39,19 @@ describe('createTierReader', () => {
     ]);
     const reads: string[] = [];
     const read = createTierReader({ dirs: () => ['/p', '/g'], aliases: () => ALIASES, fs: fakeFs(files, reads) });
+
     await expect(read('scout')).resolves.toBe('cheap');
     await expect(read('scout')).resolves.toBe('cheap');
     expect(reads).toStrictEqual(['/p/scout.md']);
+
     files.set('/p/scout.md', { mtime: 2, text: '---\ntier: mid\n---' });
+
     await expect(read('scout')).resolves.toBe('mid');
   });
 
   it('returns undefined for an unknown or malformed agent name', async () => {
     const read = createTierReader({ dirs: () => ['/g'], aliases: () => ALIASES, fs: fakeFs(new Map(), []) });
+
     await expect(read('nope')).resolves.toBeUndefined();
     await expect(read('../etc/passwd')).resolves.toBeUndefined();
   });

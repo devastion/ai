@@ -1,4 +1,4 @@
-/* oxlint-disable require-await, no-empty-function, explicit-function-return-type -- test doubles mirror pi's async, callback-heavy types */
+/* oxlint-disable require-await, no-empty-function -- test doubles mirror pi's async, callback-heavy types */
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -100,18 +100,22 @@ describe('preset extension', () => {
       events.push(payload);
     });
     await t.core.command('preset', 'a', t.ctx);
+
     expect(t.calls).toMatchObject({ models: ['a/big'], thinking: ['high'] });
     expect(t.record.statuses.get('preset')).toBe('a');
     expect(t.core.entries).toStrictEqual([{ type: 'preset:state', data: { name: 'a' } }]);
     await expect(readFile(join(dir, 'preset-state.json'), 'utf8')).resolves.toBe('{"name":"a"}\n');
     expect(events).toHaveLength(1);
+
     t.core.events.emit(PRESET_REQUEST_EVENT, {});
+
     expect(events[1]).toMatchObject({ name: 'a', main: { provider: 'a', model: 'big' } });
   });
 
   it('does not save the default with --session', async () => {
     const t = await start();
     await t.core.command('preset', 'a --session', t.ctx);
+
     expect(t.calls.models).toStrictEqual(['a/big']);
     await expect(readFile(join(dir, 'preset-state.json'), 'utf8')).rejects.toThrow(/ENOENT/u);
   });
@@ -119,6 +123,7 @@ describe('preset extension', () => {
   it('changes nothing and names the provider without credentials', async () => {
     const t = await start({ authed: ['b'] });
     await t.core.command('preset', 'a', t.ctx);
+
     expect(last(t.record)).toBe('No credentials for a; run /login a or set its API key.');
     expect(t.calls.models).toStrictEqual([]);
     expect([...t.record.statuses.keys()]).toStrictEqual([]);
@@ -127,6 +132,7 @@ describe('preset extension', () => {
   it('declines when the user answers no to the confirmation', async () => {
     const t = await start({ confirm: false });
     await t.core.command('preset', 'b', t.ctx);
+
     expect(t.calls.confirms).toStrictEqual(['b']);
     expect(t.calls.models).toStrictEqual([]);
   });
@@ -134,14 +140,18 @@ describe('preset extension', () => {
   it('starts with the saved default and prefers the branch of a resumed session', async () => {
     await writeFile(join(dir, 'preset-state.json'), '{"name":"a"}\n');
     const fromFile = await start();
+
     expect(fromFile.calls.models).toStrictEqual(['a/big']);
+
     const resumed = await start({ branch: [{ type: 'custom', customType: 'preset:state', data: { name: 'b' } }] });
+
     expect(resumed.calls.models).toStrictEqual(['b/big']);
     expect(resumed.calls.confirms).toStrictEqual([]);
   });
 
   it('applies --preset and leaves the main model alone when --model is given', async () => {
     const t = await start({ flags: { preset: 'a', model: 'x' } });
+
     expect(t.calls.models).toStrictEqual([]);
     expect(t.record.statuses.get('preset')).toBe('a');
   });
@@ -152,6 +162,7 @@ describe('preset extension', () => {
     await t.core.command('preset', 'b', t.ctx);
     t.state.branch.splice(1);
     await t.core.emit('session_tree', {}, t.ctx);
+
     expect(t.calls.models.at(-1)).toBe('a/big');
     expect(t.record.statuses.get('preset')).toBe('a');
   });
@@ -159,16 +170,20 @@ describe('preset extension', () => {
   it('queues a preset while the agent runs and applies it when it settles', async () => {
     const t = await start({ idle: false });
     await t.core.command('preset', 'a', t.ctx);
+
     expect(last(t.record)).toBe('Preset a applies when this run ends');
     expect(t.calls.models).toStrictEqual([]);
+
     t.state.idle = true;
     await t.core.emit('agent_settled', {}, t.ctx);
+
     expect(t.calls.models).toStrictEqual(['a/big']);
   });
 
   it('adds the preset instructions to the system prompt', async () => {
     const t = await start();
     await t.core.command('preset', 'a', t.ctx);
+
     await expect(t.core.emit('before_agent_start', { systemPrompt: 'base' }, t.ctx)).resolves.toStrictEqual({
       systemPrompt: 'base\n\nPrefer short answers.',
     });
@@ -181,18 +196,24 @@ describe('preset extension', () => {
     await t.core.command('preset', 'a', t.ctx);
     const input: Record<string, unknown> = { subagent_type: 'scout' };
     await t.core.emit('tool_call', { toolName: 'Agent', input }, t.ctx);
+
     expect(input['model']).toBe('a/small');
+
     const own: Record<string, unknown> = { subagent_type: 'scout', model: 'x/y' };
     await t.core.emit('tool_call', { toolName: 'Agent', input: own }, t.ctx);
+
     expect(own['model']).toBe('x/y');
+
     const other: Record<string, unknown> = { subagent_type: 'scout' };
     await t.core.emit('tool_call', { toolName: 'bash', input: other }, t.ctx);
+
     expect(other).toStrictEqual({ subagent_type: 'scout' });
   });
 
   it('warns once for an invalid preset file and still starts', async () => {
     await writeFile(join(dir, 'presets.json'), '{ nope');
     const t = await start();
+
     expect(t.record.notifications.filter((n) => n.type === 'warning')).toHaveLength(1);
   });
 });

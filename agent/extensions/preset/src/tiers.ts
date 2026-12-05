@@ -59,7 +59,6 @@ export function applySpawnOverride(
   }
   let changed = false;
   if (typeof input['model'] !== 'string' || input['model'] === '') {
-    // oxlint-disable-next-line no-param-reassign -- a `tool_call` handler changes the call by mutating its input
     input['model'] = `${target.provider}/${target.model}`;
     changed = true;
   }
@@ -67,7 +66,6 @@ export function applySpawnOverride(
     target.thinking !== undefined &&
     (typeof input['thinking'] !== 'string' || input['thinking'] === '')
   ) {
-    // oxlint-disable-next-line no-param-reassign -- see above
     input['thinking'] = target.thinking;
     changed = true;
   }

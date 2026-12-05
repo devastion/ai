@@ -81,7 +81,6 @@ export function createTierReader(options: {
     const found: Array<{ path: string; mtime: number }> = [];
     for (const dir of options.dirs()) {
       const path = join(dir, `${agent}.md`);
-      // oxlint-disable-next-line no-await-in-loop -- the first directory that has the file wins
       const mtime = await options.fs.mtime(path);
       if (mtime > 0) {
         found.push({ path, mtime });

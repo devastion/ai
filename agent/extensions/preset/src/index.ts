@@ -30,7 +30,6 @@ import { applySpawnOverride } from './tiers.ts';
 const SUBAGENT_TOOL = 'Agent';
 
 /** `preset` switches the main model and, through tiers, the subagent models. */
-// oxlint-disable-next-line import/no-default-export -- pi loads an extension through its default export
 export default async function preset(pi: ExtensionAPI): Promise<void> {
   const initial = await loadConfig();
   const session = new PresetSession(pi, initial.config);

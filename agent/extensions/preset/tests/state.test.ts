@@ -1,4 +1,4 @@
-/* oxlint-disable require-await, no-useless-promise-resolve-reject, consistent-function-scoping, func-style, explicit-function-return-type -- test doubles mirror pi's async, callback-heavy types */
+/* oxlint-disable require-await, no-useless-promise-resolve-reject, consistent-function-scoping, func-style -- test doubles mirror pi's async, callback-heavy types */
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -17,6 +17,7 @@ describe('branch entries', () => {
       entry('b'),
       { type: 'custom', customType: 'other', data: { name: 'z' } },
     ];
+
     expect(latestBranchPreset(branch)).toBe('b');
     expect([...confirmedOnBranch(branch)]).toStrictEqual(['a', 'b']);
     expect(latestBranchPreset([])).toBeUndefined();
@@ -58,20 +59,27 @@ describe('resolveStartup', () => {
 
 describe('state file', () => {
   let dir = '';
+
   beforeEach(async () => {
     dir = await mkdtemp(join(tmpdir(), 'preset-state-'));
   });
+
   afterEach(async () => {
     await rm(dir, { recursive: true, force: true });
   });
 
   it('round-trips atomically and treats a missing or corrupt file as unset', async () => {
     const path = join(dir, 'sub', 'state.json');
+
     await expect(readStateFile(path)).resolves.toBeUndefined();
+
     await writeStateFile('openai', path);
+
     await expect(readStateFile(path)).resolves.toBe('openai');
     await expect(readFile(path, 'utf8')).resolves.toBe('{"name":"openai"}\n');
+
     await writeStateFile('x', path);
+
     await expect(readStateFile(path)).resolves.toBe('x');
   });
 });
