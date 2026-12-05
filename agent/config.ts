@@ -3,9 +3,7 @@ import type { Block, Doc, Frontmatter, Section } from '@devastion/pi-lib';
 
 import type { PiSettings } from './types/settings.ts';
 
-/** Standard subagent layout: title, intro, then Input, Procedure, Output and Rules sections. */
 export type AgentSpec = Readonly<{
-  /** Pi-subagents frontmatter. Key order is kept in the rendered file. */
   frontmatter: Frontmatter;
   title: string;
   intro: string;
@@ -22,8 +20,6 @@ export function agentDoc(spec: AgentSpec): Doc {
   const rules = section('Rules', ul(spec.rules));
   return doc(spec.frontmatter, section(spec.title, p(spec.intro), input, procedure, output, rules));
 }
-
-// Rules shared by most subagents. Order inside each agent's `rules` list is part of its prompt.
 
 export const WORK_ONLY_ON_TASK =
   'Work only on the task given. List serious unrelated problems under `<unrelated>` in the result. Do not fix them.';
@@ -60,14 +56,9 @@ export const NO_PUBLISH =
 export const PARALLEL_EDITS =
   'If the task says other agents are editing in parallel, touch only the files the task assigns to you.';
 
-/**
- * Standard skill layout. Sections render in the order below. Free-form skills put their own
- * sections in `sections`, which render right after `intro`.
- */
 export type SkillSpec = Readonly<{
   name: string;
   description: string;
-  /** Extra frontmatter keys, such as `disable-model-invocation`, rendered after `description`. */
   frontmatter?: Frontmatter;
   title: string;
   intro: readonly Block[];
@@ -99,33 +90,11 @@ export function skillDoc(spec: SkillSpec): Doc {
   );
 }
 
-type ModelThinkingLevel = NonNullable<PiSettings['modelThinkingLevels']>[string];
-
-/** Single source of truth: order is the enabledModels order. */
-const modelTable = [
-  ['anthropic/claude-opus-5-5', 'medium'],
-  ['anthropic/claude-sonnet-5-5', 'medium'],
-  ['anthropic/claude-haiku-5-5', 'low'],
-  ['antigravity/gemini-4-neon', 'medium'],
-  ['antigravity/gemini-4-hydrogen', 'medium'],
-  ['antigravity/gemini-3.8-flash', 'low'],
-  ['openai/gpt-6.2-sol', 'medium'],
-  ['openai/gpt-6.1-terra', 'medium'],
-  ['openai/gpt-6-luna', 'medium'],
-] as const satisfies ReadonlyArray<readonly [string, ModelThinkingLevel]>;
-
-export const enabledModels: string[] = modelTable.map(([id]) => id);
-
-export const modelThinkingLevels: Record<string, ModelThinkingLevel> = Object.fromEntries(
-  modelTable.map(([id, level]) => [id, level]),
-);
-
 export const packages: NonNullable<PiSettings['packages']> = [
-  'npm:modern-web-guidance',
-  'npm:pi-web-access',
+  'npm:modern-web-guidance@1.0.3',
+  'npm:pi-web-access@0.48.0',
 ];
 
-// Pi-Bolt swaps the upstream packages above for pinned forks.
 export const piBolt: NonNullable<PiSettings['piBolt']> = {
   packages: ['npm:opensec-pi-subagents@0.20.13', 'npm:opensec-pi-fff@0.11.2'],
   packagesOverlay: true,

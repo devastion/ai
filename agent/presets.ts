@@ -19,15 +19,4 @@ export const presets: Record<string, Preset> = {
       cheap: { provider: 'openai', model: 'gpt-6-luna' },
     },
   },
-  antigravity: {
-    description: 'Gemini through Google Antigravity login',
-    main: { tier: 'mid', thinking: 'high' },
-    tiers: {
-      strong: { provider: 'antigravity', model: 'gemini-4-neon' },
-      mid: { provider: 'antigravity', model: 'gemini-4-hydrogen' },
-      cheap: { provider: 'antigravity', model: 'gemini-3.8-flash' },
-    },
-    confirm:
-      "Antigravity login from third-party tools is against Google's terms; your Google account can be restricted. Continue?",
-  },
 };

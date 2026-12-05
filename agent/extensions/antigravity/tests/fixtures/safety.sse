@@ -1,4 +1,0 @@
-data: {"response": {"candidates": [{"content": {"role": "model", "parts": [{"text": "partial"}]}}], "modelVersion": "synthetic-model", "responseId": "resp-synthetic-1"}}
-
-data: {"response": {"candidates": [{"content": {"role": "model", "parts": []}, "finishReason": "SAFETY"}], "modelVersion": "synthetic-model", "responseId": "resp-synthetic-1", "usageMetadata": {"promptTokenCount": 20, "cachedContentTokenCount": 5, "candidatesTokenCount": 7, "thoughtsTokenCount": 3, "totalTokenCount": 30}}}
-

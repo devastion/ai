@@ -1,4 +1,5 @@
-import { enabledModels, modelThinkingLevels, packages, piBolt } from './config.ts';
+import { packages, piBolt } from './config.ts';
+import { enabledModels, modelThinkingLevels } from './models.ts';
 import type { PiSettings } from './types/settings.ts';
 
 export const settings: PiSettings = {
@@ -46,7 +47,6 @@ export const settings: PiSettings = {
   defaultTools: ['read', 'bash', 'edit', 'write', 'grep', 'find', 'codemode'],
   enableInstallTelemetry: false,
   enabledModels,
-  extensions: ['-builtin:mcp'],
   modelThinkingLevels,
   packages,
   piBolt,
