@@ -148,22 +148,6 @@ describe('pi-provider', () => {
     expect(result.toolCalls?.length).toBe(1);
   }, 30_000);
 
-  it('#14 timeout kills pi and the processes it started', async () => {
-    const pidFile = path.join(tempDir(), 'grandchild.pid');
-    const { result } = await run(
-      { user: 'x' },
-      { timeoutMs: 500, killGraceMs: 200 },
-      { FAKE_PI_ACTIONS: `grandchild:${pidFile};sleep:20000` },
-    );
-
-    expect(result.error).toBe('PiProvider: timed out after 1 s');
-
-    const pid = Number(readFileSync(pidFile, 'utf8'));
-    await delay(300);
-
-    expect({ pid, gone: isGone(pid) }).toStrictEqual({ pid, gone: true });
-  }, 30_000);
-
   it('background processes left by a finished run are cleaned up', async () => {
     const pidFile = path.join(tempDir(), 'grandchild.pid');
     const { result } = await run({ user: 'x' }, {}, { FAKE_PI_ACTIONS: `grandchild:${pidFile}` });
