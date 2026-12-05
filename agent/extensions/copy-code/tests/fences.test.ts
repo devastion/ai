@@ -53,6 +53,7 @@ describe('scanFences', () => {
 
   it('finds fences in blockquotes and list continuations', () => {
     const found = scanFences('> ```py\n> a\n> ```\n\n- item\n  ```sh\n  b\n  ```');
+
     expect(found.map((fence) => [fence.lang, fence.code])).toStrictEqual([
       ['py', 'a'],
       ['sh', 'b'],

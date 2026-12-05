@@ -1,4 +1,4 @@
-/* oxlint-disable eslint/require-await, typescript/require-await, typescript/promise-function-async -- fakes of the async clipboard API resolve or reject without awaiting */
+/* oxlint-disable eslint/require-await, typescript/require-await -- fakes of the async clipboard API resolve or reject without awaiting */
 import { describe, expect, it } from 'vitest';
 
 import { copy } from '../src/clipboard.ts';
@@ -11,6 +11,7 @@ describe('copy', () => {
         seen.push(text);
       },
     });
+
     expect([result, seen]).toStrictEqual([{ ok: true }, ['hi']]);
   });
 
@@ -20,6 +21,7 @@ describe('copy', () => {
         throw new Error('xclip not installed');
       },
     });
+
     expect(result).toStrictEqual({ ok: false, reason: 'xclip not installed' });
   });
 
@@ -27,6 +29,7 @@ describe('copy', () => {
     const result = await copy('hi', {
       copyToClipboard: () => Promise.reject(new Error('boom')),
     });
+
     expect(result).toStrictEqual({ ok: false, reason: 'boom' });
   });
 });

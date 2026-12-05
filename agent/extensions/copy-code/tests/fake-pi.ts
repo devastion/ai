@@ -1,6 +1,5 @@
 /* oxlint-disable eslint/require-await, typescript/require-await -- the fake UI and clipboard resolve without awaiting */
-/* oxlint-disable typescript/explicit-function-return-type, typescript/explicit-module-boundary-types -- the harness wires a whole fake session; its return type is inferred and exported as `Harness` */
-/* oxlint-disable typescript/promise-function-async -- test doubles are partial fakes of pi's API and return plain promises */
+/* oxlint-disable typescript/explicit-module-boundary-types -- the harness wires a whole fake session; its return type is inferred and exported as `Harness` */
 import { createFakePiCore } from '@devastion/pi-lib/testing';
 import type { MarkdownTransformContext } from '@earendil-works/pi-coding-agent';
 

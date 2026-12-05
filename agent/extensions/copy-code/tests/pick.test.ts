@@ -22,6 +22,7 @@ describe('describeBlock', () => {
 
   it('cuts the preview to 60 characters', () => {
     const text = describeBlock(block(1, 'y'.repeat(100)));
+
     expect(text.split(': ')[1]).toHaveLength(60);
   });
 });
@@ -29,11 +30,13 @@ describe('describeBlock', () => {
 describe('buildPicker', () => {
   it('lists newest first and maps labels back to numbers', () => {
     const picker = buildPicker(many(3));
+
     expect(picker.options.map((label) => picker.byLabel.get(label))).toStrictEqual([3, 2, 1]);
   });
 
   it('caps at 50 and notes the older blocks', () => {
     const picker = buildPicker(many(55));
+
     expect(picker.options).toHaveLength(51);
     expect(picker.options.at(-1)).toBe('… 5 older blocks; use /code N');
     expect(picker.byLabel.size).toBe(50);
@@ -43,6 +46,7 @@ describe('buildPicker', () => {
 describe('completions', () => {
   it('offers last, list and the newest 20 numbers', () => {
     const items = completions(many(30), '');
+
     expect(items.map((item) => item.value)).toStrictEqual([
       'last',
       'list',

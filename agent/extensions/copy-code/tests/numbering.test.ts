@@ -15,6 +15,7 @@ describe('numberBranch', () => {
       [entry('1', textMessage(a)), user('2', fenced('x', 'user')), entry('3', textMessage(c))],
       [],
     );
+
     expect(result.blocks).toStrictEqual([
       { number: 1, lang: 'ts', code: 'a' },
       { number: 2, lang: 'sh', code: 'b' },
@@ -28,6 +29,7 @@ describe('numberBranch', () => {
     const one = fenced('a', '1');
     const two = `${fenced('b', '2')}\n\n${fenced('c', '3')}`;
     const result = numberBranch([entry('1', textMessage(one, 'prose', two))], []);
+
     expect([result.firstByText.get(one), result.firstByText.get(two)]).toStrictEqual([1, 2]);
   });
 
@@ -41,12 +43,14 @@ describe('numberBranch', () => {
       ],
       [],
     );
+
     expect(result.blocks).toStrictEqual([]);
   });
 
   it('keeps the first occurrence of identical texts', () => {
     const text = fenced('a', '1');
     const result = numberBranch([entry('1', textMessage(text)), entry('2', textMessage(text))], []);
+
     expect([result.blocks.length, result.firstByText.get(text)]).toStrictEqual([2, 1]);
   });
 
@@ -54,10 +58,13 @@ describe('numberBranch', () => {
     const text = fenced('a', '1');
     const base = entry('1', textMessage(fenced('z', '0')));
     const before = numberBranch([base], [text]);
+
     expect(before.blocks.map((block) => block.number)).toStrictEqual([1, 2]);
     expect(before.unsaved).toStrictEqual([text]);
+
     const saved = entry('2', textMessage(text));
     const after = numberBranch([base, saved], [text]);
+
     expect(after.blocks).toHaveLength(2);
     expect(after.unsaved).toStrictEqual([]);
   });

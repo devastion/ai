@@ -185,7 +185,6 @@ export function createCopyCode(pi: ExtensionAPI, deps: Deps): void {
   });
 }
 
-// oxlint-disable-next-line import/no-default-export -- pi loads an extension through its default export
 export default function copyCode(pi: ExtensionAPI): void {
   createCopyCode(pi, realDeps());
 }

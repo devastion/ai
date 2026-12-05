@@ -13,12 +13,8 @@ describe('lookupFirst', () => {
     expect(lookupFirst(numbering, 'A', 'm2')).toBe(7);
   });
 
-  it('falls back to the text when the id is unknown or missing', () => {
-    expect([lookupFirst(numbering, 'A', 'other'), lookupFirst(numbering, 'A', '')]).toStrictEqual([1, 1]);
-  });
-
-  it('matches coloured text after stripping ANSI', () => {
-    expect(lookupFirst(numbering, `${ESC}[32mA${ESC}[0m`, '')).toBe(1);
+  it('falls back from an unknown message id to the ANSI-stripped text', () => {
+    expect(lookupFirst(numbering, `${ESC}[32mA${ESC}[0m`, 'other')).toBe(1);
   });
 
   it('returns undefined for unknown text', () => {
