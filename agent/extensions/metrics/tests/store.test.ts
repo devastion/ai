@@ -29,9 +29,11 @@ function failingAppend(message: string): () => Promise<void> {
 
 describe('store', () => {
   let dir = '';
+
   beforeEach(async () => {
     dir = await mkdtemp(join(tmpdir(), 'metrics-'));
   });
+
   afterEach(async () => {
     await rm(dir, { recursive: true, force: true });
   });
@@ -41,10 +43,13 @@ describe('store', () => {
     store.add(rec(1));
     store.add(rec(2));
     await store.flush();
+
     expect(store.size()).toBe(0);
+
     const text = await readFile(join(dir, '2026-05-10.jsonl'), 'utf8');
     const lines = text.trim().split('\n');
     const numbers = lines.map((l) => (JSON.parse(l) as { n: number }).n);
+
     expect(numbers).toStrictEqual([1, 2]);
   });
 
@@ -66,10 +71,13 @@ describe('store', () => {
     await store.flush();
     store.add(rec(2));
     await store.flush();
+
     expect(store.size()).toBe(2);
     expect(warnings).toHaveLength(1);
+
     store.resetWarning();
     await store.flush();
+
     expect(warnings).toHaveLength(2);
   });
 
@@ -83,6 +91,7 @@ describe('store', () => {
       store.add(rec(i));
     }
     await store.flush();
+
     expect(store.size()).toBe(MAX_BUFFER);
   });
 
@@ -96,6 +105,7 @@ describe('store', () => {
     const store = createStore({ dir, fs: realFs, now, warn: noop });
     await store.prune(90);
     const left = await readdir(dir);
+
     expect(left.toSorted()).toStrictEqual(['2020-01-01.json', '2026-05-09.jsonl', 'notes.txt']);
   });
 
@@ -109,7 +119,9 @@ describe('store', () => {
     for await (const record of readRecords(dir, '2026-05-01')) {
       seen.push(record['n']);
     }
+
     expect(seen).toStrictEqual([1, 2]);
+
     for await (const _ of readRecords(join(dir, 'missing'), '0000')) {
       expect.unreachable();
     }

@@ -25,6 +25,7 @@ function bash(command: string, withSub = true): Record<string, unknown> {
 describe('record', () => {
   it('keeps only the first word and the subcommand of a bash call', () => {
     const record = bash('npm test -- auth --watch=false');
+
     expect(record['cmd']).toBe('npm');
     expect(record['sub']).toBe('test');
     expect(JSON.stringify(record)).not.toContain('auth');
@@ -42,6 +43,7 @@ describe('record', () => {
 
   it('skips quoted multi-word assignments and keeps no part of them', () => {
     const record = bash('TOKEN="abc def" npm test');
+
     expect(record).toMatchObject({ cmd: 'npm', sub: 'test' });
     expect(JSON.stringify(record)).not.toContain('abc');
     expect(JSON.stringify(record)).not.toContain('def');
@@ -57,10 +59,12 @@ describe('record', () => {
       './x/../$HOME',
     ]) {
       const record = bash(command);
+
       expect(record['cmd']).toBe('other');
       expect(JSON.stringify(record)).not.toMatch(/ghp_|curl|evil|HOME/u);
     }
     const piped = bash('echo ghp_secret | gh auth login');
+
     expect(piped).toMatchObject({ cmd: 'echo' });
     expect(JSON.stringify(piped)).not.toContain('ghp_');
     expect(bash('git "sec ret"')['sub']).toBeUndefined();
@@ -83,6 +87,7 @@ describe('record', () => {
       },
       options,
     );
+
     expect(record).toMatchObject({ tool: 'read', isError: true, durationMs: 12, outputBytes: 11 });
     expect(JSON.stringify(record)).not.toContain('secret');
     expect(JSON.stringify(record)).not.toContain('b.ts');
@@ -95,6 +100,7 @@ describe('record', () => {
       result: {},
       isError: false,
     };
+
     expect(skillRecord(meta, end)).toMatchObject({ type: 'skill', skill: 'bug-fix' });
     expect(skillRecord(meta, { ...end, args: { path: 'a/README.md' } })).toBeUndefined();
     expect(skillRecord(meta, { ...end, toolName: 'write' })).toBeUndefined();
@@ -110,6 +116,7 @@ describe('record', () => {
       result: 'text\n<result agent="x"><status>partial</status></result> secret body',
     };
     const record = subagentEventRecord(meta, payload);
+
     expect(record).toMatchObject({ agent: 'implementer', durationMs: 1200, status: 'partial' });
     expect(JSON.stringify(record)).not.toContain('secret');
     expect(subagentEventRecord(meta, { ...payload, result: 'plain' })?.['status']).toBe('completed');
@@ -129,6 +136,7 @@ describe('record', () => {
       usage: { input: 1, output: 2, cacheRead: 3, cacheWrite: 4, cost: { total: 0.5 } },
     };
     const record = usageRecord(meta, message);
+
     expect(record).toMatchObject({ model: 'm1', input: 1, output: 2, cacheRead: 3, cacheWrite: 4, cost: 0.5 });
     expect(JSON.stringify(record)).not.toContain('private');
     expect(usageRecord(meta, { role: 'user' })).toBeUndefined();
@@ -146,6 +154,7 @@ describe('record', () => {
       data: { ruleId: 'x'.repeat(300), n: 2, ok: true, nested: { a: 1 }, nope: undefined },
     });
     const data = record?.['data'] as Record<string, unknown>;
+
     expect(data['ruleId']).toHaveLength(100);
     expect(data).toMatchObject({ n: 2, ok: true });
     expect(data).not.toHaveProperty('nested');

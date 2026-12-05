@@ -1,4 +1,4 @@
-/* oxlint-disable eslint/no-magic-numbers, eslint/max-lines-per-function, unicorn/max-nested-calls, unicorn/no-immediate-mutation, unicorn/prefer-single-call -- text layout: one flat list of section lines */
+/* oxlint-disable eslint/no-magic-numbers, unicorn/max-nested-calls, unicorn/no-immediate-mutation, unicorn/prefer-single-call -- text layout: one flat list of section lines */
 import type { Stats } from './aggregate.ts';
 
 /** Stats to aligned text (metrics spec §6). Pure. */

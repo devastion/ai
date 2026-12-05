@@ -20,6 +20,7 @@ describe('metrics extension', () => {
     await bashCall(h, 'c1', 'npm test -- auth --watch=false');
     await h.emit('session_shutdown');
     const tool = h.written().find((r) => r['type'] === 'tool');
+
     expect(tool).toMatchObject({ cmd: 'npm', sub: 'test', project: 'my-proj', session: 'sess-1' });
     expect(JSON.stringify(h.written())).not.toContain('auth');
   });
@@ -31,6 +32,7 @@ describe('metrics extension', () => {
     await h.emit('tool_execution_start', { toolCallId: 'r', toolName: 'read', args });
     await h.emit('tool_execution_end', { toolCallId: 'r', toolName: 'read', result: {}, isError: false });
     await h.emit('session_shutdown');
+
     expect(h.written().find((r) => r['type'] === 'skill')).toMatchObject({ skill: 'bug-fix' });
   });
 
@@ -40,6 +42,7 @@ describe('metrics extension', () => {
     h.core.events.emit('metrics/event/v1', { ext: 'guard', name: 'decision', data: { ruleId: 'y'.repeat(300) } });
     await h.emit('session_shutdown');
     const record = h.written().find((r) => r['type'] === 'ext');
+
     expect(record?.['data']).toMatchObject({ ruleId: 'y'.repeat(100) });
   });
 
@@ -59,10 +62,15 @@ describe('metrics extension', () => {
     await h.emit('agent_settled', { aborted: false });
     await h.emit('session_compact', { reason: 'manual' });
     await h.emit('session_compact_failed', { reason: 'overflow' });
+
     expect(h.files.size).toBe(0);
+
     await h.emit('session_shutdown');
+
     expect([...h.files.keys()]).toStrictEqual(['/m/2026-05-10.jsonl']);
+
     const types = h.written().map((r) => r['type']);
+
     expect(types).toStrictEqual(['usage', 'run', 'compaction', 'compaction']);
     expect(h.written()[1]).toMatchObject({ durationMs: 5000, turns: 1, aborted: false, model: 'm', toolCalls: 0 });
   });
@@ -76,9 +84,12 @@ describe('metrics extension', () => {
     await bashCall(h, 'c2', 'git log');
     await h.emit('session_shutdown');
     await h.emit('session_shutdown');
+
     expect(h.notifications.filter((n) => n.type === 'warning')).toHaveLength(2);
+
     h.failing.value = false;
     await h.emit('session_shutdown');
+
     expect(h.written()).toHaveLength(2);
   });
 
@@ -90,6 +101,7 @@ describe('metrics extension', () => {
     ]);
     const h = createHarness({ files });
     await h.emit('session_start');
+
     expect(h.unlinked).toStrictEqual(['/m/2026-01-01.jsonl']);
   });
 
@@ -98,6 +110,7 @@ describe('metrics extension', () => {
     await h.emit('session_start');
     await bashCall(h, 'c1', 'git status');
     await h.emit('session_shutdown');
+
     expect(h.written()).toStrictEqual([]);
   });
 
@@ -115,14 +128,19 @@ describe('metrics extension', () => {
     await h.emit('session_start');
     await h.core.command('stats', 'today', h.ctx);
     const text = h.notifications.at(-1)?.message ?? '';
+
     expect(text).toContain('Stats: today, my-proj');
     expect(text).toContain('bug-fix  1');
+
     const zero = text.split('\n').filter((line) => line.includes('never-read'));
+
     expect(zero).toHaveLength(1);
     expect(text.split('\n').filter((line) => line.includes('bug-fix') && line.includes('never-read'))).toStrictEqual(
       [],
     );
+
     await h.core.command('stats', 'export', h.ctx);
+
     expect(h.notifications.at(-1)?.message).toBe('/m');
   });
 
@@ -131,6 +149,7 @@ describe('metrics extension', () => {
     await h.emit('session_start');
     await h.core.command('stats', 'yesterday all', h.ctx);
     const warnings = h.notifications.filter((n) => n.type === 'warning' && n.message.includes('yesterday'));
+
     expect(warnings).toHaveLength(1);
   });
 
@@ -140,6 +159,7 @@ describe('metrics extension', () => {
       const h = createHarness({ hasUI: false, skills: ['never-read'] });
       await h.emit('session_start');
       await h.core.command('stats', 'today', h.ctx);
+
       expect(h.notifications).toHaveLength(0);
       expect(String(log.mock.calls.at(-1)?.[0])).toContain('Stats: today');
     } finally {
@@ -154,6 +174,7 @@ describe('metrics extension', () => {
     h.core.events.emit('subagents:failed', { id: '2', type: 'planner', status: 'error', durationMs: 6 });
     await h.emit('session_shutdown');
     const records = h.written().filter((r) => r['type'] === 'subagent');
+
     expect(records.map((r) => r['status'])).toStrictEqual(['completed', 'error']);
   });
 
@@ -167,12 +188,14 @@ describe('metrics extension', () => {
     await h.emit('turn_end');
     await h.emit('agent_settled', { aborted: false });
     await h.emit('session_shutdown');
+
     expect(h.written().find((r) => r['type'] === 'run')).toMatchObject({ turns: 2, durationMs: 4000 });
   });
 
   it('prunes even when disabled', async () => {
     const h = createHarness({ enabled: false, files: new Map([['/m/2026-01-01.jsonl', '']]) });
     await h.emit('session_start');
+
     expect(h.unlinked).toStrictEqual(['/m/2026-01-01.jsonl']);
   });
 
@@ -183,6 +206,7 @@ describe('metrics extension', () => {
     await starting;
     h.core.events.emit('metrics/event/v1', { ext: 'a', name: 'b' });
     await h.emit('session_shutdown');
+
     expect(h.written()).toStrictEqual([]);
   });
 
@@ -194,6 +218,7 @@ describe('metrics extension', () => {
     h.clock.time = new Date(2026, 4, 11, 0, 0, 1);
     await h.emit('session_compact', { reason: 'manual' });
     await h.emit('session_shutdown');
+
     expect([...h.files.keys()].toSorted()).toStrictEqual(['/m/2026-05-10.jsonl', '/m/2026-05-11.jsonl']);
   });
 
@@ -207,11 +232,16 @@ describe('metrics extension', () => {
       const h = createHarness();
       await h.emit('session_start');
       await h.emit('session_compact', { reason: 'manual' });
+
       expect(h.files.size).toBe(0);
+
       await vi.advanceTimersByTimeAsync(5000);
+
       expect(h.written()).toHaveLength(1);
+
       await h.emit('session_shutdown');
       await vi.advanceTimersByTimeAsync(10_000);
+
       expect(h.written()).toHaveLength(1);
     });
   });

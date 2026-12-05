@@ -1,4 +1,4 @@
-/* oxlint-disable eslint/no-magic-numbers, eslint/max-lines-per-function -- statistics: percent, halves and one summary of every record type */
+/* oxlint-disable eslint/no-magic-numbers -- statistics: percent, halves and one summary of every record type */
 import { isRecord } from '@devastion/pi-lib';
 
 import type { MetricsRecord } from './record.ts';
@@ -56,9 +56,9 @@ export type Stats = {
 const TOP_BASH = 10;
 const P90 = 0.9;
 
-export function filterRecords(records: readonly MetricsRecord[], filter: Filter): MetricsRecord[] {
+export function makeRecordFilter(filter: Filter): (record: MetricsRecord) => boolean {
   const since = filter.since?.getTime();
-  return records.filter((record) => {
+  return (record) => {
     if (filter.session !== undefined && record.session !== filter.session) {
       return false;
     }
@@ -70,7 +70,11 @@ export function filterRecords(records: readonly MetricsRecord[], filter: Filter)
       return Number.isFinite(time) && time >= since;
     }
     return true;
-  });
+  };
+}
+
+export function filterRecords(records: readonly MetricsRecord[], filter: Filter): MetricsRecord[] {
+  return records.filter(makeRecordFilter(filter));
 }
 
 function num(record: MetricsRecord, key: string): number {

@@ -114,7 +114,6 @@ export function createStore(options: StoreOptions): Store {
       await fs.mkdir(dir);
       for (const [day, records] of groups) {
         const text = `${records.map((record) => JSON.stringify(record)).join('\n')}\n`;
-        // oxlint-disable-next-line eslint/no-await-in-loop -- day files are appended in order
         await fs.appendFile(join(dir, `${day}.jsonl`), text);
         written += records.length;
       }
@@ -206,7 +205,6 @@ export async function* readRecords(
     })
     .toSorted();
   for (const name of files) {
-    // oxlint-disable-next-line eslint/no-await-in-loop -- files are read in order, streaming
     for await (const line of fs.readLines(join(dir, name))) {
       const parsed = parseLine(line);
       if (isRecordLine(parsed)) {

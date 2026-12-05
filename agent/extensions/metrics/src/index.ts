@@ -6,7 +6,7 @@ import { METRICS_EVENT } from '@devastion/pi-lib';
 import { agentConfigPath } from '@devastion/pi-lib/config';
 import type { ExtensionAPI, ExtensionContext } from '@earendil-works/pi-coding-agent';
 
-import { aggregate, filterRecords } from './aggregate.ts';
+import { aggregate, makeRecordFilter } from './aggregate.ts';
 import { parseStatsArgs, show, sinceFor } from './command.ts';
 import { loadConfig } from './config.ts';
 import type { LoadedConfig } from './config.ts';
@@ -78,7 +78,6 @@ type State = {
  * Records how the harness is used into local JSONL files and summarises it with `/stats`.
  * No prompt, reply, file content or full command is stored (metrics spec §1, §2).
  */
-// oxlint-disable-next-line eslint/max-lines-per-function -- one registration per pi event
 export function createMetrics(pi: ExtensionAPI, deps: Deps): void {
   const state: State = {
     config: { enabled: true, retentionDays: 90, recordBashSubcommand: true },
@@ -248,11 +247,13 @@ export function createMetrics(pi: ExtensionAPI, deps: Deps): void {
     await store.flush();
     const records: MetricsRecord[] = [];
     const sinceDay = since === undefined ? '0000-00-00' : dayOf(since);
+    const matches = makeRecordFilter({ since, session, project });
     for await (const record of readRecords(deps.dir(), sinceDay, deps.fs)) {
-      records.push(record);
+      if (matches(record)) {
+        records.push(record);
+      }
     }
-    const selected = filterRecords(records, { since, session, project });
-    const result = aggregate(selected, await deps.listSkills());
+    const result = aggregate(records, await deps.listSkills());
     show(ctx, formatStats(result, `Stats: ${range}, ${project ?? 'all projects'}`), 'info');
   }
 
@@ -264,7 +265,6 @@ export function createMetrics(pi: ExtensionAPI, deps: Deps): void {
   });
 }
 
-// oxlint-disable-next-line import/no-default-export -- pi loads the default export of the entry
 export default function metrics(pi: ExtensionAPI): void {
   createMetrics(pi, realDeps());
 }

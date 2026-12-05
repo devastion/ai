@@ -90,6 +90,7 @@ describe('aggregate', () => {
 
   it('handles no data', () => {
     const empty = aggregate([]);
+
     expect(empty.runs.count).toBe(0);
     expect(empty.cost.cacheHitRate).toBe(0);
     expect(median([])).toBe(0);
@@ -103,6 +104,7 @@ describe('aggregate', () => {
       { ...rec('run'), project: 'other' },
       rec('run'),
     ];
+
     expect(filterRecords(records, { since: new Date('2026-05-05T00:00:00Z') })).toHaveLength(3);
     expect(filterRecords(records, { session: 's2' })).toHaveLength(1);
     expect(filterRecords(records, { project: 'p' })).toHaveLength(3);
