@@ -56,6 +56,7 @@ describe('emitMetric', () => {
     };
     emitMetric(bus, 'guard', 'decision', { ruleId: 'r' });
     emitMetric(bus, 'a', 'b');
+
     expect(METRICS_EVENT).toBe('metrics/event/v1');
     expect(calls).toStrictEqual([
       ['metrics/event/v1', { ext: 'guard', name: 'decision', data: { ruleId: 'r' } }],
@@ -69,6 +70,7 @@ describe('emitMetric', () => {
         throw new Error('boom');
       },
     };
+
     expect(() => {
       emitMetric(throwing, 'a', 'b');
     }).not.toThrow();

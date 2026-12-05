@@ -120,7 +120,6 @@ export function createLayeredConfigLoader<C, P>(
     const warnings: string[] = [];
     for (const path of [paths.globalPath, paths.projectPath]) {
       if (path !== undefined) {
-        // oxlint-disable-next-line eslint/no-await-in-loop -- the project file must override the global one
         const file = await readJsonFile(path);
         if (file.kind === 'ok') {
           const parsed = spec.parse(file.value, path);

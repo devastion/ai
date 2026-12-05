@@ -32,11 +32,13 @@ describe('tokenize', () => {
       throw new Error('unparsable');
     }
     const flags = parsed.flatMap((simple) => simple.words.map((word) => word.dynamic));
+
     expect(flags).toStrictEqual([false, true, true, true, false, false, true, true]);
   });
 
   it('reports redirects with their target and fd', () => {
     const parsed = tokenize('cat a > out 2>&1 >> log &> all < in 2> /dev/null');
+
     expect(parsed).toStrictEqual([
       {
         words: [

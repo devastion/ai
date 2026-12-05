@@ -58,7 +58,6 @@ export function createFakePiCore<Tool extends { name: string } = { name: string 
     emit: async (name, event, ctx) => {
       let result: unknown;
       for (const handler of handlers.get(name) ?? []) {
-        // oxlint-disable-next-line eslint/no-await-in-loop -- handlers run one after another, as pi runs them
         result = (await handler(event, ctx)) ?? result;
       }
       return result;

@@ -21,6 +21,7 @@ describe('warnUser', () => {
       },
       'careful',
     );
+
     expect(messages).toStrictEqual(['warning: careful']);
     expect(error).not.toHaveBeenCalled();
   });
@@ -39,6 +40,7 @@ describe('warnUser', () => {
       },
       'careful',
     );
+
     expect(error).toHaveBeenCalledWith('careful');
     expect(messages).toStrictEqual([]);
   });

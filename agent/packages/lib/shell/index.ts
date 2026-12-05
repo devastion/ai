@@ -6,6 +6,7 @@
  */
 import { UNPARSABLE } from './unparsable.ts';
 
+export { interactiveCommand } from './interactive.ts';
 export { UNPARSABLE } from './unparsable.ts';
 export { tokenize } from './tokenize.ts';
 export type { Operator, SimpleCommand, Word } from './tokenize.ts';

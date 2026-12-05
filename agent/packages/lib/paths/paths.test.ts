@@ -1,9 +1,28 @@
 import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { delimiter, join } from 'node:path';
 
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { toolPath } from './index.ts';
+import { findOnPath, toolPath } from './index.ts';
+
+describe('findOnPath', () => {
+  it('skips empty entries and returns the first accepted candidate, preserving relative entries', () => {
+    const first = join('/first', 'tool');
+    const second = join('relative', 'tool');
+    const isExecutable = vi.fn<(candidate: string) => boolean>((candidate) => candidate !== first);
+    const path = ['', '/first', '', 'relative', '/last'].join(delimiter);
+
+    expect(findOnPath('tool', path, isExecutable)).toBe(second);
+    expect(isExecutable.mock.calls).toStrictEqual([[first], [second]]);
+  });
+
+  it.each([undefined, '', delimiter])('does not search cwd when PATH is %j', (path) => {
+    const isExecutable = vi.fn<(candidate: string) => boolean>(() => true);
+
+    expect(findOnPath('tool', path, isExecutable)).toBeUndefined();
+    expect(isExecutable).not.toHaveBeenCalled();
+  });
+});
 
 describe('toolPath', () => {
   const saved = process.env['HOME'];
@@ -22,6 +41,7 @@ describe('toolPath', () => {
 
   it('expands ~ with the home directory read at call time', () => {
     process.env['HOME'] = '/tmp/fake-home';
+
     expect(toolPath('~', '/repo')).toBe(homedir());
     expect(toolPath('~/x', '/repo')).toBe(join(homedir(), 'x'));
   });

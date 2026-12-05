@@ -1,4 +1,3 @@
-/* oxlint-disable vitest/prefer-to-be-falsy, vitest/prefer-to-be -- boolean results are asserted with toStrictEqual on the value */
 import { describe, expect, it } from 'vitest';
 
 import { secretGitignoreLines } from './index.ts';

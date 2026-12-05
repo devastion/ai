@@ -17,6 +17,7 @@ describe('renderMarkdown', () => {
         ),
       ),
     );
+
     expect(out).toBe(
       [
         '---',
@@ -58,6 +59,7 @@ describe('renderMarkdown', () => {
         ol(['one', item('two\nmore', ul(['inner']))]),
       ),
     );
+
     expect(out).toBe(['- [x] done', '- [ ] todo', '', '1. one', '2. two', '   more', '   - inner', ''].join('\n'));
   });
 
@@ -73,6 +75,7 @@ describe('renderMarkdown', () => {
     for (let i = 0; i < 6; i += 1) {
       node = section(`h${String(6 - i)}`, node);
     }
+
     expect(() => renderMarkdown(doc(undefined, node))).toThrow(/max is 6/v);
   });
 
@@ -81,6 +84,7 @@ describe('renderMarkdown', () => {
       ['a', 'b'],
       ['c', 'd'],
     ];
+
     expect(renderMarkdown(doc(undefined, table(['X', 'Y'], rows)))).toBe(
       '| X | Y |\n| --- | --- |\n| a | b |\n| c | d |\n',
     );

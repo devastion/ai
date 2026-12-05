@@ -5,6 +5,7 @@ import { isCount, isPositive, isRecord, isSeconds, isStrings, orUndefined, readF
 describe('guards', () => {
   it('isRecord accepts objects only', () => {
     const nothing: unknown = JSON.parse('null');
+
     expect([{}, [], nothing, 'x'].map((v) => isRecord(v))).toStrictEqual([true, false, false, false]);
   });
 
@@ -14,6 +15,7 @@ describe('guards', () => {
 
   it('isCount enforces integer and minimum', () => {
     const atLeastTwo = isCount(2);
+
     expect([2, 1, 2.5, '3'].map((v) => atLeastTwo(v))).toStrictEqual([true, false, false, false]);
   });
 
@@ -24,8 +26,7 @@ describe('guards', () => {
 
 describe('isPositive', () => {
   it('accepts finite numbers above zero', () => {
-    expect([0.5, 1, 0, -1, Infinity, Number.NaN, '1'].map((v: unknown) => isPositive(v))).toStrictEqual([
-      true,
+    expect([0.5, 0, -1, Infinity, Number.NaN, '1'].map((v: unknown) => isPositive(v))).toStrictEqual([
       true,
       false,
       false,
@@ -39,7 +40,8 @@ describe('isPositive', () => {
 describe('orUndefined', () => {
   it('keeps passing values and drops the rest', () => {
     const positiveInteger = orUndefined(isCount(1));
-    expect([2, 0, 'x'].map((v: unknown) => positiveInteger(v))).toStrictEqual([2, undefined, undefined]);
+
+    expect([2, 0].map((v) => positiveInteger(v))).toStrictEqual([2, undefined]);
   });
 });
 

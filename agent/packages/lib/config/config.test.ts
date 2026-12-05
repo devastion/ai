@@ -9,9 +9,11 @@ import { createConfigLoader, createLayeredConfigLoader, isMissingFile, readJsonF
 
 describe('readJsonFile', () => {
   let dir = '';
+
   beforeEach(async () => {
     dir = await mkdtemp(join(tmpdir(), 'agent-lib-config-'));
   });
+
   afterEach(async () => {
     await rm(dir, { recursive: true, force: true });
   });
@@ -19,6 +21,7 @@ describe('readJsonFile', () => {
   it('parses a valid file', async () => {
     const path = join(dir, 'a.json');
     await writeFile(path, '{"a":1}');
+
     await expect(readJsonFile(path)).resolves.toStrictEqual({ kind: 'ok', value: { a: 1 } });
   });
 
@@ -30,11 +33,13 @@ describe('readJsonFile', () => {
     const path = join(dir, 'bad.json');
     await writeFile(path, '{');
     const result = await readJsonFile(path);
+
     expect(result.kind).toBe('invalid');
   });
 
   it('reports an unreadable path', async () => {
     const result = await readJsonFile(dir);
+
     expect(result.kind).toBe('unreadable');
   });
 });
@@ -42,6 +47,7 @@ describe('readJsonFile', () => {
 describe('helpers', () => {
   it('detects ENOENT and describes errors', () => {
     const missing = Object.assign(new Error('x'), { code: 'ENOENT' });
+
     expect([missing, new Error('x')].map((e: unknown) => isMissingFile(e))).toStrictEqual([true, false]);
     expect(describeError(new Error('boom'))).toBe('boom');
     expect(describeError('plain')).toBe('plain');
@@ -50,9 +56,11 @@ describe('helpers', () => {
 
 describe('createConfigLoader', () => {
   let dir = '';
+
   beforeEach(async () => {
     dir = await mkdtemp(join(tmpdir(), 'agent-lib-load-'));
   });
+
   afterEach(async () => {
     await rm(dir, { recursive: true, force: true });
   });
@@ -67,6 +75,7 @@ describe('createConfigLoader', () => {
   it('parses a valid file and passes its path', async () => {
     const path = join(dir, 'a.json');
     await writeFile(path, '{"a":1}');
+
     await expect(load(path)).resolves.toStrictEqual({ config: { a: 1 }, warnings: [path] });
   });
 
@@ -81,12 +90,14 @@ describe('createConfigLoader', () => {
     const path = join(dir, 'bad.json');
     await writeFile(path, '{');
     const result = await load(path);
+
     expect(result.config).toBe('default');
     expect(result.warnings[0]).toMatch(/^demo: .*bad\.json is not valid JSON/u);
   });
 
   it('warns for an unreadable path', async () => {
     const result = await load(dir);
+
     expect(result.warnings[0]).toContain('demo: cannot read');
   });
 
@@ -99,15 +110,18 @@ describe('createConfigLoader', () => {
       parse: (value) => ({ config: value, warnings: [] }),
       defaults: () => 'default',
     });
+
     await expect(loader()).resolves.toStrictEqual({ config: 1, warnings: [] });
   });
 });
 
 describe('createLayeredConfigLoader', () => {
   let dir = '';
+
   beforeEach(async () => {
     dir = await mkdtemp(join(tmpdir(), 'agent-lib-layers-'));
   });
+
   afterEach(async () => {
     await rm(dir, { recursive: true, force: true });
   });
@@ -124,6 +138,7 @@ describe('createLayeredConfigLoader', () => {
     const projectPath = join(dir, 'p.json');
     await writeFile(globalPath, '{"a":1,"b":1}');
     await writeFile(projectPath, '{"b":2}');
+
     await expect(load({ globalPath, projectPath })).resolves.toStrictEqual({
       config: { base: true, a: 1, b: 2 },
       warnings: [],
@@ -143,6 +158,7 @@ describe('createLayeredConfigLoader', () => {
     await writeFile(globalPath, '{');
     await writeFile(projectPath, '{"b":2}');
     const result = await load({ globalPath, projectPath });
+
     expect(result.config).toStrictEqual({ base: true, b: 2 });
     expect(result.warnings).toHaveLength(1);
     expect(result.warnings[0]).toContain('demo: cannot read');

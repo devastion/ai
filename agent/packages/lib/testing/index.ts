@@ -5,3 +5,5 @@ export type { CommandHandler, FakePiCore, FakePiOptions, Handler } from './fake-
 export { createUiRecord, recordingUi } from './fake-ui.ts';
 export type { Notification, UiRecord } from './fake-ui.ts';
 export type { ExecCall, ExecReply, Responder } from './exec.ts';
+export { trackSubscriptions } from './subscriptions.ts';
+export type { SubscriptionTracker } from './subscriptions.ts';

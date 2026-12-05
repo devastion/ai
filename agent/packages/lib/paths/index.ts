@@ -1,10 +1,27 @@
 import { homedir } from 'node:os';
-import { isAbsolute, join, resolve } from 'node:path';
+import { delimiter, isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const UNICODE_SPACES = /[\u00A0\u2000-\u200A\u202F\u205F\u3000]/gu;
 const FILE_URL_PREFIX = 'file://';
 const TILDE_SLASH = '~/';
+
+/** Returns the first accepted PATH candidate, ignoring empty entries rather than searching cwd. */
+export function findOnPath(
+  bin: string,
+  path: string | undefined,
+  isExecutable: (candidate: string) => boolean,
+): string | undefined {
+  for (const dir of (path ?? '').split(delimiter)) {
+    if (dir !== '') {
+      const candidate = join(dir, bin);
+      if (isExecutable(candidate)) {
+        return candidate;
+      }
+    }
+  }
+  return undefined;
+}
 
 /**
  * The path handling of pi's built-in tools (`resolveToCwd`): Unicode spaces become spaces, a

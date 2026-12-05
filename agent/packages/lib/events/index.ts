@@ -138,6 +138,38 @@ export function parseSshStatus(payload: unknown): SshStatus | undefined {
   return { active: true, path: typeof path === 'string' && path !== '' ? path : '/' };
 }
 
+/** The part of pi's event bus that {@link subscribeSshStatus} needs. */
+export type SshStatusSource = {
+  readonly on: (channel: string, handler: (data: unknown) => void | Promise<void>) => () => void;
+};
+
+/** The part of pi's event bus that {@link requestSshStatus} needs. */
+export type SshStatusRequester = { readonly emit: (channel: string, data: unknown) => void };
+
+/**
+ * Calls `onStatus` for every valid payload on {@link SSH_STATUS_EVENT} and drops invalid ones.
+ * Holds no state and sends no request. Returns the unsubscribe function from `events.on`.
+ * Returns the callback's result to the bus, so pi awaits an async callback and logs its rejection.
+ */
+export function subscribeSshStatus(
+  events: SshStatusSource,
+  onStatus: (status: SshStatus) => void | Promise<void>,
+): () => void {
+  return events.on(SSH_STATUS_EVENT, (payload): void | Promise<void> => {
+    const status = parseSshStatus(payload);
+    return status === undefined ? undefined : onStatus(status);
+  });
+}
+
+/**
+ * Asks the `ssh` extension to publish its status again. pi's bus is synchronous, so the answer can
+ * reach subscribers before this returns. No answer does not prove that `ssh` is absent: it may load
+ * later or publish on a later change, so callers keep their default and keep listening.
+ */
+export function requestSshStatus(events: SshStatusRequester): void {
+  events.emit(SSH_STATUS_REQUEST_EVENT, {});
+}
+
 /** The `readonly` extension publishes `{ active: boolean }` here when it turns on or off. */
 export const READONLY_STATUS_EVENT = 'readonly/status/v1';
 /** Publishing on this channel makes the `readonly` extension publish its current status again. */

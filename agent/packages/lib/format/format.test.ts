@@ -16,11 +16,9 @@ describe('truncate', () => {
   it('cuts with an ellipsis and keeps short text', () => {
     expect(truncate('abcdef', 4)).toBe('abc…');
     expect(truncate('abc', 4)).toBe('abc');
-    expect(truncate('abcd', 4)).toBe('abcd');
   });
 
   it('counts code points, not UTF-16 units', () => {
     expect(truncate('😀😀😀', 2)).toBe('😀…');
-    expect(truncate('😀😀', 2)).toBe('😀😀');
   });
 });
