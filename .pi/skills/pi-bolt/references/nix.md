@@ -1,13 +1,13 @@
 # Shipping with Nix
 
-Verified on aarch64-darwin with Pi-Bolt 1.4.0 on 2026-11-29. Not built on x86_64-linux: the release URLs exist, but the runtime hash and the build are untested there.
+The compiled package currently targets aarch64-darwin only. The configuration and file-mode extension packages also target x86_64-linux.
 
 ## Files
 
 | File | Output | Content |
 | --- | --- | --- |
-| `flake.nix` | `packages.<sys>.{pi-bolt-config,pi-bolt-extensions,pi-bolt}`, `checks`, `homeManagerModules.pi-bolt`, `devShells`, `formatter` | Wiring. `pi-bolt` exists on aarch64-darwin only (the `runtimeHashes` set) |
-| `nix/config.nix` | `pi-bolt-config` | Runs `node scripts/transpile.ts` and installs `dist/` to `$out/share/pi-bolt`. Needs only Node and `yaml`, so no pnpm fetch |
+| `flake.nix` | `packages.<sys>.{pi-bolt-config,pi-bolt-extensions,pi-bolt}`, `checks`, `homeManagerModules.pi-bolt`, `devShells`, `formatter` | Wiring. `pi-bolt` exists on systems listed in `scripts/pi-bolt-release.json` under `runtimes` |
+| `nix/config.nix` | `pi-bolt-config` | Runs `node scripts/transpile.ts --publish` into a fresh runtime tree, then installs it to `$out/share/pi-bolt`. Needs only Node and `yaml`, so no pnpm fetch |
 | `nix/extensions.nix` | `pi-bolt-extensions` | `extensions/<name>/`, `packages/pi-lib`, `node_modules/{@devastion/pi-lib,yaml}` and a generated `plugins.ts` manifest |
 | `nix/pi-bolt.nix` | `pi-bolt` | Pi-Bolt built from its source with `scripts/build-pi.sh --plugins plugins.ts` |
 | `nix/home-manager.nix` | `homeManagerModules.pi-bolt` | `programs.pi-bolt` |
@@ -23,7 +23,9 @@ A manifest build (`docs/PLUGINS.md`, `build-pi.sh --plugins`) makes them `builti
 
 ## Build facts (`nix/pi-bolt.nix`)
 
-- Sources: `fetchFromGitHub` at tag `bolt-v<version>`, `fetchNpmDeps` for `package-lock.json`, the release runtime `pi-bolt-runtime-<platform>-<arch>.tar.gz` with `fetchurl`. All are fixed-output hashes: update them on a version bump (set `lib.fakeHash`, build, copy the `got:` hash).
+- `scripts/pi-bolt-release.json` pins the source commit, Nix source and npm-cache hashes, release runtime archive hash, and compiled YAML version. Update the applicable pins together when bumping the release. Nix fetches source by commit; the native build verifies the release tag resolves to that commit.
+- Both compiled builds stage YAML from the pinned upstream `package-lock.json` and check its staged version. File-mode extensions and config generation use the separate fixed-output YAML input in `flake.nix`.
+- `nix flake check` includes the compiled package on supported systems. Its install check runs `pi-bolt doctor --offline` with an empty profile and checks that every staged manifest entry is reported as a built-in. It does not invoke a model.
 - `npm ci --ignore-scripts` runs by hand: `npmConfigHook` would run install scripts, and `canvas` needs `pkg-config`.
 - `patchShebangs --build node_modules scripts`: the darwin sandbox forbids `/usr/bin/env`.
 - `__darwinAllowLocalNetworking = true`: `build-pi.sh` records hot pages with a fake model on a localhost port. Even then the step fails ("no answer") in the sandbox, and the build goes on without `pi-bin.hot` (only a start-up page-order hint is lost).
@@ -33,7 +35,7 @@ A manifest build (`docs/PLUGINS.md`, `build-pi.sh --plugins`) makes them `builti
 
 ## Module (`programs.pi-bolt`)
 
-- Links `settings.json`, `keybindings.json`, `pi-fff.json`, `subagents.json`, `tasks-config.json`, `AGENTS.md`, `APPEND_SYSTEM.md` and the `agents/`, `prompts/`, `skills/` trees into `~/.config/pi/agent` with read-only store symlinks. Home Manager's `programs.pi-coding-agent` (enabled by the module) installs the package, with `bin/pi` and `bin/pi-bolt`, and exports `PI_CODING_AGENT_DIR`. `programs.pi-coding-agent.package` overrides the binary; `programs.pi-bolt.package` sets the default for both.
+- Links `settings.json`, `mcp.json`, `keybindings.json`, `pi-fff.json`, `subagents.json`, `AGENTS.md`, `APPEND_SYSTEM.md` and the `agents/`, `prompts/`, `skills/` trees into `~/.config/pi/agent` with read-only store symlinks. Home Manager's `programs.pi-coding-agent` (enabled by the module) installs the package, with `bin/pi` and `bin/pi-bolt`, and exports `PI_CODING_AGENT_DIR`. `programs.pi-coding-agent.package` overrides the binary; `programs.pi-bolt.package` sets the default for both.
 - `compileExtensions = true` (default): the package's compiled-in extensions. `false`: the module adds the store paths of `pi-bolt-extensions` to the `extensions` setting, and `package` must be a build without them. Checked: it evaluates, and the setting gains 13 entries.
 - `extraSkills`, `extraPrompts`: more entries under `skills/` and `prompts/`. `agentDir`, `package`, `config`, `extensions` are options too.
 - Not run: `home-manager switch`. Only evaluation and `nix build` of the files were checked.

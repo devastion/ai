@@ -37,7 +37,7 @@ Command details, offline use, `--out` and update behaviour: [references/compile.
 
 ## Ship this repo with Nix
 
-The repo ships two things through the flake: the generated config tree from `dist/` (settings, keybindings, agents, prompts, skills, `AGENTS.md`) and the extensions, either compiled into a pi-bolt build or as plain files. A home-manager module (`programs.pi-bolt`) links them into the agent directory. Read [references/nix.md](references/nix.md) before changing `flake.nix` or `nix/`.
+The repo ships two things through the flake: the runtime config tree from `transpile --publish` (settings, keybindings, agents, prompts, skills, `AGENTS.md`) and the extensions, either compiled into a pi-bolt build or as plain files. A home-manager module (`programs.pi-bolt`) links them into the agent directory. Read [references/nix.md](references/nix.md) before changing `flake.nix` or `nix/`.
 
 ## Rules
 

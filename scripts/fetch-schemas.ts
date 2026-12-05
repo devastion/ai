@@ -34,6 +34,11 @@ export const SCHEMAS = [
     typeName: 'PiTheme',
   },
   {
+    name: 'mcp',
+    url: 'https://pi.dev/schemas/mcp.schema.json',
+    typeName: 'PiMcpConfig',
+  },
+  {
     name: 'pi-fff',
     url: 'https://raw.githubusercontent.com/dmtrKovalenko/fff/main/packages/pi-fff/pi-fff.schema.json',
     typeName: 'PiFffConfig',
@@ -42,11 +47,6 @@ export const SCHEMAS = [
     // Hand-written from the README and src/settings.ts of https://github.com/tintinweb/pi-subagents.
     name: 'subagents',
     typeName: 'PiSubagentsSettings',
-  },
-  {
-    // Hand-written from the README and src/tasks-config.ts of https://github.com/tintinweb/pi-tasks.
-    name: 'tasks-config',
-    typeName: 'PiTasksConfig',
   },
 ] as const;
 

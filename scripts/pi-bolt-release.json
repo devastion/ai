@@ -1,0 +1,17 @@
+{
+  "version": "1.4.0",
+  "source": {
+    "owner": "opensec-git",
+    "repo": "Pi-Bolt",
+    "revision": "72de7d78f0ad7115373201532a794dc60632d532",
+    "hash": "sha256-USvSg7UzGeqc3mI0WZPSetwJ+FXPInVqJyAHug/Rd5M="
+  },
+  "compiledYamlVersion": "2.9.0",
+  "npmDepsHash": "sha256-MPYCVm+tvktQIz5awkufdzJtAIzXLZ3ODUgnEhXKHpU=",
+  "runtimes": {
+    "aarch64-darwin": {
+      "platform": "darwin-arm64",
+      "hash": "sha256-0ZlfJHm/8LFVOOyxB/+UbU5wv9/tc/CHBrs3Yk3DX8Q="
+    }
+  }
+}

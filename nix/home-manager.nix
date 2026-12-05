@@ -15,11 +15,11 @@ let
 
   files = [
     "settings.json"
+    "mcp.json"
     "keybindings.json"
     "pi-fff.json"
     "subagents.json"
     "presets.json"
-    "tasks-config.json"
     "AGENTS.md"
     "APPEND_SYSTEM.md"
   ];

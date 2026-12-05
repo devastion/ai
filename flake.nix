@@ -20,9 +20,7 @@
           hash = "sha256-1lYDT0Bi5ecchTe6Ll2S0N/Sc/cGR16XTQ0LYVb1tFk=";
         };
 
-      runtimeHashes = {
-        aarch64-darwin = "sha256-0ZlfJHm/8LFVOOyxB/+UbU5wv9/tc/CHBrs3Yk3DX8Q=";
-      };
+      release = builtins.fromJSON (builtins.readFile ./scripts/pi-bolt-release.json);
     in
     {
       devShells = forEachSystem (
@@ -37,9 +35,6 @@
         {
           default = pkgs.mkShellNoCC { packages = devPackages; };
 
-          # Runs pi from this checkout: `nix develop .#pi -c pi-bolt` at the repo root.
-          # The agent directory is the checkout's `dist/`, so agents, prompts and skills come from
-          # the repo and not from the installed Home Manager generation.
           pi = pkgs.mkShellNoCC {
             packages = devPackages ++ pkgs.lib.optional (piBolt != null) piBolt;
             shellHook = ''
@@ -73,27 +68,34 @@
         { pkgs }:
         let
           yaml = yamlFor pkgs;
-          extensions = import ./nix/extensions.nix {
-            inherit pkgs yaml;
-            src = self;
-          };
         in
         {
           pi-bolt-config = import ./nix/config.nix {
             inherit pkgs yaml;
             src = self;
           };
-          pi-bolt-extensions = extensions;
+          pi-bolt-extensions = import ./nix/extensions.nix {
+            inherit pkgs yaml;
+            src = self;
+          };
         }
-        // nixpkgs.lib.optionalAttrs (builtins.hasAttr pkgs.stdenv.hostPlatform.system runtimeHashes) {
-          pi-bolt = import ./nix/pi-bolt.nix { inherit pkgs extensions runtimeHashes; };
+        // nixpkgs.lib.optionalAttrs (builtins.hasAttr pkgs.stdenv.hostPlatform.system release.runtimes) {
+          pi-bolt = import ./nix/pi-bolt.nix {
+            inherit pkgs release;
+            repoSrc = self;
+          };
         }
       );
 
       checks = forEachSystem (
-        { pkgs }: {
-          inherit (self.packages.${pkgs.stdenv.hostPlatform.system}) pi-bolt-config pi-bolt-extensions;
+        { pkgs }:
+        let
+          packages = self.packages.${pkgs.stdenv.hostPlatform.system};
+        in
+        {
+          inherit (packages) pi-bolt-config pi-bolt-extensions;
         }
+        // nixpkgs.lib.optionalAttrs (packages ? pi-bolt) { inherit (packages) pi-bolt; }
       );
 
       homeManagerModules.pi-bolt = import ./nix/home-manager.nix self;

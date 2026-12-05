@@ -5,35 +5,52 @@
   "type": "module",
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "check": "npm run -s format:check && npm run -s lint && npm run -s typecheck && npm run -s test",
+    "build:native": "node scripts/build.ts",
+    "check": "pnpm run -s format:check && pnpm run -s lint && pnpm run -s typecheck && pnpm run -s test",
     "evals": "node evals/run-evals.ts",
     "fetch-schemas": "node scripts/fetch-schemas.ts",
-    "fix": "npm run -s lint:fix && npm run -s format",
+    "fix": "pnpm run -s lint:fix && pnpm run -s format",
     "format": "oxfmt .",
     "format:check": "oxfmt --check .",
     "knip": "knip",
     "lint": "oxlint --deny-warnings .",
     "lint:fix": "oxlint --fix .",
-    "test": "vitest run --passWithNoTests && npm run -s test:skills",
+    "test": "vitest run --passWithNoTests && pnpm run -s test:skills",
     "test:skills": "node --test \"agent/skills/**/scripts/*.test.ts\"",
     "transpile": "node scripts/transpile.ts",
     "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "citty": "^0.2.2",
+    "date-fns": "^4.4.0",
+    "execa": "^10.2.1",
+    "ky": "^2.2.0",
+    "lru-cache": "^11.5.4",
+    "neverthrow": "^8.2.0",
+    "p-queue": "^10.0.0",
+    "p-retry": "^9.0.0",
+    "pino": "^10.4.0",
+    "remeda": "^2.62.4",
+    "ts-pattern": "^5.9.2",
+    "undici": "^8.14.0"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.5",
     "@changesets/cli": "^3.1.0",
     "@devastion/pi-lib": "workspace:*",
-    "@j178/prek": "^0.5.12",
+    "@j178/prek": "^0.6.0",
     "@types/node": "^26.6.11",
     "@vitest/coverage-v8": "^5.1.2",
     "agent-skills-eval": "0.1.1",
     "fast-check": "^4.11.0",
     "json-schema-to-typescript": "^16.0.0",
-    "knip": "^6.49.0",
-    "oxfmt": "0.80.0",
-    "oxlint": "1.95.0",
+    "knip": "^6.51.0",
+    "msw": "^3.0.8",
+    "oxfmt": "0.81.0",
+    "oxlint": "1.96.0",
     "oxlint-tsgolint": "7.0.2009",
     "publint": "^0.3.25",
+    "type-fest": "^6.0.3",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
   },
@@ -47,7 +64,7 @@
   "engines": {
     "node": ">=26"
   },
-  "packageManager": "pnpm@12.23.0",
+  "packageManager": "pnpm@12.26.0",
   "pi": {
     "prompts": [
       "./dist/prompts/*.md"

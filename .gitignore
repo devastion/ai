@@ -5,3 +5,5 @@ coverage/
 .direnv/
 .skill-evals/
 agent/auth.json
+
+.pi-local/

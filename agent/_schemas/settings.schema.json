@@ -102,7 +102,10 @@
             },
             {
               "type": "object",
-              "required": ["name", "hostname"],
+              "required": [
+                "name",
+                "hostname"
+              ],
               "properties": {
                 "name": {
                   "type": "string",
@@ -144,7 +147,10 @@
                 },
                 {
                   "type": "object",
-                  "required": ["name", "hostname"],
+                  "required": [
+                    "name",
+                    "hostname"
+                  ],
                   "properties": {
                     "name": {
                       "type": "string",
@@ -415,7 +421,9 @@
           },
           {
             "type": "object",
-            "required": ["source"],
+            "required": [
+              "source"
+            ],
             "properties": {
               "source": {
                 "type": "string"
@@ -468,7 +476,9 @@
               },
               {
                 "type": "object",
-                "required": ["source"],
+                "required": [
+                  "source"
+                ],
                 "properties": {
                   "source": {
                     "type": "string"
@@ -989,7 +999,15 @@
   "additionalProperties": true,
   "$defs": {
     "ModelThinkingLevel": {
-      "enum": ["off", "minimal", "low", "medium", "high", "xhigh", "max"]
+      "enum": [
+        "off",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ]
     }
   }
 }

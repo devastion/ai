@@ -2,26 +2,24 @@
 # They do not depend on any installed path, so they load with an empty agent directory.
 {
   pkgs,
-  extensions,
-  version ? "1.4.0",
-  runtimeHashes,
+  release,
+  repoSrc,
   # Matches the `-jit` release the machine runs today; `false` is the smaller default build.
   jit ? true,
 }:
 let
   inherit (pkgs) lib stdenv;
-  platform = if stdenv.hostPlatform.isDarwin then "darwin" else "linux";
-  arch = if stdenv.hostPlatform.isAarch64 then "arm64" else "x64";
-  runtimeName = "pi-bolt-runtime-${platform}-${arch}";
+  inherit (release) version;
+  runtimePin = release.runtimes.${stdenv.hostPlatform.system};
+  runtimeName = "pi-bolt-runtime-${runtimePin.platform}";
+  repository = "https://github.com/${release.source.owner}/${release.source.repo}";
   runtime = pkgs.fetchurl {
-    url = "https://github.com/opensec-git/Pi-Bolt/releases/download/bolt-v${version}/${runtimeName}.tar.gz";
-    hash = runtimeHashes.${stdenv.hostPlatform.system};
+    url = "${repository}/releases/download/bolt-v${version}/${runtimeName}.tar.gz";
+    inherit (runtimePin) hash;
   };
   src = pkgs.fetchFromGitHub {
-    owner = "opensec-git";
-    repo = "Pi-Bolt";
-    rev = "bolt-v${version}";
-    hash = "sha256-USvSg7UzGeqc3mI0WZPSetwJ+FXPInVqJyAHug/Rd5M=";
+    inherit (release.source) owner repo hash;
+    rev = release.source.revision;
   };
 in
 stdenv.mkDerivation {
@@ -30,7 +28,7 @@ stdenv.mkDerivation {
   npmDeps = pkgs.fetchNpmDeps {
     inherit src;
     name = "pi-bolt-${version}-npm-deps";
-    hash = "sha256-MPYCVm+tvktQIz5awkufdzJtAIzXLZ3ODUgnEhXKHpU=";
+    hash = release.npmDepsHash;
   };
   nativeBuildInputs = [
     pkgs.nodejs_latest
@@ -55,17 +53,8 @@ stdenv.mkDerivation {
     tar -xzf ${runtime} -C "$TMPDIR"
     install -m 755 "$TMPDIR/${runtimeName}/bun" .work/runtime/bun
 
-    cp -rL ${extensions} "$TMPDIR/plugins"
+    node ${repoSrc}/scripts/stage-pi-bolt.ts compiled "$PWD/node_modules/yaml" "$TMPDIR/plugins"
     chmod -R u+w "$TMPDIR/plugins"
-    # The standalone binary has no importable Pi package at runtime; bundle its own renderers.
-    cat > "$TMPDIR/plugins/extensions/tool-renderer/index.ts" <<'EOF'
-    import { createAllToolRenderers } from '../../../../dist/core/tools/renderers/index.js';
-    import { createToolRendererExtension } from './src/index.ts';
-
-    export default createToolRendererExtension({
-      loadBuiltIns: async () => createAllToolRenderers(),
-    });
-    EOF
     scripts/build-pi.sh --plugins "$TMPDIR/plugins/plugins.ts" --jit ${if jit then "on" else "off"} --out "$TMPDIR/out"
     runHook postBuild
   '';
@@ -87,12 +76,34 @@ stdenv.mkDerivation {
     done
     runHook postInstall
   '';
+  doInstallCheck = true;
+  installCheckPhase = ''
+    runHook preInstallCheck
+    profile=$(mktemp -d)
+    (
+      cd "$profile"
+      env -i HOME="$profile" PI_CODING_AGENT_DIR="$profile" PATH="$PATH" \
+        "$out/bin/pi-bolt" doctor --offline > "$TMPDIR/pi-bolt-doctor.log"
+    )
+    sed -n 's/^  compiled in  *//p' "$TMPDIR/pi-bolt-doctor.log" | tr ',' '\n' | \
+      sed 's/^ *//' > "$TMPDIR/pi-bolt-builtins"
+    sed -n 's/^  { name: "\([^"]*\)", factory:.*/builtin:\1/p' "$TMPDIR/plugins/plugins.ts" > "$TMPDIR/pi-bolt-expected"
+    test -s "$TMPDIR/pi-bolt-expected"
+    while IFS= read -r expected; do
+      if ! grep -Fxq "$expected" "$TMPDIR/pi-bolt-builtins"; then
+        cat "$TMPDIR/pi-bolt-doctor.log" >&2
+        echo "Missing compiled Pi-Bolt extension: $expected" >&2
+        exit 1
+      fi
+    done < "$TMPDIR/pi-bolt-expected"
+    runHook postInstallCheck
+  '';
   dontFixup = true;
   # build-pi.sh records the hot pages of pi-bin with a fake model on a localhost port.
   __darwinAllowLocalNetworking = true;
   meta = {
     description = "Pi-Bolt with the @devastion/ai extensions compiled in";
-    homepage = "https://github.com/opensec-git/Pi-Bolt";
+    homepage = repository;
     mainProgram = "pi";
     platforms = [ "aarch64-darwin" ];
   };

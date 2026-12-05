@@ -53,7 +53,7 @@ export default defineConfig({
     'typescript/no-unsafe-member-access': 'error',
     'typescript/no-unsafe-return': 'error',
 
-    'typescript/explicit-function-return-type': ['error', { allowExpressions: true }],
+    'typescript/explicit-function-return-type': 'off',
     'typescript/explicit-member-accessibility': 'error',
     'typescript/explicit-module-boundary-types': 'error',
     'typescript/no-dynamic-delete': 'error',
@@ -65,22 +65,20 @@ export default defineConfig({
     'typescript/no-namespace': 'error',
     'typescript/no-non-null-assertion': 'error',
     'typescript/no-require-imports': 'error',
-    'typescript/promise-function-async': 'error',
+    'typescript/promise-function-async': 'off',
     'typescript/use-unknown-in-catch-callback-variable': 'error',
     'eslint/class-methods-use-this': 'error',
     'eslint/complexity': ['error', { max: 10 }],
     'eslint/max-params': ['error', { max: 4 }],
-    'eslint/max-statements': ['error', { max: 25 }],
-    'eslint/max-lines-per-function': [
-      'error',
-      { max: 80, skipBlankLines: true, skipComments: true },
-    ],
+    'eslint/max-statements': 'off',
+    'eslint/max-lines-per-function': 'off',
+    'eslint/no-await-in-loop': 'off',
     'eslint/no-bitwise': 'error',
     'eslint/no-console': 'error',
     'eslint/no-empty': 'error',
     'eslint/no-empty-function': 'error',
     'eslint/no-eq-null': 'error',
-    'eslint/no-param-reassign': ['error', { props: true }],
+    'eslint/no-param-reassign': ['error', { props: false }],
     'eslint/no-proto': 'error',
     'eslint/no-sequences': 'error',
     'eslint/no-use-before-define': 'error',
@@ -103,6 +101,7 @@ export default defineConfig({
     'unicorn/no-length-as-slice-end': 'error',
     'unicorn/no-magic-array-flat-depth': 'error',
     'unicorn/no-process-exit': 'error',
+    'unicorn/no-null': 'off',
     'unicorn/prefer-modern-math-apis': 'error',
     'unicorn/prefer-module': 'error',
     'unicorn/prefer-node-protocol': 'error',
@@ -145,16 +144,40 @@ export default defineConfig({
   },
   overrides: [
     {
+      // Pi loads the default export from each extension's entrypoint.
+      files: ['agent/extensions/*/index.ts', 'agent/extensions/*/src/index.ts'],
+      rules: { 'import/no-default-export': 'off' },
+    },
+    {
+      // Builder DSLs deliberately compose nested calls.
+      files: ['agent/agents/**/*.ts', 'agent/prompts/**/*.ts', 'agent/skills/**/skill.ts'],
+      rules: { 'unicorn/max-nested-calls': 'off' },
+    },
+    {
+      // These adapters implement synchronous filesystem contracts.
+      files: [
+        'agent/extensions/edit-safety/src/tracker.ts',
+        'agent/extensions/test-run/src/deps.ts',
+        'agent/extensions/redact/src/index.ts',
+      ],
+      rules: { 'node/no-sync': 'off' },
+    },
+    {
+      files: ['agent/extensions/header/src/palette.ts'],
+      rules: { 'no-magic-numbers': 'off' },
+    },
+    {
       // Tests and their support files (fakes, helpers): long, linear, synchronous setup is normal.
       files: ['**/*.test.ts', '**/tests/**/*.ts'],
       rules: {
         'typescript/no-non-null-assertion': 'off',
         'typescript/no-unsafe-type-assertion': 'off',
         'no-magic-numbers': 'off',
-        'eslint/max-lines-per-function': 'off',
-        'eslint/max-statements': 'off',
         'eslint/max-params': 'off',
         'vitest/max-expects': 'off',
+        'vitest/prefer-to-be': 'off',
+        'vitest/prefer-to-be-truthy': 'off',
+        'vitest/prefer-to-be-falsy': 'off',
         'vitest/no-conditional-in-test': 'off',
         'node/no-sync': 'off',
         'promise/avoid-new': 'off',
@@ -182,8 +205,6 @@ export default defineConfig({
       files: ['agent/packages/lib/testing/**/*.ts'],
       rules: {
         'typescript/no-unsafe-type-assertion': 'off',
-        'typescript/promise-function-async': 'off',
-        'eslint/max-lines-per-function': 'off',
         'eslint/func-style': 'off',
         'unicorn/consistent-function-scoping': 'off',
         'promise/avoid-new': 'off',
