@@ -55,6 +55,7 @@ const ROWS: readonly Row[] = [
 describe('shouldNotify', () => {
   it.each(ROWS)('$name', (entry) => {
     const config = { ...defaultConfig(), ...entry.config };
+
     expect(shouldNotify(entry.kind, state(entry.state), config)).toBe(entry.expected);
   });
 });

@@ -39,6 +39,7 @@ describe('encode', () => {
 
   it('removes control characters so a body cannot end the sequence early', () => {
     const encoded = encode('osc9', { title: 't', body: 'x\u001B]0;x\u0007y' }, false);
+
     expect(encoded).toBe('\u001B]9;t: x]0xy\u0007');
     expect(encoded.split('\u001B')).toHaveLength(2);
     expect(encoded.split('\u0007')).toHaveLength(2);
@@ -46,6 +47,7 @@ describe('encode', () => {
 
   it('cuts the body to 200 characters', () => {
     const encoded = encode('osc9', { title: 't', body: 'b'.repeat(500) }, false);
+
     expect(encoded).toBe(`\u001B]9;t: ${'b'.repeat(199)}…\u0007`);
   });
 

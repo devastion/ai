@@ -13,6 +13,7 @@ function branch(...entries: readonly unknown[]): SessionEntry[] {
 describe('lastAssistant', () => {
   it('reads the text blocks and stop reason of the last assistant message', () => {
     const entries = branch(assistantEntry('first'), assistantEntry('second', 'error'));
+
     expect(lastAssistant(entries)).toStrictEqual({ text: 'second', stopReason: 'error' });
   });
 
@@ -28,6 +29,7 @@ describe('lastAssistant', () => {
         ],
       },
     };
+
     expect(
       lastAssistant(branch(mixed, { type: 'message', message: { role: 'user' } }, { type: 'label' })),
     ).toStrictEqual({ text: 'hi', stopReason: 'stop' });
@@ -41,6 +43,7 @@ describe('lastAssistant', () => {
 describe('focus reports', () => {
   it('parses focus in and out and ignores other input', () => {
     const inputs = ['\u001B[I', '\u001B[O', 'a', '\u001B[A'];
+
     expect(inputs.map((data) => parseFocus(data))).toStrictEqual([true, false, undefined, undefined]);
   });
 

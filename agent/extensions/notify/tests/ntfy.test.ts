@@ -1,4 +1,3 @@
-/* oxlint-disable typescript/promise-function-async -- the fetch double returns a pre-resolved promise */
 import { describe, expect, it, vi } from 'vitest';
 
 import { buildRequest, headerValue, isAllowedUrl, sendNtfy } from '../src/channels/ntfy.ts';
@@ -70,6 +69,7 @@ describe('sendNtfy', () => {
     const request = { url: 'https://ntfy.sh/topic', method: 'POST', headers: {}, body: 'b' } as const;
     await sendNtfy(request, fetchMock);
     const [call] = fetchMock.mock.calls;
+
     expect(call?.[0]).toBe('https://ntfy.sh/topic');
     expect(call?.[1]).toMatchObject({ method: 'POST', body: 'b' });
     expect(call?.[1]?.signal).toBeInstanceOf(AbortSignal);

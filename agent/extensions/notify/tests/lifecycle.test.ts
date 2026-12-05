@@ -14,6 +14,7 @@ describe('desktop channel', () => {
     await runAgent(session, 30);
     fake.clock.advance(60 * SECOND);
     await runAgent(session, 30);
+
     expect(fake.exec.mock.calls.map(([command]) => command)).toStrictEqual(['notify-send']);
     expect(notifications(fake)).toHaveLength(2);
   });
@@ -31,6 +32,7 @@ describe('desktop channel', () => {
     await runAgent(session, 30);
     fake.clock.advance(60 * SECOND);
     await runAgent(session, 30);
+
     expect(fake.exec.mock.calls.map(([command]) => command)).toStrictEqual([
       'terminal-notifier',
       'osascript',
@@ -41,6 +43,7 @@ describe('desktop channel', () => {
   it('does not run a desktop command over SSH', async () => {
     const session = await startSession({ env: { SSH_CONNECTION: '1 2 3 4' } });
     await runAgent(session, 30);
+
     expect(session.fake.exec).not.toHaveBeenCalled();
     expect(notifications(session.fake)).toHaveLength(1);
   });
@@ -52,6 +55,7 @@ describe('desktop channel', () => {
       },
     });
     await runAgent(session, 30);
+
     expect(notifications(session.fake)).toHaveLength(1);
   });
 });
@@ -60,31 +64,41 @@ describe('focus', () => {
   it('enables focus reporting in regular mode and suppresses while focused', async () => {
     const session = await startSession();
     const { fake } = session;
+
     expect(fake.written).toStrictEqual([FOCUS_ENABLE]);
+
     fake.report('\u001B[I');
     await runAgent(session, 30);
+
     expect(notifications(fake)).toStrictEqual([]);
+
     fake.report('\u001B[O');
     await runAgent(session, 30);
+
     expect(notifications(fake)).toHaveLength(1);
   });
 
   it('consumes focus reports and passes other input on', async () => {
     const { fake } = await startSession();
     const [listener] = [...fake.inputListeners];
+
     expect(listener?.('\u001B[I')).toStrictEqual({ consume: true });
     expect(listener?.('a')).toStrictEqual({});
   });
 
   it('leaves focus unknown in fullscreen mode and does not enable the mode itself', async () => {
     const session = await startSession({}, { tuiMode: 'fullscreen' });
+
     expect(session.fake.written).toStrictEqual([]);
+
     await runAgent(session, 30);
+
     expect(notifications(session.fake)).toHaveLength(1);
   });
 
   it('skips focus tracking when onlyWhenUnfocused is off', async () => {
     const { fake } = await startSession({ config: { onlyWhenUnfocused: false } });
+
     expect(fake.written).toStrictEqual([]);
     expect(fake.inputListeners.size).toBe(0);
   });
@@ -94,30 +108,41 @@ describe('lifecycle', () => {
   it('clears a pending waiting timer and focus reporting on shutdown', async () => {
     const { fake, ctx } = await startSession();
     await fake.emit('ui_prompt_start', { kind: 'confirm', title: 'x' }, ctx);
+
     expect(fake.clock.pending()).toBe(1);
+
     await fake.emit('session_shutdown', { reason: 'quit' }, ctx);
+
     expect(fake.clock.pending()).toBe(0);
     expect(fake.written.at(-1)).toBe(FOCUS_DISABLE);
     expect([fake.inputListeners.size, fake.widgets.size]).toStrictEqual([0, 0]);
+
     fake.clock.advance(10 * SECOND);
     await fake.idle();
+
     expect(notifications(fake)).toStrictEqual([]);
   });
 
   it('does nothing outside the TUI', async () => {
     const session = await startSession({}, { mode: 'print' });
     const { fake, ctx } = session;
+
     expect(fake.widgets.size).toBe(0);
     expect(fake.inputListeners.size).toBe(0);
+
     await fake.emit('ui_prompt_start', { kind: 'confirm', title: 'x' }, ctx);
+
     expect(fake.clock.pending()).toBe(0);
+
     await runAgent(session, 30);
+
     expect(fake.written).toStrictEqual([]);
     expect(fake.exec).not.toHaveBeenCalled();
   });
 
   it('warns about config problems on session start', async () => {
     const { fake } = await startSession({ warnings: ['notify: "terminal" must be one of x'] });
+
     expect(fake.notices).toStrictEqual([{ message: 'notify: "terminal" must be one of x', type: 'warning' }]);
   });
 
@@ -131,6 +156,7 @@ describe('lifecycle', () => {
       'ui_prompt_start',
       'ui_prompt_end',
     ];
+
     expect(events.map((name) => fake.handlerCount(name))).toStrictEqual(events.map(() => 1));
   });
 });

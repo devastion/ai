@@ -69,9 +69,3 @@ export function encode(
   }
   return `${ESC}Ptmux;${raw.replaceAll(ESC, ESC + ESC)}${ESC}\\`;
 }
-
-export function sendTerminal(write: ((data: string) => void) | undefined, data: string): void {
-  if (write !== undefined && data !== '') {
-    write(data);
-  }
-}

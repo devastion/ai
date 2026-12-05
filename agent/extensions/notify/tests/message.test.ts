@@ -31,6 +31,7 @@ describe('buildMessage', () => {
 
   it('cuts the summary to 120 characters', () => {
     const { body } = buildMessage('done', { cwd: '/x', summaryText: 'a'.repeat(300) });
+
     expect(body.split('\n')[1]).toHaveLength(120);
   });
 
@@ -46,6 +47,7 @@ describe('buildMessage', () => {
       label: 'guard',
       pushLabel: 'a confirmation',
     });
+
     expect(message.body).toBe('Waiting for you: guard');
     expect(message.pushBody).toBe('Waiting for you: a confirmation');
   });

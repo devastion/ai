@@ -9,6 +9,7 @@ describe('run notifications', () => {
     const session = await startSession({}, { branch: [assistantEntry('Refactored X.\nMore')] });
     const { fake } = session;
     await runAgent(session, 30);
+
     expect(notifications(fake)).toStrictEqual([osc9('pi · auth: Done in 30s Refactored X.')]);
     expect(fake.exec.mock.calls.map(([command]) => command)).toStrictEqual(['osascript']);
     expect(fake.fetch).not.toHaveBeenCalled();
@@ -17,18 +18,21 @@ describe('run notifications', () => {
   it('stays quiet for a short run', async () => {
     const session = await startSession();
     await runAgent(session, 8);
+
     expect(notifications(session.fake)).toStrictEqual([]);
   });
 
   it('reports a failed run when the last assistant message ended in error', async () => {
     const session = await startSession({}, { branch: [assistantEntry('boom', 'error')] });
     await runAgent(session, 20);
+
     expect(notifications(session.fake)).toStrictEqual([osc9('pi · auth: Failed after 20s')]);
   });
 
   it('keeps aborted runs off by default', async () => {
     const session = await startSession();
     await runAgent(session, 20, true);
+
     expect(notifications(session.fake)).toStrictEqual([]);
   });
 
@@ -36,6 +40,7 @@ describe('run notifications', () => {
     const events = { done: true, aborted: true, error: true, waiting: true, 'subagent-done': false };
     const session = await startSession({ config: { events } });
     await runAgent(session, 20, true);
+
     expect(notifications(session.fake)).toStrictEqual([osc9('pi · auth: Stopped after 20s')]);
   });
 
@@ -43,6 +48,7 @@ describe('run notifications', () => {
     const session = await startSession({ config: { rateLimitSec: 60 } });
     await runAgent(session, 20);
     await runAgent(session, 20);
+
     expect(notifications(session.fake)).toHaveLength(1);
   });
 
@@ -56,6 +62,7 @@ describe('run notifications', () => {
     );
     await runAgent(session, 20);
     const [call] = session.fake.fetch.mock.calls;
+
     expect(call?.[0]).toBe('https://ntfy.sh/t');
     expect(call?.[1]).toMatchObject({
       body: 'Done in 20s',
@@ -66,6 +73,7 @@ describe('run notifications', () => {
   it('wraps the terminal sequence in tmux', async () => {
     const session = await startSession({ env: { TMUX: '/tmp/tmux-1/default,1,0' } });
     await runAgent(session, 20);
+
     expect(session.fake.written.slice(1)).toStrictEqual([
       '\u001BPtmux;\u001B\u001B]9;pi · auth: Done in 20s\u0007\u001B\\',
     ]);
@@ -80,6 +88,7 @@ describe('waiting', () => {
     await fake.emit('ui_prompt_end', { kind: 'confirm', title: 'Run it?' }, ctx);
     fake.clock.advance(10 * SECOND);
     await fake.idle();
+
     expect(notifications(fake)).toStrictEqual([]);
     expect(fake.clock.pending()).toBe(0);
   });
@@ -89,6 +98,7 @@ describe('waiting', () => {
     await fake.emit('ui_prompt_start', { kind: 'confirm', title: 'guard\nmore' }, ctx);
     fake.clock.advance(3 * SECOND);
     await fake.idle();
+
     expect(notifications(fake)).toStrictEqual([osc9('pi · auth: Waiting for you: guard')]);
   });
 
@@ -99,6 +109,7 @@ describe('waiting', () => {
     await fake.emit('ui_prompt_start', { kind: 'confirm', title: 'rm -rf /' }, ctx);
     fake.clock.advance(3 * SECOND);
     await fake.idle();
+
     expect(fake.fetch.mock.calls[0]?.[1]).toMatchObject({ body: 'Waiting for you: a confirmation' });
   });
 
@@ -107,6 +118,7 @@ describe('waiting', () => {
     await fake.emit('ui_prompt_start', { kind: 'select' }, ctx);
     fake.clock.advance(3 * SECOND);
     await fake.idle();
+
     expect(notifications(fake)).toStrictEqual([osc9('pi · auth: Waiting for you: a choice')]);
   });
 
@@ -114,9 +126,12 @@ describe('waiting', () => {
     const { fake, ctx } = await startSession({ config: { promptDelayMs: 500 } });
     await fake.emit('ui_prompt_start', { kind: 'input', title: 'Name?' }, ctx);
     fake.clock.advance(499);
+
     expect(fake.clock.pending()).toBe(1);
+
     fake.clock.advance(1);
     await fake.idle();
+
     expect(notifications(fake)).toHaveLength(1);
   });
 });

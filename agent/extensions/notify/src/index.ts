@@ -71,7 +71,6 @@ export function createNotify(pi: ExtensionAPI, deps: Deps): Notifier {
 }
 
 /** Tells you when pi needs you: a run ended, or a dialog is waiting. */
-// oxlint-disable-next-line import/no-default-export -- pi loads an extension through its default export
 export default function notify(pi: ExtensionAPI): void {
   createNotify(pi, defaultDeps());
 }

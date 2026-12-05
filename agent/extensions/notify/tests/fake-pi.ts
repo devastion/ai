@@ -1,6 +1,5 @@
 import { createFakePiCore } from '@devastion/pi-lib/testing';
 import type { ExecReply } from '@devastion/pi-lib/testing';
-/* oxlint-disable typescript/promise-function-async -- test doubles record into mutable collections, return pre-resolved promises and are partial fakes of pi's API */
 import type { ExtensionContext } from '@earendil-works/pi-coding-agent';
 import { vi } from 'vitest';
 import type { Mock } from 'vitest';
