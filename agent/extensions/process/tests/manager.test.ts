@@ -1,6 +1,6 @@
-import { setTimeout as sleep } from 'node:timers/promises';
+import { setInterval as ticks, setTimeout as sleep } from 'node:timers/promises';
 
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { IDLE, canBindIpv6, cleanup, freePort, node, setup } from './manager-harness.ts';
 
@@ -14,7 +14,13 @@ import { IDLE, canBindIpv6, cleanup, freePort, node, setup } from './manager-har
 const HAS_IPV6 = await canBindIpv6();
 
 describe('process manager start', () => {
-  afterEach(cleanup);
+  afterEach(async () => {
+    // Vitest can start teardown before the timed-out test body reaches its finally block.
+    if (vi.isFakeTimers()) {
+      vi.useRealTimers();
+    }
+    await cleanup();
+  });
 
   it('aC1: is ready when a log line matches the pattern', async () => {
     const { manager, dir } = await setup();
@@ -84,20 +90,40 @@ describe('process manager start', () => {
     expect(exits.map((exit) => exit.notify)).toStrictEqual([false]);
   });
 
-  it('aC5: keeps a process that is running but not ready after the timeout', async () => {
+  it('aC5: keeps a process that is running but not ready after the timeout', async ({ signal }) => {
     const { manager, dir } = await setup();
-    const result = await manager.start({
-      name: 'slow',
-      root: dir,
-      command: node(`console.log("warming"); ${IDLE}`),
-      ready: { pattern: 'never', timeoutSec: 0.3 },
-    });
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const pending = manager.start(
+        {
+          name: 'slow',
+          root: dir,
+          command: node(`console.log("warming"); ${IDLE}`),
+          ready: { pattern: 'never', timeoutSec: 0.3 },
+        },
+        signal,
+      );
 
-    expect(result).toStrictEqual({
-      text: 'slow is running but not ready after 0.3s\nwarming',
-      isError: false,
-    });
-    expect(manager.get('slow')?.state).toBe('running');
+      // Poll on Node's real clock so child I/O cannot consume the readiness deadline.
+      for await (const _ of ticks(10, undefined, { signal })) {
+        if (manager.get('slow')?.buffer.tail(1).includes('warming') === true) {
+          break;
+        }
+      }
+      await vi.advanceTimersByTimeAsync(299);
+
+      await expect(Promise.race([pending, Promise.resolve('pending')])).resolves.toBe('pending');
+
+      await vi.advanceTimersByTimeAsync(1);
+
+      await expect(Promise.race([pending, Promise.resolve('pending')])).resolves.toStrictEqual({
+        text: 'slow is running but not ready after 0.3s\nwarming',
+        isError: false,
+      });
+      expect(manager.get('slow')?.state).toBe('running');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('aC6: stops the process when the start is aborted', async () => {
