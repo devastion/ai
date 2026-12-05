@@ -1,6 +1,0 @@
-{"type":"session","version":3,"id":"00000000-0000-0000-0000-000000000000","timestamp":"2026-11-29T05:00:00.000Z","cwd":"/tmp/pi-eval-x"}
-{"type":"message_update","assistantMessageEvent":{"type":"error","reason":"error","error":{"errorMessage":"529"}}}
-{"type":"auto_retry_start","attempt":1,"maxAttempts":3,"delayMs":10,"errorMessage":"529"}
-{"type":"message_end","message":{"role":"assistant","content":[{"type":"text","text":"recovered"}],"usage":{"input":5,"output":1,"cacheRead":0,"cacheWrite":0,"totalTokens":6,"cost":{"input":0,"output":0,"cacheRead":0,"cacheWrite":0,"total":0}},"stopReason":"stop"}}
-{"type":"auto_retry_end","success":true,"attempt":1}
-{"type":"agent_settled","aborted":false}

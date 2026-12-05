@@ -258,9 +258,6 @@ importers:
       '@vitest/coverage-v8':
         specifier: ^5.1.2
         version: 5.1.2(vitest@5.1.2)
-      agent-skills-eval:
-        specifier: 0.1.1
-        version: 0.1.1
       fast-check:
         specifier: ^4.11.0
         version: 4.11.0
@@ -1628,11 +1625,6 @@ packages:
     resolution: {integrity: sha512-TQf59BsZnytt8GdJKLPfUZ54g/iaUL2OWDSFCCvMOhsHduDQxO8xC4PNeyIkVcA5KwL2phPSv0douC0fgWzmnA==}
     engines: {node: '>= 20'}
 
-  agent-skills-eval@0.1.1:
-    resolution: {integrity: sha512-BfCCps2hUw79GUU0fo+04XX1/swCgNSGCY8kEWUeNqzppXX/Z03UiMl5BQzW9ZHdYggr7sRbM0+Y+eqDHcGZzg==}
-    engines: {node: '>=18'}
-    hasBin: true
-
   ansi-escapes@7.3.0:
     resolution: {integrity: sha512-BvU8nYgGQBxcmMuEeUEmNTvrMVjJNSH7RgW24vXexN4Ven6qCvy4TntnvlnwnMLTVlcRQQdbRY8NKnaIoeWDNg==}
     engines: {node: '>=18'}
@@ -1753,10 +1745,6 @@ packages:
   commander@10.0.1:
     resolution: {integrity: sha512-y4Mg2tXshplEbSGzx7amzPwKKOCGuoSRP/CjEdwwk0FOGlUbq6lKuoyDZTNZkmxHdJtp54hdfY/JUrdL7Xfdug==}
     engines: {node: '>=14'}
-
-  commander@12.1.0:
-    resolution: {integrity: sha512-Vw8qHK3bZM9y/P10u3Vib8o/DdkvA2OtPtZvD871QKjy74Wj1WSKFILMPRPSdUSx5RFK1arlJzEtA4PkFgnbuA==}
-    engines: {node: '>=18'}
 
   cookie@2.0.2:
     resolution: {integrity: sha512-SL0cVuEdETEp7pN0FuZb01toc3vnODEfVUCooxG1SJN0yIirh7JMb9X9bvfCFf0vzzbT68RdbKDHYTiWy7a7iw==}
@@ -4026,11 +4014,6 @@ snapshots:
 
   agent-base@9.0.0: {}
 
-  agent-skills-eval@0.1.1:
-    dependencies:
-      commander: 12.1.0
-      js-yaml: 4.3.2
-
   ansi-escapes@7.3.0:
     dependencies:
       environment: 1.1.0
@@ -4130,8 +4113,6 @@ snapshots:
   color-name@1.1.4: {}
 
   commander@10.0.1: {}
-
-  commander@12.1.0: {}
 
   cookie@2.0.2: {}
 
