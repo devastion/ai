@@ -1,4 +1,3 @@
-/* oxlint-disable no-param-reassign -- the setters write private editor fields; the check lists many of them */
 // The only module that touches private fields of pi-tui's `Editor` or deep imports.
 // Every item below was checked against @earendil-works/pi-tui 1.7.0 (dist/components/editor.js).
 import type { TextChunk } from '@earendil-works/pi-tui/dist/components/editor.js';
@@ -122,10 +121,6 @@ export function setBuffer(
 
 export function getScrollOffset(editor: EditorInternals): number {
   return editor.scrollOffset;
-}
-
-export function setScrollOffset(editor: EditorInternals, offset: number): void {
-  editor.scrollOffset = offset;
 }
 
 export function getRenderedVisibleLineCount(editor: EditorInternals): number {

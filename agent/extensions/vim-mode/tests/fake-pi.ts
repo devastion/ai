@@ -1,4 +1,4 @@
-/* oxlint-disable eslint/require-await, typescript/require-await, typescript/explicit-module-boundary-types, typescript/strict-void-return, unicorn/no-useless-undefined, typescript/explicit-function-return-type, eslint/func-style, vitest/require-mock-type-parameters -- test doubles are partial, mutable fakes of pi and its TUI */
+/* oxlint-disable eslint/require-await, typescript/require-await, typescript/explicit-module-boundary-types, typescript/strict-void-return, unicorn/no-useless-undefined, eslint/func-style, vitest/require-mock-type-parameters -- test doubles are partial, mutable fakes of pi and its TUI */
 import { createFakePiCore, createUiRecord, recordingUi } from '@devastion/pi-lib/testing';
 import type { ExtensionContext, KeybindingsManager } from '@earendil-works/pi-coding-agent';
 import { KeybindingsManager as TuiKeybindings, TUI_KEYBINDINGS } from '@earendil-works/pi-tui';

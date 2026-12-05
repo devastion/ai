@@ -1,4 +1,4 @@
-/* oxlint-disable max-lines, complexity, max-statements, max-params, no-continue -- one tokenizer and painter; the painter walks a row character by character, and the theme is a mutable pi type */
+/* oxlint-disable max-lines, complexity, max-params, no-continue -- one tokenizer and painter; the painter walks a row character by character, and the theme is a mutable pi type */
 // Markdown and fenced-code highlighter for the prompt. Pure: no pi runtime import.
 
 /** Theme tokens used here. They are a subset of pi's `ThemeColor`. */

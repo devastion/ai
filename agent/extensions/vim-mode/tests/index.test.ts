@@ -1,4 +1,4 @@
-/* oxlint-disable import/no-namespace, typescript/consistent-type-imports, typescript/explicit-function-return-type, vitest/prefer-import-in-mock, vitest/require-mock-type-parameters -- activation cases read best as flat tests; the mock wraps one module function */
+/* oxlint-disable import/no-namespace, typescript/consistent-type-imports, vitest/prefer-import-in-mock, vitest/require-mock-type-parameters -- activation cases read best as flat tests; the mock wraps one module function */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createVimMode } from '../src/index.ts';
@@ -24,14 +24,18 @@ describe('vim-mode activation', () => {
   it('installs the editor on session_start in TUI mode (case 48)', async () => {
     const { pi, fake } = setup();
     await pi.emit('session_start', {}, fake.ctx);
+
     expect(fake.current()).toBeDefined();
+
     const editor = fake.build() as { currentMode: string };
+
     expect(editor.currentMode).toBe('insert');
   });
 
   it('installs nothing outside TUI mode (case 49)', async () => {
     const { pi, fake } = setup('rpc');
     await pi.emit('session_start', {}, fake.ctx);
+
     expect(fake.factories).toHaveLength(0);
   });
 
@@ -39,10 +43,13 @@ describe('vim-mode activation', () => {
     const { pi, fake } = setup();
     await pi.emit('session_start', {}, fake.ctx);
     await pi.command('vim', '', fake.ctx);
+
     expect(fake.current()).toBeUndefined();
     expect(fake.notifications.at(-1)?.message).toBe('Vi mode off');
+
     const before = fake.factories.length;
     await pi.emit('session_start', {}, fake.ctx);
+
     expect(fake.factories).toHaveLength(before);
   });
 
@@ -52,14 +59,18 @@ describe('vim-mode activation', () => {
     await first.pi.command('vim', '', first.fake.ctx);
     const second = setup();
     await second.pi.emit('session_start', {}, second.fake.ctx);
+
     expect(second.fake.factories).toHaveLength(0);
   });
 
   it('turns back on with /vim', async () => {
     const { pi, fake } = setup();
     await pi.command('vim', '', fake.ctx);
+
     expect(fake.current()).toBeUndefined();
+
     await pi.command('vim', '', fake.ctx);
+
     expect(fake.current()).toBeDefined();
     expect(fake.notifications.at(-1)?.message).toBe('Vi mode on (Esc for Normal mode)');
   });
@@ -69,12 +80,15 @@ describe('vim-mode activation', () => {
     vi.mocked(internals.checkInternals).mockReturnValueOnce({ ok: false, missing: ['scrollOffset'] });
     await pi.emit('session_start', {}, fake.ctx);
     const editor = fake.build() as { currentMode?: string };
+
     expect(editor.currentMode).toBeUndefined();
     expect(fake.notifications.at(-1)).toStrictEqual({
       message: 'vim-mode: pi-tui changed (scrollOffset); vi mode off',
       type: 'warning',
     });
+
     await pi.emit('session_start', {}, fake.ctx);
+
     expect(fake.factories).toHaveLength(1);
   });
 
@@ -87,6 +101,7 @@ describe('vim-mode activation', () => {
     });
     editor.handleInput('a');
     await Promise.resolve();
+
     expect(fake.current()).toBeUndefined();
     expect(fake.notifications.at(-1)?.message).toBe('vim-mode: editor failed (boom); vi mode off. /vim to retry');
   });
@@ -96,6 +111,7 @@ describe('vim-mode activation', () => {
     await pi.emit('session_start', {}, fake.ctx);
     fake.build();
     await pi.emit('session_shutdown', {}, fake.ctx);
+
     expect(fake.current()).toBeUndefined();
     expect(fake.writes.at(-1)).toBe('\u001B[0 q');
   });

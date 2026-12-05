@@ -1,5 +1,5 @@
 import { describeError } from '@devastion/pi-lib';
-/* oxlint-disable max-lines-per-function, func-style -- pi's extension API and context types are mutable platform types, and one activation function wires events, commands and the failure policy */
+/* oxlint-disable func-style -- pi's extension API and context types are mutable platform types, and one activation function wires events, commands and the failure policy */
 import { CustomEditor } from '@earendil-works/pi-coding-agent';
 import type { ExtensionAPI, ExtensionContext } from '@earendil-works/pi-coding-agent';
 
@@ -125,7 +125,6 @@ export function createVimMode(pi: ExtensionAPI): void {
   });
 }
 
-// oxlint-disable-next-line import/no-default-export -- pi loads an extension through its default export
 export default function vimMode(pi: ExtensionAPI): void {
   createVimMode(pi);
 }

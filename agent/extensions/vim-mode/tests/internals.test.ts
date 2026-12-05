@@ -1,4 +1,4 @@
-/* oxlint-disable vitest/prefer-to-be, vitest/prefer-to-be-falsy, unicorn/no-useless-undefined -- boolean results and stubs read better as plain assertions here */
+/* oxlint-disable unicorn/no-useless-undefined -- boolean results and stubs read better as plain assertions here */
 import { Editor } from '@earendil-works/pi-tui';
 import type { EditorTheme, TUI } from '@earendil-works/pi-tui';
 import { describe, expect, it } from 'vitest';
@@ -40,6 +40,7 @@ describe('internals', () => {
       handleInput: () => undefined,
     };
     const result = checkInternals(fake);
+
     expect(result.ok).toStrictEqual(false);
     expect(result.ok ? [] : result.missing).toContain('scrollOffset');
   });
@@ -56,6 +57,7 @@ describe('internals', () => {
       throw new Error('internals missing');
     }
     setBuffer(internals, ['one', 'two'], { line: 1, col: 1 });
+
     expect(editor.getText()).toBe('one\ntwo');
     expect(editor.getCursor()).toStrictEqual({ line: 1, col: 1 });
     expect(getBuffer(internals)).toStrictEqual(['one', 'two']);
@@ -64,6 +66,7 @@ describe('internals', () => {
 
   it('loads wordWrapLine from the deep import', async () => {
     const wrap = await loadWordWrapLine();
+
     expect(
       wrap?.('hello world', 5)
         .map((chunk) => chunk.text)

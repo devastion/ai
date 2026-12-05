@@ -1,4 +1,4 @@
-/* oxlint-disable eslint/func-style, eslint/no-control-regex, eslint/require-await, typescript/require-await, typescript/strict-void-return, vitest/prefer-called-once, vitest/prefer-lowercase-title, vitest/prefer-to-be-falsy, vitest/prefer-to-be-truthy, vitest/require-mock-type-parameters, unicorn/no-useless-undefined -- routing cases read best as flat, self-contained tests with stubbed async I/O */
+/* oxlint-disable eslint/func-style, eslint/no-control-regex, eslint/require-await, typescript/require-await, typescript/strict-void-return, vitest/prefer-called-once, vitest/prefer-lowercase-title, vitest/require-mock-type-parameters, unicorn/no-useless-undefined -- routing cases read best as flat, self-contained tests with stubbed async I/O */
 import { describe, expect, it, vi } from 'vitest';
 
 import { getBuffer, getCursor } from '../src/internals.ts';
@@ -13,6 +13,7 @@ const bottom = (rows: readonly string[]): string => strip(rows.findLast((row) =>
 describe('VimEditor routing', () => {
   it('starts in Insert with a bar cursor and shows INSERT (cases 48, 35)', async () => {
     const t = await makeEditor();
+
     expect(t.editor.currentMode).toBe('insert');
     expect(t.writes).toContain('\u001B[6 q');
     expect(t.hardware.shown).toBe(true);
@@ -23,6 +24,7 @@ describe('VimEditor routing', () => {
     const t = await makeEditor();
     t.load('abc', 0, 2);
     t.editor.handleInput(ESC);
+
     expect(t.editor.currentMode).toBe('normal');
     expect(getCursor(t.editor as unknown as EditorInternals)).toStrictEqual({ line: 0, col: 1 });
     expect(bottom(t.editor.render(40))).toContain('NORMAL');
@@ -33,6 +35,7 @@ describe('VimEditor routing', () => {
     const t = await makeEditor();
     t.load('abc', 0, 0);
     t.editor.handleInput(ESC);
+
     expect(getCursor(t.editor as unknown as EditorInternals)).toStrictEqual({ line: 0, col: 0 });
   });
 
@@ -41,9 +44,12 @@ describe('VimEditor routing', () => {
     t.load('abc', 0, 1);
     t.editor.handleInput(ESC);
     t.keys('2d');
+
     expect(bottom(t.editor.render(40))).toContain('NORMAL 2d');
+
     t.editor.handleInput(ESC);
     const label = bottom(t.editor.render(40));
+
     expect(label).toContain('NORMAL');
     expect(label).not.toContain('2d');
     expect(t.editor.getText()).toBe('abc');
@@ -55,8 +61,11 @@ describe('VimEditor routing', () => {
     t.editor.onEscape = onEscape;
     t.load('abc', 0, 1);
     t.editor.handleInput(ESC);
+
     expect(onEscape).not.toHaveBeenCalled();
+
     t.editor.handleInput(ESC);
+
     expect(onEscape).toHaveBeenCalledTimes(1);
   });
 
@@ -65,6 +74,7 @@ describe('VimEditor routing', () => {
     t.load('abc', 0, 1);
     t.editor.handleInput(ESC);
     t.keys('2dq');
+
     expect(t.editor.getText()).toBe('abc');
     expect(bottom(t.editor.render(40))).not.toContain('2d');
   });
@@ -76,6 +86,7 @@ describe('VimEditor routing', () => {
     t.load('hi', 0, 1);
     t.editor.handleInput(ESC);
     t.editor.handleInput('\r');
+
     expect(onSubmit).toHaveBeenCalledWith('hi');
   });
 
@@ -85,6 +96,7 @@ describe('VimEditor routing', () => {
     t.editor.handleInput(ESC);
     t.editor.handleInput(`${ESC}[A`);
     const cursor = getCursor(t.editor as unknown as EditorInternals);
+
     expect(cursor.line).toBe(0);
     expect(cursor.col).toBeLessThanOrEqual(1);
   });
@@ -92,6 +104,7 @@ describe('VimEditor routing', () => {
   it('shows GUARD OFF on the top border (case 42)', async () => {
     const t = await makeEditor({ isGuardOff: () => true, getTheme: () => ansiTheme });
     const rows = t.editor.render(40);
+
     expect(strip(rows[0] ?? '')).toContain('GUARD OFF');
   });
 
@@ -100,10 +113,15 @@ describe('VimEditor routing', () => {
     t.load('a\nb\nc', 1, 0);
     t.editor.handleInput(ESC);
     t.keys('dd');
+
     expect(t.editor.getText()).toBe('a\nc');
+
     t.keys('u');
+
     expect(t.editor.getText()).toBe('a\nb\nc');
+
     t.editor.handleInput(CTRL_R);
+
     expect(t.editor.getText()).toBe('a\nc');
   });
 
@@ -112,11 +130,14 @@ describe('VimEditor routing', () => {
     t.load('abc', 0, 0);
     t.editor.handleInput(ESC);
     t.keys('xu');
+
     expect(t.editor.getText()).toBe('abc');
+
     t.keys('ixy');
     t.editor.handleInput(ESC);
     const before = t.editor.getText();
     t.editor.handleInput(CTRL_R);
+
     expect(t.editor.getText()).toBe(before);
   });
 
@@ -125,6 +146,7 @@ describe('VimEditor routing', () => {
     t.load('a\nb\nc', 1, 0);
     t.editor.handleInput(ESC);
     t.keys('yyp');
+
     expect(getBuffer(t.editor as unknown as EditorInternals)).toStrictEqual(['a', 'b', 'b', 'c']);
   });
 
@@ -134,6 +156,7 @@ describe('VimEditor routing', () => {
     t.load('abc', 0, 0);
     t.editor.handleInput(ESC);
     t.keys('x');
+
     expect(write).toHaveBeenCalledWith('a');
   });
 
@@ -141,6 +164,7 @@ describe('VimEditor routing', () => {
     const t = await makeEditor();
     t.load('# Title', 0, 0);
     const rows = t.editor.render(40);
+
     expect(rows.some((row) => row.includes('<mdHeading>'))).toBe(true);
   });
 
@@ -159,6 +183,7 @@ describe('VimEditor routing', () => {
     t.load('# Title', 0, 0);
     t.editor.render(40);
     t.editor.render(40);
+
     expect(onHighlightError).toHaveBeenCalledTimes(1);
   });
 
@@ -169,9 +194,12 @@ describe('VimEditor routing', () => {
       throw new Error('boom');
     });
     t.editor.handleInput('a');
+
     expect(onFailure).toHaveBeenCalledTimes(1);
+
     spy.mockRestore();
     t.editor.handleInput('b');
+
     expect(t.editor.getText()).toContain('b');
     expect(onFailure).toHaveBeenCalledTimes(1);
   });
@@ -179,6 +207,7 @@ describe('VimEditor routing', () => {
   it('resets the cursor shape on dispose (case 55)', async () => {
     const t = await makeEditor();
     t.editor.dispose();
+
     expect(t.writes.at(-1)).toBe('\u001B[0 q');
     expect(t.hardware.shown).toBe(false);
   });

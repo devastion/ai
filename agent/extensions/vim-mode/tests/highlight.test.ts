@@ -1,4 +1,3 @@
-/* oxlint-disable vitest/prefer-to-be, vitest/prefer-to-be-truthy -- boolean results and stubs read better as plain assertions here */
 import { visibleWidth } from '@earendil-works/pi-tui';
 import { describe, expect, it } from 'vitest';
 
@@ -25,6 +24,7 @@ describe('highlight', () => {
 
   it('colours fences, keywords, numbers and comments (case 44)', () => {
     const buffer = ['```ts', 'const x = 1 // c', '```'];
+
     expect(paintLine(buffer, 0)).toBe('<mdCodeBlockBorder>```ts</mdCodeBlockBorder>');
     expect(paintLine(buffer, 1)).toBe(
       '<syntaxKeyword>const</syntaxKeyword><mdCodeBlock> x = </mdCodeBlock>' +
@@ -35,11 +35,13 @@ describe('highlight', () => {
 
   it('keeps unknown languages plain (case 45)', () => {
     const buffer = ['```zig', 'const x = 1;', '```'];
+
     expect(paintLine(buffer, 1)).toBe('<mdCodeBlock>const x = 1;</mdCodeBlock>');
   });
 
   it('leaves a row alone when its text differs from the buffer slice (case 46)', () => {
     const row = ' # Title ';
+
     expect(paintRow(row, 0, 0, '# Title', highlightSpans(['# Title'])[0] ?? [], theme)).toBe(row);
     expect(paintRows([row], [{ line: 0, start: 0, text: '# Title' }], ['# Title'], 0, theme)).toStrictEqual([row]);
   });
@@ -47,6 +49,7 @@ describe('highlight', () => {
   it('colours inline markup', () => {
     const [spans] = highlightSpans(['- a `c` [l](u) **b** *i* _j_ !{ls} \\!{no}']);
     const tones = (spans ?? []).map((span) => span.tone);
+
     expect(tones).toStrictEqual(['bullet', 'link', 'bold', 'italic', 'italic', 'code', 'command']);
   });
 
@@ -57,6 +60,7 @@ describe('highlight', () => {
 
   it('carries fence state across lines and closes on ~~~', () => {
     const spans = highlightSpans(['~~~', 'x', '~~~', 'y']);
+
     expect(spans.map((line) => line[0]?.tone)).toStrictEqual(['fence', 'codeBlock', 'fence', undefined]);
   });
 
@@ -65,6 +69,7 @@ describe('highlight', () => {
     const row = ` # Tit${CURSOR}e   `;
     const spans = highlightSpans(buffer)[0] ?? [];
     const painted = paintRow(row, 1, 0, '# Title', spans, theme);
+
     expect(stripSequences(painted).replaceAll(/<\/?\w+>/gu, '')).toBe(' # Title   ');
     expect(painted).toContain('\u001B_pi:c\u0007\u001B[7m<mdHeading>l</mdHeading>\u001B[0m');
   });
@@ -76,6 +81,7 @@ describe('highlight', () => {
       bold: (text) => `\u001B[1m${text}\u001B[22m`,
       italic: (text) => text,
     });
+
     expect(visibleWidth(painted)).toBe(visibleWidth(`ab${row}`));
     expect(painted.endsWith(row)).toStrictEqual(true);
   });
@@ -87,6 +93,7 @@ describe('highlight', () => {
         throw new Error('boom');
       },
     };
+
     expect(
       () => paintLine(['# x'], 0) && paintRows(['# x'], [{ line: 0, start: 0, text: '# x' }], ['# x'], 0, broken),
     ).toThrow('boom');

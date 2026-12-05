@@ -1,4 +1,4 @@
-/* oxlint-disable max-statements, complexity, max-lines, max-lines-per-function, max-params, no-magic-numbers -- Vim motions and text objects are branch-heavy offset arithmetic; splitting them would scatter one algorithm */
+/* oxlint-disable complexity, max-lines, max-params, no-magic-numbers -- Vim motions and text objects are branch-heavy offset arithmetic; splitting them would scatter one algorithm */
 // Pure Vim logic. Works on `lines` and a cursor, with no TUI dependency.
 
 export type Pos = {
