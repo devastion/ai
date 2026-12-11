@@ -41,7 +41,7 @@ function anyValue(key: string, value: AttributeValue | JsonValue): AnyValue {
   return { kvlistValue: { values: keyValues(value) } };
 }
 
-function keyValues(
+export function keyValues(
   attributes: Readonly<Record<string, AttributeValue | JsonValue>>,
 ): Array<{ key: string; value: AnyValue }> {
   return Object.entries(attributes).map(([key, value]) => ({
@@ -50,7 +50,7 @@ function keyValues(
   }));
 }
 
-function nanos(ms: number): string {
+export function nanos(ms: number): string {
   return `${BigInt(Math.round(ms)) * 1_000_000n}`;
 }
 
@@ -108,17 +108,23 @@ export function parseHeaders(value: string | undefined) {
   ) satisfies HttpHeaders;
 }
 
-function withTracesPath(path: string): string {
-  return `${path.replace(/\/+$/, '')}/v1/traces`;
+export type Signal = 'traces' | 'metrics' | 'logs';
+
+function withSignalPath(path: string, signal: Signal): string {
+  return `${path.replace(/\/+$/, '')}/v1/${signal}`;
+}
+
+export function signalUrl(endpoint: string, signal: Signal): string {
+  const url = URL.parse(endpoint);
+  if (url === null || url.host === '') {
+    return withSignalPath(endpoint, signal);
+  }
+  url.pathname = withSignalPath(url.pathname, signal);
+  return url.href;
 }
 
 export function tracesUrl(endpoint: string): string {
-  const url = URL.parse(endpoint);
-  if (url === null || url.host === '') {
-    return withTracesPath(endpoint);
-  }
-  url.pathname = withTracesPath(url.pathname);
-  return url.href;
+  return signalUrl(endpoint, 'traces');
 }
 
 const BATCH_INTERVAL_MS = 5000;
@@ -127,11 +133,11 @@ const MAX_QUEUE = 2048;
 const RETRY_DELAY_MS = 1000;
 const SHUTDOWN_FLUSH_MS = 2000;
 
-export interface ExporterOptions {
+export interface ExporterOptions<T> {
   url: string;
   headers: HttpHeaders;
-  resource: Resource;
-  scopeName: string;
+  encode: (batch: ReadonlyArray<T>) => object;
+  unit?: string;
   onError: (reason: string) => void;
   fetch?: typeof fetch;
 }
@@ -142,8 +148,8 @@ export interface ExportCounts {
   failedBatches: number;
 }
 
-export class OtlpExporter {
-  private queue: Array<Span> = [];
+export class OtlpExporter<T = Span> {
+  private queue: Array<T> = [];
   private readonly exported: ExportCounts = {
     sent: 0,
     dropped: 0,
@@ -151,10 +157,10 @@ export class OtlpExporter {
   };
   private sending: Promise<void> | undefined;
   private readonly timer: ReturnType<typeof setInterval>;
-  private readonly options: ExporterOptions;
+  private readonly options: ExporterOptions<T>;
   private readonly fetch: typeof fetch;
 
-  constructor(options: ExporterOptions) {
+  constructor(options: ExporterOptions<T>) {
     this.options = options;
     this.fetch = options.fetch ?? fetch;
     this.timer = setInterval(() => {
@@ -163,13 +169,15 @@ export class OtlpExporter {
     this.timer.unref();
   }
 
-  add(span: Span): void {
+  add(item: T): void {
     if (this.queue.length >= MAX_QUEUE) {
       this.exported.dropped++;
-      this.options.onError(`queue full (${MAX_QUEUE} spans), dropping spans`);
+      this.options.onError(
+        `queue full (${MAX_QUEUE} ${this.unit()}), dropping ${this.unit()}`,
+      );
       return;
     }
-    this.queue.push(span);
+    this.queue.push(item);
     if (this.queue.length >= BATCH_SIZE) {
       this.send();
     }
@@ -206,10 +214,12 @@ export class OtlpExporter {
     });
   }
 
-  private async post(batch: Array<Span>, signal?: AbortSignal): Promise<void> {
-    const body = JSON.stringify(
-      encodeTraces(batch, this.options.resource, this.options.scopeName),
-    );
+  private unit(): string {
+    return this.options.unit ?? 'spans';
+  }
+
+  private async post(batch: Array<T>, signal?: AbortSignal): Promise<void> {
+    const body = JSON.stringify(this.options.encode(batch));
     let reason = '';
     for (let attempt = 0; attempt < 2; attempt++) {
       if (attempt > 0) {
@@ -244,6 +254,6 @@ export class OtlpExporter {
     }
     this.exported.dropped += batch.length;
     this.exported.failedBatches++;
-    this.options.onError(`${batch.length} spans dropped: ${reason}`);
+    this.options.onError(`${batch.length} ${this.unit()} dropped: ${reason}`);
   }
 }

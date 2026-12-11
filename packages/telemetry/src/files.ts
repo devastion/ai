@@ -1,6 +1,7 @@
 import { appendFileSync, mkdirSync } from 'node:fs';
 import { readdir, rm, stat } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
+import type { LogRecord } from './logs.ts';
 import type { Resource } from './otlp.ts';
 import type { Span } from './recorder.ts';
 
@@ -11,9 +12,25 @@ export function sessionFile(dir: string, sessionId: string): string {
   return join(dir, `${sessionId}${EXTENSION}`);
 }
 
-export function appendSpan(file: string, span: Span, resource: Resource): void {
+export function logsFile(dir: string, sessionId: string): string {
+  return join(dir, `${sessionId}.logs${EXTENSION}`);
+}
+
+function appendLine(file: string, line: string): void {
   mkdirSync(dirname(file), { recursive: true });
-  appendFileSync(file, `${JSON.stringify({ ...span, resource })}\n`);
+  appendFileSync(file, `${line}\n`);
+}
+
+export function appendSpan(file: string, span: Span, resource: Resource): void {
+  appendLine(file, JSON.stringify({ ...span, resource }));
+}
+
+export function appendRecord(
+  file: string,
+  record: LogRecord,
+  resource: Resource,
+): void {
+  appendLine(file, JSON.stringify({ ...record, resource }));
 }
 
 export async function deleteOldFiles(

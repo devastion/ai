@@ -25,8 +25,11 @@ import {
   encodeTraces,
   OtlpExporter,
   parseHeaders,
+  signalUrl,
   tracesUrl,
 } from '../src/otlp.ts';
+import { encodeLogs, inferenceEvent } from '../src/logs.ts';
+import type { LogRecord } from '../src/logs.ts';
 import { Recorder } from '../src/recorder.ts';
 import type { ModelResponse, Span } from '../src/recorder.ts';
 import { parseTraceparent } from '../src/traceparent.ts';
@@ -367,8 +370,7 @@ describe('OTLP export', () => {
       it: new OtlpExporter({
         url: 'http://collector/v1/traces',
         headers: { authorization: 'token' },
-        resource,
-        scopeName: 's',
+        encode: (batch) => encodeTraces(batch, resource, 's'),
         onError: (reason) => errors.push(reason),
         fetch: fake,
       }),
@@ -408,8 +410,7 @@ describe('OTLP export', () => {
     const sender = new OtlpExporter({
       url: tracesUrl('https://collector.example/base?api_key=x'),
       headers: {},
-      resource,
-      scopeName: 's',
+      encode: (batch) => encodeTraces(batch, resource, 's'),
       onError: () => {},
       fetch: async (target) => {
         targets.push(target);
@@ -881,6 +882,118 @@ async function runCalls(
   await fire('agent_end', { messages: [] });
   await fire('session_shutdown', { reason: 'quit' });
 }
+
+describe('content events', () => {
+  beforeEach(() => {
+    vi.stubEnv('OTEL_INSTRUMENTATION_GENAI_CAPTURE_CONTENT', '');
+  });
+
+  afterEach(async () => {
+    await rm(fixture.stateDir, { recursive: true, force: true });
+    fixture.options.content = { capture: '', maxLength: 16_384 };
+    vi.unstubAllEnvs();
+  });
+
+  it('writes one linked inference event per model call under EVENT_ONLY', async () => {
+    fixture.options.content = { capture: 'EVENT_ONLY', maxLength: 16_384 };
+    const session = await startSession();
+    await runCalls(session, userMessage('read a.txt'));
+    const spans = await writtenSpans();
+    const chats = spans.filter((span) => span.name === 'chat claude-test');
+    const tool = spans.find((span) => span.name === 'execute_tool read');
+    for (const span of [...chats, tool]) {
+      expect(span?.attributes).not.toHaveProperty('gen_ai.input.messages');
+      expect(span?.attributes).not.toHaveProperty('gen_ai.tool.call.result');
+    }
+    const events = (
+      await readFile(
+        join(
+          fixture.stateDir,
+          'extensions',
+          'telemetry',
+          'session-1.logs.jsonl',
+        ),
+        'utf8',
+      )
+    )
+      .trim()
+      .split('\n')
+      .map((line): LogRecord & { resource: unknown } => {
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the file holds the log records the extension wrote
+        return JSON.parse(line) as LogRecord & { resource: unknown };
+      });
+    expect(events).toHaveLength(2);
+    expect(events[0]).toMatchObject({
+      traceId: chats[0]?.traceId,
+      spanId: chats[0]?.spanId,
+      eventName: 'gen_ai.client.inference.operation.details',
+    });
+    expect(events[1]).toMatchObject({
+      traceId: chats[1]?.traceId,
+      spanId: chats[1]?.spanId,
+      attributes: {
+        'gen_ai.input.messages': [
+          {
+            role: 'tool',
+            parts: [
+              {
+                type: 'tool_call_response',
+                id: 'call-1',
+                response: TOOL_TEXT,
+              },
+            ],
+          },
+        ],
+      },
+    });
+  });
+
+  it('posts log records to the logs path with the DEBUG severity', async () => {
+    const targets: Array<RequestInfo | URL> = [];
+    const bodies: Array<unknown> = [];
+    const sender = new OtlpExporter<LogRecord>({
+      url: signalUrl('http://c', 'logs'),
+      headers: {},
+      encode: (batch) =>
+        encodeLogs(
+          batch,
+          { 'service.name': 'agent', 'service.version': '1.0.0' },
+          's',
+        ),
+      unit: 'records',
+      onError: () => {},
+      fetch: async (target, init) => {
+        targets.push(target);
+        bodies.push(JSON.parse(String(init?.body)));
+        return new Response(null, { status: 200 });
+      },
+    });
+    sender.add(
+      inferenceEvent(byName(recordTurn(), 'chat claude-test'), {
+        'gen_ai.input.messages': [],
+      }),
+    );
+    await sender.shutdown();
+    expect(targets).toEqual(['http://c/v1/logs']);
+    expect(bodies[0]).toMatchObject({
+      resourceLogs: [
+        {
+          scopeLogs: [
+            {
+              logRecords: [
+                {
+                  severityNumber: 5,
+                  severityText: 'DEBUG',
+                  eventName: 'gen_ai.client.inference.operation.details',
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+  });
+});
 
 describe('content capture', () => {
   beforeEach(() => {

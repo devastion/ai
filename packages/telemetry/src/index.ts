@@ -27,12 +27,20 @@ import {
   toolResultText,
 } from './content.ts';
 import type { ContentOptions, InputDelta } from './content.ts';
-import { appendSpan, deleteOldFiles, sessionFile } from './files.ts';
+import {
+  appendRecord,
+  appendSpan,
+  deleteOldFiles,
+  logsFile,
+  sessionFile,
+} from './files.ts';
+import { encodeLogs, inferenceEvent } from './logs.ts';
+import type { LogRecord } from './logs.ts';
 import { tightenProject } from './merge.ts';
-import { OtlpExporter, parseHeaders, tracesUrl } from './otlp.ts';
+import { encodeTraces, OtlpExporter, parseHeaders, signalUrl } from './otlp.ts';
 import type { Resource } from './otlp.ts';
 import { Recorder } from './recorder.ts';
-import type { Attributes } from './recorder.ts';
+import type { Attributes, Span } from './recorder.ts';
 import { offLines, recordingLines, withoutQuery } from './status.ts';
 import { formatTraceparent, parseTraceparent } from './traceparent.ts';
 
@@ -96,6 +104,8 @@ export default function telemetry(pi: ExtensionAPI): void {
   });
   let recorder: Recorder | undefined;
   let exporter: OtlpExporter | undefined;
+  let logExporter: OtlpExporter<LogRecord> | undefined;
+  let eventContent = new Map<string, Attributes>();
   let statusLines: (() => Array<string>) | undefined;
   let redact: Redact = defaultRedact(process.env);
   let capture: Capture | undefined;
@@ -131,25 +141,29 @@ export default function telemetry(pi: ExtensionAPI): void {
       'service.name': APP_NAME,
       'service.version': VERSION,
     };
+    const logsPath = logsFile(dir, sessionId);
     const fileError = once(ctx, `Telemetry could not write ${file}`);
+    const logsError = once(ctx, `Telemetry could not write ${logsPath}`);
+    const scopeName = `${APP_NAME}/${name}`;
     void deleteOldFiles(dir, options.retentionDays).catch((error: unknown) => {
       report(ctx, `Telemetry could not delete old files: ${String(error)}`);
     });
 
     const endpoint =
       options.otlp.endpoint || process.env.OTEL_EXPORTER_OTLP_ENDPOINT || '';
+    const headers = {
+      ...parseHeaders(process.env.OTEL_EXPORTER_OTLP_HEADERS),
+      ...options.otlp.headers,
+    };
     let exporting: { exporter: OtlpExporter; shownUrl: string } | undefined;
     if (options.otlp.enabled && endpoint !== '') {
-      const url = tracesUrl(endpoint);
+      const url = signalUrl(endpoint, 'traces');
       exporting = {
         exporter: new OtlpExporter({
           url,
-          headers: {
-            ...parseHeaders(process.env.OTEL_EXPORTER_OTLP_HEADERS),
-            ...options.otlp.headers,
-          },
-          resource,
-          scopeName: `${APP_NAME}/${name}`,
+          headers,
+          encode: (batch: ReadonlyArray<Span>) =>
+            encodeTraces(batch, resource, scopeName),
           onError: once(ctx, `Telemetry export to ${endpoint} failed`),
         }),
         shownUrl: withoutQuery(url),
@@ -157,6 +171,31 @@ export default function telemetry(pi: ExtensionAPI): void {
     }
     const sink = exporting?.exporter;
     exporter = sink;
+    logExporter =
+      options.otlp.enabled && options.otlp.logs && endpoint !== ''
+        ? new OtlpExporter<LogRecord>({
+            url: signalUrl(endpoint, 'logs'),
+            headers,
+            encode: (batch) => encodeLogs(batch, resource, scopeName),
+            unit: 'records',
+            onError: once(ctx, `Telemetry log export to ${endpoint} failed`),
+          })
+        : undefined;
+    eventContent = new Map();
+    const emitEvent = (span: Span): void => {
+      const content = eventContent.get(span.spanId);
+      if (content === undefined) {
+        return;
+      }
+      eventContent.delete(span.spanId);
+      const record = inferenceEvent(span, content);
+      try {
+        appendRecord(logsPath, record, resource);
+      } catch (error) {
+        logsError(error instanceof Error ? error.message : String(error));
+      }
+      logExporter?.add(record);
+    };
     const sessionRecorder = new Recorder(
       sessionId,
       (span) => {
@@ -166,6 +205,7 @@ export default function telemetry(pi: ExtensionAPI): void {
           fileError(error instanceof Error ? error.message : String(error));
         }
         sink?.add(span);
+        emitEvent(span);
       },
       parseTraceparent(process.env.TRACEPARENT),
     );
@@ -256,7 +296,14 @@ export default function telemetry(pi: ExtensionAPI): void {
 
   pi.on('message_end', (event) => {
     if (event.message.role === 'assistant') {
-      recorder?.modelResponse(event.message, chatContent(event.message));
+      const content = chatContent(event.message);
+      const spanId = recorder?.modelResponse(
+        event.message,
+        spanContent() ? content : {},
+      );
+      if (spanId !== undefined && capture?.events === true) {
+        eventContent.set(spanId, content);
+      }
     }
   });
 
@@ -267,9 +314,6 @@ export default function telemetry(pi: ExtensionAPI): void {
       return {};
     }
     inputs.recordOutput();
-    if (!spanContent()) {
-      return {};
-    }
     return {
       'gen_ai.input.messages': input.messages,
       'gen_ai.output.messages': toMessages(
@@ -325,6 +369,8 @@ export default function telemetry(pi: ExtensionAPI): void {
     recorder = undefined;
     const pending = exporter;
     exporter = undefined;
-    await pending?.shutdown();
+    const pendingLogs = logExporter;
+    logExporter = undefined;
+    await Promise.all([pending?.shutdown(), pendingLogs?.shutdown()]);
   });
 }

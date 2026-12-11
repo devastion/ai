@@ -177,7 +177,7 @@ export class Recorder {
     this.modelStartTime = this.now();
   }
 
-  modelResponse(response: ModelResponse, content: Attributes = {}): void {
+  modelResponse(response: ModelResponse, content: Attributes = {}): string {
     const { usage } = response;
     const failed = response.stopReason === 'error';
     const reasoning = usage.reasoning ?? 0;
@@ -215,6 +215,7 @@ export class Recorder {
     );
     this.modelStartTime = undefined;
     this.close(span, failed);
+    return span.spanId;
   }
 
   toolStart(
