@@ -34,12 +34,17 @@ export function childEnv(
   return env;
 }
 
+function isSingleExecutable(): boolean {
+  return process.getBuiltinModule('node:sea')?.isSea() === true;
+}
+
 function agentCommand(args: ReadonlyArray<string>): AgentCommand {
   const script = process.argv[1];
   const embedded =
-    script !== undefined &&
-    (script.startsWith('/$bunfs/root/') ||
-      /^[A-Za-z]:[\\/]~BUN[\\/]root[\\/]/.test(script));
+    isSingleExecutable() ||
+    (script !== undefined &&
+      (script.startsWith('/$bunfs/root/') ||
+        /^[A-Za-z]:[\\/]~BUN[\\/]root[\\/]/.test(script)));
   if (script !== undefined && !embedded && existsSync(script)) {
     return { command: process.execPath, args: [script, ...args] };
   }
