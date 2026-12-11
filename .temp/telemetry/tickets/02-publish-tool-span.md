@@ -1,6 +1,6 @@
 # 02 Telemetry publishes each tool span's traceparent
 
-Status: open
+Status: done (merged db27f64)
 Blocked by: 01
 Spec: `.temp/telemetry/spec.md`, section 1 (Publishing the tool span, Contract); acceptance criterion 3.
 
