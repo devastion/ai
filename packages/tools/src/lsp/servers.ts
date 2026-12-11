@@ -69,11 +69,14 @@ interface ServerCommand {
   hint: string;
 }
 
+const TYPESCRIPT_HINT =
+  'Install TypeScript 7 (npm i -g typescript@7, or in the project), which provides tsc --lsp --stdio; or install typescript-language-server.';
+
 const SERVERS: Readonly<Record<Exclude<Language, 'python'>, ServerCommand>> = {
   typescript: {
     command: 'typescript-language-server',
     args: ['--stdio'],
-    hint: 'Install typescript-language-server (npm i -D typescript typescript-language-server), or TypeScript 7 for tsc --lsp.',
+    hint: TYPESCRIPT_HINT,
   },
   rust: {
     command: 'rust-analyzer',
@@ -293,24 +296,21 @@ function typescriptServer(root: string, env: Environment): ServerSpec {
   const server = SERVERS.typescript;
   const local = localNativeTypescript(root);
   if (local !== undefined) {
-    return nativeTypescript(local, server.hint);
+    return nativeTypescript(local, TYPESCRIPT_HINT);
+  }
+  const native = pathNativeTypescript(env);
+  if (native !== undefined) {
+    return nativeTypescript(native, TYPESCRIPT_HINT);
   }
   const languageServer =
     nodeBin(root, server.command) ?? onPath(server.command, env);
-  const native =
-    languageServer === undefined ? pathNativeTypescript(env) : undefined;
-  if (native !== undefined) {
-    return nativeTypescript(native, server.hint);
+  if (languageServer !== undefined) {
+    return {
+      ...spec('typescript', server, languageServer, server.command),
+      initializationOptions: { tsserver: { useSyntaxServer: 'never' } },
+    };
   }
-  return {
-    ...spec(
-      'typescript',
-      server,
-      languageServer ?? server.command,
-      server.command,
-    ),
-    initializationOptions: { tsserver: { useSyntaxServer: 'never' } },
-  };
+  return nativeTypescript('tsc', TYPESCRIPT_HINT);
 }
 
 function pythonServer(

@@ -22,7 +22,9 @@ Type and lint errors for the files the agent changed, as `file:line:column sever
   them.
 - Language servers: with `lsp.enabled`, every target file a language server handles is also checked by it (see
   [`lsp`](#lsp)), and its errors and warnings are added as checker `lsp:<language>` (hints and information are left
-  out). They add to the checkers above and replace none. A `checkers` argument runs only those checkers and no language
+  out). They add to the checkers above and replace none. A problem that a checker and a language server both report
+  (same file, position, severity and message) is one entry, listed as `(tsc, lsp:typescript)`; the rule shown is the first
+  checker's. A `checkers` argument runs only those checkers and no language
   server. A server that sent no diagnostics in time is reported as `incomplete` and is never counted among the checkers
   that ran.
 - The tool's guideline (run diagnostics before saying the work is done) is left out while settle checks are on, since
@@ -130,10 +132,11 @@ types), `check.ts` (diagnostics), `format.ts`, `index.ts` (tools and command). E
 - Languages and servers, by file extension: TypeScript and JavaScript, Python, Rust (`rust-analyzer`), Go (`gopls`),
   Ruby (`solargraph`), Java (`jdtls`), Lua (`lua-language-server`), Svelte (`svelteserver`). A server binary in
   `node_modules/.bin` at or above the workspace wins over `PATH`.
-  - TypeScript: a project-local TypeScript 7 (`tsc --lsp`), else `typescript-language-server` (project-local, then
-    `PATH`), else a TypeScript 7 `tsc` on `PATH`. The last step is a change from upstream, which never uses a global
-    TypeScript 7 when the project has its own TypeScript: here, a project on TypeScript 6 without
-    `typescript-language-server` gets the global TypeScript 7 rather than no server.
+  - TypeScript: a project-local TypeScript 7 runs `tsc --lsp --stdio`; else a TypeScript 7 `tsc` on `PATH` runs the
+    same; else `typescript-language-server` (project-local, then `PATH`); else nothing is found and the not-found
+    message names `tsc` with the install hint. The global TypeScript 7 is used even when the project has its own
+    TypeScript 6, which upstream never does. A project on TypeScript 6 therefore gets the global TypeScript 7 rather than
+    no server, and `typescript-language-server` is only a fallback. Set `servers.typescript` to choose another command.
   - Python: `pythonServer`; `auto` takes the first found of `pylsp`, `basedpyright`, `pyright`, each in a `.venv/bin` or
     `node_modules/.bin` at or above the workspace first, then on `PATH`.
   - `servers.<language>` replaces the choice with a command (argv).

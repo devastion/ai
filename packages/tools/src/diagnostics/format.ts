@@ -29,7 +29,7 @@ export function formatReport(options: {
   );
   for (const d of sorted.slice(0, maxItems)) {
     lines.push(
-      `${relative(cwd, d.file) || d.file}:${d.line}:${d.column} ${d.severity} ${d.rule} (${d.checker}): ${d.message}`,
+      `${relative(cwd, d.file) || d.file}:${d.line}:${d.column} ${d.severity} ${d.rule} (${[d.checker, ...(d.alsoFrom ?? [])].join(', ')}): ${d.message}`,
     );
   }
   if (sorted.length > maxItems) {

@@ -3,6 +3,7 @@ import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
 import type { CheckerName, ToolsOptions } from '../config.ts';
 import { CHECKERS } from '../config.ts';
 import { runCheckers } from '../diagnostics/check.ts';
+import { mergeDuplicates } from '../diagnostics/merge.ts';
 import { formatReport } from '../diagnostics/format.ts';
 import { normalizePath } from '../diagnostics/targets.ts';
 import type { LspCheck } from '../lsp/check.ts';
@@ -40,9 +41,9 @@ async function check(
     ...((await lsp?.(targets, skip, signal)) ?? []),
   ];
   const ran = runs.filter((run) => run.status !== 'missing');
-  const errors = ran
-    .flatMap((run) => run.diagnostics)
-    .filter((d) => d.severity === 'error');
+  const errors = mergeDuplicates(
+    ran.flatMap((run) => run.diagnostics).filter((d) => d.severity === 'error'),
+  );
   const parts =
     errors.length > 0
       ? [

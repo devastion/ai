@@ -10,6 +10,7 @@ export interface Diagnostic {
   rule: string;
   message: string;
   checker: CheckName;
+  alsoFrom?: ReadonlyArray<CheckName>;
 }
 
 type Json = string | number | boolean | null | Array<Json> | JsonObject;

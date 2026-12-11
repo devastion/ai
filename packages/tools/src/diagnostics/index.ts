@@ -5,6 +5,7 @@ import type { DiagnosticsOptions } from '../config.ts';
 import type { LspCheck } from '../lsp/check.ts';
 import { runCheckers } from './check.ts';
 import { formatReport } from './format.ts';
+import { mergeDuplicates } from './merge.ts';
 import type { Diagnostic } from './parse.ts';
 import type { CheckerRun } from './run.ts';
 import { targetFiles } from './targets.ts';
@@ -105,7 +106,7 @@ export function registerDiagnostics(
           } satisfies DiagnosticsDetails,
         };
       }
-      const diagnostics = runs.flatMap((r) => r.diagnostics);
+      const diagnostics = mergeDuplicates(runs.flatMap((r) => r.diagnostics));
       const details: DiagnosticsDetails = {
         targets,
         checkers: runs.map(({ diagnostics: _omit, ...rest }) => rest),
