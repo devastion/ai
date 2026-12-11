@@ -13,6 +13,7 @@ export interface Transcript {
   toolCalls: Array<ToolCallRecord>;
   finalText: string;
   providerError?: string;
+  turns: number;
   usage: { input: number; output: number; totalTokens: number; cost: number };
 }
 
@@ -36,6 +37,7 @@ export function readTranscript(events: ReadonlyArray<JsonObject>): Transcript {
   const usage = { input: 0, output: 0, totalTokens: 0, cost: 0 };
   let finalText = '';
   let providerError: string | undefined;
+  let turns = 0;
   for (const event of events) {
     if (event.type === 'tool_execution_start') {
       const id = str(event.toolCallId) ?? '';
@@ -59,6 +61,7 @@ export function readTranscript(events: ReadonlyArray<JsonObject>): Transcript {
       isJsonObject(event.message) &&
       event.message.role === 'assistant'
     ) {
+      turns += 1;
       finalText = contentText(event.message.content);
       providerError =
         event.message.stopReason === 'error'
@@ -78,6 +81,7 @@ export function readTranscript(events: ReadonlyArray<JsonObject>): Transcript {
     toolCalls: [...calls.values()],
     finalText,
     ...(providerError !== undefined && { providerError }),
+    turns,
     usage,
   };
 }

@@ -7,6 +7,9 @@ const ignoredPaths = [
   '.worktrees/**',
   '**/dist/**',
   'tools/evals/fixtures/**',
+  'tools/evals/skill-creator/{agents,references,assets}/**',
+  'tools/evals/skill-creator/eval-viewer/viewer.html',
+  'tools/evals/skill-creator/LICENSE.txt',
   'skills/*/evals/files/**',
   'prompts/evals/files/**',
   'integrations/hammerspoon/Pi.spoon2/{agents,awake,chooser,clip,clipboard,deliver,init,log,menu,notify,ocr,settings,tmux,windows}.{js,d.ts}',
@@ -88,7 +91,10 @@ export default defineConfig({
     ],
   },
   test: {
-    include: ['packages/*/tests/**/*.test.ts'],
+    include: [
+      'packages/*/tests/**/*.test.ts',
+      'tools/evals/tests/**/*.test.ts',
+    ],
   },
   run: {
     cache: { scripts: false, tasks: true },

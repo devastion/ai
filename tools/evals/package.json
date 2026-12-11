@@ -4,8 +4,17 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "aggregate-benchmark": "node skill-creator/scripts/aggregate-benchmark.ts",
     "compare": "node scripts/compare.ts",
-    "eval": "vp test run"
+    "compare-blind": "node skill-creator/scripts/compare-blind.ts",
+    "eval": "vp test run",
+    "generate-report": "node skill-creator/scripts/generate-report.ts",
+    "generate-review": "node skill-creator/eval-viewer/generate-review.ts",
+    "improve-description": "node skill-creator/scripts/improve-description.ts",
+    "review-eval-set": "node skill-creator/scripts/review-eval-set.ts",
+    "run-benchmark": "node skill-creator/scripts/run-benchmark.ts",
+    "run-eval": "node skill-creator/scripts/run-eval.ts",
+    "run-loop": "node skill-creator/scripts/run-loop.ts"
   },
   "dependencies": {
     "@devastion/harness": "workspace:*"

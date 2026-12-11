@@ -13,6 +13,7 @@ export function exec(
     cwd?: string;
     env: NodeJS.ProcessEnv;
     stopWhen?: (stdout: string) => boolean;
+    timeoutMs?: number;
   },
 ): Promise<Proc> {
   return new Promise((resolve, reject) => {
@@ -23,6 +24,10 @@ export function exec(
     });
     let stdout = '';
     let stderr = '';
+    const timer =
+      options.timeoutMs === undefined
+        ? undefined
+        : setTimeout(() => child.kill('SIGTERM'), options.timeoutMs);
     child.stdout.setEncoding('utf8').on('data', (d: string) => {
       stdout += d;
       if (options.stopWhen?.(stdout)) {
@@ -34,6 +39,7 @@ export function exec(
     });
     child.on('error', reject);
     child.on('close', (code) => {
+      clearTimeout(timer);
       resolve({ code, stdout, stderr });
     });
   });

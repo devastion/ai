@@ -1,35 +1,52 @@
 import {
-  constants,
+  closeSync,
   cpSync,
   existsSync,
   openSync,
+  readdirSync,
   readFileSync,
   readSync,
-  closeSync,
-  mkdtempSync,
-  rmSync,
 } from 'node:fs';
 import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { dirname, join, sep } from 'node:path';
+import { basename, dirname, join, relative } from 'node:path';
 import { isJsonObject, parseJsonLines, resolveAgent } from '@devastion/harness';
 import type { AgentInfo, JsonObject } from '@devastion/harness';
-import { skillRead } from './checks.ts';
 import type { Check, CheckResult } from './checks.ts';
-import { gradeAssertions } from './grade.ts';
-import type { AssertionResult } from './grade.ts';
+import { gradeRun } from './grader.ts';
+import type { Expectation } from './grader.ts';
 import { exec, quote } from './proc.ts';
 import type { Proc } from './proc.ts';
 import { settings } from './settings.ts';
 import { readTranscript } from './transcript.ts';
 import type { Transcript } from './transcript.ts';
+import { writeRunArtifacts } from './artifacts.ts';
 
-export type Variant = 'with_skill' | 'without_skill';
+export interface RunSpec {
+  name: string;
+  agent: AgentInfo;
+  prompt: string;
+  fixtureDir?: string;
+  files?: ReadonlyArray<{ from: string; to: string }>;
+  setup?: ReadonlyArray<string>;
+  extensions?: JsonObject;
+  mcpServers?: JsonObject;
+  homeFiles?: Readonly<Record<string, string>>;
+  skills?: ReadonlyArray<string>;
+  checks?: ReadonlyArray<Check>;
+  stopWhen?: (stdout: string) => boolean;
+  timeoutMs?: number;
+}
 
-interface TriggerOutcome {
-  shouldTrigger: boolean;
-  split: 'train' | 'validation';
-  triggered: boolean;
+export interface RunOutcome {
+  agent: AgentInfo;
+  proc: Proc;
+  transcript: Transcript;
+  durationMs: number;
+  startedAt: Date;
+  endedAt: Date;
+  checks: Array<CheckResult>;
+  setupLog?: string;
 }
 
 export interface EvalCase {
@@ -37,12 +54,7 @@ export interface EvalCase {
   fixture?: string;
   fixtureDir?: string;
   files?: ReadonlyArray<{ from: string; to: string }>;
-  variant?: Variant;
-  skill?: string;
-  skillHash?: string;
-  evalsHash?: string;
   assertions?: ReadonlyArray<string>;
-  trigger?: Omit<TriggerOutcome, 'triggered'>;
   prompt: string;
   setup?: ReadonlyArray<string>;
   extensions?: JsonObject;
@@ -53,21 +65,16 @@ export interface EvalCase {
 export interface EvalResult {
   case: string;
   run: number;
+  runDir: string;
   agent: string;
   provider: string;
   model: string;
   isolation: 'docker' | 'local';
-  variant?: Variant;
-  skill?: string;
-  skillHash?: string;
-  evalsHash?: string;
-  trigger?: TriggerOutcome;
   pass: boolean;
   durationMs: number;
   exitCode: number | null;
   checks: Array<CheckResult>;
-  guard?: CheckResult;
-  assertions: Array<AssertionResult>;
+  assertions: Array<Expectation>;
   judgeUsage: Transcript['usage'];
   toolCalls: Array<{ name: string; isError: boolean }>;
   usage: Transcript['usage'];
@@ -77,65 +84,33 @@ export interface EvalResult {
 }
 
 const EVALS_DIR = join(import.meta.dirname, '..');
-function sawSkillRead(stdout: string, skill: string): boolean {
-  const lines = stdout.split('\n').slice(0, -1);
-  return lines.some((line) => {
-    if (!line.startsWith('{')) {
-      return false;
-    }
-    try {
-      const event: unknown = JSON.parse(line);
-      return (
-        isJsonObject(event) &&
-        event.type === 'tool_execution_start' &&
-        event.toolName === 'read' &&
-        isJsonObject(event.args) &&
-        String(event.args.path).endsWith(`skills/${skill}/SKILL.md`)
-      );
-    } catch {
-      return false;
-    }
-  });
-}
-
-const baselines = new Map<string, string>();
-
-function withoutSkill(agent: AgentInfo, evalCase: EvalCase): AgentInfo {
-  if (evalCase.variant !== 'without_skill' || !evalCase.skill) {
-    return agent;
-  }
-  const skill = evalCase.skill;
-  const key = `${agent.bin}\0${skill}`;
-  let bin = baselines.get(key);
-  if (bin === undefined) {
-    const dist = dirname(agent.bin);
-    const copy = join(
-      mkdtempSync(join(tmpdir(), 'eval-baseline-')),
-      agent.name,
-    );
-    const skillDir = join(dist, 'skills', skill);
-    cpSync(dist, dirname(copy), {
-      recursive: true,
-      mode: constants.COPYFILE_FICLONE,
-      filter: (source) =>
-        source !== skillDir && !source.startsWith(skillDir + sep),
-    });
-    bin = join(dirname(copy), agent.name);
-    baselines.set(key, bin);
-  }
-  return { ...agent, bin };
-}
-
-process.on('exit', () => {
-  for (const bin of baselines.values()) {
-    rmSync(dirname(bin), { recursive: true, force: true });
-  }
-});
-
+export const EVAL_DIR = join(EVALS_DIR, '.eval');
 const SETUP_LOG = '.eval-setup.log';
+const SNAPSHOT_DIR = '.eval-snapshot';
 const TAIL = 4000;
 const RUN_ID =
   process.env.EVAL_RUN_ID ?? new Date().toISOString().replaceAll(/[:.]/g, '-');
+
+const snapshotGit = `git --git-dir="$HOME/${SNAPSHOT_DIR}" --work-tree=. -c user.name=Eval -c user.email=eval@example.com`;
+const SNAPSHOT_SCRIPT = [
+  `${snapshotGit} init -q`,
+  `mkdir -p "$HOME/${SNAPSHOT_DIR}/info"`,
+  `echo ${SETUP_LOG} >> "$HOME/${SNAPSHOT_DIR}/info/exclude"`,
+  `${snapshotGit} add -A`,
+  `${snapshotGit} commit -q --allow-empty -m snapshot`,
+].join(' && ');
+const DIFF_SCRIPT = `{ ${[
+  'echo "## recent commits"',
+  'git log -10 --format="%h %s" 2>/dev/null',
+  'echo',
+  'echo "## changes since the run started"',
+  `${snapshotGit} add -A >/dev/null 2>&1`,
+  `${snapshotGit} diff --cached HEAD 2>/dev/null`,
+  'echo',
+  'echo "## git status"',
+  'git status --short 2>/dev/null',
+].join('; ')}; }`;
+const CREATED_SCRIPT = `${snapshotGit} diff --cached --name-only --diff-filter=A HEAD 2>/dev/null`;
 
 function readTail(file: string): string {
   return existsSync(file) ? readFileSync(file, 'utf8').slice(-TAIL) : '';
@@ -152,19 +127,14 @@ function isElf(file: string): boolean {
   }
 }
 
-export async function runEval(
-  evalCase: EvalCase,
-  run: number,
-): Promise<EvalResult> {
+export async function executeRun(
+  spec: RunSpec,
+  runDir?: string,
+): Promise<RunOutcome> {
   const s = settings();
-  const agent = withoutSkill(resolveAgent(s.agent), evalCase);
-  const fixture =
-    evalCase.fixtureDir ??
-    (evalCase.skill && !evalCase.fixture
-      ? undefined
-      : join(EVALS_DIR, 'fixtures', evalCase.fixture ?? evalCase.name));
-  if (fixture !== undefined && !existsSync(fixture)) {
-    throw new Error(`missing fixture ${fixture}`);
+  const { agent } = spec;
+  if (spec.fixtureDir !== undefined && !existsSync(spec.fixtureDir)) {
+    throw new Error(`missing fixture ${spec.fixtureDir}`);
   }
   if (s.isolation === 'docker' && !isElf(agent.bin)) {
     throw new Error(
@@ -172,16 +142,16 @@ export async function runEval(
     );
   }
   const root = await realpath(
-    await mkdtemp(join(tmpdir(), `eval-${evalCase.name}-`)),
+    await mkdtemp(join(tmpdir(), `eval-${spec.name}-`)),
   );
   try {
     const workspace = join(root, 'work');
     const home = join(root, 'home');
     await mkdir(workspace);
-    if (fixture !== undefined) {
-      cpSync(fixture, workspace, { recursive: true });
+    if (spec.fixtureDir !== undefined) {
+      cpSync(spec.fixtureDir, workspace, { recursive: true });
     }
-    for (const file of evalCase.files ?? []) {
+    for (const file of spec.files ?? []) {
       cpSync(file.from, join(workspace, file.to), { recursive: true });
     }
     await mkdir(join(home, agent.configDir), { recursive: true, mode: 0o700 });
@@ -191,19 +161,23 @@ export async function runEval(
         join(home, agent.configDir, 'models.json'),
       );
     }
-    if (evalCase.extensions) {
+    if (spec.extensions) {
       await writeFile(
         join(home, agent.configDir, 'extensions.json'),
-        `${JSON.stringify(evalCase.extensions, null, 2)}\n`,
+        `${JSON.stringify(spec.extensions, null, 2)}\n`,
       );
     }
-    if (evalCase.mcpServers) {
+    if (spec.mcpServers) {
       await writeFile(
         join(home, agent.configDir, 'mcp.json'),
-        `${JSON.stringify({ mcpServers: evalCase.mcpServers }, null, 2)}\n`,
+        `${JSON.stringify({ mcpServers: spec.mcpServers }, null, 2)}\n`,
       );
     }
-    const setup = (evalCase.setup ?? []).join(' && ');
+    for (const [path, content] of Object.entries(spec.homeFiles ?? {})) {
+      await mkdir(dirname(join(home, path)), { recursive: true });
+      await writeFile(join(home, path), content);
+    }
+    const setup = (spec.setup ?? []).join(' && ');
     const agentArgs = [
       '--provider',
       s.provider,
@@ -215,17 +189,20 @@ export async function runEval(
     const baseEnv = {
       TERM: 'dumb',
       [s.keyVar]: process.env[s.keyVar] ?? '',
-      EVAL_PROMPT: evalCase.prompt,
+      EVAL_PROMPT: spec.prompt,
     };
 
     const inEnv = (
       script: string,
-      stopWhen?: (stdout: string) => boolean,
+      options: {
+        stopWhen?: (stdout: string) => boolean;
+        timeoutMs?: number;
+      } = {},
     ): Promise<Proc> => {
       if (s.isolation === 'local') {
         return exec('sh', ['-c', script], {
           cwd: workspace,
-          ...(stopWhen && { stopWhen }),
+          ...options,
           env: {
             ...baseEnv,
             HOME: home,
@@ -265,25 +242,37 @@ export async function runEval(
           script,
         ],
         {
-          ...(stopWhen && { stopWhen }),
+          ...options,
           env: { ...baseEnv, PATH: process.env.PATH ?? '/usr/bin:/bin' },
         },
       );
     };
     const bin = s.isolation === 'local' ? agent.bin : `/agent/${agent.name}`;
-    const setupPrefix = setup ? `{ ${setup}; } > ${SETUP_LOG} 2>&1 && ` : '';
+    const prefix = [
+      ...(setup ? [`{ ${setup}; } > ${SETUP_LOG} 2>&1`] : []),
+      ...(runDir === undefined ? [] : [`{ ${SNAPSHOT_SCRIPT}; } > /dev/null`]),
+    ]
+      .map((step) => `${step} && `)
+      .join('');
+    const skillArgs = (spec.skills ?? [])
+      .map((path) => `--skill "$HOME"/${quote(path)} `)
+      .join('');
 
+    const startedAt = new Date();
     const started = performance.now();
     const proc = await inEnv(
-      `${setupPrefix}exec ${quote(bin)} ${agentArgs.map(quote).join(' ')} "$EVAL_PROMPT"`,
-      evalCase.trigger && evalCase.skill
-        ? (stdout) => sawSkillRead(stdout, evalCase.skill ?? '')
-        : undefined,
+      `${prefix}exec ${quote(bin)} ${agentArgs.map(quote).join(' ')} ${skillArgs}"$EVAL_PROMPT"`,
+      {
+        ...(spec.stopWhen && { stopWhen: spec.stopWhen }),
+        ...(spec.timeoutMs !== undefined && { timeoutMs: spec.timeoutMs }),
+      },
     );
     const durationMs = Math.round(performance.now() - started);
+    const endedAt = new Date();
     const transcript = readTranscript(parseJsonLines(proc.stdout));
 
-    const runCheck = async (check: Check): Promise<CheckResult> => {
+    const checks: Array<CheckResult> = [];
+    for (const check of spec.checks ?? []) {
       const outcome = await check.run({
         workspace,
         transcript,
@@ -295,11 +284,7 @@ export async function runEval(
           };
         },
       });
-      return { name: check.name, ...outcome };
-    };
-    const checks: Array<CheckResult> = [];
-    for (const check of evalCase.checks) {
-      checks.push(await runCheck(check));
+      checks.push({ name: check.name, ...outcome });
     }
     if (transcript.providerError !== undefined) {
       checks.push({
@@ -308,71 +293,119 @@ export async function runEval(
         detail: transcript.providerError,
       });
     }
-    const guard =
-      evalCase.variant === 'without_skill' && evalCase.skill
-        ? await runCheck(skillRead(evalCase.skill, false))
-        : undefined;
-    const diff = await inEnv(
-      '{ echo "## recent commits"; git log -10 --format="%h %s" 2>/dev/null; echo "## last commit"; git show --format= HEAD 2>/dev/null; echo "## uncommitted changes"; git diff HEAD 2>/dev/null; git status --short 2>/dev/null; }',
-    );
-    const graded = await gradeAssertions(evalCase.assertions ?? [], {
-      finalText: transcript.finalText,
-      diff: `${diff.stdout}`,
-      toolCalls: transcript.toolCalls.map((c) => ({
-        name: c.name,
-        isError: c.isError,
-      })),
-    });
-    const result: EvalResult = {
-      case: evalCase.name,
-      run,
-      agent: agent.name,
-      provider: s.provider,
-      model: s.model,
-      isolation: s.isolation,
-      ...(evalCase.variant && { variant: evalCase.variant }),
-      ...(evalCase.skill && { skill: evalCase.skill }),
-      ...(evalCase.skillHash && { skillHash: evalCase.skillHash }),
-      ...(evalCase.evalsHash && { evalsHash: evalCase.evalsHash }),
-      ...(evalCase.trigger && {
-        trigger: {
-          ...evalCase.trigger,
-          triggered: checks[0]?.pass === true,
-        },
-      }),
-      pass:
-        proc.code === 0 &&
-        transcript.usage.totalTokens > 0 &&
-        checks.every((c) => c.pass) &&
-        graded.results.every((a) => a.passed),
+    const setupLog = setup ? readTail(join(workspace, SETUP_LOG)) : undefined;
+    const outcome: RunOutcome = {
+      agent,
+      proc,
+      transcript,
       durationMs,
-      exitCode: proc.code,
+      startedAt,
+      endedAt,
       checks,
-      ...(guard && { guard }),
-      assertions: graded.results,
-      judgeUsage: graded.usage,
-      toolCalls: transcript.toolCalls.map((c) => ({
-        name: c.name,
-        isError: c.isError,
-      })),
-      usage: transcript.usage,
-      finalText: transcript.finalText.slice(0, TAIL),
-      stderr: proc.stderr.slice(-TAIL),
-      ...(setup && { setupLog: readTail(join(workspace, SETUP_LOG)) }),
+      ...(setupLog !== undefined && { setupLog }),
     };
-    const out = join(EVALS_DIR, '.eval', RUN_ID);
-    await mkdir(out, { recursive: true });
-    const fileName = evalCase.variant
-      ? `${evalCase.name}.${evalCase.variant}.${run}.json`
-      : `${evalCase.name}.${run}.json`;
-    await writeFile(
-      join(out, fileName),
-      `${JSON.stringify(result, null, 2)}\n`,
-    );
-    return result;
+    if (runDir !== undefined) {
+      const diff = await inEnv(DIFF_SCRIPT);
+      const created = await inEnv(CREATED_SCRIPT);
+      await writeRunArtifacts({
+        runDir,
+        workspace,
+        prompt: spec.prompt,
+        outcome,
+        diff: diff.stdout,
+        filesCreated: created.stdout.split('\n').filter(Boolean),
+        ignore: [SETUP_LOG],
+      });
+    }
+    return outcome;
   } finally {
     await rm(root, { recursive: true, force: true });
   }
+}
+
+export async function runEval(
+  evalCase: EvalCase,
+  run: number,
+): Promise<EvalResult> {
+  const s = settings();
+  const agent = resolveAgent(s.agent);
+  const runDir = join(EVAL_DIR, RUN_ID, `${evalCase.name}.${run}`);
+  const outcome = await executeRun(
+    {
+      name: evalCase.name,
+      agent,
+      prompt: evalCase.prompt,
+      fixtureDir:
+        evalCase.fixtureDir ??
+        join(EVALS_DIR, 'fixtures', evalCase.fixture ?? evalCase.name),
+      ...(evalCase.files && { files: evalCase.files }),
+      ...(evalCase.setup && { setup: evalCase.setup }),
+      ...(evalCase.extensions && { extensions: evalCase.extensions }),
+      ...(evalCase.mcpServers && { mcpServers: evalCase.mcpServers }),
+      checks: evalCase.checks,
+    },
+    runDir,
+  );
+  const graded = await gradeRun({
+    runDir,
+    expectations: evalCase.assertions ?? [],
+    checks: outcome.checks,
+  });
+  const { proc, transcript } = outcome;
+  const result: EvalResult = {
+    case: evalCase.name,
+    run,
+    runDir: relative(EVALS_DIR, runDir),
+    agent: agent.name,
+    provider: s.provider,
+    model: s.model,
+    isolation: s.isolation,
+    pass:
+      proc.code === 0 &&
+      transcript.usage.totalTokens > 0 &&
+      outcome.checks.every((c) => c.pass) &&
+      graded.assertions.every((a) => a.passed),
+    durationMs: outcome.durationMs,
+    exitCode: proc.code,
+    checks: outcome.checks,
+    assertions: graded.assertions,
+    judgeUsage: graded.usage,
+    toolCalls: transcript.toolCalls.map((c) => ({
+      name: c.name,
+      isError: c.isError,
+    })),
+    usage: transcript.usage,
+    finalText: transcript.finalText.slice(0, TAIL),
+    stderr: proc.stderr.slice(-TAIL),
+    ...(outcome.setupLog !== undefined && { setupLog: outcome.setupLog }),
+  };
+  await writeFile(
+    join(EVAL_DIR, RUN_ID, `${basename(runDir)}.json`),
+    `${JSON.stringify(result, null, 2)}\n`,
+  );
+  return result;
+}
+
+function isEvalResult(value: unknown): value is EvalResult {
+  return (
+    isJsonObject(value) &&
+    typeof value.case === 'string' &&
+    typeof value.run === 'number' &&
+    Array.isArray(value.checks) &&
+    Array.isArray(value.assertions)
+  );
+}
+
+export function readResults(dir: string): Array<EvalResult> {
+  if (!existsSync(dir)) {
+    return [];
+  }
+  return readdirSync(dir)
+    .filter((name) => name.endsWith('.json'))
+    .flatMap((name) => {
+      const value: unknown = JSON.parse(readFileSync(join(dir, name), 'utf8'));
+      return isEvalResult(value) ? [value] : [];
+    });
 }
 
 export function runNumbers(): Array<number> {
