@@ -158,6 +158,16 @@ so the source needs no comments for it. The user-facing behaviour is on each ext
 - **Without a UI** (print and JSON mode), the model is told to proceed on its best assumption.
 - **Duplicate choices** would share one menu label, so the question drops repeated options and keeps the first.
 
+## Side questions (btw)
+
+- **Text transcript** (`btw/src/thread.ts`). The main conversation reaches the side call as text: tool calls and results
+  are written out as lines, each result capped at 2,000 characters, and the oldest turns are dropped beyond a 120,000-character
+  budget. Providers such as Anthropic reject tool-call history in a request that declares no tools, so the side call
+  sends no tool blocks.
+- **No tools.** The side call declares no tools, so it cannot change a file and the safety gate has no call to check.
+- **Thread from the branch** (`thread.ts`, `index.ts`). The thread is the `btw-entry` entries after the last `btw-reset` on
+  the current branch, so `/tree`, `/fork` and resume follow it. Nothing is written after a session shutdown.
+
 ## Plan, todo and the widget
 
 - **Plan approval.** `plan-mode` emits `plan:approved` with `{ steps: string[] }`. The todo extension replaces its open

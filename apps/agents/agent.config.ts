@@ -21,6 +21,7 @@ export default defineConfig({
       'telemetry',
       'checkpoint',
       'answer',
+      'btw',
     ],
     settings: {
       defaultTools: ['+tool_search'],

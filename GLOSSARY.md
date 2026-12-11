@@ -165,6 +165,10 @@ _Avoid_: plugin, extension (for the host-side code)
 A snapshot of the project's working tree taken at the start of a turn, which the user can restore when they branch the session to that point.
 _Avoid_: stash, backup, savepoint
 
+**Side question**:
+A question the user asks beside the session, answered from its conversation without adding to it; its thread can be handed back to the session as a summary.
+_Avoid_: aside, tangent, btw (for the question itself)
+
 ### Plan mode
 
 **Plan mode**:
