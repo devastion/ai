@@ -19,6 +19,7 @@
     ".stage",
     "**/dist",
     "integrations/hammerspoon/Pi.spoon2",
+    "integrations/hammerspoon/PiPilot.spoon2",
     "integrations/hammerspoon/types"
   ]
 }

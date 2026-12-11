@@ -187,6 +187,14 @@ _Avoid_: logo, splash, startup header (Pi's own, which the **Banner** replaces)
 Code that runs inside another host program, such as a Hammerspoon Spoon, and receives **Agent states** from an **Extension**; it is not compiled into an **Agent**.
 _Avoid_: plugin, extension (for the host-side code)
 
+**PiPilot**:
+The Hammerspoon Spoon that runs its own `pi --mode rpc` process per project and sends it prompts from a hotkey. It is an **Integration**; the **Pi Spoon** shows the terminal sessions instead.
+_Avoid_: pilot, RPC client
+
+**Pi Spoon**:
+The Hammerspoon Spoon that shows **Agent states** from the **Extension** `hammerspoon` in the menu bar and keeps the Mac awake while agents work.
+_Avoid_: Pi (for the Spoon), Hammerspoon plugin
+
 ### Working on the session
 
 **Goal**:

@@ -2,6 +2,7 @@
 import {
   existsSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   writeFileSync,
@@ -18,14 +19,20 @@ import {
 
 const USAGE = 'usage: node integrations/hammerspoon/scripts/build.ts [--check]';
 const PACKAGE = join(import.meta.dirname, '..');
-const SPOON = join(PACKAGE, 'Pi.spoon2');
-const OUTPUTS = ['init.js', 'init.d.ts'];
+const SPOON_SUFFIX = '.spoon2';
 const HEADER = '// Generated from init.ts by scripts/build.ts: do not edit.\n';
+
+function isOutput(file: string): boolean {
+  return file.endsWith('.js') || file.endsWith('.d.ts');
+}
 
 runMain(() => {
   const { values } = parseArgs(USAGE, {
     options: { check: { type: 'boolean', default: false } },
   });
+  const spoons = readdirSync(PACKAGE).filter((entry) =>
+    entry.endsWith(SPOON_SUFFIX),
+  );
   const out = mkdtempSync(join(tmpdir(), 'pi-spoon-'));
   try {
     run(join(ROOT, 'node_modules/.bin/tsc'), [
@@ -35,15 +42,18 @@ runMain(() => {
       out,
     ]);
     const stale: Array<string> = [];
-    for (const file of OUTPUTS) {
-      const built = HEADER + readFileSync(join(out, file), 'utf8');
-      const target = join(SPOON, file);
-      if (values.check) {
-        if (!existsSync(target) || readFileSync(target, 'utf8') !== built) {
-          stale.push(relative(ROOT, target));
+    for (const spoon of spoons) {
+      const built = join(out, spoon);
+      for (const file of readdirSync(built).filter(isOutput)) {
+        const content = HEADER + readFileSync(join(built, file), 'utf8');
+        const target = join(PACKAGE, spoon, file);
+        if (values.check) {
+          if (!existsSync(target) || readFileSync(target, 'utf8') !== content) {
+            stale.push(relative(ROOT, target));
+          }
+        } else {
+          writeFileSync(target, content);
         }
-      } else {
-        writeFileSync(target, built);
       }
     }
     if (stale.length > 0) {

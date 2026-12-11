@@ -67,6 +67,9 @@ hs.spoons.use('Pi', {
   the Hammerspoon console.
 - `done` and `idle` agents send no heartbeat, so they leave the menu after `staleAfterMinutes`.
 
+The PiPilot Spoon, which runs its own `pi --mode rpc` processes from a hotkey, is documented in
+[PiPilot](../integrations/pipilot.md).
+
 ### Changing the Spoon
 
 Before changing it, read the `hammerspoon2-spoons` skill (`.agents/skills/hammerspoon2-spoons/SKILL.md`).

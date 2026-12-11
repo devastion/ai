@@ -25,7 +25,8 @@ packages/plugins/    @devastion/plugins: every extension as a dependency; plugin
 packages/ui/         @devastion/ui: the UI kit extensions ask the user and show state through (library, not an extension)
 packages/<name>/     one extension per package, TypeScript source, options in src/config.ts
 integrations/        code that runs in another host program, never compiled into an agent
-  hammerspoon/       @devastion/hammerspoon-spoon: the Pi Spoon (Pi.spoon2/init.ts; init.js is generated and committed)
+  hammerspoon/       @devastion/hammerspoon-spoon: the Pi Spoon (Pi.spoon2/) and PiPilot (PiPilot.spoon2/); each init.ts and
+                     module's init.js and .d.ts are generated and committed
 tools/harness/       @devastion/harness: mock model and clean-env sandbox; binary end-to-end suites (test/*.e2e.ts);
                      scripts/mock.ts: run a built agent by hand against the mock model
 tools/evals/         @devastion/evals: behavioural evals against a real model (fixtures/, evals/*.eval.ts, history/);
@@ -167,7 +168,7 @@ A change is done when:
 - `build-and-verify`: after changes to the build inputs listed in its description.
 - `sync-upstream`: moving to a newer Pi release.
 - `fork-patch`: changing the installed Pi for what an extension cannot do.
-- `hammerspoon2-spoons`: changing or reviewing the Pi Spoon (`integrations/hammerspoon/`).
+- `hammerspoon2-spoons`: changing or reviewing the Pi Spoon and PiPilot (`integrations/hammerspoon/`).
 
 ## Workflow skills
 

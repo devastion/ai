@@ -9,8 +9,8 @@
     "strict": true,
     "declaration": true,
     "skipLibCheck": true,
-    "rootDir": "Pi.spoon2",
+    "rootDir": ".",
     "newLine": "lf"
   },
-  "files": ["Pi.spoon2/init.ts", "types/hammerspoon.d.ts"]
+  "include": ["Pi.spoon2/*.ts", "PiPilot.spoon2/*.ts", "types/hammerspoon.d.ts"]
 }

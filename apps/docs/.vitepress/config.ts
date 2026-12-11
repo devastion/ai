@@ -100,6 +100,10 @@ export default defineConfig({
         })),
       },
       {
+        text: 'Integrations',
+        items: [{ text: 'PiPilot', link: '/integrations/pipilot' }],
+      },
+      {
         text: 'Development',
         items: [
           { text: 'Setup and build', link: '/development/' },

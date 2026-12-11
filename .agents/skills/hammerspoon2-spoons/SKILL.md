@@ -1,13 +1,13 @@
 ---
 name: hammerspoon2-spoons
-description: 'Change or review the Pi Spoon for Hammerspoon 2 (integrations/hammerspoon/Pi.spoon2: init.ts, spoon.json, its settings, hotkeys and hs.* calls).'
+description: 'Change or review the Spoons for Hammerspoon 2 in integrations/hammerspoon: the Pi Spoon (Pi.spoon2) and PiPilot (PiPilot.spoon2): init.ts and its modules, spoon.json, settings, hotkeys, RPC and hs.* calls.'
 ---
 
 # Hammerspoon 2 Spoons
 
-The Pi Spoon runs in Hammerspoon 2, a macOS app that runs JavaScript in JavaScriptCore. Its source is
-`integrations/hammerspoon/Pi.spoon2/init.ts`; `init.js` and `init.d.ts` are built from it. What it does and how users
-load it: `apps/docs/extensions/hammerspoon.md`.
+The Spoons run in Hammerspoon 2, a macOS app that runs JavaScript in JavaScriptCore. Their sources are
+`integrations/hammerspoon/<Name>.spoon2/*.ts`; each module's `.js` and `.d.ts` are built from it. What they do and how
+users load them: `apps/docs/extensions/hammerspoon.md` (Pi) and `apps/docs/integrations/pipilot.md` (PiPilot).
 
 ## The authorities
 
@@ -31,12 +31,15 @@ load it: `apps/docs/extensions/hammerspoon.md`.
    (`export = pi`), so `init.d.ts` declares it. A new setting also needs a row in the docs' settings table.
 5. **Loader properties are known.** `hs.spoons.load()` adds `name`, `author`, `version`, `description` and, with
    `bindings`, `bindHotkeys` and `unbindHotkeys`; `warnUnsupported()` must not report them.
-6. **`spoon.json`** follows `integrations/hammerspoon/schema/spoon.schema.json`. Raise `minimumHSVersion` when the
+6. **Modules.** A Spoon may split into sibling files: `init.ts` imports them as `./rpc.js` (the emitted `require('./rpc.js')`
+   resolves beside the Spoon). Every `.ts` in a Spoon's directory must be in `integrations/hammerspoon/tsconfig.json`
+   `include`, or oxlint types it without the Hammerspoon globals.
+7. **`spoon.json`** follows `integrations/hammerspoon/schema/spoon.schema.json`. Raise `minimumHSVersion` when the
    Spoon starts using an API from a newer release.
 
 ## Verify
 
-1. `node integrations/hammerspoon/scripts/build.ts` after every change to `init.ts`; commit `init.js` and `init.d.ts`.
+1. `node integrations/hammerspoon/scripts/build.ts` after every change to a Spoon's `.ts`; commit every emitted `.js` and `.d.ts`.
 2. `vp run check`: it fails on stale build output (`check:generated`) and on a `spoon.json` the schema rejects
    (`check:spoon`).
 3. Hammerspoon cannot run here. Name the behaviour you could not exercise, and give the user the reload step: the

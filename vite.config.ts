@@ -10,6 +10,7 @@ const ignoredPaths = [
   'skills/*/evals/files/**',
   'prompts/evals/files/**',
   'integrations/hammerspoon/Pi.spoon2/init.{js,d.ts}',
+  'integrations/hammerspoon/PiPilot.spoon2/{init,project,rpc}.{js,d.ts}',
   'integrations/hammerspoon/types/**',
 ];
 const homeDirMessage =
