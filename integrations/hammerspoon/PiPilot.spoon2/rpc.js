@@ -53,6 +53,7 @@ class RpcProcess {
     errorText;
     prefill;
     stopping = false;
+    pid = -1;
     statuses = new Map();
     widgets = new Map();
     lastActivity = Date.now();
@@ -98,6 +99,7 @@ class RpcProcess {
         task.workingDirectory = this.root;
         this.task = task;
         task.start();
+        this.pid = task.pid;
         this.request({ type: 'get_state' })
             .then((data) => {
             if (this.state === 'starting') {

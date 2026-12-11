@@ -109,6 +109,7 @@ export class RpcProcess {
   errorText: string | undefined;
   prefill: string | undefined;
   stopping = false;
+  pid = -1;
   readonly statuses = new Map<string, string>();
   readonly widgets = new Map<string, Array<string>>();
   lastActivity = Date.now();
@@ -170,6 +171,7 @@ export class RpcProcess {
     task.workingDirectory = this.root;
     this.task = task;
     task.start();
+    this.pid = task.pid;
     this.request({ type: 'get_state' })
       .then((data) => {
         if (this.state === 'starting') {

@@ -29,6 +29,7 @@ export interface Settings {
     panelStyle: PanelStyle;
     resumeLastSession: boolean;
     abortActionAfterSeconds: number;
+    reportToPi: boolean;
 }
 export declare function bindSettings(settings: Settings): void;
 export declare function settings(): Settings;

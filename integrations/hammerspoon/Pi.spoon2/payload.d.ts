@@ -42,6 +42,8 @@ export interface AgentPayload {
   tmuxSocket?: string;
   /** The absolute path of the tmux binary, which the Spoon runs to switch to the pane. */
   tmuxBin?: string;
+  /** Who reports the agent: `pilot` for a PiPilot project, which has no terminal. Absent for a terminal Pi. */
+  source?: string;
   /** The bundle id of the terminal app the agent runs in (`$__CFBundleIdentifier`). */
   bundleId?: string;
 }

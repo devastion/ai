@@ -19,6 +19,7 @@ import {
   togglePanel,
 } from './panel.js';
 import { sessionFiles, newestSession } from './sessions.js';
+import { reportStateOf, reportToPi } from './report.js';
 import { bindSettings, DEFAULT_FEATURES, featureOn } from './settings.js';
 import type { PanelStyle, Project } from './settings.js';
 
@@ -39,6 +40,7 @@ const pilot = {
   panelStyle: 'auto' as PanelStyle,
   resumeLastSession: true,
   abortActionAfterSeconds: 60,
+  reportToPi: true,
   idleShutdownMinutes: 30,
   stopGraceSeconds: 5,
   panelLines: 10,
@@ -56,6 +58,7 @@ const pilot = {
     switchProject: switchProjectAction,
   },
   processes: listProcesses,
+  showPanel: showPanelOf,
   start,
   stop,
   shutdown,
@@ -116,6 +119,13 @@ function ensureDirectory(path: string): void {
     if (!hs.fs.exists(current)) {
       hs.fs.mkdir(current);
     }
+  }
+}
+
+function showPanelOf(root: string): void {
+  const process = processes.get(root);
+  if (process !== undefined) {
+    showPanel(process);
   }
 }
 
@@ -187,6 +197,7 @@ function changed(process: RpcProcess): void {
     processes.delete(process.root);
   }
   watchRun(process);
+  reportToPi(process, reportStateOf(process));
   refresh();
 }
 
@@ -267,6 +278,9 @@ function notifyRun(process: RpcProcess, body: string): void {
 function settled(process: RpcProcess, aborted: boolean, hadRun: boolean): void {
   if (!hadRun) {
     return;
+  }
+  if (!aborted) {
+    reportToPi(process, 'done');
   }
   if (featureOn('notify')) {
     const body = aborted
@@ -439,6 +453,9 @@ function refresh(): void {
 
 function sweep(): void {
   for (const process of processes.values()) {
+    if (process.busy || process.displayState === 'waiting-ui') {
+      reportToPi(process, reportStateOf(process));
+    }
     if (process.idleFor(pilot.idleShutdownMinutes * MINUTE_MS)) {
       process.stop(pilot.stopGraceSeconds);
     }

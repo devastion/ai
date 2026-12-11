@@ -94,9 +94,25 @@ function handle(payload) {
     }
     refresh();
 }
+function pilotShowPanel(root) {
+    const spoon = Object.entries(hs.spoons).find(([key]) => key === 'PiPilot')?.[1];
+    if (typeof spoon !== 'object' || spoon === null || !('showPanel' in spoon)) {
+        return;
+    }
+    if (isShowPanel(spoon.showPanel)) {
+        spoon.showPanel(root);
+    }
+}
+function isShowPanel(value) {
+    return typeof value === 'function';
+}
 function focus(id) {
     const agent = agents_1.agents.get(id);
     if (agent === undefined) {
+        return;
+    }
+    if (agent.source === 'pilot') {
+        pilotShowPanel(agent.cwd);
         return;
     }
     (0, windows_1.focusAgent)(agent);

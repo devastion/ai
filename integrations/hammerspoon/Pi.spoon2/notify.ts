@@ -77,6 +77,7 @@ export function notifyEntered(
 ): void {
   if (
     !featureOn('notify') ||
+    agent.source === 'pilot' ||
     (agent.state !== 'waiting' && agent.state !== 'done') ||
     isInView(agent)
   ) {

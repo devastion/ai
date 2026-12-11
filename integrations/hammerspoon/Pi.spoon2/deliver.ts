@@ -1,4 +1,4 @@
-import { agents, basename, mostRecentlyHeard } from './agents';
+import { agents, basename } from './agents';
 import type { Agent } from './agents';
 import { restoreClipboard, snapshotClipboard, waitUntil } from './clipboard';
 import { alert, error } from './log';
@@ -10,8 +10,12 @@ const PASTE_DELAY_SECONDS = 0.3;
 const FOCUS_TIMEOUT_SECONDS = 1;
 
 function target(): Agent | undefined {
+  const terminal = [...agents.values()].filter(
+    (agent) => agent.source !== 'pilot',
+  );
   return (
-    [...agents.values()].find((agent) => isInView(agent)) ?? mostRecentlyHeard()
+    terminal.find((agent) => isInView(agent)) ??
+    terminal.toSorted((a, b) => b.heardAt - a.heardAt).at(0)
   );
 }
 
@@ -75,6 +79,10 @@ export async function deliverText(
   const agent = chosen ?? target();
   if (agent === undefined) {
     alert('No agent to send to');
+    return;
+  }
+  if (agent.source === 'pilot') {
+    alert('PiPilot projects have no terminal to send to');
     return;
   }
   const name = basename(agent.cwd);

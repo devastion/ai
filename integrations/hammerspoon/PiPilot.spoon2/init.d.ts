@@ -12,6 +12,7 @@ declare const pilot: {
     panelStyle: PanelStyle;
     resumeLastSession: boolean;
     abortActionAfterSeconds: number;
+    reportToPi: boolean;
     idleShutdownMinutes: number;
     stopGraceSeconds: number;
     panelLines: number;
@@ -29,10 +30,12 @@ declare const pilot: {
         switchProject: typeof switchProjectAction;
     };
     processes: typeof listProcesses;
+    showPanel: typeof showPanelOf;
     start: typeof start;
     stop: typeof stop;
     shutdown: typeof shutdown;
 };
+declare function showPanelOf(root: string): void;
 declare function listProcesses(): Array<{
     root: string;
     state: DisplayState;

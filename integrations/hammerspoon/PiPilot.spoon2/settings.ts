@@ -33,6 +33,7 @@ export interface Settings {
   panelStyle: PanelStyle;
   resumeLastSession: boolean;
   abortActionAfterSeconds: number;
+  reportToPi: boolean;
 }
 
 let bound: Settings | undefined;

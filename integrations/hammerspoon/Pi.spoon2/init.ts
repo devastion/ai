@@ -121,9 +121,29 @@ function handle(payload: unknown): void {
   refresh();
 }
 
+function pilotShowPanel(root: string): void {
+  const spoon: unknown = Object.entries(hs.spoons).find(
+    ([key]) => key === 'PiPilot',
+  )?.[1];
+  if (typeof spoon !== 'object' || spoon === null || !('showPanel' in spoon)) {
+    return;
+  }
+  if (isShowPanel(spoon.showPanel)) {
+    spoon.showPanel(root);
+  }
+}
+
+function isShowPanel(value: unknown): value is (root: string) => void {
+  return typeof value === 'function';
+}
+
 function focus(id: string): void {
   const agent = agents.get(id);
   if (agent === undefined) {
+    return;
+  }
+  if (agent.source === 'pilot') {
+    pilotShowPanel(agent.cwd);
     return;
   }
   focusAgent(agent);

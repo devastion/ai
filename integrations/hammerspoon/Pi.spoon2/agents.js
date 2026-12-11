@@ -7,7 +7,6 @@ exports.labelOf = labelOf;
 exports.payloadProblem = payloadProblem;
 exports.isPayload = isPayload;
 exports.inState = inState;
-exports.mostRecentlyHeard = mostRecentlyHeard;
 exports.sortedAgents = sortedAgents;
 exports.STATE_ORDER = [
     'waiting',
@@ -31,6 +30,7 @@ const REQUIRED_FIELDS = {
 const OPTIONAL_FIELDS = [
     'name',
     'last',
+    'source',
     'tmuxPane',
     'tmuxSocket',
     'tmuxBin',
@@ -92,9 +92,6 @@ function inState(state) {
     return [...exports.agents.values()]
         .filter((agent) => agent.state === state)
         .toSorted((a, b) => a.since - b.since);
-}
-function mostRecentlyHeard() {
-    return [...exports.agents.values()].toSorted((a, b) => b.heardAt - a.heardAt).at(0);
 }
 function sortedAgents() {
     return [...exports.agents.values()].toSorted((a, b) => exports.STATE_ORDER.indexOf(a.state) - exports.STATE_ORDER.indexOf(b.state) ||

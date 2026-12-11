@@ -14,5 +14,4 @@ export declare function labelOf(agent: Agent): string;
 export declare function payloadProblem(value: unknown): string | undefined;
 export declare function isPayload(value: unknown): value is AgentPayload;
 export declare function inState(state: AgentState): Array<Agent>;
-export declare function mostRecentlyHeard(): Agent | undefined;
 export declare function sortedAgents(): Array<Agent>;

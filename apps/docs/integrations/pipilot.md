@@ -7,9 +7,11 @@ sidebarTitle: PiPilot
 **PiPilot** is a Hammerspoon 2 Spoon that hosts `pi --mode rpc` for your projects. A hotkey sends a prompt from any app
 to a long-running Pi process for the project in front, attaches what is on screen as context, shows progress in the
 menu bar and notifies you when a run settles. It lives in `integrations/hammerspoon/PiPilot.spoon2` and is built beside
-the [Pi Spoon](../extensions/hammerspoon.md) (which shows the terminal sessions; PiPilot does not).
+the [Pi Spoon](../extensions/hammerspoon.md), which shows the terminal sessions and, with PiPilot loaded, its projects too.
 
-PiPilot runs its own Pi processes, one per project. Sessions you started in a terminal do not appear here.
+PiPilot runs its own Pi processes, one per project. Sessions you started in a terminal do not appear here, but each project
+is reported to the Pi Spoon's menu (`source: "pilot"`) when `reportToPi` is on: it shows the project's state, and choosing
+it opens PiPilot's panel. Pi never types into a PiPilot project, since it has no terminal.
 
 ## Setup
 
@@ -53,6 +55,7 @@ The Spoon binds no keys by itself. Each action in `bindings` is bound through th
 | `panelStyle`              | `"auto"`              | `auto` and `web` show the panel as a web view with Markdown on macOS 26 or later; `canvas` always uses the plain panel                                                      |
 | `resumeLastSession`       | `true`                | A process that starts with an empty session resumes the newest session in its `sessionDir`                                                                                  |
 | `abortActionAfterSeconds` | `60`                  | A run still going after this long gets a passive "Still running" notification with an Abort button                                                                          |
+| `reportToPi`              | `true`                | Report each project's state to the Pi Spoon's menu (it needs the Pi Spoon loaded)                                                                                           |
 
 ## Actions
 

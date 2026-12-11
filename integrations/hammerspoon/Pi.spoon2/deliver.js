@@ -13,7 +13,9 @@ const windows_1 = require("./windows");
 const PASTE_DELAY_SECONDS = 0.3;
 const FOCUS_TIMEOUT_SECONDS = 1;
 function target() {
-    return ([...agents_1.agents.values()].find((agent) => (0, windows_1.isInView)(agent)) ?? (0, agents_1.mostRecentlyHeard)());
+    const terminal = [...agents_1.agents.values()].filter((agent) => agent.source !== 'pilot');
+    return (terminal.find((agent) => (0, windows_1.isInView)(agent)) ??
+        terminal.toSorted((a, b) => b.heardAt - a.heardAt).at(0));
 }
 const KEY_NAMES = {
     Enter: 'return',
@@ -64,6 +66,10 @@ async function deliverText(text, label, chosen) {
     const agent = chosen ?? target();
     if (agent === undefined) {
         (0, log_1.alert)('No agent to send to');
+        return;
+    }
+    if (agent.source === 'pilot') {
+        (0, log_1.alert)('PiPilot projects have no terminal to send to');
         return;
     }
     const name = (0, agents_1.basename)(agent.cwd);

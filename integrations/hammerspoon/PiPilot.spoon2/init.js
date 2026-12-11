@@ -8,6 +8,7 @@ const log_js_1 = require("./log.js");
 const menu_js_1 = require("./menu.js");
 const panel_js_1 = require("./panel.js");
 const sessions_js_1 = require("./sessions.js");
+const report_js_1 = require("./report.js");
 const settings_js_1 = require("./settings.js");
 const SWEEP_SECONDS = 60;
 const MINUTE_MS = 60_000;
@@ -24,6 +25,7 @@ const pilot = {
     panelStyle: 'auto',
     resumeLastSession: true,
     abortActionAfterSeconds: 60,
+    reportToPi: true,
     idleShutdownMinutes: 30,
     stopGraceSeconds: 5,
     panelLines: 10,
@@ -41,6 +43,7 @@ const pilot = {
         switchProject: switchProjectAction,
     },
     processes: listProcesses,
+    showPanel: showPanelOf,
     start,
     stop,
     shutdown,
@@ -88,6 +91,12 @@ function ensureDirectory(path) {
         if (!hs.fs.exists(current)) {
             hs.fs.mkdir(current);
         }
+    }
+}
+function showPanelOf(root) {
+    const process = processes.get(root);
+    if (process !== undefined) {
+        (0, panel_js_1.showPanel)(process);
     }
 }
 function listProcesses() {
@@ -150,6 +159,7 @@ function changed(process) {
         processes.delete(process.root);
     }
     watchRun(process);
+    (0, report_js_1.reportToPi)(process, (0, report_js_1.reportStateOf)(process));
     refresh();
 }
 function watchRun(process) {
@@ -223,6 +233,9 @@ function notifyRun(process, body) {
 function settled(process, aborted, hadRun) {
     if (!hadRun) {
         return;
+    }
+    if (!aborted) {
+        (0, report_js_1.reportToPi)(process, 'done');
     }
     if ((0, settings_js_1.featureOn)('notify')) {
         const body = aborted
@@ -375,6 +388,9 @@ function refresh() {
 }
 function sweep() {
     for (const process of processes.values()) {
+        if (process.busy || process.displayState === 'waiting-ui') {
+            (0, report_js_1.reportToPi)(process, (0, report_js_1.reportStateOf)(process));
+        }
         if (process.idleFor(pilot.idleShutdownMinutes * MINUTE_MS)) {
             process.stop(pilot.stopGraceSeconds);
         }

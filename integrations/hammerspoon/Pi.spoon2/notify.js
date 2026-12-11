@@ -62,6 +62,7 @@ function withdrawResolved(agents) {
 }
 function notifyEntered(agent, previous, handlers) {
     if (!(0, settings_1.featureOn)('notify') ||
+        agent.source === 'pilot' ||
         (agent.state !== 'waiting' && agent.state !== 'done') ||
         (0, windows_1.isInView)(agent)) {
         return;

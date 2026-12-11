@@ -41,6 +41,7 @@ export declare class RpcProcess {
     errorText: string | undefined;
     prefill: string | undefined;
     stopping: boolean;
+    pid: number;
     readonly statuses: Map<string, string>;
     readonly widgets: Map<string, string[]>;
     lastActivity: number;

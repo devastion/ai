@@ -169,11 +169,14 @@ function startSession(options: Options = {}) {
   };
 }
 
-function userWait(summary: string) {
-  return { channel: 'user:blocked', data: { source: 'plan-mode', summary } };
+function userWait(kind: string, summary: string) {
+  return {
+    channel: 'user:blocked',
+    data: { source: 'plan-mode', kind, summary },
+  };
 }
 
-const MENU_WAIT = userWait('Plan mode: 3 steps. What next?');
+const MENU_WAIT = userWait('select', 'Plan mode: 3 steps. What next?');
 
 const PLAN =
   'Here is what I found.\n\nPlan:\n1. Read the **config**\n2. Add the option\n   with a default\n3. Test it\n\nOk?';
@@ -449,7 +452,7 @@ describe('plan approval', () => {
     expect(session.userMessages).toEqual(['Add a test first']);
     expect(session.emitted).toEqual([
       MENU_WAIT,
-      userWait('How should the plan change?'),
+      userWait('editor', 'How should the plan change?'),
     ]);
     expect(session.activeTools()).toEqual(['read', 'bash', 'question']);
   });

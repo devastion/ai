@@ -111,7 +111,8 @@ hs.spoons.use('Pi', {
 - An agent leaves the menu when its process is gone (checked every 5 seconds with `ps`), or when a working or waiting agent is silent for `staleAfterMinutes`. `done` and `idle` agents send no heartbeat, so they stay until their process exits.
 - The menu, the chooser and notifications show the session's name when it has one, else the folder. A waiting agent's row and chooser entry show the dialog's summary, and a finished turn's notification shows the first line of its reply.
 
-The PiPilot Spoon, which runs its own `pi --mode rpc` processes from a hotkey, is documented in
+The PiPilot Spoon, which runs its own `pi --mode rpc` processes from a hotkey, reports each project to this menu (as a
+source `pilot` agent: choosing it opens PiPilot's panel, and sending text to it is refused). It is documented in
 [PiPilot](../integrations/pipilot.md).
 
 ### Changing the Spoon

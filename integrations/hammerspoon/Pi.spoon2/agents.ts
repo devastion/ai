@@ -31,6 +31,7 @@ const REQUIRED_FIELDS = {
 const OPTIONAL_FIELDS = [
   'name',
   'last',
+  'source',
   'tmuxPane',
   'tmuxSocket',
   'tmuxBin',
@@ -101,10 +102,6 @@ export function inState(state: AgentState): Array<Agent> {
   return [...agents.values()]
     .filter((agent) => agent.state === state)
     .toSorted((a, b) => a.since - b.since);
-}
-
-export function mostRecentlyHeard(): Agent | undefined {
-  return [...agents.values()].toSorted((a, b) => b.heardAt - a.heardAt).at(0);
 }
 
 export function sortedAgents(): Array<Agent> {
