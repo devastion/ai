@@ -3,6 +3,9 @@ import { defineExtensionConfig } from '@devastion/config/extension';
 import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
 import { name, schema } from './config.ts';
 import { registerDiagnostics } from './diagnostics/index.ts';
+import { createLspCheck } from './lsp/check.ts';
+import { registerLsp } from './lsp/index.ts';
+import { LspManager } from './lsp/manager.ts';
 import { registerOutline } from './outline/index.ts';
 import { registerProcess } from './process/index.ts';
 import { registerReferences } from './references/index.ts';
@@ -34,6 +37,11 @@ function withoutProjectCommands(part: JsonValue): JsonValue {
     const { setup: _ignored, ...rest } = worktree;
     out['worktree'] = rest;
   }
+  const lsp = part['lsp'];
+  if (isObject(lsp)) {
+    const { servers: _servers, envAllowlist: _allowlist, ...rest } = lsp;
+    out['lsp'] = rest;
+  }
   return out;
 }
 
@@ -44,6 +52,23 @@ export default function tools(pi: ExtensionAPI): void {
     mergeProject: withoutProjectCommands,
   });
   const initial = config.get();
+  let cwd = process.cwd();
+  pi.on('session_start', (_event, ctx) => {
+    cwd = ctx.cwd;
+  });
+  const manager = initial.lsp.enabled
+    ? new LspManager(
+        () => config.get().lsp,
+        () => cwd,
+      )
+    : undefined;
+  const lspCheck =
+    manager === undefined
+      ? undefined
+      : createLspCheck(manager, () => config.get().lsp.waitMs);
+  if (manager !== undefined) {
+    registerLsp(pi, manager);
+  }
   if (initial.diagnostics.enabled || initial.run_tests.enabled) {
     const touched = trackTouched(pi);
     if (initial.diagnostics.enabled) {
@@ -52,6 +77,7 @@ export default function tools(pi: ExtensionAPI): void {
         () => config.get().diagnostics,
         touched,
         initial.settle_check.enabled,
+        lspCheck,
       );
     }
     if (initial.run_tests.enabled) {
@@ -68,7 +94,7 @@ export default function tools(pi: ExtensionAPI): void {
     registerReferences(pi, () => config.get().references);
   }
   if (initial.settle_check.enabled) {
-    registerSettleCheck(pi, () => config.get());
+    registerSettleCheck(pi, () => config.get(), lspCheck);
   }
   if (initial.worktree.enabled) {
     registerWorktree(pi, () => config.get().worktree);

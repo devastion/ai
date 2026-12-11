@@ -5,6 +5,7 @@ import { CHECKERS } from '../config.ts';
 import { runCheckers } from '../diagnostics/check.ts';
 import { formatReport } from '../diagnostics/format.ts';
 import { normalizePath } from '../diagnostics/targets.ts';
+import type { LspCheck } from '../lsp/check.ts';
 import { runTests } from '../run-tests/index.ts';
 import { createSettleCheck } from './controller.ts';
 import type { CheckOutcome } from './controller.ts';
@@ -21,19 +22,23 @@ async function check(
   files: ReadonlyArray<string>,
   skip: ReadonlySet<string>,
   signal: AbortSignal | undefined,
+  lsp: LspCheck | undefined,
 ): Promise<CheckOutcome> {
   const targets = files.filter((file) => existsSync(file));
   if (targets.length === 0) {
     return { errors: 0, report: '', missing: [], cancelled: false };
   }
-  const runs = await runCheckers({
-    cwd,
-    targets,
-    options: options.diagnostics,
-    wanted: undefined,
-    skip: new Set([...skip].filter(isChecker)),
-    signal,
-  });
+  const runs = [
+    ...(await runCheckers({
+      cwd,
+      targets,
+      options: options.diagnostics,
+      wanted: undefined,
+      skip: new Set([...skip].filter(isChecker)),
+      signal,
+    })),
+    ...((await lsp?.(targets, skip, signal)) ?? []),
+  ];
   const ran = runs.filter((run) => run.status !== 'missing');
   const errors = ran
     .flatMap((run) => run.diagnostics)
@@ -69,9 +74,9 @@ async function check(
   return {
     errors: errors.length + failures,
     report: parts.join('\n'),
-    missing: runs
-      .filter((run) => run.status === 'missing')
-      .map((run) => run.name),
+    missing: runs.flatMap((run) =>
+      run.status === 'missing' ? [run.name] : [],
+    ),
     cancelled: signal?.aborted === true,
   };
 }
@@ -79,11 +84,13 @@ async function check(
 export function registerSettleCheck(
   pi: ExtensionAPI,
   options: () => ToolsOptions,
+  lsp: LspCheck | undefined,
 ): void {
   let cwd = '';
   const settle = createSettleCheck({
     maxAttempts: () => options().settle_check.maxAttempts,
-    check: (files, skip, signal) => check(cwd, options(), files, skip, signal),
+    check: (files, skip, signal) =>
+      check(cwd, options(), files, skip, signal, lsp),
   });
 
   pi.on('session_start', () => {

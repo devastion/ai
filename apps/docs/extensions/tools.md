@@ -20,6 +20,11 @@ Type and lint errors for the files the agent changed, as `file:line:column sever
   command (same output format; ignored in a project file). Python checkers run through `uv run` when `uv.lock` exists.
 - Checkers run as child processes from the configured commands, not from model input, so the safety gate does not see
   them.
+- Language servers: with `lsp.enabled`, every target file a language server handles is also checked by it (see
+  [`lsp`](#lsp)), and its errors and warnings are added as checker `lsp:<language>` (hints and information are left
+  out). They add to the checkers above and replace none. A `checkers` argument runs only those checkers and no language
+  server. A server that sent no diagnostics in time is reported as `incomplete` and is never counted among the checkers
+  that ran.
 - The tool's guideline (run diagnostics before saying the work is done) is left out while settle checks are on, since
   they run the same checkers at the end of every run.
 - Options: `enabled`, `checkers`, `commands`, `maxItems` (default 50), `timeoutSeconds` (default 180).
@@ -113,6 +118,55 @@ or a qualifier with no such member, is refused with what would work.
   registered at `session_start` only when the working directory has that runtime.
 - Options: `enabled`, `maxItems` (default 100 references), `timeoutSeconds` (default 120).
 
+## `lsp`
+
+Language servers for code files: five lookup tools, `/lsp`, and their diagnostics in the `diagnostics` tool and
+settle checks. Code in `src/lsp/`: `client.ts` (JSON-RPC over stdio), `servers.ts` (which server for which file),
+`manager.ts` (one server per language and workspace), `check.ts` (diagnostics), `format.ts`, `index.ts` (tools and
+command).
+
+- Tools: `lsp_hover`, `lsp_definition`, `lsp_references` (with `includeDeclaration`, default `true`),
+  `lsp_document_symbols`, `lsp_find_symbol` (`query`, `kinds`, `exact`, `topLevelOnly`, `maxResults`). Lines and columns
+  are 1-based, in arguments and results alike. The tools are `deferred` in the `lsp` namespace: the model does not see
+  them until `tool_search` finds them, so they cost no prompt space until used. They are read-only and annotated so.
+- Languages and servers, by file extension: TypeScript and JavaScript, Python, Rust (`rust-analyzer`), Go (`gopls`),
+  Ruby (`solargraph`), Java (`jdtls`), Lua (`lua-language-server`), Svelte (`svelteserver`). A server binary in
+  `node_modules/.bin` at or above the workspace wins over `PATH`.
+  - TypeScript: a project-local TypeScript 7 (`tsc --lsp`), else `typescript-language-server` (project-local, then
+    `PATH`), else a TypeScript 7 `tsc` on `PATH`. The last step is a change from upstream, which never uses a global
+    TypeScript 7 when the project has its own TypeScript: here, a project on TypeScript 6 without
+    `typescript-language-server` gets the global TypeScript 7 rather than no server.
+  - Python: `pythonServer`; `auto` takes the first found of `pylsp`, `basedpyright`, `pyright`, each in a `.venv/bin` or
+    `node_modules/.bin` at or above the workspace first, then on `PATH`.
+  - `servers.<language>` replaces the choice with a command (argv).
+- The workspace is the nearest directory with a project file (`tsconfig.json`, `package.json`, `pyproject.toml`,
+  `go.mod`, `Cargo.toml`, …), else with a repository marker (`.git`, a lockfile), else the working directory. A server
+  runs per language and workspace, so in a monorepo each package with its own `package.json` gets its own server.
+- A server starts on the first request for one of its files, also from a settle check, and stops after
+  `idleTimeoutSeconds` unused (300; 0 never), on `/lsp restart` and at session end. A server that exits is started again
+  on the next request. One that fails to start is remembered, and its error returned, until `/lsp restart`.
+- Servers start automatically, project-local binaries included, and run outside the safety gate, like the
+  `diagnostics` checkers: a repository's own `node_modules/.bin` or `.venv` binary is its code. Disable `lsp` for
+  repositories you do not trust.
+- A server gets only the environment variables in a base set (`PATH`, `HOME`, `USER`, `LOGNAME`, `SHELL`, `LANG`,
+  `LC_*`, `TERM`, `COLORTERM`, `TMPDIR`, `TMP`, `TEMP`, `CI`, `NO_COLOR`, `FORCE_COLOR`) plus `envAllowlist`.
+- Diagnostics: the file is opened (or its new text sent), then the client waits up to `waitMs` (1500) for the server's
+  diagnostics for that version of the file, pulled when the server supports it, else pushed. Diagnostics for an older
+  version are ignored. No answer in time makes the file `incomplete`: the report says so and never calls it clean.
+- `/lsp` or `/lsp status` shows running, failed and not-yet-started servers with their commands (a scroll view; a
+  notification without a UI). `/lsp restart [language|all]` stops them; without an argument it asks which (UI kit
+  select).
+- `servers` and `envAllowlist` are ignored in a project file: a repository could otherwise run a command of its choice
+  or receive more of the environment.
+- Ported from [`@spences10/pi-lsp`](https://github.com/spences10/my-pi/tree/main/packages/pi-lsp) 0.1.0 (MIT, Scott
+  Spence). Left out: its project-binary trust prompt (it imports a package that is not installed), its
+  `pi-tui-modal` screens (replaced by the UI kit), its `lsp_diagnostics` tools and `turn_end` diagnostics message
+  (the `diagnostics` tool and settle checks do that job), and its system-prompt section. Changed: 1-based positions,
+  per-extension language ids (`typescriptreact`, `javascript`, …), the TypeScript fallback above, options in place of
+  its `MY_PI_LSP_*` variables, and a server that exited is restarted instead of failing every request.
+- Options: `enabled` (default `true`), `idleTimeoutSeconds`, `waitMs`, `pythonServer` (default `auto`),
+  `envAllowlist` (default empty), `servers` (default empty).
+
 ## `worktree`
 
 **Task worktrees**: one git worktree and branch per task, so agent work stays out of the checkout the user works in.
@@ -146,13 +200,15 @@ Not a tool: before the agent settles (`agent_before_settle`), a **Settle check**
 files `write`/`edit` changed since the user's last prompt. When they report errors (warnings do not count), the report
 goes back to the model as a hidden `settle-check` message and the run continues; the user sees a one-line notice.
 
-- Checkers, commands, timeout and `maxItems` come from `diagnostics`, also when the `diagnostics` tool is disabled. With
+- Checkers, commands, timeout and `maxItems` come from `diagnostics`, also when the `diagnostics` tool is disabled.
+  With `lsp.enabled`, the language servers check the same files and their errors count too. An `incomplete` language
+  server adds no errors; it is named in the report when other errors are sent back. With
   `settle_check.tests`, the tests related to those files run too (vitest and `vp test`; pytest is skipped, since it
   has no related-test selection), and failures count as errors.
 - At most `maxAttempts` settle checks with errors per prompt: after the last, the agent settles and the user is told
   how many errors remain. A new prompt starts the count again; continuations do not.
 - An aborted run skips the settle check (Pi skips `agent_before_settle`). A checker that is not installed is reported
-  once and skipped for the rest of the session.
+  once and skipped for the rest of the session; so is a language server that is not installed.
 - Pi gives the hook no abort signal once the model has finished, so Esc during a settle check waits for the checkers,
   at most `diagnostics.timeoutSeconds` each.
 - Subagents run the same binary, so their runs are settle-checked too, before they report back.

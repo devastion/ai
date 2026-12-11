@@ -1,5 +1,7 @@
 import type { CheckerName } from '../config.ts';
 
+export type CheckName = CheckerName | `lsp:${string}`;
+
 export interface Diagnostic {
   file: string;
   line: number;
@@ -7,7 +9,7 @@ export interface Diagnostic {
   severity: 'error' | 'warning';
   rule: string;
   message: string;
-  checker: CheckerName;
+  checker: CheckName;
 }
 
 type Json = string | number | boolean | null | Array<Json> | JsonObject;

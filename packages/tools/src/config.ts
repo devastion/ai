@@ -23,6 +23,30 @@ function command(checker: string): TOptional<TArray<TString>> {
   );
 }
 
+export const LANGUAGES = [
+  'go',
+  'java',
+  'lua',
+  'python',
+  'ruby',
+  'rust',
+  'svelte',
+  'typescript',
+] as const;
+export type Language = (typeof LANGUAGES)[number];
+
+export const PYTHON_SERVERS = ['pylsp', 'basedpyright', 'pyright'] as const;
+export type PythonServer = (typeof PYTHON_SERVERS)[number];
+
+function serverCommand(language: string): TOptional<TArray<TString>> {
+  return Type.Optional(
+    Type.Array(Type.String(), {
+      minItems: 1,
+      description: `The command that starts the ${language} language server on stdio, as argv.`,
+    }),
+  );
+}
+
 export const RUNNERS = ['vitest', 'vp', 'pytest'] as const;
 export type RunnerName = (typeof RUNNERS)[number];
 
@@ -249,6 +273,67 @@ export const schema = Type.Object(
           'Settle checks: the checkers run on the files a run changed, just before the agent settles.',
       },
     ),
+    lsp: Type.Object(
+      {
+        enabled: Type.Boolean({
+          default: true,
+          description:
+            'Whether language servers are used: the lsp_* tools and /lsp are registered, and the diagnostics tool and settle checks add their diagnostics (takes effect on /reload). Servers start on first use, project-local binaries included, outside the safety gate.',
+        }),
+        idleTimeoutSeconds: Type.Integer({
+          minimum: 0,
+          default: 300,
+          description:
+            'How long a language server may stay unused before it is stopped; 0 keeps it running until the session ends.',
+        }),
+        waitMs: Type.Integer({
+          minimum: 1,
+          default: 1500,
+          description:
+            'How long to wait for a file’s diagnostics after opening it; a server that sends none in time makes the result incomplete, never clean.',
+        }),
+        pythonServer: Type.Union(
+          [
+            Type.Literal('auto'),
+            ...PYTHON_SERVERS.map((server) => Type.Literal(server)),
+          ],
+          {
+            default: 'auto',
+            description:
+              'The Python language server. auto: the first found of pylsp, basedpyright, pyright, each in a project .venv or node_modules/.bin first, then on PATH.',
+          },
+        ),
+        envAllowlist: Type.Array(Type.String({ minLength: 1 }), {
+          default: [],
+          description:
+            'Environment variables passed to language servers on top of the base set (PATH, HOME, USER, LANG, LC_*, TERM, temp directories and a few more); every other variable is withheld. Ignored in a project file.',
+        }),
+        servers: Type.Object(
+          {
+            go: serverCommand('Go'),
+            java: serverCommand('Java'),
+            lua: serverCommand('Lua'),
+            python: serverCommand('Python'),
+            ruby: serverCommand('Ruby'),
+            rust: serverCommand('Rust'),
+            svelte: serverCommand('Svelte'),
+            typescript: serverCommand('TypeScript'),
+          },
+          {
+            additionalProperties: false,
+            default: {},
+            description:
+              'Language -> the command that starts its server instead of the built-in choice, as argv, e.g. {"typescript": ["typescript-language-server", "--stdio"]}. Ignored in a project file.',
+          },
+        ),
+      },
+      {
+        additionalProperties: false,
+        default: {},
+        description:
+          'Language servers: hover, definitions, references and symbols as lsp_* tools, and their diagnostics in the diagnostics tool and settle checks.',
+      },
+    ),
     worktree: Type.Object(
       {
         enabled: Type.Boolean({
@@ -292,6 +377,7 @@ export type OutlineOptions = ToolsOptions['outline'];
 export type ReferencesOptions = ToolsOptions['references'];
 export type SettleCheckOptions = ToolsOptions['settle_check'];
 export type WorktreeOptions = ToolsOptions['worktree'];
+export type LspOptions = ToolsOptions['lsp'];
 
 declare module '@devastion/config' {
   interface ExtensionConfigs {

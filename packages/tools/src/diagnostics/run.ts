@@ -1,11 +1,11 @@
 import { spawn } from 'node:child_process';
 import type { CheckerName } from '../config.ts';
 import { PARSERS } from './parse.ts';
-import type { Diagnostic } from './parse.ts';
+import type { CheckName, Diagnostic } from './parse.ts';
 
 export interface CheckerRun {
-  name: CheckerName;
-  status: 'ok' | 'failed' | 'missing' | 'timeout';
+  name: CheckName;
+  status: 'ok' | 'failed' | 'missing' | 'timeout' | 'incomplete';
   exitCode: number | null;
   diagnostics: Array<Diagnostic>;
   note?: string;

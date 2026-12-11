@@ -2,6 +2,7 @@ import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
 import { Type } from 'typebox';
 import { CHECKERS } from '../config.ts';
 import type { DiagnosticsOptions } from '../config.ts';
+import type { LspCheck } from '../lsp/check.ts';
 import { runCheckers } from './check.ts';
 import { formatReport } from './format.ts';
 import type { Diagnostic } from './parse.ts';
@@ -20,7 +21,7 @@ const parameters = Type.Object({
   checkers: Type.Optional(
     Type.Array(Type.Union(CHECKERS.map((c) => Type.Literal(c))), {
       description:
-        'Run only these checkers. Default: the configured or detected ones.',
+        'Run only these checkers, and no language server. Default: the configured or detected ones, plus the language servers when they are enabled.',
     }),
   ),
 });
@@ -45,12 +46,13 @@ export function registerDiagnostics(
   options: () => DiagnosticsOptions,
   touched: ReadonlySet<string>,
   settleChecked: boolean,
+  lsp: LspCheck | undefined,
 ): void {
   pi.registerTool({
     name: 'diagnostics',
     label: 'Diagnostics',
     description:
-      'Type and lint errors (tsc, oxlint, eslint, ruff, pyright, ty, shellcheck) for the files you changed, as file:line:column severity rule (checker): message. Runs the project-wide checkers and keeps only the target files. Counts come first; the list is truncated, and says so.',
+      'Type and lint errors (tsc, oxlint, eslint, ruff, pyright, ty, shellcheck, and language servers as lsp:<language>) for the files you changed, as file:line:column severity rule (checker): message. Runs the project-wide checkers and keeps only the target files. Counts come first; the list is truncated, and says so. A checker reported as incomplete did not validate every file: that is not a clean result.',
     promptSnippet: 'Type and lint errors for the files you changed',
     promptGuidelines: settleChecked
       ? []
@@ -76,19 +78,24 @@ export function registerDiagnostics(
           } satisfies DiagnosticsDetails,
         };
       }
-      const runs = await runCheckers({
-        cwd,
-        targets,
-        options: opts,
-        wanted: params.checkers,
-        skip: new Set(),
-        signal,
-      });
+      const runs = [
+        ...(await runCheckers({
+          cwd,
+          targets,
+          options: opts,
+          wanted: params.checkers,
+          skip: new Set(),
+          signal,
+        })),
+        ...(lsp !== undefined && params.checkers === undefined
+          ? await lsp(targets, new Set(), signal)
+          : []),
+      ];
       if (runs.length === 0) {
         return {
           content: [
             text(
-              `diagnostics: no checker applies to the ${targets.length} target file(s). Detected none of ${CHECKERS.join(', ')} for this project; set "checkers" under "diagnostics" in the tools options, or pass checkers.`,
+              `diagnostics: no checker applies to the ${targets.length} target file(s). Detected none of ${CHECKERS.join(', ')} for this project and no language server handles them; set "checkers" under "diagnostics" in the tools options, or pass checkers.`,
             ),
           ],
           details: {
