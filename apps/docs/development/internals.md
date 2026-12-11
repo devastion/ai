@@ -214,3 +214,15 @@ so the source needs no comments for it. The user-facing behaviour is on each ext
 
 - **Load order** (`src/index.ts`). Pi appends the bundled paths after the user's and the project's, so a skill or prompt
   template with the same name there wins.
+
+## Goal
+
+A goal continues at `agent_before_settle`, not at `agent_settled`. The boundary runs before Pi settles the run, so the
+continuation is one more request in the same run: notifications, tmux and Hammerspoon see one finished run, and the
+Agent state is right throughout. Returning `continue: true` from `agent_settled` would re-prompt after the run has
+already reported itself idle, and `agent_settled` is notification-only. The boundary also sees `pendingMessages`, so a
+message the user typed during the run is not stacked under a continuation.
+
+Plan mode pauses a goal without the goal knowing about plan mode: plan mode narrows the active tools, and the goal
+continues only while `goal_complete` is among them. Leaving plan mode restores the tools, and the goal continues on the
+next finished run.

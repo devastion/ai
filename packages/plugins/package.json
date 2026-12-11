@@ -10,6 +10,7 @@
     "@devastion/answer": "workspace:*",
     "@devastion/btw": "workspace:*",
     "@devastion/checkpoint": "workspace:*",
+    "@devastion/goal": "workspace:*",
     "@devastion/hammerspoon": "workspace:*",
     "@devastion/hello-world": "workspace:*",
     "@devastion/notify": "workspace:*",

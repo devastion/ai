@@ -2,6 +2,7 @@ import type { InlineExtension } from '@earendil-works/pi-coding-agent';
 import answer from '@devastion/answer';
 import btw from '@devastion/btw';
 import checkpoint from '@devastion/checkpoint';
+import goal from '@devastion/goal';
 import hammerspoon from '@devastion/hammerspoon';
 import helloWorld from '@devastion/hello-world';
 import notify from '@devastion/notify';
@@ -23,6 +24,7 @@ const plugins: Array<InlineExtension> = [
   { name: 'answer', factory: answer },
   { name: 'btw', factory: btw },
   { name: 'checkpoint', factory: checkpoint },
+  { name: 'goal', factory: goal },
   { name: 'hammerspoon', factory: hammerspoon },
   { name: 'hello-world', factory: helloWorld },
   { name: 'notify', factory: notify },

@@ -161,6 +161,10 @@ _Avoid_: plugin, extension (for the host-side code)
 
 ### Working on the session
 
+**Goal**:
+An objective the user sets that the **Agent** keeps working toward across turns, without new prompts, until the model reports it met or blocked, a limit stops it, or the user pauses it.
+_Avoid_: task, mission, loop (for the objective)
+
 **Checkpoint**:
 A snapshot of the project's working tree taken at the start of a turn, which the user can restore when they branch the session to that point.
 _Avoid_: stash, backup, savepoint

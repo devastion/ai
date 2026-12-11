@@ -23,6 +23,7 @@ export default defineConfig({
       'answer',
       'btw',
       'review',
+      'goal',
     ],
     settings: {
       defaultTools: ['+tool_search'],
