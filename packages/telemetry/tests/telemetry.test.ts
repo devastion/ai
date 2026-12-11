@@ -40,6 +40,7 @@ function recordTurn(): Array<Span> {
   recorder.sessionStart('startup');
   recorder.agentStart('agent');
   recorder.turnStart(0, 1005);
+  recorder.modelStart();
   recorder.modelResponse(RESPONSE);
   recorder.toolStart('call-1', 'bash');
   recorder.toolStart('call-2', 'read', 'call-1');
@@ -82,7 +83,7 @@ describe('Recorder', () => {
     const spans = recordTurn();
     const chat = byName(spans, 'chat claude-test');
     expect(chat.kind).toBe('client');
-    expect(chat.startTime).toBe(1005);
+    expect(chat.startTime).toBe(1030);
     expect(chat.attributes).toMatchObject({
       'gen_ai.operation.name': 'chat',
       'gen_ai.provider.name': 'anthropic',
@@ -105,7 +106,14 @@ describe('Recorder', () => {
       'gen_ai.tool.name': 'bash',
       'gen_ai.tool.call.id': 'call-1',
       'pi.tool.duration_ms': 7,
+      'pi.tool.is_error': true,
       'error.type': 'tool_error',
+    });
+    expect(byName(spans, 'execute_tool read').attributes).toMatchObject({
+      'pi.tool.is_error': false,
+    });
+    expect(byName(spans, 'session').attributes).toMatchObject({
+      'pi.session.id': 'session-1',
     });
   });
 
@@ -147,7 +155,7 @@ describe('OTLP encoding', () => {
       spanId: chat.spanId,
       parentSpanId: chat.parentSpanId,
       kind: 3,
-      startTimeUnixNano: '1005000000',
+      startTimeUnixNano: '1030000000',
       status: { code: 0 },
     });
     expect(span?.traceId).toMatch(/^[0-9a-f]{32}$/);

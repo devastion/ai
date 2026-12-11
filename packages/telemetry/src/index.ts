@@ -110,6 +110,12 @@ export default function telemetry(pi: ExtensionAPI): void {
     recorder?.turnEnd(event.outcome);
   });
 
+  pi.on('message_start', (event) => {
+    if (event.message.role === 'assistant') {
+      recorder?.modelStart();
+    }
+  });
+
   pi.on('message_end', (event) => {
     if (event.message.role === 'assistant') {
       recorder?.modelResponse(event.message);

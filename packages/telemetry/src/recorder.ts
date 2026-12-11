@@ -25,7 +25,6 @@ interface OpenSpan {
   attributes: Attributes;
 }
 
-/** The metadata of a model response: never its content. */
 export interface ModelResponse {
   provider: string;
   model: string;
@@ -43,16 +42,12 @@ export interface ModelResponse {
 
 export type SpanSink = (span: Span) => void;
 
-/**
- * Turns Pi's lifecycle events into nested spans:
- * session > agent run > turn > model call and tool calls.
- * A span is handed to the sink when it ends.
- */
 export class Recorder {
   private readonly traceId = randomBytes(16).toString('hex');
   private session: OpenSpan | undefined;
   private run: OpenSpan | undefined;
   private turn: OpenSpan | undefined;
+  private modelStartTime: number | undefined;
   private readonly tools = new Map<string, OpenSpan>();
   private readonly sessionId: string;
   private readonly sink: SpanSink;
@@ -67,6 +62,7 @@ export class Recorder {
   sessionStart(reason: string): void {
     this.session = this.open('session', 'internal', undefined, {
       'gen_ai.conversation.id': this.sessionId,
+      'pi.session.id': this.sessionId,
       'pi.session.start_reason': reason,
     });
   }
@@ -114,7 +110,10 @@ export class Recorder {
     this.turn = undefined;
   }
 
-  /** One model call: from the start of its turn to its final message. */
+  modelStart(): void {
+    this.modelStartTime = this.now();
+  }
+
   modelResponse(response: ModelResponse): void {
     const { usage } = response;
     const failed = response.stopReason === 'error';
@@ -149,8 +148,9 @@ export class Recorder {
       'client',
       this.turn ?? this.run ?? this.session,
       attributes,
-      this.turn?.startTime,
+      this.modelStartTime ?? this.turn?.startTime,
     );
+    this.modelStartTime = undefined;
     this.close(span, failed);
   }
 
@@ -184,13 +184,13 @@ export class Recorder {
     if (durationMs !== undefined) {
       span.attributes['pi.tool.duration_ms'] = durationMs;
     }
+    span.attributes['pi.tool.is_error'] = isError;
     if (isError) {
       span.attributes['error.type'] = 'tool_error';
     }
     this.close(span, isError);
   }
 
-  /** Ends every open span, innermost first. */
   sessionEnd(reason: string): void {
     this.agentEnd(undefined);
     if (this.session) {
