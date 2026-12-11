@@ -549,6 +549,20 @@ async function verifyBundledSettings(agent: Agent): Promise<void> {
   rmSync(copy, { recursive: true, force: true });
 }
 
+/** The built defaults/settings.json turns on `tool_search`, which loads the tools of deferred MCP servers. */
+function verifyToolSearchEnabled(agent: Agent): void {
+  const file = join(DIST, agent.name, 'defaults/settings.json');
+  const settings = existsSync(file) ? readJsonObject(file) : {};
+  const tools = Array.isArray(settings.defaultTools)
+    ? settings.defaultTools
+    : [];
+  check(
+    tools.includes('+tool_search') || tools.includes('tool_search'),
+    'bundled settings.json enables tool_search',
+    `defaultTools: ${JSON.stringify(settings.defaultTools)}`,
+  );
+}
+
 function describe(resolved: ResolvedAgent): Agent {
   const helloSettings = resolved.extensionSettings['hello-world'];
   const greeting = helloSettings?.greeting;
@@ -635,6 +649,7 @@ async function verifyAgent(resolved: ResolvedAgent): Promise<void> {
   );
 
   await verifyBundledSettings(agent);
+  verifyToolSearchEnabled(agent);
   verifySchema(agent);
 
   if (!agent.hello) {

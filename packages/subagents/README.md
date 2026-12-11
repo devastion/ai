@@ -1,0 +1,60 @@
+# @devastion/subagents
+
+The `subagent` tool: the model runs a named **Subagent definition** as a **Subagent**, a separate run of the same Agent
+binary with its own context, and gets back only its final result. Compiled into the agents that list `subagents` in
+`apps/agents/agent.config.ts`.
+
+- Entry: `src/index.ts`. Definitions: `src/definitions.ts`; the child's command line: `src/run.ts`; starting the process:
+  `src/spawn.ts`; what the model reads back: `src/result.ts`.
+- Options: `src/config.ts`, key `subagents` in `extensions.json`:
+
+| Option           | Default | Meaning                                                                                                      |
+| ---------------- | ------- | ------------------------------------------------------------------------------------------------------------ |
+| `maxParallel`    | `4`     | Subagents running at once; the rest of a parallel call wait.                                                 |
+| `timeoutSeconds` | `600`   | A Subagent that runs longer is stopped and reported as failed.                                               |
+| `models`         | `{}`    | `{ "fast": "provider/model", "strong": "provider/model" }`: what the aliases in a definition's `model` mean. |
+
+## The tool
+
+Either `definition` and `task` (one Subagent), or `tasks`, a list of `{ definition, task }` run in parallel. A Subagent
+starts with no context, so the task must say everything it needs. The result has one text item per Subagent, labelled
+`[definition] task`: its final message (cut at 2000 lines or 50 KB, with a marker that gives the counts), or `ERROR: …`
+with the message when it crashed, timed out or hit a model error. `details` has each run's status, model and usage
+(tokens, cost) and their total. Aborting the turn stops every running Subagent. While runs go, the tool shows each one's
+name, status and last activity.
+
+## What a Subagent can do
+
+- **Tools**: the definition's `tools` that the Agent has, minus `subagent` and `question`, passed to the child as an
+  explicit `--tools` allowlist (`--no-tools` when none is left). A definition without `tools` gets every tool of the
+  Agent but those two. The child keeps MCP tools only when its tool set contains `tool_search` or an `mcp__` tool.
+  Tools that do not exist yet (`outline`, `run_tests`) drop out of the list.
+- **Safety gate**: it is compiled into the child, so every **Rule** applies. The child has no UI, so an `ask` is a block:
+  the block reason comes back in the child's result and the parent can run the step itself.
+- **Model**: a definition's `model` is `fast`, `strong` or a literal `provider/model`. An alias without an entry in
+  `models` (and a definition without `model`) uses the session's current model.
+- **Environment**: the parent's without `PI_*` variables (except the one `--agent-dir` sets). The child runs with
+  `--no-session --offline`, and `--approve` or `--no-approve` as the parent's **Project trust**.
+
+## Definitions
+
+Markdown files with frontmatter and the Subagent's system prompt as the body:
+
+```markdown
+---
+name: scout
+description: One line the model reads in the tool description.
+tools: read, grep, find, ls, outline
+model: fast
+---
+
+The prompt appended to the Subagent's system prompt.
+```
+
+Lookup order, lowest first: the bundled `agents/*.md` (compiled into the binary as file imports), `subagents/` in the user's
+config directory, and `subagents/` in the project's config directory (`.agent/subagents/`), the last one only in a
+trusted project. A later file with the same `name` replaces an earlier one. They are read on every call; the tool's
+description (the list the model sees) is rebuilt on `session_start`, so `/reload` shows new ones.
+
+Bundled: `scout` (read, grep, find, ls, outline; `fast`), `researcher` (tool_search, read; `fast`) and `reviewer` (read,
+grep, find, diagnostics, run_tests; `strong`: findings ordered blocking, should-fix, nit).

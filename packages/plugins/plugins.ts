@@ -2,9 +2,23 @@
 // Every dependency of @devastion/plugins, so `vp run check` type-checks them all. Builds use one manifest per agent.
 import type { InlineExtension } from '@earendil-works/pi-coding-agent';
 import helloWorld from '@devastion/hello-world';
+import notify from '@devastion/notify';
+import planMode from '@devastion/plan-mode';
+import question from '@devastion/question';
+import safetyGate from '@devastion/safety-gate';
+import subagents from '@devastion/subagents';
+import todo from '@devastion/todo';
+import tools from '@devastion/tools';
 
 const plugins: Array<InlineExtension> = [
   { name: 'hello-world', factory: helloWorld },
+  { name: 'notify', factory: notify },
+  { name: 'plan-mode', factory: planMode },
+  { name: 'question', factory: question },
+  { name: 'safety-gate', factory: safetyGate },
+  { name: 'subagents', factory: subagents },
+  { name: 'todo', factory: todo },
+  { name: 'tools', factory: tools },
 ];
 
 export default plugins;

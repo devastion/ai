@@ -1,7 +1,13 @@
 import cloudflare from '@cloudflare/oxlint-config/vite-plus';
 import { defineConfig } from 'vite-plus';
 
-const ignoredPaths = ['vendor/**', '.stage/**', '.temp/**', '**/dist/**'];
+const ignoredPaths = [
+  'vendor/**',
+  '.stage/**',
+  '.temp/**',
+  '**/dist/**',
+  'tools/evals/fixtures/**',
+];
 const homeDirMessage =
   'Use the directory resolvers from @earendil-works/pi-coding-agent (getConfigDir, getDataDir, getStateDir, getCacheDir).';
 
@@ -75,6 +81,8 @@ export default defineConfig({
     tasks: {
       'check:generated':
         'node apps/agents/scripts/gen-plugins.ts --all --check',
+      // Packages are imported only through their entry points (.dependency-cruiser.mjs, packages/README.md).
+      'lint:boundaries': 'depcruise packages apps tools',
     },
   },
 });

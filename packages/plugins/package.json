@@ -7,7 +7,14 @@
     ".": "./plugins.ts"
   },
   "dependencies": {
-    "@devastion/hello-world": "workspace:*"
+    "@devastion/hello-world": "workspace:*",
+    "@devastion/notify": "workspace:*",
+    "@devastion/plan-mode": "workspace:*",
+    "@devastion/question": "workspace:*",
+    "@devastion/safety-gate": "workspace:*",
+    "@devastion/subagents": "workspace:*",
+    "@devastion/todo": "workspace:*",
+    "@devastion/tools": "workspace:*"
   },
   "peerDependencies": {
     "@earendil-works/pi-coding-agent": "1.9.0"

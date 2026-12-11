@@ -1,0 +1,45 @@
+# @devastion/safety-gate
+
+Checks every tool call before it runs and blocks it, or asks the user, when a rule matches. Nested calls (codemode,
+`tool_search`) are checked too; the user's own `!` commands are not. In print and JSON mode there is no user, so `ask`
+blocks, and the block reason tells the model to continue without the call.
+
+- Entry: `src/index.ts`. Decision without Pi: `src/gate.ts`; shell reader: `src/shell.ts`; rules: `src/rules.ts`.
+- Options: `src/config.ts`, key `safety-gate` in `extensions.json`. A project file can only tighten them
+  (`src/merge.ts`): it adds rules and makes actions stricter, and cannot set `enabled: false`, `disabledRules`, or relax an
+  action.
+- Interactive confirmation: Allow once, Allow this exact call for the session (kept in memory only), or Block. Before it
+  waits, it emits `user:blocked` on `pi.events` with `{ source: "safety-gate", summary }`.
+- Other tools that run shell commands are checked like `bash` when `commandTools` names their command field. The default
+  is `{"process": "command"}`: the `tools` extension's `process` tool is checked with the same analysis and rules as `bash`,
+  so a background `start` cannot bypass them.
+
+## Built-in rules
+
+| Id                        | Action | Matches                                                                                                                                                                                                                                                                                                                                     |
+| ------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `rm-recursive`            | ask    | `rm -r`/`-R`/`--recursive`, PowerShell `Remove-Item -Recurse` and its aliases                                                                                                                                                                                                                                                               |
+| `find-delete`             | ask    | `find … -delete`                                                                                                                                                                                                                                                                                                                            |
+| `git-reset-hard`          | ask    | `git reset --hard`/`--merge`/`--keep`                                                                                                                                                                                                                                                                                                       |
+| `git-discard-changes`     | ask    | `git checkout -f`/`--`, `git restore` of the worktree, `git switch -f`/`--discard-changes`, `git stash drop`/`clear`                                                                                                                                                                                                                        |
+| `git-clean`               | ask    | `git clean -f`                                                                                                                                                                                                                                                                                                                              |
+| `git-push-force`          | ask    | `git push -f`/`--force*`/`--mirror`/`--delete`/`-d`/`--prune`, `+ref` and `:ref` refspecs                                                                                                                                                                                                                                                   |
+| `git-branch-force-delete` | ask    | `git branch -D`, `--delete --force`                                                                                                                                                                                                                                                                                                         |
+| `git-history-rewrite`     | ask    | `git filter-branch`, `filter-repo`, `reflog expire`/`delete`, `update-ref -d`                                                                                                                                                                                                                                                               |
+| `sql-destructive`         | ask    | `DROP TABLE/DATABASE/SCHEMA/VIEW/INDEX`, `TRUNCATE`, `DELETE FROM x` without `WHERE` in its statement, in arguments or heredocs                                                                                                                                                                                                             |
+| `disk-write`              | ask    | `mkfs*`, `wipefs`, `fdisk`, `sfdisk`, `parted`, `shred`, `dd of=`, `diskutil erase*`/`partition*`                                                                                                                                                                                                                                           |
+| `permission-change`       | ask    | `chmod`/`chown`/`chgrp -R`, `chmod 777`/`a+rwx`/`o+w`                                                                                                                                                                                                                                                                                       |
+| `privilege-escalation`    | ask    | `sudo`, `doas`, `su`, `pkexec`                                                                                                                                                                                                                                                                                                              |
+| `pipe-to-shell`           | ask    | `curl`/`wget` piped into a shell or interpreter                                                                                                                                                                                                                                                                                             |
+| `nesting-too-deep`        | ask    | commands nested (`bash -c`, `eval`, `$(…)`, wrappers) deeper than the shell reader follows, which no other rule saw                                                                                                                                                                                                                         |
+| `secret-files`            | block  | read or write of `.env*` (not `.env.example`/`.sample`/`.template`/`.dist`), keys and certificates, `.netrc`, `.npmrc`, `.pypirc`, `.git-credentials`, `.pgpass`, `.aws/credentials`, `.ssh/` and its files (not `*.pub`, `known_hosts`, `config`), `.gnupg/` and its files, `.docker/config.json`, `.kube/config`, the agent's `auth.json` |
+| `git-internals`           | ask    | writes inside `.git/`                                                                                                                                                                                                                                                                                                                       |
+| `agent-config`            | ask    | writes inside the agent's user config dir or the project's agent config dir                                                                                                                                                                                                                                                                 |
+
+Command rules see each simple command after the shell reader splits `;`, `&&`, `||`, pipes and subshells and unwraps
+`$(…)`, backticks, `bash -c`, `eval`, heredocs fed to a shell, `find -exec` and wrappers (`sudo`, `env`, `xargs`,
+`timeout`, `nice`, `nohup`, …), skipping leading reserved words (`then`, `do`, `{`, `!`, …). Path rules see `read`,
+`write`, `edit` and `grep` paths and the operands and redirections of bash commands. Limits: no variable or glob
+expansion, no analysis of `python -c`/`node -e` code; the gate is a guard against mistakes, not a sandbox.
+
+Rule ideas follow [cc-safety-net](https://github.com/kenryu42/cc-safety-net) (MIT, © J Liew); no code is copied.

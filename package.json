@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "vp run @devastion/agents#build:bin",
-    "check": "vp check && vp run check:generated",
+    "check": "vp check && vp run lint:boundaries && vp run check:generated",
     "prepare": "vp config",
     "ready": "vp run check && vp run build",
     "setup": "scripts/setup.sh",
@@ -15,6 +15,8 @@
     "@cloudflare/oxlint-config": "^0.2.0",
     "@earendil-works/pi-coding-agent": "link:vendor/pi/packages/coding-agent",
     "@types/node": "catalog:",
+    "dependency-cruiser": "catalog:",
+    "typescript": "catalog:",
     "vite-plus": "catalog:"
   },
   "devEngines": {

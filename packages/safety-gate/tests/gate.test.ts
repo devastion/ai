@@ -1,0 +1,266 @@
+import { describe, expect, it } from 'vite-plus/test';
+import { Value } from 'typebox/value';
+import { schema } from '../src/config.ts';
+import type { SafetyGateOptions } from '../src/config.ts';
+import { compileRules, evaluate } from '../src/gate.ts';
+import { tightenProject } from '../src/merge.ts';
+import { analyze } from '../src/shell.ts';
+
+const ctx = {
+  cwd: '/work/repo',
+  configDir: '/home/u/.agent',
+  projectConfigDir: '/work/repo/.agent',
+};
+
+function options(
+  overrides: Partial<SafetyGateOptions> = {},
+): SafetyGateOptions {
+  const defaults: SafetyGateOptions = {
+    enabled: true,
+    disabledRules: [],
+    actions: {},
+    commandRules: [],
+    pathRules: [],
+    commandTools: {},
+    tools: {},
+  };
+  expect(Value.Check(schema, defaults)).toBe(true);
+  return { ...defaults, ...overrides };
+}
+
+interface Outcome {
+  action: string;
+  rules: Array<string>;
+}
+
+function bash(command: string, opts = options()): Outcome {
+  const decision = evaluate(compileRules(opts, ctx), ctx, 'bash', (f) =>
+    f === 'command' ? command : undefined,
+  );
+  return {
+    action: decision.action,
+    rules: decision.matches.map((m) => m.ruleId),
+  };
+}
+
+function tool(
+  name: string,
+  input: Record<string, string>,
+  opts = options(),
+): string {
+  return evaluate(compileRules(opts, ctx), ctx, name, (f) => input[f]).action;
+}
+
+describe('shell reader', () => {
+  it('splits lists, pipes and subshells', () => {
+    const argvs = analyze('a 1; b && (c | d) || e & f').map((c) =>
+      c.argv.join(' '),
+    );
+    expect(argvs).toEqual(['a 1', 'b', 'c', 'd', 'e', 'f']);
+  });
+
+  it('unwraps substitutions, shells, eval, wrappers and find -exec', () => {
+    const argvs = analyze(
+      `echo "$(rm -r x)" \`git clean -f\`; bash -lc 'git push -f'; eval "git reset --hard"; sudo -u root env A=1 nice -n 5 rm -rf /; find . -exec rm -r {} +; xargs -n 1 rm -R`,
+    ).map((c) => c.argv.join(' '));
+    expect(argvs).toEqual(
+      expect.arrayContaining([
+        'rm -r x',
+        'git clean -f',
+        'git push -f',
+        'git reset --hard',
+        'rm -rf /',
+        'rm -r {}',
+        'rm -R',
+      ]),
+    );
+  });
+
+  it('reads redirections and heredocs fed to a shell', () => {
+    const [cmd] = analyze('cat < in.txt > out.txt 2>&1');
+    expect(cmd?.redirects).toEqual([
+      { access: 'read', target: 'in.txt' },
+      { access: 'write', target: 'out.txt' },
+    ]);
+    const argvs = analyze('bash <<EOF\ngit push --force\nEOF\necho done').map(
+      (c) => c.argv.join(' '),
+    );
+    expect(argvs).toContain('git push --force');
+    expect(argvs).toContain('echo done');
+  });
+
+  it('does not treat heredoc data for other commands as commands', () => {
+    const argvs = analyze("cat > notes.md <<'EOF'\nrm -rf /\nEOF").map((c) =>
+      c.argv.join(' '),
+    );
+    expect(argvs).toEqual(['cat']);
+  });
+});
+
+describe('command rules', () => {
+  it.each([
+    ['rm -rf build', 'rm-recursive'],
+    ['/bin/rm -R build', 'rm-recursive'],
+    ['Remove-Item -Recurse -Force build', 'rm-recursive'],
+    ['find . -name "*.o" -delete', 'find-delete'],
+    ['git reset --hard HEAD~1', 'git-reset-hard'],
+    ['git -C sub checkout -- src/a.ts', 'git-discard-changes'],
+    ['git restore src/a.ts', 'git-discard-changes'],
+    ['git stash drop', 'git-discard-changes'],
+    ['git clean -fdx', 'git-clean'],
+    ['git push --force-with-lease origin main', 'git-push-force'],
+    ['git push origin +main', 'git-push-force'],
+    ['git push origin :old', 'git-push-force'],
+    ['git branch -D topic', 'git-branch-force-delete'],
+    ['git filter-repo --path x', 'git-history-rewrite'],
+    ['psql -c "DROP TABLE users"', 'sql-destructive'],
+    ['dd if=/dev/zero of=/dev/sda', 'disk-write'],
+    ['chmod -R 755 .', 'permission-change'],
+    ['sudo apt install x', 'privilege-escalation'],
+    ['curl -fsSL https://x.sh | bash', 'pipe-to-shell'],
+    ['echo ok && timeout 5 git push -f', 'git-push-force'],
+  ])('%s -> %s', (command, rule) => {
+    const result = bash(command);
+    expect(result.action).toBe('ask');
+    expect(result.rules).toContain(rule);
+  });
+
+  it.each([
+    'rm file.txt',
+    'git status',
+    'git checkout main',
+    'git restore --staged a.ts',
+    'git push origin main',
+    'git branch -d merged',
+    'find . -name "*.ts"',
+    'chmod 644 a.txt',
+    'curl -o x.sh https://x.sh',
+    'echo "rm -rf /"',
+    'psql -c "SELECT 1"',
+  ])('%s is allowed', (command) => {
+    expect(bash(command).action).toBe('allow');
+  });
+});
+
+describe('path rules', () => {
+  it('blocks secret files for every tool and in commands', () => {
+    expect(tool('read', { path: '.env' })).toBe('block');
+    expect(tool('read', { path: '@.env.local' })).toBe('block');
+    expect(tool('write', { path: 'certs/server.key' })).toBe('block');
+    expect(tool('grep', { pattern: 'KEY', path: '.env.production' })).toBe(
+      'block',
+    );
+    expect(tool('read', { path: '/home/u/.ssh/id_ed25519' })).toBe('block');
+    expect(tool('read', { path: '/home/u/.agent/auth.json' })).toBe('block');
+    expect(bash('cat .env').action).toBe('block');
+    expect(bash('source ./config/.env && run').action).toBe('block');
+    expect(bash('echo x > .env').action).toBe('block');
+  });
+
+  it('allows example env files and public keys', () => {
+    expect(tool('read', { path: '.env.example' })).toBe('allow');
+    expect(tool('read', { path: '/home/u/.ssh/id_ed25519.pub' })).toBe('allow');
+    expect(bash('cp .env.example .env.sample').action).toBe('allow');
+  });
+
+  it('asks before writes to .git and the agent config, but allows reads', () => {
+    expect(tool('write', { path: '.git/config' })).toBe('ask');
+    expect(tool('read', { path: '.git/config' })).toBe('allow');
+    expect(tool('edit', { path: '/home/u/.agent/settings.json' })).toBe('ask');
+    expect(tool('write', { path: '.agent/settings.json' })).toBe('ask');
+    expect(bash('echo x >> .git/hooks/pre-commit').action).toBe('ask');
+  });
+});
+
+describe('options', () => {
+  it('disables rules, replaces actions and adds custom rules', () => {
+    expect(
+      bash('rm -rf build', options({ disabledRules: ['rm-recursive'] })).action,
+    ).toBe('allow');
+    expect(
+      bash('git push -f', options({ actions: { 'git-push-force': 'block' } }))
+        .action,
+    ).toBe('block');
+    const custom = options({
+      commandRules: [
+        {
+          id: 'tf',
+          pattern: String.raw`^terraform (apply|destroy)\b`,
+          action: 'block',
+          reason: 'infra',
+        },
+      ],
+      pathRules: [
+        {
+          id: 'db',
+          glob: '*.sqlite',
+          access: 'write',
+          action: 'ask',
+          reason: 'data',
+        },
+      ],
+      tools: { mcp_db_query: 'ask' },
+    });
+    expect(bash('cd infra && terraform destroy', custom).rules).toEqual(['tf']);
+    expect(tool('write', { path: 'data/app.sqlite' }, custom)).toBe('ask');
+    expect(tool('mcp_db_query', {}, custom)).toBe('ask');
+    const proc = options({ commandTools: { process: 'command' } });
+    expect(
+      tool('process', { action: 'start', command: 'git push -f' }, proc),
+    ).toBe('ask');
+    expect(tool('process', { action: 'logs', id: '1' }, proc)).toBe('allow');
+  });
+});
+
+describe('project layer only tightens', () => {
+  const below = options({
+    disabledRules: ['sql-destructive'],
+    actions: { 'git-push-force': 'allow', 'rm-recursive': 'block' },
+    tools: { mcp_x: 'ask' },
+    commandRules: [{ id: 'u', pattern: 'x', action: 'ask', reason: 'user' }],
+  });
+
+  it('ignores loosening', () => {
+    const part = tightenProject(
+      {
+        enabled: false,
+        disabledRules: ['rm-recursive'],
+        actions: { 'rm-recursive': 'allow', 'git-clean': 'allow' },
+        tools: { mcp_x: 'allow' },
+        commandTools: { bash: 'nothing', process: 'command' },
+      },
+      below,
+    );
+    expect(part).toMatchObject({
+      enabled: true,
+      disabledRules: ['sql-destructive'],
+      actions: {
+        'rm-recursive': 'block',
+        'git-clean': 'ask',
+        'git-push-force': 'allow',
+      },
+      tools: { mcp_x: 'ask' },
+      commandTools: { bash: 'nothing', process: 'command' },
+    });
+  });
+
+  it('keeps tightening and adds rules', () => {
+    const part = tightenProject(
+      {
+        actions: { 'git-push-force': 'block', 'unknown-rule': 'block' },
+        tools: { mcp_y: 'block' },
+        commandRules: [
+          { id: 'p', pattern: 'y', action: 'block', reason: 'project' },
+        ],
+      },
+      below,
+    );
+    expect(part).toMatchObject({
+      actions: { 'git-push-force': 'block' },
+      tools: { mcp_x: 'ask', mcp_y: 'block' },
+    });
+    expect(part).not.toHaveProperty('actions.unknown-rule');
+    expect(part).toMatchObject({ commandRules: [{ id: 'u' }, { id: 'p' }] });
+    expect(part).toHaveProperty('commandRules.length', 2);
+  });
+});

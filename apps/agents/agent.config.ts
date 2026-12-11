@@ -9,9 +9,19 @@ export default defineConfig({
   scope: '@devastion',
   defaults: {
     runtime: 'pi-bolt',
-    extensions: ['hello-world'],
+    extensions: [
+      'hello-world',
+      'safety-gate',
+      'tools',
+      'plan-mode',
+      'todo',
+      'question',
+      'subagents',
+      'notify',
+    ],
     // Pi settings shipped with the binary, below the user's and the project's settings.json (model, provider, …).
-    settings: {},
+    // tool_search loads the tools of MCP servers with `"exposure": "deferred"` (docs/configuration.md, Web access).
+    settings: { defaultTools: ['+tool_search'] },
     // Each extension's options, shipped as the binary's extensions.json defaults.
     extensionSettings: {
       'hello-world': { greeting: 'Hello' },
