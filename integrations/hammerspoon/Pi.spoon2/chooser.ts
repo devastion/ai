@@ -3,17 +3,20 @@ import { alert } from './log';
 
 let chooser: HSChooser | null = null;
 
-export function chooseAgent(onPick: (id: string) => void): void {
+export function chooseAgent(
+  onPick: (id: string, alternate: boolean) => void,
+): void {
   const sorted = sortedAgents();
   if (sorted.length === 0) {
     alert('No agents');
     return;
   }
   chooser ??= hs.chooser.create();
+  chooser.placeholder = 'Return focuses · ⌥Return sends the clipboard';
   chooser.onSelect = (choice) => {
     const id: unknown = choice?.['agentId'];
     if (typeof id === 'string') {
-      onPick(id);
+      onPick(id, hs.eventtap.currentModifiers().includes('alt'));
     }
   };
   chooser.setChoices(

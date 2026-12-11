@@ -6,6 +6,7 @@ exports.withdrawAll = withdrawAll;
 exports.withdrawResolved = withdrawResolved;
 exports.notifyEntered = notifyEntered;
 const agents_1 = require("./agents");
+const power_1 = require("./power");
 const settings_1 = require("./settings");
 const windows_1 = require("./windows");
 const shown = new Map();
@@ -76,6 +77,7 @@ function notifyEntered(agent, previous, handlers) {
         body: bodyOf(agent),
         threadIdentifier: `agent-${agent.id}`,
         actions: actionsOf(agent),
+        interruptionLevel: (0, power_1.isLocked)() ? 'timeSensitive' : 'active',
         callback: (response) => {
             switch (response.actionIdentifier) {
                 case 'reply':
@@ -95,5 +97,10 @@ function notifyEntered(agent, previous, handlers) {
     if (notification !== null) {
         notification.send();
         shown.set(agent.id, notification);
+    }
+    if (agent.state === 'waiting' &&
+        (0, settings_1.settings)().announceWhenLocked &&
+        (0, power_1.isLocked)()) {
+        void hs.speech.announce(`${(0, agents_1.labelOf)(agent)} is waiting`);
     }
 }

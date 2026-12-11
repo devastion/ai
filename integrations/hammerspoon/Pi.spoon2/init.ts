@@ -2,7 +2,7 @@ import { agents, inState, isPayload, payloadProblem } from './agents';
 import type { Agent, AgentState } from './agents';
 import { releaseAwake, updateAwake } from './awake';
 import { chooseAgent, closeChooser } from './chooser';
-import { sendClipboardText, sendSelection } from './clip';
+import { sendClipboardText, sendClipboardTo, sendSelection } from './clip';
 import { alert, warn, warnOnce } from './log';
 import { deliverKey, deliverReply } from './deliver';
 import type { AgentKey } from './deliver';
@@ -22,6 +22,7 @@ import {
 } from './settings';
 import type { Features } from './settings';
 import { forgetLiveness, isAlive, queryAlive } from './liveness';
+import { startPower, stopPower } from './power';
 import { forgetServers, queryServers } from './tmux';
 import {
   focusAgent,
@@ -42,6 +43,7 @@ const pi = {
   staleAfterMinutes: 30,
   notifyMinSeconds: 0,
   notifyActions: 'all' as const,
+  announceWhenLocked: false,
   handle,
   focus,
   focusWaiting,
@@ -147,7 +149,40 @@ function focusWaiting(): void {
 }
 
 function chooseSession(): void {
-  chooseAgent(focus);
+  chooseAgent((id, alternate) => {
+    const agent = agents.get(id);
+    if (agent === undefined) {
+      return;
+    }
+    if (alternate) {
+      sendClipboardTo(agent);
+    } else {
+      focus(id);
+    }
+  });
+}
+
+const URL_NAME = 'pi';
+const urlActions = new Map<string, () => void>([
+  ['focusWaiting', () => pi.bindings.focusWaiting()],
+  ['chooseSession', () => pi.bindings.chooseSession()],
+]);
+
+function handleUrl(_name: string, params: Record<string, string>): void {
+  const action = params['action'] ?? '';
+  if (action === 'focus') {
+    const id = params['id'];
+    if (id !== undefined) {
+      focus(id);
+    }
+    return;
+  }
+  const run = urlActions.get(action);
+  if (run === undefined) {
+    alert(`Unknown Pi action: ${action}`);
+    return;
+  }
+  run();
 }
 
 function checkSeen(): void {
@@ -239,6 +274,8 @@ function start(): typeof pi {
     createMenu({ focus, reload, isBusy });
   }
   tick ??= hs.timer.doEvery(TICK_SECONDS, onTick);
+  startPower(onTick);
+  hs.urlevent.bind(URL_NAME, handleUrl);
   syncFocusWatcher(onTerminalFocus);
   refresh();
   return pi;
@@ -248,6 +285,8 @@ function stop(): typeof pi {
   tick?.stop();
   tick = null;
   stopFocusWatcher();
+  stopPower();
+  hs.urlevent.bind(URL_NAME, null);
   forgetServers();
   forgetLiveness();
   closeChooser();
@@ -260,6 +299,8 @@ function stop(): typeof pi {
 function shutdown(): void {
   withdrawAll();
   releaseAwake();
+  stopPower();
+  hs.urlevent.bind(URL_NAME, null);
 }
 
 export = pi;

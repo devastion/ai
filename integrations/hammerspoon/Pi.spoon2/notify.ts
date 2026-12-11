@@ -1,6 +1,7 @@
 import { labelOf } from './agents';
 import type { Agent } from './agents';
 import type { AgentKey } from './deliver';
+import { isLocked } from './power';
 import { featureOn, settings } from './settings';
 import { isInView } from './windows';
 
@@ -94,6 +95,7 @@ export function notifyEntered(
     body: bodyOf(agent),
     threadIdentifier: `agent-${agent.id}`,
     actions: actionsOf(agent),
+    interruptionLevel: isLocked() ? 'timeSensitive' : 'active',
     callback: (response) => {
       switch (response.actionIdentifier) {
         case 'reply':
@@ -113,5 +115,12 @@ export function notifyEntered(
   if (notification !== null) {
     notification.send();
     shown.set(agent.id, notification);
+  }
+  if (
+    agent.state === 'waiting' &&
+    settings().announceWhenLocked &&
+    isLocked()
+  ) {
+    void hs.speech.announce(`${labelOf(agent)} is waiting`);
   }
 }

@@ -4,10 +4,11 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.captureText = captureText;
 const deliver_1 = require("./deliver");
 const log_1 = require("./log");
+const permissions_1 = require("./permissions");
 const SCREENCAPTURE = '/usr/sbin/screencapture';
 let capturing = false;
 async function captureText() {
-    if (capturing) {
+    if (capturing || !(0, permissions_1.screenReady)()) {
         return;
     }
     capturing = true;

@@ -1,5 +1,7 @@
 import { restoreClipboard, snapshotClipboard, waitUntil } from './clipboard';
 import { deliverText } from './deliver';
+import type { Agent } from './agents';
+import { keyboardReady } from './permissions';
 
 const COPY_TIMEOUT_SECONDS = 0.5;
 const RELEASE_TIMEOUT_SECONDS = 1;
@@ -17,8 +19,12 @@ export function sendClipboardText(): void {
   void deliverText(hs.pasteboard.readString() ?? '', 'clipboard');
 }
 
+export function sendClipboardTo(agent: Agent): void {
+  void deliverText(hs.pasteboard.readString() ?? '', 'clipboard', agent);
+}
+
 export async function sendSelection(): Promise<void> {
-  if (sending) {
+  if (sending || !keyboardReady()) {
     return;
   }
   sending = true;

@@ -11,6 +11,7 @@ const notify_1 = require("./notify");
 const ocr_1 = require("./ocr");
 const settings_1 = require("./settings");
 const liveness_1 = require("./liveness");
+const power_1 = require("./power");
 const tmux_1 = require("./tmux");
 const windows_1 = require("./windows");
 const TICK_SECONDS = 5;
@@ -23,6 +24,7 @@ const pi = {
     staleAfterMinutes: 30,
     notifyMinSeconds: 0,
     notifyActions: 'all',
+    announceWhenLocked: false,
     handle,
     focus,
     focusWaiting,
@@ -117,7 +119,39 @@ function focusWaiting() {
     focus(target.id);
 }
 function chooseSession() {
-    (0, chooser_1.chooseAgent)(focus);
+    (0, chooser_1.chooseAgent)((id, alternate) => {
+        const agent = agents_1.agents.get(id);
+        if (agent === undefined) {
+            return;
+        }
+        if (alternate) {
+            (0, clip_1.sendClipboardTo)(agent);
+        }
+        else {
+            focus(id);
+        }
+    });
+}
+const URL_NAME = 'pi';
+const urlActions = new Map([
+    ['focusWaiting', () => pi.bindings.focusWaiting()],
+    ['chooseSession', () => pi.bindings.chooseSession()],
+]);
+function handleUrl(_name, params) {
+    const action = params['action'] ?? '';
+    if (action === 'focus') {
+        const id = params['id'];
+        if (id !== undefined) {
+            focus(id);
+        }
+        return;
+    }
+    const run = urlActions.get(action);
+    if (run === undefined) {
+        (0, log_1.alert)(`Unknown Pi action: ${action}`);
+        return;
+    }
+    run();
 }
 function checkSeen() {
     let changed = false;
@@ -191,6 +225,8 @@ function start() {
         (0, menu_1.createMenu)({ focus, reload, isBusy });
     }
     tick ??= hs.timer.doEvery(TICK_SECONDS, onTick);
+    (0, power_1.startPower)(onTick);
+    hs.urlevent.bind(URL_NAME, handleUrl);
     (0, windows_1.syncFocusWatcher)(onTerminalFocus);
     refresh();
     return pi;
@@ -199,6 +235,8 @@ function stop() {
     tick?.stop();
     tick = null;
     (0, windows_1.stopFocusWatcher)();
+    (0, power_1.stopPower)();
+    hs.urlevent.bind(URL_NAME, null);
     (0, tmux_1.forgetServers)();
     (0, liveness_1.forgetLiveness)();
     (0, chooser_1.closeChooser)();
@@ -210,5 +248,7 @@ function stop() {
 function shutdown() {
     (0, notify_1.withdrawAll)();
     (0, awake_1.releaseAwake)();
+    (0, power_1.stopPower)();
+    hs.urlevent.bind(URL_NAME, null);
 }
 module.exports = pi;

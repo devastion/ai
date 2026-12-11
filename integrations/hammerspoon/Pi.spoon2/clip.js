@@ -2,9 +2,11 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.sendClipboardText = sendClipboardText;
+exports.sendClipboardTo = sendClipboardTo;
 exports.sendSelection = sendSelection;
 const clipboard_1 = require("./clipboard");
 const deliver_1 = require("./deliver");
+const permissions_1 = require("./permissions");
 const COPY_TIMEOUT_SECONDS = 0.5;
 const RELEASE_TIMEOUT_SECONDS = 1;
 const IDLE_MODIFIER = /^(caps|fn)/i;
@@ -17,8 +19,11 @@ function modifiersReleased() {
 function sendClipboardText() {
     void (0, deliver_1.deliverText)(hs.pasteboard.readString() ?? '', 'clipboard');
 }
+function sendClipboardTo(agent) {
+    void (0, deliver_1.deliverText)(hs.pasteboard.readString() ?? '', 'clipboard', agent);
+}
 async function sendSelection() {
-    if (sending) {
+    if (sending || !(0, permissions_1.keyboardReady)()) {
         return;
     }
     sending = true;

@@ -14,6 +14,7 @@ export interface Settings {
     staleAfterMinutes: number;
     notifyMinSeconds: number;
     notifyActions: NotifyActions;
+    announceWhenLocked: boolean;
 }
 export declare const DEFAULT_FEATURES: Features;
 export declare const MINUTE_MS = 60000;

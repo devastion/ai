@@ -13,10 +13,11 @@ function chooseAgent(onPick) {
         return;
     }
     chooser ??= hs.chooser.create();
+    chooser.placeholder = 'Return focuses · ⌥Return sends the clipboard';
     chooser.onSelect = (choice) => {
         const id = choice?.['agentId'];
         if (typeof id === 'string') {
-            onPick(id);
+            onPick(id, hs.eventtap.currentModifiers().includes('alt'));
         }
     };
     chooser.setChoices(sorted.map((agent) => ({

@@ -1,12 +1,13 @@
 import { deliverText } from './deliver';
 import { alert, error } from './log';
+import { screenReady } from './permissions';
 
 const SCREENCAPTURE = '/usr/sbin/screencapture';
 
 let capturing = false;
 
 export async function captureText(): Promise<void> {
-  if (capturing) {
+  if (capturing || !screenReady()) {
     return;
   }
   capturing = true;

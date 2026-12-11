@@ -51,18 +51,19 @@ hs.spoons.use('Pi', {
 });
 ```
 
-| Setting             | Default                     | Meaning                                                                                                           |
-| ------------------- | --------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `features.focus`    | `true`                      | The menu bar item and the `focusWaiting` and `chooseSession` actions                                              |
-| `features.notify`   | `true`                      | A notification when an agent waits or finishes while you are not looking                                          |
-| `features.awake`    | `true`                      | Prevent system idle sleep (`hs.power.preventSleep("systemIdle")`)                                                 |
-| `features.clip`     | `true`                      | The `sendClipboard` action                                                                                        |
-| `features.ocr`      | `true`                      | The `captureText` action                                                                                          |
-| `terminals`         | `["com.mitchellh.ghostty"]` | Bundle ids searched for an agent's window, after its own `bundleId`; the first is launched when none has a window |
-| `notifyMinSeconds`  | `0`                         | A finished turn notifies only when it took at least this long                                                     |
-| `notifyActions`     | `"all"`                     | Buttons on notifications: `all` (Reply, and Approve and Deny for a waiting confirm), `reply` or `none`            |
-| `awakeCapMinutes`   | `120`                       | The longest one awake period lasts; it renews once no agent is active                                             |
-| `staleAfterMinutes` | `30`                        | A working or waiting agent not heard from for this long is dropped                                                |
+| Setting              | Default                     | Meaning                                                                                                                 |
+| -------------------- | --------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `features.focus`     | `true`                      | The menu bar item and the `focusWaiting` and `chooseSession` actions                                                    |
+| `features.notify`    | `true`                      | A notification when an agent waits or finishes while you are not looking                                                |
+| `features.awake`     | `true`                      | Prevent system idle sleep (`hs.power.preventSleep("systemIdle")`)                                                       |
+| `features.clip`      | `true`                      | The `sendClipboard` action                                                                                              |
+| `features.ocr`       | `true`                      | The `captureText` action                                                                                                |
+| `terminals`          | `["com.mitchellh.ghostty"]` | Bundle ids searched for an agent's window, after its own `bundleId`; the first is launched when none has a window       |
+| `notifyMinSeconds`   | `0`                         | A finished turn notifies only when it took at least this long                                                           |
+| `notifyActions`      | `"all"`                     | Buttons on notifications: `all` (Reply, and Approve and Deny for a waiting confirm), `reply` or `none`                  |
+| `announceWhenLocked` | `false`                     | While the screen is locked, a waiting agent is also spoken (`hs.speech`); its notification is time-sensitive either way |
+| `awakeCapMinutes`    | `120`                       | The longest one awake period lasts; it renews once no agent is active                                                   |
+| `staleAfterMinutes`  | `30`                        | A working or waiting agent not heard from for this long is dropped                                                      |
 
 - **Menu bar**: an SF Symbol for the most urgent state (waiting, working, done, idle; the number of waiting agents as
   its title), hidden when no agent runs. The menu lists each agent (folder, state and how long), waiting first, then
@@ -95,6 +96,10 @@ hs.spoons.use('Pi', {
   you release the hotkey's modifiers) and sends the clipboard when nothing is selected. `captureText` runs
   `screencapture -i` (drag a region, Esc cancels), recognises its text with `hs.ocr` and sends it; that needs Screen
   Recording permission for Hammerspoon.
+- **Lock and wake**: while the screen is locked, a waiting notification is time-sensitive. On unlock or wake the Spoon refreshes at once.
+- **Permissions**: before **Sending text** types or copies with the keyboard, the Spoon checks Accessibility and event posting; before **Capture text**, Screen Recording. A missing one raises the matching system prompt and an alert, and nothing is sent.
+- **URL**: `hammerspoon://pi?action=focusWaiting` and `hammerspoon://pi?action=chooseSession` run those actions, and `hammerspoon://pi?action=focus&id=<id>` focuses an agent. Only these three are accepted: any app or web page can open a URL, so the text-sending actions stay on hotkeys.
+- **Chooser**: ⌥Return on an agent sends the clipboard to it, as **Sending text** does; plain Return focuses it.
 - **Hotkeys**: four actions, `focusWaiting` (the agent waiting longest, else the one done last), `chooseSession` (a
   chooser of every agent), `sendClipboard` and `captureText`, exported as `bindings`, so Hammerspoon's generic
   `bindHotkeys()` binds them: `hotkeys: { focusWaiting: [['cmd', 'alt'], 'p'] }` in `use()`. An action whose feature is

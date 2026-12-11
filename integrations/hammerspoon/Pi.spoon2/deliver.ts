@@ -3,6 +3,7 @@ import type { Agent } from './agents';
 import { restoreClipboard, snapshotClipboard, waitUntil } from './clipboard';
 import { alert, error } from './log';
 import { isTmuxAgent, pasteIntoPane, sendKeys } from './tmux';
+import { keyboardReady } from './permissions';
 import { focusAgent, isFocusedAgent, isInView } from './windows';
 
 const PASTE_DELAY_SECONDS = 0.3;
@@ -62,12 +63,16 @@ async function pasteIntoTmux(agent: Agent, text: string): Promise<boolean> {
   }
 }
 
-export async function deliverText(text: string, label: string): Promise<void> {
+export async function deliverText(
+  text: string,
+  label: string,
+  chosen?: Agent,
+): Promise<void> {
   if (text.trim() === '') {
     alert(`Nothing to send: the ${label} is empty`);
     return;
   }
-  const agent = target();
+  const agent = chosen ?? target();
   if (agent === undefined) {
     alert('No agent to send to');
     return;
@@ -87,7 +92,7 @@ export async function deliverText(text: string, label: string): Promise<void> {
     }
     return;
   }
-  if (!(await focusedOrRefuse(agent, label))) {
+  if (!(await focusedOrRefuse(agent, label)) || !keyboardReady()) {
     return;
   }
   pasteWithKeyboard(text, false);
@@ -114,7 +119,7 @@ export async function deliverReply(agent: Agent, text: string): Promise<void> {
     );
     return;
   }
-  if (!(await focusedOrRefuse(agent, 'reply'))) {
+  if (!(await focusedOrRefuse(agent, 'reply')) || !keyboardReady()) {
     return;
   }
   pasteWithKeyboard(text, true);
@@ -131,7 +136,7 @@ export async function deliverKey(agent: Agent, key: AgentKey): Promise<void> {
     }
     return;
   }
-  if (!(await focusedOrRefuse(agent, 'answer'))) {
+  if (!(await focusedOrRefuse(agent, 'answer')) || !keyboardReady()) {
     return;
   }
   hs.eventtap.keyStroke([], KEY_NAMES[key]);

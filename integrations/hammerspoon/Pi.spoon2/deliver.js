@@ -8,6 +8,7 @@ const agents_1 = require("./agents");
 const clipboard_1 = require("./clipboard");
 const log_1 = require("./log");
 const tmux_1 = require("./tmux");
+const permissions_1 = require("./permissions");
 const windows_1 = require("./windows");
 const PASTE_DELAY_SECONDS = 0.3;
 const FOCUS_TIMEOUT_SECONDS = 1;
@@ -55,12 +56,12 @@ async function pasteIntoTmux(agent, text) {
         hs.fs.deletePath(file);
     }
 }
-async function deliverText(text, label) {
+async function deliverText(text, label, chosen) {
     if (text.trim() === '') {
         (0, log_1.alert)(`Nothing to send: the ${label} is empty`);
         return;
     }
-    const agent = target();
+    const agent = chosen ?? target();
     if (agent === undefined) {
         (0, log_1.alert)('No agent to send to');
         return;
@@ -81,7 +82,7 @@ async function deliverText(text, label) {
         }
         return;
     }
-    if (!(await focusedOrRefuse(agent, label))) {
+    if (!(await focusedOrRefuse(agent, label)) || !(0, permissions_1.keyboardReady)()) {
         return;
     }
     pasteWithKeyboard(text, false);
@@ -104,7 +105,7 @@ async function deliverReply(agent, text) {
             : `Could not send the reply to ${name}`);
         return;
     }
-    if (!(await focusedOrRefuse(agent, 'reply'))) {
+    if (!(await focusedOrRefuse(agent, 'reply')) || !(0, permissions_1.keyboardReady)()) {
         return;
     }
     pasteWithKeyboard(text, true);
@@ -120,7 +121,7 @@ async function deliverKey(agent, key) {
         }
         return;
     }
-    if (!(await focusedOrRefuse(agent, 'answer'))) {
+    if (!(await focusedOrRefuse(agent, 'answer')) || !(0, permissions_1.keyboardReady)()) {
         return;
     }
     hs.eventtap.keyStroke([], KEY_NAMES[key]);
