@@ -48,6 +48,10 @@ _Avoid_: brand (as a verb), rebranding
 A package that adds commands, tools or event handlers to an **Agent**, compiled into its binary. First-party extensions are named under the **Scope**; all others are third-party.
 _Avoid_: plugin, add-on
 
+**Project extension**:
+An extension in this repo's `.pi/extensions/` that the Pi you develop with loads when it runs here, never compiled into an **Agent**.
+_Avoid_: Extension (alone), local extension
+
 **Plugin**:
 The build input that lists an **Agent**'s compiled-in **Extensions** (the plugins package and its manifest).
 _Avoid_: plugin (for a single **Extension**)

@@ -81,7 +81,10 @@ export default defineConfig({
     ],
   },
   test: {
-    include: ['packages/*/tests/**/*.test.ts'],
+    include: [
+      'packages/*/tests/**/*.test.ts',
+      '.pi/extensions/*/tests/**/*.test.ts',
+    ],
   },
   run: {
     cache: { scripts: false, tasks: true },

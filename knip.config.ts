@@ -3,8 +3,13 @@ import type { KnipConfig } from 'knip';
 const config: KnipConfig = {
   workspaces: {
     '.': {
-      entry: ['scripts/*.ts', '.agents/skills/*/scripts/*.ts', 'lint/*.ts'],
-      ignoreDependencies: ['@earendil-works/pi-coding-agent'],
+      entry: [
+        'scripts/*.ts',
+        '.agents/skills/*/scripts/*.ts',
+        'lint/*.ts',
+        '.pi/extensions/*/index.ts',
+        '.pi/extensions/*/tests/**/*.test.ts',
+      ],
     },
     'apps/agents': {
       entry: ['agent.config.ts', 'scripts/*.ts'],

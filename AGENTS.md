@@ -13,6 +13,8 @@ applies at install time (`apps/docs/development/fork-patches.md`); it carries no
 
 ```
 .agents/skills/      workflow skills for this repo (see Skills)
+.pi/extensions/      project extensions for the Pi you develop with, never compiled into an agent
+                     (system-prompt: apps/docs/development/system-prompt.md)
 apps/agents/         @devastion/agents: the agents and their build
   agent.config.ts    the agents (defineConfig): the only place identities live
   scripts/           TypeScript helpers (cli, resolve-config, gen-plugins, gen-extensions-schema, edit-config)

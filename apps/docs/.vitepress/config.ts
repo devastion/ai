@@ -109,6 +109,7 @@ export default defineConfig({
           { text: 'Config library', link: '/development/config' },
           { text: 'UI kit', link: '/development/ui' },
           { text: 'Fork patches', link: '/development/fork-patches' },
+          { text: 'Project system prompt', link: '/development/system-prompt' },
           { text: 'Evals', link: '/development/evals' },
         ],
       },
