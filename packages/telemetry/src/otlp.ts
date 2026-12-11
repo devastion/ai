@@ -191,7 +191,10 @@ export class OtlpExporter {
     for (let attempt = 0; attempt < 2; attempt++) {
       if (attempt > 0) {
         await new Promise((resolve) => {
-          setTimeout(resolve, RETRY_DELAY_MS).unref();
+          const timer = setTimeout(resolve, RETRY_DELAY_MS);
+          if (!signal) {
+            timer.unref();
+          }
         });
       }
       try {

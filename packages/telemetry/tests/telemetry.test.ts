@@ -1,7 +1,15 @@
+import { mkdtemp, readdir, rm, utimes, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vite-plus/test';
 import type { TelemetryOptions } from '../src/config.ts';
+import { deleteOldFiles } from '../src/files.ts';
 import { tightenProject } from '../src/merge.ts';
-import { encodeTraces, parseHeaders, tracesUrl } from '../src/otlp.ts';
+import {
+  encodeTraces,
+  OtlpExporter,
+  parseHeaders,
+  tracesUrl,
+} from '../src/otlp.ts';
 import { Recorder } from '../src/recorder.ts';
 import type { ModelResponse, Span } from '../src/recorder.ts';
 
@@ -182,6 +190,96 @@ describe('OTLP encoding', () => {
     expect(tracesUrl('http://localhost:4318/')).toBe(
       'http://localhost:4318/v1/traces',
     );
+  });
+});
+
+describe('OTLP export', () => {
+  const resource = { 'service.name': 'a', 'service.version': '1' };
+
+  interface ExportRun {
+    posts: Array<RequestInit>;
+    errors: Array<string>;
+    it: OtlpExporter;
+  }
+
+  function exporter(respond: () => Promise<Response>): ExportRun {
+    const posts: Array<RequestInit> = [];
+    const errors: Array<string> = [];
+    const fake: typeof fetch = async (_url, init) => {
+      posts.push(init ?? {});
+      return respond();
+    };
+    return {
+      posts,
+      errors,
+      it: new OtlpExporter({
+        url: 'http://collector/v1/traces',
+        headers: { authorization: 'token' },
+        resource,
+        scopeName: 's',
+        onError: (reason) => errors.push(reason),
+        fetch: fake,
+      }),
+    };
+  }
+
+  it('posts queued spans as OTLP/JSON with the headers at shutdown', async () => {
+    const run = exporter(async () => new Response(null, { status: 200 }));
+    for (const span of recordTurn()) {
+      run.it.add(span);
+    }
+    await run.it.shutdown();
+    expect(run.posts).toHaveLength(1);
+    expect(run.posts[0]?.headers).toMatchObject({
+      authorization: 'token',
+      'content-type': 'application/json',
+    });
+    const body: unknown = JSON.parse(String(run.posts[0]?.body));
+    expect(body).toMatchObject({
+      resourceSpans: [{ scopeSpans: [{ spans: expect.any(Array) }] }],
+    });
+    expect(run.errors).toEqual([]);
+  });
+
+  it('retries a failed batch once, then drops it and reports why', async () => {
+    const run = exporter(async () => {
+      throw new Error('connect ECONNREFUSED');
+    });
+    run.it.add(byName(recordTurn(), 'session'));
+    await run.it.shutdown(5000);
+    expect(run.posts).toHaveLength(2);
+    expect(run.errors).toEqual(['1 spans dropped: connect ECONNREFUSED']);
+  });
+});
+
+describe('retention', () => {
+  const DAY_S = 24 * 60 * 60;
+
+  it('deletes session files older than retentionDays, and none for 0', async () => {
+    const dir = await mkdtemp(join(process.env.TMPDIR ?? '/tmp', 'telemetry-'));
+    try {
+      const now = Date.now();
+      const age = async (name: string, days: number): Promise<void> => {
+        await writeFile(join(dir, name), '');
+        const time = now / 1000 - days * DAY_S;
+        await utimes(join(dir, name), time, time);
+      };
+      await age('old.jsonl', 31);
+      await age('new.jsonl', 1);
+      await age('old.txt', 31);
+
+      await deleteOldFiles(dir, 0, now);
+      expect((await readdir(dir)).toSorted()).toEqual([
+        'new.jsonl',
+        'old.jsonl',
+        'old.txt',
+      ]);
+
+      await deleteOldFiles(dir, 30, now);
+      expect((await readdir(dir)).toSorted()).toEqual(['new.jsonl', 'old.txt']);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
   });
 });
 

@@ -1,7 +1,11 @@
+import { existsSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import type { IncomingHttpHeaders, Server } from 'node:http';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import {
+  arr,
   createSandbox,
   isJsonObject,
   parseJsonLines,
@@ -12,13 +16,73 @@ import type { JsonObject, MockModel, Sandbox } from '../src/index.ts';
 
 let model: MockModel | undefined;
 let sandbox: Sandbox | undefined;
+let collector: Server | undefined;
 
 afterEach(async () => {
   await sandbox?.cleanup();
   await model?.close();
+  await new Promise((resolve) => {
+    if (collector) {
+      collector.close(resolve);
+    } else {
+      resolve(null);
+    }
+  });
   sandbox = undefined;
   model = undefined;
+  collector = undefined;
 });
+
+interface Post {
+  path: string;
+  headers: IncomingHttpHeaders;
+  body: JsonObject;
+}
+
+async function listen(server: Server): Promise<number> {
+  await new Promise<void>((resolve) => {
+    server.listen(0, '127.0.0.1', resolve);
+  });
+  const address = server.address();
+  return typeof address === 'object' && address !== null ? address.port : 0;
+}
+
+async function startCollector(): Promise<{ url: string; posts: Array<Post> }> {
+  const posts: Array<Post> = [];
+  const server = createServer((req, res) => {
+    let text = '';
+    req.setEncoding('utf8');
+    req.on('data', (chunk: string) => {
+      text += chunk;
+    });
+    req.on('end', () => {
+      const [body] = parseJsonLines(text);
+      posts.push({
+        path: req.url ?? '',
+        headers: req.headers,
+        body: body ?? {},
+      });
+      res.writeHead(200).end('{}');
+    });
+  });
+  collector = server;
+  const port = await listen(server);
+  return { url: `http://127.0.0.1:${port}`, posts };
+}
+
+async function closedPort(): Promise<number> {
+  const server = createServer();
+  const port = await listen(server);
+  await new Promise((resolve) => {
+    server.close(resolve);
+  });
+  return port;
+}
+
+async function oneTurn(): Promise<Sandbox> {
+  model = await startMockModel([{ text: 'Done.' }]);
+  return createSandbox({ model });
+}
 
 interface Record {
   name: string;
@@ -100,5 +164,59 @@ describe('telemetry (binary, print mode)', () => {
     expect(tool?.attributes['gen_ai.tool.name']).toBe('bash');
     expect(new Set(records.map((r) => r.traceId)).size).toBe(1);
     expect(session?.resource['service.name']).toBe(sandbox.agent.name);
+  });
+
+  it('writes nothing when disabled', async () => {
+    sandbox = await oneTurn();
+    await sandbox.extensionsJson({ telemetry: { enabled: false } });
+    const result = await sandbox.print('hi', { args: ['--approve'] });
+    expect(result.code, result.stderr).toBe(0);
+    expect(existsSync(join(sandbox.configDir, 'extensions', 'telemetry'))).toBe(
+      false,
+    );
+  });
+
+  it('exports spans to the OTLP endpoint with the configured headers', async () => {
+    const { url, posts } = await startCollector();
+    sandbox = await oneTurn();
+    await sandbox.extensionsJson({
+      telemetry: { otlp: { endpoint: url, headers: { 'x-token': 'secret' } } },
+    });
+    const result = await sandbox.print('hi', { args: ['--approve'] });
+    expect(result.code, result.stderr).toBe(0);
+    expect(posts.length).toBeGreaterThan(0);
+    const spans = posts.flatMap((post) => {
+      expect(post.path).toBe('/v1/traces');
+      expect(post.headers['x-token']).toBe('secret');
+      return arr(post.body.resourceSpans)
+        .flatMap((r) => (isJsonObject(r) ? arr(r.scopeSpans) : []))
+        .flatMap((s) => (isJsonObject(s) ? arr(s.spans) : []))
+        .filter(isJsonObject);
+    });
+    const byName = (prefix: string): JsonObject | undefined =>
+      spans.find((span) => str(span.name)?.startsWith(prefix));
+    const session = byName('session');
+    const run = byName('invoke_agent');
+    expect(session).toBeDefined();
+    expect(run?.parentSpanId).toBe(session?.spanId);
+    expect(byName('turn')?.parentSpanId).toBe(run?.spanId);
+  });
+
+  it('warns once when the endpoint cannot be reached and still finishes', async () => {
+    const port = await closedPort();
+    sandbox = await oneTurn();
+    await sandbox.extensionsJson({
+      telemetry: { otlp: { endpoint: `http://127.0.0.1:${port}` } },
+    });
+    const result = await sandbox.print('hi', { args: ['--approve'] });
+    expect(result.code, result.stderr).toBe(0);
+    expect(result.stdout).toContain('Done.');
+    const warnings = result.stderr
+      .split('\n')
+      .filter((line) => line.includes('Telemetry export'));
+    expect(warnings).toHaveLength(1);
+    expect(
+      await readdir(join(sandbox.configDir, 'extensions', 'telemetry')),
+    ).toHaveLength(1);
   });
 });
