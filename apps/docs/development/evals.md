@@ -1,3 +1,7 @@
+---
+sidebarTitle: Evals
+---
+
 # @devastion/evals
 
 Behavioural evals of the built agents against a real model. Each case copies a fixture from `fixtures/<case>/` (or the

@@ -1,5 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vitepress';
+import type { DefaultTheme } from 'vitepress';
+import {
+  groupIconMdPlugin,
+  groupIconVitePlugin,
+} from 'vitepress-plugin-group-icons';
+import llmstxt from 'vitepress-plugin-llms';
+import { withMermaid } from 'vitepress-plugin-mermaid';
+import { tabsMarkdownPlugin } from 'vitepress-plugin-tabs';
+import { generateSidebar } from 'vitepress-sidebar';
 
 interface Site {
   agent: {
@@ -61,64 +70,111 @@ const placeholders = new Map([
 ]);
 const placeholder = new RegExp([...placeholders.keys()].join('|'), 'g');
 
-export default defineConfig({
-  title: site.agent.name,
-  description: `Documentation of the ${site.agent.name} coding agent`,
-  base: '/ai/',
-  cleanUrls: true,
-  lastUpdated: true,
-  markdown: {
-    config(md) {
-      md.core.ruler.before('normalize', 'placeholders', (state) => {
-        state.src = state.src.replaceAll(
-          placeholder,
-          (match) => placeholders.get(match) ?? match,
-        );
-      });
+function fillPlaceholders(source: string): string {
+  return source.replaceAll(
+    placeholder,
+    (match) => placeholders.get(match) ?? match,
+  );
+}
+
+const placeholdersPlugin = {
+  name: 'placeholders',
+  enforce: 'pre' as const,
+  transform(code: string, id: string) {
+    return id.endsWith('.md') ? fillPlaceholders(code) : null;
+  },
+};
+
+function sidebarSection(
+  text: string,
+  dir: string,
+  pages: Array<string>,
+): DefaultTheme.SidebarItem {
+  const items = generateSidebar({
+    documentRootPath: '.',
+    scanStartPath: dir,
+    resolvePath: `/${dir}/`,
+    includeRootIndexFile: true,
+    useTitleFromFrontmatter: true,
+    frontmatterTitleFieldName: 'sidebarTitle',
+    useTitleFromFileHeading: true,
+    manualSortFileNameByPriority: pages.map((page) => `${page}.md`),
+  });
+  if (!Array.isArray(items)) {
+    throw new TypeError(`vitepress-sidebar returned no items for ${dir}/`);
+  }
+  return {
+    text,
+    items: items.map((item) => ({
+      ...item,
+      link:
+        item.link === 'index.md' ? `/${dir}/` : `/${dir}/${item.link ?? ''}`,
+    })),
+  };
+}
+
+const guide = sidebarSection('Guide', 'guide', [
+  'getting-started',
+  'configuration',
+]);
+
+export default withMermaid(
+  defineConfig({
+    title: site.agent.name,
+    description: `Documentation of the ${site.agent.name} coding agent`,
+    base: '/ai/',
+    cleanUrls: true,
+    lastUpdated: true,
+    vite: {
+      plugins: [placeholdersPlugin, groupIconVitePlugin(), llmstxt()],
     },
-  },
-  themeConfig: {
-    nav: [
-      { text: 'Guide', link: '/guide/getting-started' },
-      { text: 'Extensions', link: `/extensions/${site.extensions[0]}` },
-      { text: 'Development', link: '/development/' },
-    ],
-    sidebar: [
-      {
-        text: 'Guide',
-        items: [
-          { text: 'Getting started', link: '/guide/getting-started' },
-          { text: 'Configuration', link: '/guide/configuration' },
-          { text: 'Glossary', link: '/glossary' },
-        ],
+    markdown: {
+      config(md) {
+        md.use(groupIconMdPlugin);
+        md.use(tabsMarkdownPlugin);
+        md.core.ruler.before('normalize', 'placeholders', (state) => {
+          state.src = fillPlaceholders(state.src);
+        });
       },
-      {
-        text: 'Extensions',
-        items: site.extensions.map((name) => ({
-          text: name,
-          link: `/extensions/${name}`,
-        })),
-      },
-      {
-        text: 'Integrations',
-        items: [{ text: 'PiPilot', link: '/integrations/pipilot' }],
-      },
-      {
-        text: 'Development',
-        items: [
-          { text: 'Setup and build', link: '/development/' },
-          { text: 'Build and scripts', link: '/development/build' },
-          { text: 'Extension internals', link: '/development/internals' },
-          { text: 'Packages', link: '/development/packages' },
-          { text: 'Config library', link: '/development/config' },
-          { text: 'UI kit', link: '/development/ui' },
-          { text: 'Fork patches', link: '/development/fork-patches' },
-          { text: 'Evals', link: '/development/evals' },
-          { text: 'Skill evals', link: '/development/skill-evals' },
-        ],
-      },
-    ],
-    socialLinks: [{ icon: 'github', link: 'https://github.com/devastion/ai' }],
-    search: { provider: 'local' },
-  },
-});
+    },
+    themeConfig: {
+      nav: [
+        { text: 'Guide', link: '/guide/getting-started' },
+        { text: 'Extensions', link: `/extensions/${site.extensions[0]}` },
+        { text: 'Development', link: '/development/' },
+      ],
+      sidebar: [
+        {
+          ...guide,
+          items: [
+            ...(guide.items ?? []),
+            { text: 'Glossary', link: '/glossary' },
+          ],
+        },
+        {
+          text: 'Extensions',
+          items: site.extensions.map((name) => ({
+            text: name,
+            link: `/extensions/${name}`,
+          })),
+        },
+        sidebarSection('Integrations', 'integrations', ['pipilot']),
+        sidebarSection('Development', 'development', [
+          'index',
+          'build',
+          'internals',
+          'packages',
+          'config',
+          'ui',
+          'fork-patches',
+          'evals',
+          'skill-evals',
+        ]),
+      ],
+      socialLinks: [
+        { icon: 'github', link: 'https://github.com/devastion/ai' },
+      ],
+      search: { provider: 'local' },
+    },
+  }),
+);

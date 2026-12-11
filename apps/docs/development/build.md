@@ -130,3 +130,26 @@ by hand and exits 3.
 `.github/workflows/docs.yml` builds the docs site (`apps/docs`) and deploys it to GitHub Pages. It runs by hand only, from
 main. The repository's Pages source must be set to "GitHub Actions". Actions are pinned to release commits, with the release
 in a trailing comment.
+
+## Docs site plugins
+
+`apps/docs/.vitepress/config.ts` loads these VitePress plugins:
+
+| Plugin                         | What it adds                                                                     |
+| ------------------------------ | -------------------------------------------------------------------------------- |
+| `vitepress-sidebar`            | Builds the Guide, Integrations and Development sidebar groups from their folders |
+| `vitepress-plugin-group-icons` | Icons on code groups and code block titles                                       |
+| `vitepress-plugin-tabs`        | `:::tabs` / `== tab` containers                                                  |
+| `vitepress-plugin-mermaid`     | ` ```mermaid ` code blocks rendered as diagrams                                  |
+| `vitepress-plugin-llms`        | `llms.txt`, `llms-full.txt` and a Markdown copy of each page                     |
+
+Sidebar labels come from each page's `sidebarTitle` frontmatter, or its first heading if it has none. The order is
+the page list passed to `sidebarSection`. Extensions are the exception: their group follows the agent's `extensions`
+list in `site.json`, so it lists only the documented agent's extensions, in that agent's order.
+
+Placeholders such as `%agent%` are filled in twice. A `pre` Vite plugin handles the page source, which is also what
+`vitepress-plugin-llms` reads. A markdown-it rule handles local search, which reads the files directly.
+
+`vitepress-plugin-mermaid` declares a VitePress 1 peer dependency, so installs warn about the VitePress 2 alpha.
+`mermaid` (11, the plugin's range) and `vue` (a peer of `vitepress-plugin-tabs`) are direct dev dependencies, because the
+workspace does not install peers automatically.

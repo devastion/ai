@@ -1,3 +1,7 @@
+---
+sidebarTitle: UI kit
+---
+
 # @devastion/ui
 
 The UI kit: the library extensions use to ask the user and show state, so every extension's menus, dialogs and

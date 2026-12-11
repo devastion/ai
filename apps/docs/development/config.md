@@ -1,3 +1,7 @@
+---
+sidebarTitle: Config library
+---
+
 # @devastion/config
 
 Typed configuration for this repo's agents and extensions. TypeScript source, no build step.

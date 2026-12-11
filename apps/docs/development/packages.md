@@ -1,3 +1,7 @@
+---
+sidebarTitle: Packages
+---
+
 # Packages are deep modules
 
 Each package here hides a lot of behaviour behind a small interface: its **entry points**, the files its

@@ -1,3 +1,7 @@
+---
+sidebarTitle: PiPilot
+---
+
 # PiPilot (Hammerspoon)
 
 **PiPilot** is a Hammerspoon 2 Spoon that hosts `pi --mode rpc` for your projects. A hotkey sends a prompt from any app

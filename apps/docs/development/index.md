@@ -1,3 +1,7 @@
+---
+sidebarTitle: Setup and build
+---
+
 # Development
 
 Needs Node.js 22.19 or newer, Git, Bash 4.4 or newer, [Bun](https://bun.sh) 1.4.2 or newer and
