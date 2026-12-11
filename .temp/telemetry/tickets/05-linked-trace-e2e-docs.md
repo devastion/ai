@@ -1,6 +1,6 @@
 # 05 Linked Subagent trace: end-to-end check and docs
 
-Status: open
+Status: done (merged 72ef45e)
 Blocked by: 01, 02, 03
 Spec: `.temp/telemetry/spec.md`, section 1; acceptance criteria 5 and 6.
 

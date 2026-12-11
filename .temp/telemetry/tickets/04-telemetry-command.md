@@ -1,6 +1,6 @@
 # 04 /telemetry command
 
-Status: open
+Status: done (merged 4d6b953)
 Blocked by: 02 (same files: recorder.ts, index.ts)
 Spec: `.temp/telemetry/spec.md`, section 2; acceptance criteria 7 to 11.
 
