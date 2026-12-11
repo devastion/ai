@@ -10,7 +10,8 @@ tools return and the agent starts on the steps. Compiled into the agents that li
 
 ## How it works
 
-- `/plan` toggles plan mode (status `⏸ plan` while it is on); `--plan` starts in it. Without a UI `/plan` only says it
+- `/plan` toggles plan mode (status `⏸ plan` while it is on); `--plan` starts in it. `/plan <prompt>` turns plan mode
+  on (or keeps it on) and sends `<prompt>` as the user's message. Without a UI `/plan` only says it
   needs interactive mode; `--plan` still works in print mode (there is no approval step there).
 - Plan mode limits the active tools to `read`, `bash`, `grep`, `find`, `ls` and `question` (when `@devastion/question`
   is loaded), and `bash` runs only commands on a read-only allowlist (`ls`, `cat`, `rg`, `git log`, …; no command

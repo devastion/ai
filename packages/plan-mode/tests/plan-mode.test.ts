@@ -197,6 +197,20 @@ describe('plan mode tools', () => {
     expect(session.emitted).toEqual([]);
   });
 
+  it('enables plan mode and sends the prompt on /plan <prompt>, staying on when repeated', async () => {
+    const session = startSession();
+    await session.fire('session_start');
+
+    await session.plan('  Lorem Ipsum Asd ');
+    expect(session.activeTools()).toEqual(['read', 'bash', 'question']);
+    expect(session.userMessages).toEqual(['Lorem Ipsum Asd']);
+
+    await session.plan('And more');
+    expect(session.activeTools()).toEqual(['read', 'bash', 'question']);
+    expect(session.statuses.at(-1)).toBe('⏸ plan');
+    expect(session.userMessages).toEqual(['Lorem Ipsum Asd', 'And more']);
+  });
+
   it('starts in plan mode with --plan', async () => {
     const session = startSession({ flag: true });
     await session.fire('session_start');

@@ -133,12 +133,18 @@ export default function planMode(pi: ExtensionAPI): void {
 
   pi.registerCommand('plan', {
     description:
-      'Toggle plan mode: read-only exploration that ends in a plan to approve',
-    handler: (_args, ctx) => {
+      'Toggle plan mode, or plan a prompt (/plan <prompt>): read-only exploration that ends in a plan to approve',
+    handler: (args, ctx) => {
+      const prompt = args.trim();
       if (!ctx.hasUI) {
         process.stdout.write(
           '/plan needs interactive mode; start with --plan to plan in print mode.\n',
         );
+      } else if (prompt !== '') {
+        if (!state.enabled) {
+          enable(ctx);
+        }
+        pi.sendUserMessage(prompt, { deliverAs: 'followUp' });
       } else if (state.enabled) {
         state.steps = [];
         disable(ctx);
