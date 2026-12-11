@@ -1,7 +1,7 @@
 {
   "name": "PiPilot",
   "author": "devastion",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Sends prompts to a long-running pi RPC process per project from a hotkey, shows its progress in the menu bar and notifies when a run settles.",
   "minimumHSVersion": "1.0.0-beta.8"
 }
