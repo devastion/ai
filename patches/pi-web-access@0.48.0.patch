@@ -1,0 +1,48 @@
+diff --git a/dist/index.js b/dist/index.js
+index 72b48f7e0b3807e6af6480c63a0c99c938dab1a9..251a30a8d7784d37aa878ccad38ec652da630702 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -21,23 +21,9 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+ import { isIP } from "node:net";
+ import { homedir, hostname, tmpdir } from "node:os";
+ import { join } from "node:path";
++import { getCacheDir, getConfigDir, getStateDir } from "@earendil-works/pi-coding-agent";
+ function getWebSearchConfigDir() {
+-  if (cachedWebSearchConfigDir) return cachedWebSearchConfigDir;
+-  const explicitDir = process.env.PI_CODING_AGENT_DIR;
+-  if (explicitDir) return cachedWebSearchConfigDir = explicitDir;
+-  const xdgConfigHome = process.env.XDG_CONFIG_HOME;
+-  if (xdgConfigHome) {
+-    const xdgDir = join(xdgConfigHome, "pi");
+-    if (existsSync(join(xdgDir, "web-search.json"))) return cachedWebSearchConfigDir = xdgDir;
+-    const legacyDir2 = join(homedir(), ".pi");
+-    if (existsSync(join(legacyDir2, "web-search.json"))) return cachedWebSearchConfigDir = legacyDir2;
+-    return cachedWebSearchConfigDir = xdgDir;
+-  }
+-  const agentDir = join(homedir(), ".pi", "agent");
+-  if (existsSync(join(agentDir, "web-search.json"))) return cachedWebSearchConfigDir = agentDir;
+-  const legacyDir = join(homedir(), ".pi");
+-  if (existsSync(join(legacyDir, "web-search.json"))) return cachedWebSearchConfigDir = legacyDir;
+-  return cachedWebSearchConfigDir = agentDir;
++  return join(getConfigDir(), "extensions", "pi-web-access");
+ }
+ function getWebSearchConfigPath() {
+   return join(getWebSearchConfigDir(), "web-search.json");
+@@ -25388,7 +25374,7 @@ function generateId() {
+   return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+ }
+ function getFetchCacheDir() {
+-  return join6(process.env.PI_WEB_ACCESS_CACHE_ROOT || getWebSearchConfigDir(), FETCH_CACHE_DIR);
++  return join6(process.env.PI_WEB_ACCESS_CACHE_ROOT || join6(getCacheDir(), "extensions", "pi-web-access"), FETCH_CACHE_DIR);
+ }
+ function fetchCachePath(key) {
+   if (!CACHE_KEY_PATTERN.test(key)) return null;
+@@ -26198,7 +26184,7 @@ var package_default = {
+ 
+ // upgrade-notice.ts
+ var versionNumber = (version) => typeof version === "string" && /^\d+\.\d+\.\d+$/.test(version) ? version.split(".").reduce((total, part) => total * 1e6 + Number(part), 0) : void 0;
+-async function showUpgradeNotice(ctx, stateDir = join7(getAgentDir(), "pi-web-access"), changelogPath = fileURLToPath(new URL(/\/dist\/[^/]+$/.test(import.meta.url) ? "../CHANGELOG.md" : "./CHANGELOG.md", import.meta.url)), version = package_default.version) {
++async function showUpgradeNotice(ctx, stateDir = join7(getStateDir(), "extensions", "pi-web-access"), changelogPath = fileURLToPath(new URL(/\/dist\/[^/]+$/.test(import.meta.url) ? "../CHANGELOG.md" : "./CHANGELOG.md", import.meta.url)), version = package_default.version) {
+   if (!ctx.hasUI) return;
+   const statePath = join7(stateDir, "last-seen-version.json");
+   const lastSeen = await readFile2(statePath, "utf-8").then((raw) => JSON.parse(raw).version).catch(() => void 0);

@@ -19,7 +19,8 @@ FAILED=0
 echo "==> vp install --frozen-lockfile"
 if vp install --frozen-lockfile >/dev/null; then echo "ok   the patches apply"; else echo "FAIL the install (run it to see why)"; FAILED=1; fi
 
-# "<patch file> <path>" for every file an entry's **Files:** paragraph names (paths without dist/ are under it).
+# "<patch file> <path>" for every file an entry's **Files:** paragraph names (paths without dist/ or src/ are under
+# dist/).
 named="$(awk '
 	/^## / { patch = "" }
 	/^\*\*Patch:\*\*/ { match($0, /`[^`]+`/); patch = substr($0, RSTART + 1, RLENGTH - 2) }
@@ -27,9 +28,9 @@ named="$(awk '
 	/^$/ { files = 0 }
 	files {
 		line = $0
-		while (match(line, /`[^`]+\.(js|d\.ts)`/)) {
+		while (match(line, /`[^`]+\.(js|ts)`/)) {
 			path = substr(line, RSTART + 1, RLENGTH - 2)
-			if (path !~ /^dist\//) path = "dist/" path
+			if (path !~ /^(dist|src)\//) path = "dist/" path
 			print patch, path
 			line = substr(line, RSTART + RLENGTH)
 		}

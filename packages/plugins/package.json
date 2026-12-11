@@ -15,7 +15,9 @@
     "@devastion/safety-gate": "workspace:*",
     "@devastion/subagents": "workspace:*",
     "@devastion/todo": "workspace:*",
-    "@devastion/tools": "workspace:*"
+    "@devastion/tools": "workspace:*",
+    "@ff-labs/pi-fff": "catalog:",
+    "pi-web-access": "catalog:"
   },
   "peerDependencies": {
     "@earendil-works/pi-coding-agent": "1.9.1"

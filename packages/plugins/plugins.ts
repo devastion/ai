@@ -10,6 +10,8 @@ import safetyGate from '@devastion/safety-gate';
 import subagents from '@devastion/subagents';
 import todo from '@devastion/todo';
 import tools from '@devastion/tools';
+import piFff from '@ff-labs/pi-fff/src/index.ts';
+import piWebAccess from 'pi-web-access/dist/index.js';
 
 const plugins: Array<InlineExtension> = [
   { name: 'hello-world', factory: helloWorld },
@@ -21,6 +23,8 @@ const plugins: Array<InlineExtension> = [
   { name: 'subagents', factory: subagents },
   { name: 'todo', factory: todo },
   { name: 'tools', factory: tools },
+  { name: 'pi-fff', factory: piFff },
+  { name: 'pi-web-access', factory: piWebAccess },
 ];
 
 export default plugins;

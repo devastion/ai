@@ -1,7 +1,8 @@
 # Fork patches
 
-Changes to the installed Pi that an extension cannot make. pnpm applies them at install time (`patchedDependencies` in
-`pnpm-workspace.yaml`): one patch file per package and release, on its published `dist/` (`.js` and `.d.ts`). Pi's
+Changes to the installed Pi that an extension cannot make, and to compiled-in third-party extensions (see
+[Third-party extensions](#third-party-extensions)). pnpm applies them at install time (`patchedDependencies` in
+`pnpm-workspace.yaml`): one patch file per package and release, on its published files (Pi: `dist/`, `.js` and `.d.ts`). Pi's
 `dist/bundle/` is a second copy of Pi that stays unpatched; `scripts/build-bin.ts` fails if anything compiles it in.
 Change a patch with the fork-patch skill (`.agents/skills/fork-patch/SKILL.md`); move to a newer Pi with the
 sync-upstream skill.
@@ -66,3 +67,38 @@ Adds `extensions.json` to `TRUST_REQUIRING_PROJECT_CONFIG_RESOURCES`.
 **Files:** `dist/core/trust-manager.js` (the `TRUST_REQUIRING_PROJECT_CONFIG_RESOURCES` list).
 
 **Verify:** `scripts/verify-bin.ts` ("project file ignored without a trust decision").
+
+## Third-party extensions
+
+Compiled-in third-party extensions that hardcode Pi's `~/.pi` directories would share files with stock Pi and break the
+agent's branding. These patches route their paths through Pi's resolvers, into `<category>/extensions/<name>/` like the
+first-party extensions. Make them with `vp pm patch <package>@<version>` and `vp pm patch-commit`; on a package upgrade,
+carry the patch to the new version.
+
+## pi-web-access-dirs
+
+**Patch:** `pi-web-access@<version>.patch`
+
+**Why:** `getWebSearchConfigDir()` read `web-search.json` from `PI_CODING_AGENT_DIR`, `$XDG_CONFIG_HOME/pi`, `~/.pi/agent`
+or `~/.pi`, so an agent read stock Pi's search configuration and API keys. Now: config
+`<getConfigDir()>/extensions/pi-web-access/web-search.json`, fetch cache
+`<getCacheDir()>/extensions/pi-web-access/web-search-cache` (`PI_WEB_ACCESS_CACHE_ROOT` still overrides), upgrade notice
+state `<getStateDir()>/extensions/pi-web-access`. `dist/mcp-cli.js` (the standalone `pi-web-access-mcp` bin) is not
+compiled in and stays unpatched.
+
+**Files:** `dist/index.js` (`getWebSearchConfigDir()`, `getFetchCacheDir()`, `showUpgradeNotice()`)
+
+**Verify:** `scripts/verify-bin.ts` (the XDG matrix: no files outside the resolved directories).
+
+## pi-fff-dirs
+
+**Patch:** `@ff-labs__pi-fff@<version>.patch`
+
+**Why:** `piDataDir()` fell back to `~/.pi/agent` (the agent does not set `PI_CODING_AGENT_DIR`), so the frecency and
+history databases were created there and `pi-fff.json` was read from there. Now: config
+`<getConfigDir()>/extensions/pi-fff/pi-fff.json`, databases `<getDataDir()>/extensions/pi-fff/{frecency,history}`. Reusing
+an existing fff.nvim database (upstream behaviour) is unchanged.
+
+**Files:** `src/paths.ts` (`resolveDbPaths()`, `piDataDir()`)
+
+**Verify:** `scripts/verify-bin.ts` (the XDG matrix: no files outside the resolved directories).

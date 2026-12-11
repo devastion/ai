@@ -1,0 +1,35 @@
+diff --git a/src/paths.ts b/src/paths.ts
+index 63f77254d78e62ecfc8becc10d2850d10757e8a3..ed152e82aacb0185755f1d72306e552fa34c07b1 100644
+--- a/src/paths.ts
++++ b/src/paths.ts
+@@ -1,6 +1,7 @@
+ import fs from "node:fs";
+ import os from "node:os";
+ import path from "node:path";
++import { getConfigDir, getDataDir } from "@earendil-works/pi-coding-agent";
+ 
+ // Resolved once per process: os.homedir() hits the env/passwd on every call.
+ export const HOME_DIR = path.resolve(os.homedir());
+@@ -34,11 +35,11 @@ export function resolveDbPaths(overrides: {
+     frecency:
+       overrides.frecency ??
+       existingDir(nvimCacheDir(), NVIM_FRECENCY_DIR) ??
+-      path.join(piDataDir(), "fff", "frecency"),
++      path.join(getDataDir(), "extensions", "pi-fff", "frecency"),
+     history:
+       overrides.history ??
+       existingDir(nvimDataDir(), NVIM_HISTORY_DIR) ??
+-      path.join(piDataDir(), "fff", "history"),
++      path.join(getDataDir(), "extensions", "pi-fff", "history"),
+   };
+ }
+ 
+@@ -59,7 +60,7 @@ function nvimDataDir(): string {
+ }
+ 
+ export function piDataDir(): string {
+-  return process.env.PI_CODING_AGENT_DIR ?? path.join(HOME_DIR, ".pi", "agent");
++  return path.join(getConfigDir(), "extensions", "pi-fff");
+ }
+ 
+ // LMDB environments are directories, so a stray file at the same path is not a db.

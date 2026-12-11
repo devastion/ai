@@ -52,8 +52,9 @@ const RESOLVED = join(STAGE, 'resolved.json');
 /** The oldest stock Bun the build is checked with. */
 const MIN_BUN = '1.4.2';
 /** The packages Pi provides to extensions: a copy of one inside the plugins would be a second Pi (duplicate classes and
- * registries), so they resolve to Pi's own. */
-const HOST_PACKAGES = ['@earendil-works', 'typebox'];
+ * registries), so they resolve to Pi's own. `@sinclair/typebox` resolves to Pi's typebox, as Pi aliases it for the
+ * extensions it loads (core/extensions/virtual-modules.js). */
+const HOST_PACKAGES = ['@earendil-works', 'typebox', '@sinclair/typebox'];
 /** The repo's bundled resources, copied beside each binary, where packages/resources finds them (getPackageDir()). */
 const BUNDLED_RESOURCES = ['skills', 'prompts'];
 /** The workers Pi starts, at the paths Pi's compiled executable looks them up by (relative to the common directory of
@@ -95,7 +96,10 @@ function linkHostPackages(): void {
       join(modules, '@earendil-works', name),
     );
   }
-  symlinkSync(realpathSync(join(PI_DEPS, 'typebox')), join(modules, 'typebox'));
+  const typebox = realpathSync(join(PI_DEPS, 'typebox'));
+  symlinkSync(typebox, join(modules, 'typebox'));
+  mkdirSync(join(modules, '@sinclair'));
+  symlinkSync(typebox, join(modules, '@sinclair/typebox'));
 }
 
 /** A file of Pi as an import specifier. */

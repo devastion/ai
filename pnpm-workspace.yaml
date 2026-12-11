@@ -8,9 +8,11 @@ catalogMode: prefer
 catalog:
   # The Pi release the agents are built from; scripts/bump-pi-version.ts moves it with the peer pins.
   '@earendil-works/pi-coding-agent': 1.9.1
+  '@ff-labs/pi-fff': 0.11.0
   '@types/node': ^26.6.5
   dependency-cruiser: ^18.9.1
   knip: ^6.55.0
+  pi-web-access: 0.48.0
   typebox: 1.3.27
   typescript: ^6.0.3
   vite: npm:@voidzero-dev/vite-plus-core@8.4.2000
@@ -46,3 +48,5 @@ engineStrict: true
 runtimeOnFail: ignore
 patchedDependencies:
   '@earendil-works/pi-coding-agent@1.9.1': patches/@earendil-works__pi-coding-agent@1.9.1.patch
+  '@ff-labs/pi-fff@0.11.0': patches/@ff-labs__pi-fff@0.11.0.patch
+  pi-web-access@0.48.0: patches/pi-web-access@0.48.0.patch
