@@ -19,6 +19,7 @@ import {
   MINUTE_MS,
 } from './settings';
 import type { Features } from './settings';
+import { forgetLiveness, isAlive, queryAlive } from './liveness';
 import { forgetServers, queryServers } from './tmux';
 import {
   focusAgent,
@@ -171,7 +172,10 @@ function warnUnsupported(): void {
 function sweep(): void {
   const cutoff = Date.now() - pi.staleAfterMinutes * MINUTE_MS;
   for (const [id, agent] of agents) {
-    if (agent.heardAt < cutoff) {
+    const silent =
+      (agent.state === 'working' || agent.state === 'waiting') &&
+      agent.heardAt < cutoff;
+    if (silent || !isAlive(agent.pid)) {
       agents.delete(id);
     }
   }
@@ -195,6 +199,10 @@ function onTick(): void {
       (agent) => agent.state === 'waiting' || agent.state === 'done',
     ),
     checkSeen,
+  );
+  queryAlive(
+    [...agents.values()].map((agent) => agent.pid),
+    refresh,
   );
   checkSeen();
 }
@@ -232,6 +240,7 @@ function stop(): typeof pi {
   tick = null;
   stopFocusWatcher();
   forgetServers();
+  forgetLiveness();
   closeChooser();
   withdrawAll();
   destroyMenu();

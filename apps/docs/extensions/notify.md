@@ -23,9 +23,9 @@ Compiled into the agents that list `notify` in `apps/agents/agent.config.ts`.
 ## Event `user:blocked`
 
 A public contract between extensions that wait for the user and this one. The [UI kit](../development/ui)'s dialogs
-emit `user:blocked` (`USER_WAIT_EVENT`) on `pi.events` with the payload `{ source: string, summary: string }` each time
-they start waiting for the user. The dialogs do not check for a UI themselves; each caller opens a dialog only when
-`ctx.hasUI` is true:
+emit `user:blocked` (`USER_WAIT_EVENT`) on `pi.events` with the payload `{ source: string, kind?: string, summary: string }`
+each time they start waiting for the user. The dialogs do not check for a UI themselves; each caller opens a dialog only
+when `ctx.hasUI` is true:
 
 | `source`      | Emitted by                   | `summary`                                                                            | Notification body           |
 | ------------- | ---------------------------- | ------------------------------------------------------------------------------------ | --------------------------- |

@@ -15,8 +15,17 @@ import type { StepAnswer, WizardStepSpec } from './wizard-view.ts';
 
 export const USER_WAIT_EVENT = 'user:blocked';
 
+export type WaitKind =
+  | 'select'
+  | 'multiSelect'
+  | 'confirm'
+  | 'input'
+  | 'editor'
+  | 'wizard';
+
 export interface UserWait {
   source: string;
+  kind: WaitKind;
   summary: string;
 }
 
@@ -251,12 +260,16 @@ export function createDialogs(
   pi: Pick<ExtensionAPI, 'events'>,
   source: string,
 ): Dialogs {
-  const announce = (options: {
-    title: string;
-    summary?: string | undefined;
-  }) => {
+  const announce = (
+    kind: WaitKind,
+    options: {
+      title: string;
+      summary?: string | undefined;
+    },
+  ) => {
     const wait: UserWait = {
       source,
+      kind,
       summary: options.summary ?? options.title,
     };
     pi.events.emit(USER_WAIT_EVENT, wait);
@@ -264,7 +277,7 @@ export function createDialogs(
 
   return {
     async select(ctx, options) {
-      announce(options);
+      announce('select', options);
       const other = otherSpec(options.other);
       const shown = await showList(
         ctx.ui,
@@ -285,7 +298,7 @@ export function createDialogs(
     },
 
     async multiSelect(ctx, options) {
-      announce(options);
+      announce('multiSelect', options);
       const other = otherSpec(options.other);
       const shown = await showList(
         ctx.ui,
@@ -306,7 +319,7 @@ export function createDialogs(
     },
 
     async confirm(ctx, options) {
-      announce(options);
+      announce('confirm', options);
       const shown = await showList(
         ctx.ui,
         options,
@@ -322,7 +335,7 @@ export function createDialogs(
     },
 
     async input(ctx, options) {
-      announce(options);
+      announce('input', options);
       const shown = await show<string>(
         ctx.ui,
         { signal: options.signal, blocked: options.title },
@@ -349,7 +362,7 @@ export function createDialogs(
     },
 
     async editor(ctx, options) {
-      announce(options);
+      announce('editor', options);
       return ctx.ui.editor(
         withBody(options.title, options.body),
         options.prefill,
@@ -357,7 +370,7 @@ export function createDialogs(
     },
 
     async wizard(ctx, options) {
-      announce(options);
+      announce('wizard', options);
       const specs = options.steps.map(wizardSpec);
       const shown = await show<Array<StepAnswer>>(
         ctx.ui,

@@ -3,12 +3,13 @@ import type {
   ExtensionContext,
 } from '@earendil-works/pi-coding-agent';
 import { USER_WAIT_EVENT } from './dialogs.ts';
+import type { UserWait, WaitKind } from './dialogs.ts';
 
 export type AgentState = 'working' | 'waiting' | 'done' | 'idle';
 
 export interface AgentStateListener {
   start(ctx: ExtensionContext): void;
-  change(state: AgentState): void;
+  change(state: AgentState, wait?: UserWait): void;
   stop(): void;
 }
 
@@ -59,12 +60,40 @@ export function nextAgentState(
   }
 }
 
+const WAIT_KINDS: ReadonlyArray<WaitKind> = [
+  'select',
+  'multiSelect',
+  'confirm',
+  'input',
+  'editor',
+  'wizard',
+];
+
+function userWait(value: unknown): UserWait | undefined {
+  if (
+    typeof value !== 'object' ||
+    value === null ||
+    !('source' in value) ||
+    !('kind' in value) ||
+    !('summary' in value) ||
+    typeof value.source !== 'string' ||
+    typeof value.summary !== 'string'
+  ) {
+    return undefined;
+  }
+  const kind = WAIT_KINDS.find((candidate) => candidate === value.kind);
+  return kind === undefined
+    ? undefined
+    : { source: value.source, kind, summary: value.summary };
+}
+
 export function watchAgentState(
   pi: Pick<ExtensionAPI, 'on' | 'events'>,
   listener: AgentStateListener,
 ): void {
   let machine: AgentStateMachine | undefined;
   let stopWaitListener: (() => void) | undefined;
+  let wait: UserWait | undefined;
 
   function step(event: AgentStateEvent): void {
     if (machine === undefined) {
@@ -73,8 +102,11 @@ export function watchAgentState(
     const next = nextAgentState(machine, event);
     const changed = next.state !== machine.state;
     machine = next;
+    if (next.state !== 'waiting') {
+      wait = undefined;
+    }
     if (changed) {
-      listener.change(next.state);
+      listener.change(next.state, wait);
     }
   }
 
@@ -85,6 +117,7 @@ export function watchAgentState(
     stopWaitListener?.();
     stopWaitListener = undefined;
     machine = undefined;
+    wait = undefined;
     listener.stop();
   }
 
@@ -94,7 +127,8 @@ export function watchAgentState(
       return;
     }
     machine = INITIAL_STATE;
-    stopWaitListener = pi.events.on(USER_WAIT_EVENT, () => {
+    stopWaitListener = pi.events.on(USER_WAIT_EVENT, (payload: unknown) => {
+      wait = userWait(payload);
       step({ type: 'user_wait' });
     });
     listener.start(ctx);

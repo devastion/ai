@@ -1,4 +1,4 @@
-import { basename, sortedAgents } from './agents';
+import { labelOf, sortedAgents } from './agents';
 import { alert } from './log';
 
 let chooser: HSChooser | null = null;
@@ -18,8 +18,10 @@ export function chooseAgent(onPick: (id: string) => void): void {
   };
   chooser.setChoices(
     sorted.map((agent) => ({
-      text: basename(agent.cwd),
-      subText: `${agent.state} · ${agent.cwd}`,
+      text: labelOf(agent),
+      subText: [agent.state, agent.wait?.summary, agent.cwd]
+        .filter((part) => part !== undefined)
+        .join(' · '),
       agentId: agent.id,
     })),
   );

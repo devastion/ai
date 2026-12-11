@@ -3,6 +3,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.agents = exports.STATE_SYMBOLS = exports.STATE_ORDER = void 0;
 exports.basename = basename;
+exports.labelOf = labelOf;
 exports.payloadProblem = payloadProblem;
 exports.isPayload = isPayload;
 exports.inState = inState;
@@ -27,10 +28,28 @@ const REQUIRED_FIELDS = {
     pid: 'number',
     at: 'number',
 };
-const OPTIONAL_FIELDS = ['tmuxPane', 'tmuxSocket', 'tmuxBin', 'bundleId'];
+const OPTIONAL_FIELDS = [
+    'name',
+    'last',
+    'tmuxPane',
+    'tmuxSocket',
+    'tmuxBin',
+    'bundleId',
+];
+const WAIT_KINDS = new Set([
+    'select',
+    'multiSelect',
+    'confirm',
+    'input',
+    'editor',
+    'wizard',
+]);
 exports.agents = new Map();
 function basename(path) {
     return path.replace(/\/+$/, '').split('/').pop() ?? path;
+}
+function labelOf(agent) {
+    return agent.name ?? basename(agent.cwd);
 }
 function payloadProblem(value) {
     if (typeof value !== 'object' || value === null) {
@@ -52,7 +71,19 @@ function payloadProblem(value) {
             return `${key} is not a string`;
         }
     }
+    const wait = fields.get('wait');
+    if (wait !== undefined && !isWait(wait)) {
+        return 'wait is not a wait';
+    }
     return undefined;
+}
+function isWait(value) {
+    if (typeof value !== 'object' || value === null) {
+        return false;
+    }
+    const fields = new Map(Object.entries(value));
+    return (WAIT_KINDS.has(String(fields.get('kind'))) &&
+        typeof fields.get('summary') === 'string');
 }
 function isPayload(value) {
     return payloadProblem(value) === undefined;

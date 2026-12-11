@@ -9,6 +9,7 @@ const menu_1 = require("./menu");
 const notify_1 = require("./notify");
 const ocr_1 = require("./ocr");
 const settings_1 = require("./settings");
+const liveness_1 = require("./liveness");
 const tmux_1 = require("./tmux");
 const windows_1 = require("./windows");
 const TICK_SECONDS = 5;
@@ -140,7 +141,9 @@ function warnUnsupported() {
 function sweep() {
     const cutoff = Date.now() - pi.staleAfterMinutes * settings_1.MINUTE_MS;
     for (const [id, agent] of agents_1.agents) {
-        if (agent.heardAt < cutoff) {
+        const silent = (agent.state === 'working' || agent.state === 'waiting') &&
+            agent.heardAt < cutoff;
+        if (silent || !(0, liveness_1.isAlive)(agent.pid)) {
             agents_1.agents.delete(id);
         }
     }
@@ -157,6 +160,7 @@ function refresh() {
 function onTick() {
     (0, windows_1.syncFocusWatcher)(onTerminalFocus);
     (0, tmux_1.queryServers)([...agents_1.agents.values()].filter((agent) => agent.state === 'waiting' || agent.state === 'done'), checkSeen);
+    (0, liveness_1.queryAlive)([...agents_1.agents.values()].map((agent) => agent.pid), refresh);
     checkSeen();
 }
 function onTerminalFocus() {
@@ -189,6 +193,7 @@ function stop() {
     tick = null;
     (0, windows_1.stopFocusWatcher)();
     (0, tmux_1.forgetServers)();
+    (0, liveness_1.forgetLiveness)();
     (0, chooser_1.closeChooser)();
     (0, notify_1.withdrawAll)();
     (0, menu_1.destroyMenu)();

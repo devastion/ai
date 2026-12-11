@@ -26,7 +26,7 @@ function menuItems() {
         return [];
     }
     const rows = (0, agents_1.sortedAgents)().map((agent) => ({
-        title: `${agents_1.STATE_SYMBOLS[agent.state]}  ${(0, agents_1.basename)(agent.cwd)}  ${agent.state} ${ageText(agent.since)}`,
+        title: `${agents_1.STATE_SYMBOLS[agent.state]}  ${(0, agents_1.labelOf)(agent)}  ${agent.state} ${ageText(agent.since)}`,
         tooltip: agent.cwd,
         fn: () => {
             current.focus(agent.id);

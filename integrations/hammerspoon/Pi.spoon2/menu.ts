@@ -1,6 +1,6 @@
 import {
   agents,
-  basename,
+  labelOf,
   sortedAgents,
   STATE_ORDER,
   STATE_SYMBOLS,
@@ -38,7 +38,7 @@ function menuItems(): Array<HSMenuItem> {
     return [];
   }
   const rows: Array<HSMenuItem> = sortedAgents().map((agent) => ({
-    title: `${STATE_SYMBOLS[agent.state]}  ${basename(agent.cwd)}  ${agent.state} ${ageText(agent.since)}`,
+    title: `${STATE_SYMBOLS[agent.state]}  ${labelOf(agent)}  ${agent.state} ${ageText(agent.since)}`,
     tooltip: agent.cwd,
     fn: () => {
       current.focus(agent.id);

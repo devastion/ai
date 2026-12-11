@@ -37,8 +37,8 @@ if (picked !== undefined && 'value' in picked && picked.value === 'once') {
 }
 ```
 
-- Every dialog emits `user:blocked` (`USER_WAIT_EVENT`, payload `{ source, summary }`) before it waits, so
-  notifications reach the user. Do not emit it yourself.
+- Every dialog emits `user:blocked` (`USER_WAIT_EVENT`, payload `{ source, kind, summary }`, where `kind` is the dialog's
+  method: `select`, `multiSelect`, `confirm`, `input`, `editor` or `wizard`) before it waits, so notifications reach the user. Do not emit it yourself.
 - A dialog has a short `title` and an optional `body`, which scrolls with shift+↑↓ when long; `signal` (on every dialog but
   `editor`) closes it as a cancel.
 - `select` resolves to `{ value }`, `{ other }` (the user's own answer, with `other: {}`) or `undefined` on cancel.
@@ -92,7 +92,7 @@ that show it outside the terminal (`tmux`, `hammerspoon`), so every host shows t
 | `agent_settled`                       | `done`, or `idle` when the run was aborted (Escape)      |
 | `session_shutdown`, or a new session  | `stop()` is called                                       |
 
-`change(state)` is called only when the state changes. Only interactive sessions (`ctx.mode === "tui"`) report:
+`change(state, wait?)` is called only when the state changes; `wait` is the `user:blocked` payload while the state is `waiting` (a dialog that replaces another while waiting updates it without a call). Only interactive sessions (`ctx.mode === "tui"`) report:
 print, JSON and RPC runs, a Subagent among them, call nothing. `nextAgentState` is the pure step the watcher uses.
 
 ## Keys

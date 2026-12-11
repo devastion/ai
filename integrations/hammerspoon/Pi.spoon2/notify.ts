@@ -1,4 +1,4 @@
-import { basename } from './agents';
+import { labelOf } from './agents';
 import type { Agent } from './agents';
 import { featureOn, settings } from './settings';
 import { isInView } from './windows';
@@ -6,6 +6,13 @@ import { isInView } from './windows';
 const shown = new Map<string, HSNotification>();
 const BODIES = { waiting: 'Waiting for you', done: 'Turn finished' } as const;
 const SECOND_MS = 1000;
+
+function bodyOf(agent: Agent): string {
+  if (agent.state === 'waiting') {
+    return agent.wait?.summary ?? BODIES.waiting;
+  }
+  return agent.last ?? BODIES.done;
+}
 
 export function withdraw(id: string): void {
   shown.get(id)?.withdraw();
@@ -52,8 +59,8 @@ export function notifyEntered(
   }
   withdraw(agent.id);
   const notification = hs.notify.create({
-    title: basename(agent.cwd),
-    body: BODIES[agent.state],
+    title: labelOf(agent),
+    body: bodyOf(agent),
     threadIdentifier: `agent-${agent.id}`,
     callback: () => onClick(agent.id),
   });

@@ -4,10 +4,32 @@
 /** An Agent state, or `ended` when the session is gone. */
 export type PayloadState = 'working' | 'waiting' | 'done' | 'idle' | 'ended';
 
+/** The kind of dialog the agent waits for. */
+export type PayloadWaitKind =
+  | 'select'
+  | 'multiSelect'
+  | 'confirm'
+  | 'input'
+  | 'editor'
+  | 'wizard';
+
+/** What the agent waits for, sent only while `waiting`. */
+export interface PayloadWait {
+  kind: PayloadWaitKind;
+  /** The dialog's title, or its summary when it has one. */
+  summary: string;
+}
+
 export interface AgentPayload {
   /** Identifies one agent session for as long as it runs. */
   id: string;
   state: PayloadState;
+  /** The session's display name, when it has one. */
+  name?: string;
+  /** The dialog the agent waits for, while `waiting`. */
+  wait?: PayloadWait;
+  /** The first line of the last reply (at most 200 characters), sent with `done`. */
+  last?: string;
   /** The session's working directory. */
   cwd: string;
   /** The agent's process id. */

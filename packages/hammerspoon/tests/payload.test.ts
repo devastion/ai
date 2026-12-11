@@ -1,6 +1,6 @@
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vite-plus/test';
-import { buildPayload, handleScript } from '../src/payload.ts';
+import { buildPayload, handleScript, summarizeReply } from '../src/payload.ts';
 import type { PayloadContext } from '../src/payload.ts';
 
 const BASE: PayloadContext = {
@@ -57,5 +57,61 @@ describe('handleScript', () => {
     expect(() => {
       runInNewContext(script, { hs: { spoons: {} } });
     }).not.toThrow();
+  });
+});
+
+describe('buildPayload details', () => {
+  const wait = { kind: 'confirm' as const, summary: 'Allow rm -rf build?' };
+
+  it('adds the name and sends the wait only while waiting', () => {
+    expect(
+      buildPayload(BASE, 'waiting', 1, { name: 'api', wait }),
+    ).toMatchObject({
+      name: 'api',
+      wait,
+    });
+    expect(buildPayload(BASE, 'working', 1, { name: 'api', wait })).toEqual({
+      id: '42:session',
+      state: 'working',
+      cwd: '/work/project',
+      pid: 42,
+      at: 1,
+      name: 'api',
+    });
+  });
+
+  it('sends the last reply only with done', () => {
+    expect(buildPayload(BASE, 'done', 1, { last: 'Built.' })).toMatchObject({
+      last: 'Built.',
+    });
+    expect(
+      buildPayload(BASE, 'idle', 1, { last: 'Built.' }),
+    ).not.toHaveProperty('last');
+  });
+});
+
+describe('summarizeReply', () => {
+  it('takes the first non-empty line of the last assistant reply', () => {
+    expect(
+      summarizeReply([
+        { role: 'assistant', content: [{ type: 'text', text: 'old' }] },
+        { role: 'user', content: 'hi' },
+        {
+          role: 'assistant',
+          content: [{ type: 'text', text: '\n  Fixed the parser.\nMore.' }],
+        },
+      ]),
+    ).toBe('Fixed the parser.');
+  });
+
+  it('cuts a long line to 200 characters', () => {
+    const line = summarizeReply([
+      { role: 'assistant', content: 'x'.repeat(300) },
+    ]);
+    expect(line).toBe(`${'x'.repeat(200)}…`);
+  });
+
+  it('is undefined without assistant text', () => {
+    expect(summarizeReply([{ role: 'user', content: 'hi' }])).toBeUndefined();
   });
 });

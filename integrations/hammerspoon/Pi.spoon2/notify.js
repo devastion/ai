@@ -11,6 +11,12 @@ const windows_1 = require("./windows");
 const shown = new Map();
 const BODIES = { waiting: 'Waiting for you', done: 'Turn finished' };
 const SECOND_MS = 1000;
+function bodyOf(agent) {
+    if (agent.state === 'waiting') {
+        return agent.wait?.summary ?? BODIES.waiting;
+    }
+    return agent.last ?? BODIES.done;
+}
 function withdraw(id) {
     shown.get(id)?.withdraw();
     shown.delete(id);
@@ -43,8 +49,8 @@ function notifyEntered(agent, previous, onClick) {
     }
     withdraw(agent.id);
     const notification = hs.notify.create({
-        title: (0, agents_1.basename)(agent.cwd),
-        body: BODIES[agent.state],
+        title: (0, agents_1.labelOf)(agent),
+        body: bodyOf(agent),
         threadIdentifier: `agent-${agent.id}`,
         callback: () => onClick(agent.id),
     });

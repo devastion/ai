@@ -61,14 +61,14 @@ type Handler = (event: unknown, ctx: unknown) => void;
 
 function drive(mode: 'tui' | 'print') {
   const handlers = new Map<string, Handler>();
-  const listeners = new Map<string, () => void>();
+  const listeners = new Map<string, (payload?: unknown) => void>();
   const log: Array<string> = [];
   const fake = {
     on: (event: string, handler: Handler) => {
       handlers.set(event, handler);
     },
     events: {
-      on: (channel: string, handler: () => void) => {
+      on: (channel: string, handler: (payload?: unknown) => void) => {
         listeners.set(channel, handler);
         return () => listeners.delete(channel);
       },
@@ -79,13 +79,20 @@ function drive(mode: 'tui' | 'print') {
     fake as unknown as ExtensionAPI,
     {
       start: () => log.push('start'),
-      change: (state) => log.push(state),
+      change: (state, wait) =>
+        log.push(
+          wait === undefined ? state : `${state}:${wait.kind}:${wait.summary}`,
+        ),
       stop: () => log.push('stop'),
     },
   );
   const emit = (event: string, payload: unknown = {}) =>
     handlers.get(event)?.(payload, { mode, hasUI: true });
-  return { emit, wait: () => listeners.get(USER_WAIT_EVENT)?.(), log };
+  return {
+    emit,
+    wait: (payload?: unknown) => listeners.get(USER_WAIT_EVENT)?.(payload),
+    log,
+  };
 }
 
 describe('watchAgentState', () => {
@@ -105,6 +112,20 @@ describe('watchAgentState', () => {
       'working',
       'done',
       'stop',
+    ]);
+  });
+
+  it('passes the dialog that the agent waits for, and drops it once it resumes', () => {
+    const session = drive('tui');
+    session.emit('session_start');
+    session.emit('agent_start');
+    session.wait({ source: 'ask', kind: 'confirm', summary: 'Delete build?' });
+    session.emit('ui_prompt_end');
+    expect(session.log).toEqual([
+      'start',
+      'working',
+      'waiting:confirm:Delete build?',
+      'working',
     ]);
   });
 

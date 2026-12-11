@@ -20,8 +20,10 @@ function chooseAgent(onPick) {
         }
     };
     chooser.setChoices(sorted.map((agent) => ({
-        text: (0, agents_1.basename)(agent.cwd),
-        subText: `${agent.state} · ${agent.cwd}`,
+        text: (0, agents_1.labelOf)(agent),
+        subText: [agent.state, agent.wait?.summary, agent.cwd]
+            .filter((part) => part !== undefined)
+            .join(' · '),
         agentId: agent.id,
     })));
     chooser.show();

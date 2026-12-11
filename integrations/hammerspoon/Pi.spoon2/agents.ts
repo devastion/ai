@@ -28,12 +28,31 @@ const REQUIRED_FIELDS = {
   pid: 'number',
   at: 'number',
 } as const satisfies Record<string, 'string' | 'number'>;
-const OPTIONAL_FIELDS = ['tmuxPane', 'tmuxSocket', 'tmuxBin', 'bundleId'];
+const OPTIONAL_FIELDS = [
+  'name',
+  'last',
+  'tmuxPane',
+  'tmuxSocket',
+  'tmuxBin',
+  'bundleId',
+];
+const WAIT_KINDS: ReadonlySet<string> = new Set([
+  'select',
+  'multiSelect',
+  'confirm',
+  'input',
+  'editor',
+  'wizard',
+]);
 
 export const agents = new Map<string, Agent>();
 
 export function basename(path: string): string {
   return path.replace(/\/+$/, '').split('/').pop() ?? path;
+}
+
+export function labelOf(agent: Agent): string {
+  return agent.name ?? basename(agent.cwd);
 }
 
 export function payloadProblem(value: unknown): string | undefined {
@@ -56,7 +75,22 @@ export function payloadProblem(value: unknown): string | undefined {
       return `${key} is not a string`;
     }
   }
+  const wait = fields.get('wait');
+  if (wait !== undefined && !isWait(wait)) {
+    return 'wait is not a wait';
+  }
   return undefined;
+}
+
+function isWait(value: unknown): boolean {
+  if (typeof value !== 'object' || value === null) {
+    return false;
+  }
+  const fields = new Map<string, unknown>(Object.entries(value));
+  return (
+    WAIT_KINDS.has(String(fields.get('kind'))) &&
+    typeof fields.get('summary') === 'string'
+  );
 }
 
 export function isPayload(value: unknown): value is AgentPayload {

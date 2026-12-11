@@ -29,6 +29,9 @@ The payload (`AgentPayload`, `integrations/hammerspoon/Pi.spoon2/payload.d.ts`, 
 | `cwd`, `pid`, `at`                  | working directory, process id, send time (ms since the epoch)               |
 | `tmuxPane`, `tmuxSocket`, `tmuxBin` | in tmux only: `$TMUX_PANE`, the socket from `$TMUX`, the absolute tmux path |
 | `bundleId`                          | the terminal app's bundle id (`$__CFBundleIdentifier`), when set            |
+| `name`                              | the session's display name, when it has one                                 |
+| `wait`                              | `{ kind, summary }` of the dialog the agent waits for, while `waiting`      |
+| `last`                              | the first line of the last reply (at most 200 characters), with `done`      |
 
 ## The Spoon
 
@@ -58,7 +61,7 @@ hs.spoons.use('Pi', {
 | `terminals`         | `["com.mitchellh.ghostty"]` | Bundle ids searched for an agent's window, after its own `bundleId`; the first is launched when none has a window |
 | `notifyMinSeconds`  | `0`                         | A finished turn notifies only when it took at least this long                                                     |
 | `awakeCapMinutes`   | `120`                       | The longest one awake period lasts; it renews once no agent is active                                             |
-| `staleAfterMinutes` | `30`                        | An agent not heard from for this long is dropped (a crashed Pi, for example)                                      |
+| `staleAfterMinutes` | `30`                        | A working or waiting agent not heard from for this long is dropped                                                |
 
 - **Menu bar**: an SF Symbol for the most urgent state (waiting, working, done, idle; the number of waiting agents as
   its title), hidden when no agent runs. The menu lists each agent (folder, state and how long), waiting first, then
@@ -94,7 +97,8 @@ hs.spoons.use('Pi', {
   `sendClipboard()` method sends the clipboard as it is, with no ⌘C and no feature check.
 - Settings it does not know (such as an older config's `inboxDir`) are ignored, with one warning in the Hammerspoon
   console. A malformed message is ignored and logged once per kind of problem.
-- `done` and `idle` agents send no heartbeat, so they leave the menu after `staleAfterMinutes`.
+- An agent leaves the menu when its process is gone (checked every 5 seconds with `ps`), or when a working or waiting agent is silent for `staleAfterMinutes`. `done` and `idle` agents send no heartbeat, so they stay until their process exits.
+- The menu, the chooser and notifications show the session's name when it has one, else the folder. A waiting agent's row and chooser entry show the dialog's summary, and a finished turn's notification shows the first line of its reply.
 
 The PiPilot Spoon, which runs its own `pi --mode rpc` processes from a hotkey, is documented in
 [PiPilot](../integrations/pipilot.md).

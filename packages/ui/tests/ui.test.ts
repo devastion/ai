@@ -296,9 +296,16 @@ describe('user wait announcements', () => {
       title: 'Six',
     });
     expect(events).toEqual(
-      ['One', 'Two', 'Three', 'Four', 'Five', 'Six'].map((summary) => ({
+      [
+        ['select', 'One'],
+        ['multiSelect', 'Two'],
+        ['confirm', 'Three'],
+        ['input', 'Four'],
+        ['wizard', 'Five'],
+        ['editor', 'Six'],
+      ].map(([kind, summary]) => ({
         channel: USER_WAIT_EVENT,
-        data: { source: 'test', summary },
+        data: { source: 'test', kind, summary },
       })),
     );
   });
