@@ -1,4 +1,3 @@
-// Runs one checker in the project and parses its output.
 import { spawn } from 'node:child_process';
 import type { CheckerName } from '../config.ts';
 import { PARSERS } from './parse.ts';
@@ -6,16 +5,13 @@ import type { Diagnostic } from './parse.ts';
 
 export interface CheckerRun {
   name: CheckerName;
-  /** ok: ran and its output parsed (diagnostics may be empty); failed/missing/timeout: no diagnostics from it. */
   status: 'ok' | 'failed' | 'missing' | 'timeout';
   exitCode: number | null;
   diagnostics: Array<Diagnostic>;
-  /** For failures: the start of the checker's output. */
   note?: string;
 }
 
 const MAX_OUTPUT = 16 * 1024 * 1024;
-// The checker gets its own process group, so a timeout or cancel also stops what wrappers such as `uv run` started.
 const GROUP = process.platform !== 'win32';
 
 export function runChecker(
@@ -37,7 +33,6 @@ export function runChecker(
     let timedOut = false;
     let cancelled = false;
     const kill = (): void => {
-      // Not gated on the child's exit: a grandchild may still hold the output pipes open.
       if (child.pid === undefined) {
         return;
       }
@@ -48,7 +43,7 @@ export function runChecker(
           child.kill('SIGKILL');
         }
       } catch {
-        // The group already exited between the check and the kill.
+        return undefined;
       }
     };
     const onAbort = (): void => {
@@ -111,7 +106,6 @@ export function runChecker(
         });
         return;
       }
-      // tsc and ty report on stdout, the JSON reporters too; some print parse errors on stderr.
       const diagnostics = PARSERS[name](stdout.trim() === '' ? stderr : stdout);
       const failed = code !== 0 && diagnostics.length === 0;
       resolve({

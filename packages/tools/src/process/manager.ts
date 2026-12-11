@@ -1,5 +1,3 @@
-// Background processes of one session: started through the shell like bash does, each in its own process group so
-// stopping or ending the session kills what it started too. Output goes to a ring buffer and a bounded log file.
 import { spawn } from 'node:child_process';
 import { appendFileSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -15,13 +13,10 @@ export interface ManagedProcess {
   cwd: string;
   pid: number | undefined;
   status: ProcessStatus;
-  /** For exited and stopped processes: the exit code, or null when a signal ended it. */
   exitCode: number | null;
   signal: string | null;
-  /** Why a process failed to start. */
   error?: string;
   buffer: RingBuffer;
-  /** Absolute line number of the first line the model has not read. */
   readCursor: number;
   logFile: string;
 }
@@ -46,7 +41,6 @@ export class ProcessManager {
   readonly #logDir: string;
   #nextId = 1;
 
-  /** `logDir`: where this session's log files go; created when the first process starts. */
   constructor(logDir: string) {
     this.#logDir = logDir;
   }
@@ -63,7 +57,6 @@ export class ProcessManager {
     return this.list().filter((p) => p.status === 'running').length;
   }
 
-  /** Starts `command` in the shell. Throws when the limit of running processes is reached. */
   async start(
     command: string,
     cwd: string,
@@ -120,7 +113,6 @@ export class ProcessManager {
       });
     });
     child.once('exit', (code, signal) => {
-      // A process stopped through `stop` has status 'stopped' already.
       if (proc.status === 'running') {
         proc.status = 'exited';
       }
@@ -135,7 +127,6 @@ export class ProcessManager {
     return proc;
   }
 
-  /** Stops a running process: SIGTERM to its group, SIGKILL after a grace period. */
   async stop(id: number): Promise<ManagedProcess | undefined> {
     const proc = this.#processes.get(id);
     if (!proc || proc.status !== 'running' || proc.pid === undefined) {
@@ -145,16 +136,11 @@ export class ProcessManager {
     const exited = this.#exits.get(id) ?? Promise.resolve();
     killGroup(proc.pid, 'SIGTERM');
     await Promise.race([exited, timeout(STOP_GRACE_MS)]);
-    // Also reaches what the process left behind after it exited.
     killGroup(proc.pid, 'SIGKILL');
     await Promise.race([exited, timeout(KILL_WAIT_MS)]);
     return proc;
   }
 
-  /**
-   * Kills every process's group at once; for the end of the session. Groups of exited processes too: a shell that ran
-   * `cmd &` exits while `cmd` keeps running in its group.
-   */
   killAll(): void {
     for (const proc of this.#processes.values()) {
       if (proc.pid === undefined) {
@@ -167,12 +153,10 @@ export class ProcessManager {
     }
   }
 
-  /** Deletes this session's log files. */
   removeLogs(): void {
     rmSync(this.#logDir, { recursive: true, force: true });
   }
 
-  /** Appends to the log file and, when it holds twice the buffer's lines, rewrites it from the buffer. */
   #logWriter(proc: ManagedProcess): (chunk: string) => void {
     let lines = 0;
     return (chunk) => {
@@ -180,7 +164,6 @@ export class ProcessManager {
       lines += chunk.split('\n').length - 1;
       if (lines > 2 * proc.buffer.capacity) {
         const kept = proc.buffer.snapshot();
-        // An unfinished last line stays unfinished: its end is still to come.
         const end = proc.buffer.hasPartialLine ? '' : '\n';
         writeFileSync(proc.logFile, `${kept.join('\n')}${end}`);
         lines = kept.length - (proc.buffer.hasPartialLine ? 1 : 0);
@@ -188,7 +171,6 @@ export class ProcessManager {
     };
   }
 
-  /** Drops the oldest finished processes beyond `keep`, so the table stays bounded. */
   #forgetFinished(keep: number): void {
     const finished = this.list().filter((p) => p.status !== 'running');
     for (const proc of finished.slice(0, Math.max(0, finished.length - keep))) {

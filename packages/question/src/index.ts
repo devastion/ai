@@ -1,6 +1,3 @@
-// The question tool: the model asks the user a structured question (single choice, multiple choice or free text) and
-// gets the answer as the tool result. Without a UI (print and JSON mode) it tells the model to proceed on its best
-// assumption. Options: src/config.ts.
 import { defineExtensionConfig } from '@devastion/config/extension';
 import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
 import { Type } from 'typebox';
@@ -48,7 +45,6 @@ export default function question(pi: ExtensionAPI): void {
     parameters,
     async execute(_toolCallId, params, signal, _onUpdate, ctx) {
       if (ctx.hasUI) {
-        // For extensions that tell the user something waits for them (status bar, notifications).
         pi.events.emit('user:blocked', {
           source: name,
           summary: params.prompt,

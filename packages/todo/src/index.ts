@@ -1,6 +1,3 @@
-// The todo list: a model-callable `todo` tool and a live widget. State lives in the session (tool result details and
-// `todo-state` entries), so it survives /reload and resume and follows branches. On `plan:approved` (emitted by
-// @devastion/plan-mode with `{ steps: string[] }`) the open items are replaced by the plan's steps. Options: src/config.ts.
 import { defineExtensionConfig } from '@devastion/config/extension';
 import type {
   ExtensionAPI,
@@ -78,7 +75,6 @@ export default function todo(pi: ExtensionAPI): void {
   }
 
   let state: TodoState = EMPTY;
-  // The context of the running session, for the widget when the plan is approved; only between start and shutdown.
   let current: ExtensionContext | undefined;
   let unsubscribe: (() => void) | undefined;
 
@@ -94,7 +90,6 @@ export default function todo(pi: ExtensionAPI): void {
     );
   }
 
-  /** The last state on the current branch: tool result details and `todo-state` entries, in order. */
   function reconstruct(ctx: ExtensionContext): void {
     state = EMPTY;
     for (const entry of ctx.sessionManager.getBranch()) {

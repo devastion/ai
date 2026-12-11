@@ -1,23 +1,14 @@
-// A small POSIX shell reader for the safety gate: splits a command line into simple commands (argv after quote removal,
-// redirections, pipeline neighbour) and recurses into command substitutions, `bash -c`, `eval`, heredocs fed to a shell,
-// `find -exec` and wrappers such as `sudo`, `env`, `xargs` and `timeout`. It does not expand variables or globs: rules
-// see the words as written. Unbalanced quotes are read to the end of the input.
-
 export interface Redirect {
   access: 'read' | 'write';
   target: string;
 }
 
 export interface SimpleCommand {
-  /** Words after quote removal; leading `NAME=value` assignments are in `assignments`. */
   argv: Array<string>;
   assignments: Array<string>;
   redirects: Array<Redirect>;
-  /** The command whose output this one reads through a pipe. */
   pipedFrom?: SimpleCommand;
-  /** Heredoc bodies fed to this command. */
   heredocs: Array<string>;
-  /** Runs commands nested deeper than the reader follows, so they went unchecked. */
   tooDeep?: boolean;
 }
 
@@ -28,7 +19,6 @@ type Token =
   | { kind: 'op'; value: string }
   | { kind: 'heredoc'; body: string };
 
-// Longest first, so `&&` wins over `&` and `>>` over `>`.
 const OPERATORS = [
   '&>>',
   '<<<',
@@ -67,7 +57,6 @@ const REDIRECTS = new Set([
   '>',
 ]);
 
-/** Index just past the `)` closing a group opened before `start`, skipping quoted text. */
 function closeParen(src: string, start: number): number {
   let depth = 1;
   let i = start;
@@ -99,7 +88,6 @@ function closeParen(src: string, start: number): number {
   return src.length;
 }
 
-/** Index just past the `"` closing a double-quoted string that starts at `start`. */
 function closeDouble(src: string, start: number): number {
   let i = start;
   while (i < src.length) {
@@ -160,7 +148,6 @@ function tokenize(src: string, nested: Array<string>): Array<Token> {
     inWord = false;
   };
 
-  // At a newline: read the bodies of the heredocs opened on the line that ended.
   const readHeredocs = (): void => {
     let inserted = 0;
     for (const doc of heredocs.splice(0)) {
@@ -255,7 +242,6 @@ function tokenize(src: string, nested: Array<string>): Array<Token> {
     const op = OPERATORS.find((candidate) => src.startsWith(candidate, i));
     if (op !== undefined) {
       if (REDIRECTS.has(op) && inWord && /^\d+$/.test(word)) {
-        // A file descriptor prefix, as in 2>file.
         word = '';
         inWord = false;
       } else {
@@ -276,7 +262,6 @@ function tokenize(src: string, nested: Array<string>): Array<Token> {
   return tokens;
 }
 
-/** The text of a double-quoted string after quote removal; command substitutions go to `nested`. */
 function readDoubleQuoted(body: string, nested: Array<string>): string {
   let out = '';
   let i = 0;
@@ -310,7 +295,6 @@ function readDoubleQuoted(body: string, nested: Array<string>): string {
 }
 
 const ASSIGNMENT = /^[A-Za-z_][A-Za-z0-9_]*\+?=/;
-// Reserved words that may start a command without being its name, as in `then rm -rf x` or `! git push -f`.
 const KEYWORDS = new Set([
   'if',
   'then',
@@ -409,7 +393,6 @@ export function commandName(argv: ReadonlyArray<string>): string {
   return first.slice(first.lastIndexOf('/') + 1);
 }
 
-/** Skips options of a wrapper: `withValue` options take the next word (or an attached value). */
 function skipOptions(
   args: ReadonlyArray<string>,
   withValue: ReadonlySet<string>,
@@ -443,7 +426,6 @@ interface Inner {
   scripts?: Array<string>;
 }
 
-/** The commands a wrapper or shell runs: an argv to check as a command, or scripts to parse. */
 function inner(cmd: SimpleCommand): Inner | undefined {
   const name = commandName(cmd.argv);
   const args = cmd.argv.slice(1);
@@ -598,7 +580,6 @@ function expand(
   }
 }
 
-/** Every simple command the script runs, nested ones included, in reading order. */
 export function analyze(
   script: string,
   depth = 0,

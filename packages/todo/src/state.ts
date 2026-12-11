@@ -1,5 +1,3 @@
-// The todo list as pure data: the actions on it, the text the model reads, and the widget lines.
-
 export interface TodoItem {
   id: number;
   text: string;
@@ -24,7 +22,6 @@ export interface TodoInput {
 
 export interface TodoOutcome {
   state: TodoState;
-  /** What happened, for the line after the counts. */
   message: string;
   error?: string;
 }
@@ -34,7 +31,6 @@ export function counts(todos: ReadonlyArray<TodoItem>): string {
   return `todo: ${todos.length - done} open, ${done} done (${todos.length} total)`;
 }
 
-/** The full list, counts first, then `message` when there is one: the text of every `todo` result. */
 export function listText(todos: ReadonlyArray<TodoItem>, message = ''): string {
   return [
     counts(todos),
@@ -47,7 +43,6 @@ function failure(state: TodoState, error: string): TodoOutcome {
   return { state, message: `Error: ${error}`, error };
 }
 
-/** Applies one action; never mutates `state`. */
 export function apply(state: TodoState, input: TodoInput): TodoOutcome {
   const text = input.text?.trim();
   if (input.action === 'list') {
@@ -91,7 +86,6 @@ export function apply(state: TodoState, input: TodoInput): TodoOutcome {
   return { state: { ...state, todos }, message: `Updated #${current.id}.` };
 }
 
-/** Replaces the open items with `steps`, after the done ones. */
 export function replaceOpen(
   state: TodoState,
   steps: ReadonlyArray<string>,
@@ -105,7 +99,6 @@ export function replaceOpen(
   return { todos: [...state.todos.filter((t) => t.done), ...added], nextId };
 }
 
-/** What `theme` styles; Pi's Theme provides both. */
 export interface WidgetTheme {
   fg(color: 'success' | 'muted', text: string): string;
   strikethrough(text: string): string;

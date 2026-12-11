@@ -1,6 +1,3 @@
-// The subagent tool in the built binary. The parent and its children are the same Agent, all driven by one Mock model:
-// a request that offers the `subagent` tool is the parent's, any other is a child's, and the child's task is the user
-// message ("Task: <name>").
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import {
@@ -37,10 +34,6 @@ const taskOf = (request: ChatRequest): string =>
 const toolResultOf = (request: ChatRequest): string | undefined =>
   request.messages.findLast((m) => m.role === 'tool')?.text;
 
-/**
- * The parent calls `subagent` with `args` once, then ends. A child runs `child(task, request)` on its first request and
- * then answers with what its tool call returned.
- */
 function script(
   args: JsonObject,
   child: (task: string) => Turn,
@@ -58,7 +51,6 @@ function script(
   };
 }
 
-/** Runs one prompt in JSON mode; returns the content items of the parent's `subagent` result. */
 async function runParent(
   turns: (request: ChatRequest) => Turn,
   setup?: (s: Sandbox) => Promise<void>,

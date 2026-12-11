@@ -1,5 +1,3 @@
-// The diagnostics tool in the built binary. A stand-in checker prints tsc-format output, so the case needs no TypeScript
-// install; the real output formats are covered by packages/tools/tests.
 import { dirname } from 'node:path';
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { createSandbox, startMockModel } from '../src/index.ts';
@@ -15,8 +13,7 @@ afterEach(async () => {
   model = undefined;
 });
 
-const FAKE_TSC = `// Reports one error in every .ts file it is asked about, like tsc --pretty false.
-console.log("src/a.ts(2,7): error TS2322: Type 'string' is not assignable to type 'number'.");
+const FAKE_TSC = `console.log("src/a.ts(2,7): error TS2322: Type 'string' is not assignable to type 'number'.");
 console.log("src/untouched.ts(1,1): error TS1005: ';' expected.");
 process.exit(2);
 `;

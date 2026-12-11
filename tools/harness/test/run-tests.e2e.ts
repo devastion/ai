@@ -1,5 +1,3 @@
-// The run_tests tool in the built binary. A stand-in runner writes a recorded vitest JSON report (one failing test, one
-// passing), so the case needs no vitest install; the real report formats are covered by packages/tools/tests.
 import { dirname } from 'node:path';
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import {
@@ -21,8 +19,7 @@ afterEach(async () => {
   model = undefined;
 });
 
-const FAKE_VITEST = `// Writes a vitest JSON report with one failing test to the --outputFile argument and records its argv.
-import { writeFileSync } from 'node:fs';
+const FAKE_VITEST = `import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 const outputFile = process.argv.find((a) => a.startsWith('--outputFile='))?.slice('--outputFile='.length);
 writeFileSync('argv.json', JSON.stringify({ argv: process.argv.slice(2) }));

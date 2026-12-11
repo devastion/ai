@@ -1,4 +1,3 @@
-// Test reports -> counts and failures: vitest's JSON reporter and pytest's JUnit XML.
 import { isObject, list, num, parseJson, str } from '../json.ts';
 export interface TestLocation {
   file: string;
@@ -7,9 +6,7 @@ export interface TestLocation {
 }
 
 export interface TestFailure {
-  /** The test file as the runner reported it (absolute for vitest, as pytest names it otherwise). */
   file: string;
-  /** The test's full name, suites and classes first. */
   test: string;
   message: string;
   location?: TestLocation;
@@ -19,18 +16,15 @@ export interface TestReport {
   passed: number;
   failed: number;
   skipped: number;
-  /** Test files that reported at least one test or failed to load. */
   files: number;
   failures: Array<TestFailure>;
 }
 
 const MAX_MESSAGE_CHARS = 600;
 const MAX_MESSAGE_LINES = 12;
-// ANSI escape sequences: the runners colour messages when they think a terminal is attached.
 // oxlint-disable-next-line no-control-regex
 const ANSI = /\u001B\[[0-9;]*[A-Za-z]/g;
 
-/** The message without colours, cut before the first stack frame, and bounded in lines and characters. */
 export function tidyMessage(raw: string): string {
   const lines: Array<string> = [];
   for (const line of raw.replaceAll(ANSI, '').split('\n')) {
@@ -45,7 +39,6 @@ export function tidyMessage(raw: string): string {
     : text;
 }
 
-/** The first stack frame inside `file`: "at <anything> (/path/file:4:40)" or "at /path/file:4:40". */
 function frameIn(stack: string, file: string): TestLocation | undefined {
   const at = stack.indexOf(`${file}:`);
   if (at === -1) {
@@ -77,7 +70,6 @@ export function parseVitestJson(json: string): TestReport | undefined {
     const file = str(result.name);
     const assertions = list(result.assertionResults);
     if (assertions.length === 0 && result.status === 'failed') {
-      // The file failed to load (import error, syntax error): no test ran.
       report.failures.push({
         file,
         test: '(the test file failed to run)',
@@ -139,7 +131,6 @@ function decodeEntities(text: string): string {
   );
 }
 
-/** The attributes of an XML tag, by name (a name the tag lacks reads as undefined). */
 function attributes(tag: string): Map<string, string> {
   const out = new Map<string, string>();
   for (const match of tag.matchAll(/([\w:.-]+)\s*=\s*"([^"]*)"/g)) {
@@ -148,7 +139,6 @@ function attributes(tag: string): Map<string, string> {
   return out;
 }
 
-/** The test file from a JUnit classname: the module path up to the first class segment ("tests.test_a.TestX"). */
 function fileOfClassname(classname: string): string {
   const parts: Array<string> = [];
   for (const part of classname.split('.')) {
@@ -192,7 +182,6 @@ export function parseJunitXml(xml: string): TestReport | undefined {
     report.failed += 1;
     const detail = attributes(outcome[2] ?? '');
     const body = decodeEntities(outcome[3] ?? '');
-    // The traceback ends with "path/to/file.py:LINE: ErrorName": where the failure was raised.
     const frames = [...body.matchAll(/^(\S+\.py):(\d+): /gm)];
     const last = frames.at(-1);
     const className = classname.split('.').find((part) => /^[A-Z]/.test(part));

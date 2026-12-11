@@ -1,4 +1,3 @@
-// The question tool in the built binary: print mode has no user, so the model is told to proceed on its assumption.
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { createSandbox, startMockModel } from '../src/index.ts';
 import type { MockModel, Sandbox } from '../src/index.ts';

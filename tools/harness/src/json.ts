@@ -1,4 +1,3 @@
-// JSON values parsed at the boundary, so callers never handle `any`.
 export type Json = string | number | boolean | null | Array<Json> | JsonObject;
 export interface JsonObject {
   [key: string]: Json;
@@ -8,7 +7,6 @@ export function isJsonObject(value: unknown): value is JsonObject {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-/** JSON.parse that throws unless the text holds an object. */
 export function parseObject(text: string): JsonObject {
   const value: unknown = JSON.parse(text);
   if (!isJsonObject(value)) {
@@ -25,7 +23,6 @@ export function arr(value: Json | undefined): Array<Json> {
   return Array.isArray(value) ? value : [];
 }
 
-/** The JSON objects of a JSONL stream (such as `--mode json` output); other lines are skipped. */
 export function parseJsonLines(text: string): Array<JsonObject> {
   return text
     .split('\n')

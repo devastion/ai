@@ -1,4 +1,3 @@
-// Test harness for the built agents: a scripted mock model and a clean-environment sandbox around the binary.
 export { startMockModel } from './mock-model.ts';
 export type {
   ChatMessage,

@@ -1,18 +1,10 @@
-// Deep-module enforcement for dependency-cruiser (`vp run lint:boundaries`, part of `vp run check`).
-//
-// Each workspace package under packages/ is a deep module: a lot of behaviour behind a small interface. Its entry
-// points are the files its package.json "exports" names (for an extension: src/index.ts and src/config.ts); every
-// other file is private to the package. Code elsewhere reaches a package only through its entry points, and a
-// package's own files, its tests included, import each other freely. Conventions: packages/README.md.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { posix } from 'node:path';
 import type { IConfiguration } from 'dependency-cruiser';
 
-/** Where packages live: one directory per package, each with a package.json. */
 const PACKAGES_ROOT = 'packages';
 const R = PACKAGES_ROOT;
 
-/** Every file an exports map names, through nested conditions. */
 function exportTargets(field: unknown): Array<string> {
   if (typeof field === 'string') {
     return [field];
@@ -43,7 +35,6 @@ const entryPoints = readdirSync(R, { withFileTypes: true })
       posix.join(R, dir.name, target),
     );
   });
-/** The entry points of every package, as one anchored pattern. */
 const ENTRY_POINTS = `^(${entryPoints.map(escapeRegExp).join('|')})$`;
 
 export default {
@@ -79,20 +70,8 @@ export default {
       from: {},
       to: { circular: true, viaOnly: { dependencyTypesNot: ['type-only'] } },
     },
-
-    // --- Layering (not enforced yet) ------------------------------------------------------------------------------
-    // The rules above control HOW a package is imported (through its entry points). Layering controls WHICH packages
-    // may depend on which, e.g. that @devastion/config depends on no other workspace package:
-    //
-    // {
-    //   name: 'config-depends-on-no-package',
-    //   severity: 'error',
-    //   from: { path: `^${R}/config/` },
-    //   to: { path: `^${R}/`, pathNot: `^${R}/config/` },
-    // },
   ],
   options: {
-    // Generated code and eval fixtures (sample projects, not workspace code).
     exclude: {
       path: String.raw`(^|/)(node_modules|dist|\.stage)/|^tools/evals/fixtures/`,
     },

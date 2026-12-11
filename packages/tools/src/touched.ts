@@ -1,5 +1,3 @@
-// The files write/edit changed in the current branch of the session, kept in the session so they survive /reload and
-// resume. The default target set of diagnostics and run_tests (together with the files git reports as changed).
 import type {
   ExtensionAPI,
   ExtensionContext,
@@ -8,7 +6,6 @@ import { normalizePath } from './diagnostics/targets.ts';
 
 const TOUCHED_ENTRY = 'tools-diagnostics-touched';
 
-/** Starts tracking; the returned set holds absolute paths and is updated in place. Call once per extension. */
 export function trackTouched(pi: ExtensionAPI): ReadonlySet<string> {
   const touched = new Set<string>();
 

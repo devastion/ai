@@ -1,4 +1,3 @@
-// The notify extension in the built binary: print mode has no terminal UI, so no escape sequence reaches stdout.
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { createSandbox, startMockModel } from '../src/index.ts';
 import type { MockModel, Sandbox } from '../src/index.ts';

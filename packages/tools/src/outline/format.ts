@@ -1,4 +1,3 @@
-// The outline text for the model: counts first, then the symbols (file) or one line per file (directory), bounded.
 import { relative } from 'node:path';
 import { countSymbols } from './parse.ts';
 import type { FileOutline, OutlineSymbol } from './parse.ts';

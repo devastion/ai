@@ -1,4 +1,3 @@
-// The agent answers and makes one exact edit.
 import { describe, expect, it } from 'vite-plus/test';
 import { fileEquals } from '../src/checks.ts';
 import { runEval, runNumbers } from '../src/run.ts';

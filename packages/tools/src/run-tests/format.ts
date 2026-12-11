@@ -1,4 +1,3 @@
-// The run_tests text for the model: counts first, then up to maxItems failures, then a truncation note.
 import { relative } from 'node:path';
 import type { TestFailure, TestReport } from './parse.ts';
 

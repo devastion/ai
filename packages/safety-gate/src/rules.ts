@@ -1,5 +1,3 @@
-// The built-in rules of the safety gate. Command rules see one simple command (src/shell.ts); path rules see one path
-// with its access. Rule ideas follow cc-safety-net (MIT, https://github.com/kenryu42/cc-safety-net); no code is copied.
 import { matchesGlob } from './glob.ts';
 import { commandName } from './shell.ts';
 import type { SimpleCommand } from './shell.ts';
@@ -28,9 +26,7 @@ export interface PathRule {
 }
 
 export interface PathContext {
-  /** The agent's user config dir (getConfigDir()). */
   configDir: string;
-  /** The project's agent config dir (<cwd>/<CONFIG_DIR_NAME>). */
   projectConfigDir: string;
 }
 
@@ -40,7 +36,6 @@ export function stricter(a: Action, b: Action): Action {
   return STRICTNESS[b] > STRICTNESS[a] ? b : a;
 }
 
-/** Whether `args` has a short flag (alone or combined, as in -rf) or a long flag (also as --name=value). */
 function hasFlag(
   args: ReadonlyArray<string>,
   short: string,
@@ -66,7 +61,6 @@ const GIT_OPTIONS_WITH_VALUE = new Set([
   '--config-env',
 ]);
 
-/** The git subcommand and its arguments, after git's global options. */
 function git(
   cmd: SimpleCommand,
 ): { sub: string; args: Array<string> } | undefined {
@@ -158,7 +152,6 @@ export const BUILTIN_COMMAND_RULES: ReadonlyArray<CommandRule> = [
             g.args.includes('--')
           );
         case 'restore':
-          // --staged alone only unstages; anything touching the worktree discards changes.
           return (
             !hasFlag(g.args, 'S', ['--staged']) ||
             hasFlag(g.args, 'W', ['--worktree'])
@@ -249,7 +242,6 @@ export const BUILTIN_COMMAND_RULES: ReadonlyArray<CommandRule> = [
       ) {
         return true;
       }
-      // A DELETE with no WHERE before the statement ends (at ";" or the end of the text).
       return [...text.matchAll(/\bdelete\s+from\s+[\w."`]+[^;]*/gi)].some(
         ([statement]) => !/\bwhere\b/i.test(statement),
       );
@@ -400,7 +392,6 @@ export function builtinPathRules(ctx: PathContext): Array<PathRule> {
   ];
 }
 
-/** Built-in rule id → its default action. */
 export const BUILTIN_DEFAULTS: ReadonlyMap<string, Action> = new Map<
   string,
   Action

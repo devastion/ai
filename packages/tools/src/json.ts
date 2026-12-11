@@ -1,4 +1,3 @@
-// Reading JSON that tools and scripts print: parsed into a checked type, with total accessors.
 export type Json = string | number | boolean | null | Array<Json> | JsonObject;
 export interface JsonObject {
   [key: string]: Json;
@@ -20,13 +19,11 @@ function isJson(value: unknown): value is Json {
   );
 }
 
-/** The JSON value in `text`, or undefined when it is not JSON. */
 export function parseJson(text: string): Json | undefined {
   try {
     const value: unknown = JSON.parse(text);
     return isJson(value) ? value : undefined;
   } catch {
-    // Not JSON: the caller reports the raw output instead.
     return undefined;
   }
 }

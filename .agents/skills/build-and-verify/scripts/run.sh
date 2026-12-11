@@ -1,8 +1,4 @@
 #!/usr/bin/env bash
-# Preflight, then vp install --frozen-lockfile, vp run check, scripts/build-bin.ts and scripts/verify-bin.ts (for every
-# agent in apps/agents/agent.config.ts, or the ones given). On a failure: the failing step, the end of its log, and the
-# matching entries of references/troubleshooting.md.
-# Usage: .agents/skills/build-and-verify/scripts/run.sh [--skip-install] [--agent <name>]...
 set -euo pipefail
 
 usage() { echo "usage: .agents/skills/build-and-verify/scripts/run.sh [--skip-install] [--agent <name>]..." >&2; }
@@ -28,7 +24,6 @@ LOGS="$ROOT/.stage/logs"
 mkdir -p "$LOGS"
 cd "$ROOT"
 
-# triage STEP LOG: what failed, the end of its log, and the troubleshooting entries whose `Match:` pattern is in it.
 triage() {
 	local step="$1" log="$2"
 	printf '\nFAIL %s (log: %s)\n--- last 40 lines ---\n' "$step" "$log"
@@ -45,7 +40,7 @@ triage() {
 	[[ -n "$found" ]] || echo "(none; see references/troubleshooting.md)"
 	exit 1
 }
-step() { # step NAME COMMAND...
+step() {
 	local name="$1" log="$LOGS/$1.log"
 	shift
 	printf '==> %s\n' "$name"
@@ -60,7 +55,6 @@ preflight() {
 		{ echo "Node.js $node_version is older than 22.19"; return 1; }
 }
 
-# The agents: a valid apps/agents/agent.config.ts.
 agents() {
 	node apps/agents/scripts/resolve-config.ts "${AGENT_ARGS[@]}" | tee "$LOGS/resolved.json"
 }

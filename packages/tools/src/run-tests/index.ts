@@ -1,4 +1,3 @@
-// The run_tests tool: runs the relevant tests with the project's runner and returns the failures compactly.
 import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import { getCacheDir } from '@earendil-works/pi-coding-agent';
@@ -13,7 +12,6 @@ import { parseJunitXml, parseVitestJson } from './parse.ts';
 import type { TestReport } from './parse.ts';
 import { buildCommand, chooseRunner } from './runners.ts';
 
-/** The most failures kept in a result's details (for rendering and scripts); the text is capped by maxItems. */
 const MAX_DETAILS = 200;
 const TAIL_CHARS = 1500;
 
@@ -40,7 +38,6 @@ const parameters = Type.Object({
 
 export interface RunTestsDetails {
   runner: string;
-  /** The command that ran, as argv; empty when none ran. */
   command: Array<string>;
   passed: number;
   failed: number;

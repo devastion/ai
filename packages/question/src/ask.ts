@@ -1,6 +1,3 @@
-// Asking one question through dialogs that work in the terminal and over RPC, and the text the model gets back.
-
-/** The two dialog methods the question needs; Pi's `ctx.ui` provides them. */
 export interface QuestionUi {
   select(
     title: string,
@@ -126,13 +123,11 @@ async function askMultiple(
   };
 }
 
-/** Asks the question and turns what the user did into the tool result. */
 export function ask(
   ui: QuestionUi,
   question: Question,
   signal?: AbortSignal,
 ): Promise<Reply> {
-  // Duplicates would share one menu label, so only the first could be picked.
   const options = [...new Set(question.options ?? [])];
   if (options.length === 0) {
     return askFreeText(ui, question, signal);

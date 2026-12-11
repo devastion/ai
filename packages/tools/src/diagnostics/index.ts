@@ -1,4 +1,3 @@
-// The diagnostics tool: runs the project's checkers and returns type and lint errors for the target files.
 import { statSync } from 'node:fs';
 import { extname, resolve } from 'node:path';
 import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
@@ -12,7 +11,6 @@ import { runChecker } from './run.ts';
 import type { CheckerRun } from './run.ts';
 import { isTarget, targetFiles } from './targets.ts';
 
-/** The most diagnostics kept in a result's details (for rendering and scripts); the text is capped by maxItems. */
 const MAX_DETAILS = 500;
 
 const parameters = Type.Object({

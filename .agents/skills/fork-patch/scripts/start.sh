@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# Starts a fork patch: appends the patches/README.md entry for a new id (templates/patch-entry.md), then prepares Pi for
-# editing with `vp pm patch`, which applies the current patch, and prints the folder to edit.
-# Usage: .agents/skills/fork-patch/scripts/start.sh <id>     <id>: kebab-case, e.g. xdg-dirs; an existing id edits it
 set -euo pipefail
 
 usage() { echo 'usage: .agents/skills/fork-patch/scripts/start.sh <id>' >&2; }

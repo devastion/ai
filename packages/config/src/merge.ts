@@ -30,7 +30,6 @@ function isJsonValue(value: unknown): value is JsonValue {
   return false;
 }
 
-/** JSON.parse, typed: throws a SyntaxError on invalid JSON. */
 export function parseJson(text: string): JsonValue {
   const value: unknown = JSON.parse(text);
   if (!isJsonValue(value)) {
@@ -39,13 +38,11 @@ export function parseJson(text: string): JsonValue {
   return value;
 }
 
-/** A JSON copy of a value: drops functions and undefined, as writing it to a file would. */
 export function toJson(value: unknown): JsonValue {
   const text = JSON.stringify(value);
   return text === undefined ? null : parseJson(text);
 }
 
-/** Deep-merges `override` over `base`: objects merge, everything else (arrays included) replaces. Inputs are not changed. */
 export function deepMerge(
   base: JsonValue,
   override: JsonValue | undefined,

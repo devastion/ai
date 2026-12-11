@@ -1,4 +1,3 @@
-// What an agent did in one JSON-mode run: its tool calls with their results, its final text and its usage.
 import { arr, isJsonObject, str } from '@devastion/harness';
 import type { Json, JsonObject } from '@devastion/harness';
 
@@ -12,7 +11,6 @@ export interface ToolCallRecord {
 
 export interface Transcript {
   toolCalls: Array<ToolCallRecord>;
-  /** The text of the last assistant message. */
   finalText: string;
   usage: { input: number; output: number; totalTokens: number; cost: number };
 }

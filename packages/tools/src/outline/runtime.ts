@@ -1,5 +1,3 @@
-// Which runtimes can outline this project's files, and the scripts they run. TS/JS: the project's own node with
-// `typescript` in a node_modules directory at or above the working directory. Python: `uv run python` in a uv project.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { delimiter, dirname, join } from 'node:path';
 import { getDataDir } from '@earendil-works/pi-coding-agent';
@@ -12,7 +10,6 @@ export interface Runtimes {
   python: boolean;
 }
 
-/** File extensions by language. */
 export const EXTENSIONS: Readonly<Record<Language, ReadonlyArray<string>>> = {
   js: ['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs'],
   python: ['.py'],
@@ -55,7 +52,6 @@ export function languageOf(extension: string): Language | undefined {
   );
 }
 
-/** Writes `source` to `<data dir>/extensions/tools/outline/<file>` unless the file already holds exactly it. */
 function installScript(file: string, source: string): string {
   const dir = join(getDataDir(), 'extensions', 'tools', 'outline');
   const path = join(dir, file);
@@ -64,7 +60,6 @@ function installScript(file: string, source: string): string {
   try {
     current = readFileSync(path, 'utf8');
   } catch {
-    // Not written yet.
     current = undefined;
   }
   if (current !== source) {
@@ -73,7 +68,6 @@ function installScript(file: string, source: string): string {
   return path;
 }
 
-/** The argv that runs the outline script of `language` on `files`, after installing the script. */
 export function outlineCommand(
   language: Language,
   files: ReadonlyArray<string>,

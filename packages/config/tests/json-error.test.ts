@@ -14,7 +14,6 @@ describe('locateJsonError', () => {
   });
 
   it('skips a leading byte-order mark instead of reporting it', () => {
-    // The mark is part of the text, so it counts as column 1.
     expect(locateJsonError('\uFEFF{"a": 1,}')).toMatchObject({
       line: 1,
       column: 10,

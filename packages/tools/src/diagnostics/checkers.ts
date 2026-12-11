@@ -1,17 +1,12 @@
-// The built-in checkers: when each applies to a project, its command, and which target files it takes.
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { CheckerName } from '../config.ts';
 
 export interface CheckerSpec {
   name: CheckerName;
-  /** File extensions the checker reports on. */
   extensions: ReadonlyArray<string>;
-  /** Whether target files are appended to the command; tsc checks the whole project and is filtered instead. */
   takesFiles: boolean;
-  /** Whether the project is set up for this checker. */
   detect(cwd: string): boolean;
-  /** The default command, as argv. */
   command(cwd: string): Array<string>;
 }
 
@@ -33,12 +28,10 @@ function pyprojectTable(cwd: string, tool: string): boolean {
       `[tool.${tool}`,
     );
   } catch {
-    // No pyproject.toml: the checker's own config file decides.
     return false;
   }
 }
 
-/** Python tools run through uv when the project uses it, so they resolve from the project's environment. */
 function python(cwd: string, ...argv: Array<string>): Array<string> {
   return has(cwd, 'uv.lock') ? ['uv', 'run', ...argv] : argv;
 }

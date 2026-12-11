@@ -1,5 +1,3 @@
-// The target files of a diagnostics call: the model's paths, else the files write/edit changed this session plus the
-// files git reports as changed.
 import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -20,7 +18,6 @@ function git(
   });
 }
 
-/** Changed, added and untracked files from `git status`, as absolute paths; none outside a repository. */
 export async function gitChangedFiles(cwd: string): Promise<Array<string>> {
   const top = (await git(cwd, ['rev-parse', '--show-toplevel']))?.trim();
   const status = await git(cwd, [
@@ -40,7 +37,6 @@ export async function gitChangedFiles(cwd: string): Promise<Array<string>> {
       continue;
     }
     const code = new Set(entry.slice(0, 2));
-    // Renames and copies are followed by their source path.
     if (code.has('R') || code.has('C')) {
       i += 1;
     }
@@ -55,7 +51,6 @@ export function normalizePath(path: string, cwd: string): string {
   return resolve(cwd, path.startsWith('@') ? path.slice(1) : path);
 }
 
-/** Whether `file` is one of `targets` or inside one of them (a target may be a directory). */
 export function isTarget(
   file: string,
   targets: ReadonlyArray<string>,

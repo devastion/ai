@@ -1,10 +1,3 @@
-// Runs one eval case: copies its fixture into a fresh workspace, runs the built agent once in JSON mode against a real
-// model, runs the case's checks, and writes the result to tools/evals/.eval/<run id>/<case>.<n>.json.
-//
-// Isolation (EVAL_ISOLATION): `docker` (default) runs setup, agent and checks in a fresh container with only the
-// workspace, a temporary HOME and the agent's dist directory (read-only) mounted; it needs a Linux build of the agent.
-// `local` runs them on this machine with a temporary HOME and an explicit environment: the agent's bash tool then runs
-// on the host, behind the safety gate only. Use it knowingly.
 import { spawn } from 'node:child_process';
 import {
   cpSync,
@@ -24,15 +17,10 @@ import { readTranscript } from './transcript.ts';
 import type { Transcript } from './transcript.ts';
 
 export interface EvalCase {
-  /** Kebab-case id: the fixture directory under tools/evals/fixtures/ and the result file name. */
   name: string;
   prompt: string;
-  /** Shell commands run in the workspace before the agent, e.g. `npm ci`. Install into the workspace: checks run in a
-   * fresh container that sees only the workspace. */
   setup?: ReadonlyArray<string>;
-  /** The user `extensions.json` for the run. */
   extensions?: JsonObject;
-  /** The `mcpServers` of the user `mcp.json` for the run. */
   mcpServers?: JsonObject;
   checks: ReadonlyArray<Check>;
 }
@@ -52,13 +40,11 @@ export interface EvalResult {
   usage: Transcript['usage'];
   finalText: string;
   stderr: string;
-  /** The end of the setup commands' output, when the case has setup. */
   setupLog?: string;
 }
 
 const EVALS_DIR = join(import.meta.dirname, '..');
 const SETUP_LOG = '.eval-setup.log';
-/** The most characters of model or process output kept in a result. */
 const TAIL = 4000;
 const RUN_ID =
   process.env.EVAL_RUN_ID ?? new Date().toISOString().replaceAll(/[:.]/g, '-');
@@ -73,7 +59,6 @@ interface Settings {
   agent?: string;
 }
 
-/** The run's settings from EVAL_* variables; throws with what to set when one is missing. */
 export function settings(): Settings {
   const provider = process.env.EVAL_PROVIDER?.trim();
   const model = process.env.EVAL_MODEL?.trim();
@@ -103,7 +88,6 @@ export function settings(): Settings {
   };
 }
 
-/** The end of a file (TAIL characters); empty when it does not exist. */
 function readTail(file: string): string {
   return existsSync(file) ? readFileSync(file, 'utf8').slice(-TAIL) : '';
 }
@@ -177,7 +161,6 @@ export async function runEval(
     const home = join(root, 'home');
     cpSync(fixture, workspace, { recursive: true });
     await mkdir(join(home, agent.configDir), { recursive: true, mode: 0o700 });
-    // A custom provider (a local or proxy endpoint) is defined in models.json, as for any agent.
     if (process.env.EVAL_MODELS_JSON) {
       cpSync(
         process.env.EVAL_MODELS_JSON,
@@ -211,7 +194,6 @@ export async function runEval(
       EVAL_PROMPT: evalCase.prompt,
     };
 
-    // One command in the run's environment: `sh -c script` in the container, or on the host in the workspace.
     const inEnv = (script: string): Promise<Proc> => {
       if (s.isolation === 'local') {
         return exec('sh', ['-c', script], {
@@ -314,7 +296,6 @@ export async function runEval(
   }
 }
 
-/** The run numbers for EVAL_RUNS (default 1), for `it.each`. */
 export function runNumbers(): Array<number> {
   const runs = Math.max(1, Number(process.env.EVAL_RUNS ?? '1') || 1);
   return Array.from({ length: runs }, (_, i) => i + 1);

@@ -110,7 +110,6 @@ describe('definition loading', () => {
       prompt: 'injected prompt',
     });
 
-    // The extension passes no project directory when `ctx.isProjectTrusted()` is false.
     const definitions = loadDefinitions({
       bundled,
       userDir: join(root, 'user'),
@@ -243,7 +242,6 @@ function contextWith(spawn: Spawner): RunContext {
   };
 }
 
-/** A child that answers with `text` after a tick. */
 function answering(text: string, seen: Array<ChildInvocation> = []): Spawner {
   return async (invocation, { onEvent }) => {
     seen.push(invocation);
@@ -279,9 +277,7 @@ describe('running Subagents', () => {
       jobs,
       contextWith(answering('found it', seen)),
       4,
-      () => {
-        // progress is not under test
-      },
+      () => {},
     );
 
     const args = seen[0]?.args ?? [];
@@ -313,9 +309,7 @@ describe('running Subagents', () => {
       task,
     }));
 
-    const records = await runAll(jobs, contextWith(spawn), 2, () => {
-      // progress is not under test
-    });
+    const records = await runAll(jobs, contextWith(spawn), 2, () => {});
 
     expect(peak).toBe(2);
     expect(records.map((r) => r.output)).toStrictEqual([
@@ -337,9 +331,7 @@ describe('running Subagents', () => {
         [{ definition: definition('scout'), task: 'go' }],
         contextWith(() => Promise.resolve(exit)),
         1,
-        () => {
-          // progress is not under test
-        },
+        () => {},
       );
       expect(record?.status).toBe('failed');
       expect(itemText(record)).toContain(`[scout] go\nERROR: The Subagent`);
@@ -362,9 +354,7 @@ describe('running Subagents', () => {
       [{ definition: definition('scout'), task: 'go' }],
       contextWith(modelError),
       1,
-      () => {
-        // progress is not under test
-      },
+      () => {},
     );
     expect(itemText(record)).toContain('rate limited');
   });
@@ -379,9 +369,7 @@ describe('running Subagents', () => {
       [{ definition: definition('scout'), task: 'go' }],
       contextWith(answering(long)),
       1,
-      () => {
-        // progress is not under test
-      },
+      () => {},
     );
 
     const text = itemText(record);

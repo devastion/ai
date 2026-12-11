@@ -1,4 +1,3 @@
-// The docs site. scripts/gen-pages.ts writes site.json and extensions/ first (`vp run @devastion/docs#build`).
 import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vitepress';
 
@@ -12,7 +11,6 @@ interface Site {
   extensions: Array<string>;
 }
 
-/** The data scripts/gen-pages.ts wrote, checked. */
 function readSite(value: unknown): Site {
   if (
     typeof value === 'object' &&
@@ -55,7 +53,6 @@ const parsed: unknown = JSON.parse(
 );
 const site = readSite(parsed);
 
-// Pages name the agent through placeholders, never literally: `%agent%` and so on, replaced in every page, code included.
 const placeholders = new Map([
   ['%agent%', site.agent.name],
   ['%configDir%', site.agent.configDir],
@@ -67,7 +64,6 @@ const placeholder = new RegExp([...placeholders.keys()].join('|'), 'g');
 export default defineConfig({
   title: site.agent.name,
   description: `Documentation of the ${site.agent.name} coding agent`,
-  // Served as a GitHub project page: https://<owner>.github.io/<repo>/.
   base: '/ai/',
   cleanUrls: true,
   lastUpdated: true,
@@ -107,6 +103,8 @@ export default defineConfig({
         text: 'Development',
         items: [
           { text: 'Setup and build', link: '/development/' },
+          { text: 'Build and scripts', link: '/development/build' },
+          { text: 'Extension internals', link: '/development/internals' },
           { text: 'Packages', link: '/development/packages' },
           { text: 'Config library', link: '/development/config' },
           { text: 'Fork patches', link: '/development/fork-patches' },

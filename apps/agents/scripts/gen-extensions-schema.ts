@@ -1,7 +1,3 @@
-// Generates an agent's extensions.schema.json: the JSON Schema of extensions.json, for editors. One property per shipped
-// first-party extension (its TypeBox schema, every property optional, since each file holds overrides), plus $schema.
-// Imports only each extension's src/config.ts, never Pi.
-// Usage: node apps/agents/scripts/gen-extensions-schema.ts --agent <name> --out <file>
 import { writeFileSync } from 'node:fs';
 import { isJsonObject, toJson } from '@devastion/config';
 import type { JsonObject, JsonValue, ResolvedAgent } from '@devastion/config';
@@ -10,12 +6,10 @@ import { parseArgs, runMain, ScriptError } from './cli.ts';
 import { loadAgents, loadExtensionModules } from './resolve-config.ts';
 import type { ExtensionModule } from './resolve-config.ts';
 
-/** Whether a generated schema (such as extensions.schema.json) accepts `value`, checked by TypeBox. */
 export function schemaAccepts(schema: JsonObject, value: JsonValue): boolean {
   return Value.Check(schema, value);
 }
 
-/** A copy of `schema` without `required`, at every level: an extensions.json layer may set any subset of options. */
 function partial(schema: JsonValue): JsonValue {
   if (Array.isArray(schema)) {
     return schema.map((item) => partial(item));
@@ -26,7 +20,6 @@ function partial(schema: JsonValue): JsonValue {
   const result: JsonObject = {};
   for (const [key, value] of Object.entries(schema)) {
     if (key === 'properties' && isJsonObject(value)) {
-      // Option names, not keywords: an option may itself be called `required`.
       result[key] = Object.fromEntries(
         Object.entries(value).map(([name, item]) => [name, partial(item)]),
       );
@@ -37,7 +30,6 @@ function partial(schema: JsonValue): JsonValue {
   return result;
 }
 
-/** Writes an agent's extensions.schema.json to `out`; `modules` from loadExtensionModules. */
 export function writeExtensionsSchema(
   agent: ResolvedAgent,
   modules: ReadonlyMap<string, ExtensionModule>,

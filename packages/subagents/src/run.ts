@@ -1,5 +1,3 @@
-// Running Subagents: the child's command line, folding its JSON-mode events into a run record, and a pool that keeps at
-// most `maxParallel` children running. Starting the child process is behind `Spawner`, so tests can use a fake.
 import type { ChildEvent } from './events.ts';
 import { childTools, FORBIDDEN_TOOLS, keepsMcp } from './child-tools.ts';
 import type { SubagentDefinition } from './definitions.ts';
@@ -17,24 +15,18 @@ export interface Usage {
 
 export type RunStatus = 'pending' | 'running' | 'completed' | 'failed';
 
-/** One Subagent run, as the parent model and the user see it. */
 export interface RunRecord {
   definition: string;
   task: string;
   status: RunStatus;
-  /** What the Subagent did last, for the progress display. */
   lastActivity: string;
-  /** The Subagent's final message. */
   output: string;
-  /** Why the run failed. */
   error: string | undefined;
-  /** The `--model` the child got; undefined: its own default. */
   model: string | undefined;
   usage: Usage;
 }
 
 export interface ChildInvocation {
-  /** Command-line arguments after the binary. */
   args: Array<string>;
   cwd: string;
   env: Record<string, string>;
@@ -49,7 +41,6 @@ export interface ChildExit {
   stderr: string;
 }
 
-/** Starts the child, calls `onEvent` with each JSON line of its stdout, and resolves when it has exited. */
 export type Spawner = (
   invocation: ChildInvocation,
   options: {
@@ -63,12 +54,9 @@ export interface RunContext {
   spawn: Spawner;
   cwd: string;
   env: Record<string, string>;
-  /** Names of every tool the Agent has. */
   availableTools: ReadonlyArray<string>;
-  /** `provider/model` of the session, for definitions that name no model or an unmapped alias. */
   sessionModel: string | undefined;
   aliases: ModelAliases;
-  /** Whether the project's own files are trusted; the child gets the same decision. */
   projectTrusted: boolean;
   timeoutMs: number;
   signal: AbortSignal | undefined;
@@ -105,7 +93,6 @@ export function newRecord(job: Job): RunRecord {
   };
 }
 
-/** The command-line arguments of the child for `job`. */
 export function childArgs(job: Job, context: RunContext): Array<string> {
   const { definition } = job;
   const tools = childTools(definition.tools, context.availableTools);
@@ -122,7 +109,6 @@ export function childArgs(job: Job, context: RunContext): Array<string> {
     '--offline',
     context.projectTrusted ? '--approve' : '--no-approve',
     ...(model === undefined ? [] : ['--model', model]),
-    // An explicit allowlist: the child is never trusted to filter its own tools.
     ...(tools.length > 0 ? ['--tools', tools.join(',')] : ['--no-tools']),
     '--exclude-tools',
     FORBIDDEN_TOOLS.join(','),
@@ -145,13 +131,11 @@ function previewArgs(args: unknown): string {
   return text.length > 60 ? `${text.slice(0, 60)}…` : text;
 }
 
-/** What the child said about how it stopped, from its last assistant message. */
 interface Stop {
   reason: string | undefined;
   error: string | undefined;
 }
 
-/** Folds one event of the child into `record`; returns the child's reported stop when the event has one. */
 function applyEvent(record: RunRecord, event: ChildEvent): Stop | undefined {
   if (event.type === 'tool_execution_start') {
     record.lastActivity = `${event.toolName} ${previewArgs(event.args)}`.trim();
@@ -205,7 +189,6 @@ function failure(
   return undefined;
 }
 
-/** Runs one Subagent; `onChange` is called whenever `record` changes. */
 export async function runOne(
   job: Job,
   context: RunContext,
@@ -258,7 +241,6 @@ export async function runOne(
   onChange();
 }
 
-/** Runs every job with at most `maxParallel` children at once; the records come back in job order. */
 export async function runAll(
   jobs: ReadonlyArray<Job>,
   context: RunContext,

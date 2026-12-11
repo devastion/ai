@@ -1,4 +1,3 @@
-// The todo list in the built binary: what one run adds is still there when the session is resumed.
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { createSandbox, startMockModel } from '../src/index.ts';
 import type { MockModel, Sandbox } from '../src/index.ts';

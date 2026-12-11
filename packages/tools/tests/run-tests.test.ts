@@ -4,8 +4,6 @@ import { parseJunitXml, parseVitestJson } from '../src/run-tests/parse.ts';
 import { buildCommand, specOf } from '../src/run-tests/runners.ts';
 import type { CommandRequest } from '../src/run-tests/runners.ts';
 
-// Recorded from `vp test run --includeTaskLocation --reporter=json` (vitest 5): one failing test, one passing test and a
-// file that cannot be imported. Stack frames trimmed.
 const VITEST_JSON = JSON.stringify({
   numTotalTestSuites: 3,
   numPassedTestSuites: 0,
@@ -52,8 +50,6 @@ const VITEST_JSON = JSON.stringify({
   ],
 });
 
-// Recorded from `pytest -q --junitxml=...` (pytest 9): a failing assert with a message, a passing test and a failing
-// parametrized case.
 const JUNIT_XML = `<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="1" tests="5" time="0.023"><testcase classname="tests.test_a" name="test_ok" time="0.000" /><testcase classname="tests.test_a" name="test_bad" time="0.000"><failure message="AssertionError: x should be two&#10;assert 1 == 2">def test_bad():
         x = 1
 &gt;       assert x == 2, "x should be two"

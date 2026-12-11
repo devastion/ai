@@ -1,5 +1,3 @@
-// Parsers for each checker's machine-readable output. Each returns diagnostics with file paths as the checker wrote
-// them (relative to the working directory, or absolute); unparseable input yields no diagnostics, never an exception.
 import type { CheckerName } from '../config.ts';
 
 export interface Diagnostic {
@@ -38,7 +36,6 @@ function parse(text: string): Json | undefined {
     const value: unknown = JSON.parse(text);
     return isJson(value) ? value : undefined;
   } catch {
-    // A checker that crashed prints text, not JSON: the caller reports its raw output.
     return undefined;
   }
 }
@@ -69,7 +66,6 @@ function severity(value: Json | undefined): 'error' | 'warning' {
     : 'warning';
 }
 
-/** `file(line,col): error TS1234: message`, one per line (`tsc --pretty false`). */
 export function parseTsc(output: string): Array<Diagnostic> {
   const out: Array<Diagnostic> = [];
   for (const line of output.split('\n')) {
@@ -91,7 +87,6 @@ export function parseTsc(output: string): Array<Diagnostic> {
   return out;
 }
 
-/** `oxlint --format json`: `{ diagnostics: [{ message, code, severity, filename, labels: [{ span: { line, column } }] }] }`. */
 export function parseOxlint(output: string): Array<Diagnostic> {
   const root = parse(output);
   return list(isObject(root) ? root.diagnostics : undefined).map((d) => {
@@ -108,7 +103,6 @@ export function parseOxlint(output: string): Array<Diagnostic> {
   });
 }
 
-/** `eslint --format json`: `[{ filePath, messages: [{ ruleId, severity, message, line, column }] }]`. */
 export function parseEslint(output: string): Array<Diagnostic> {
   return list(parse(output)).flatMap((file) =>
     list(file.messages).map((m) => ({
@@ -123,7 +117,6 @@ export function parseEslint(output: string): Array<Diagnostic> {
   );
 }
 
-/** `ruff check --output-format json`: `[{ code, message, filename, location: { row, column } }]`. */
 export function parseRuff(output: string): Array<Diagnostic> {
   return list(parse(output)).map((d) => ({
     file: str(d.filename),
@@ -136,7 +129,6 @@ export function parseRuff(output: string): Array<Diagnostic> {
   }));
 }
 
-/** `pyright --outputjson`: `{ generalDiagnostics: [{ file, severity, message, rule, range: { start: { line, character } } }] }` (0-based). */
 export function parsePyright(output: string): Array<Diagnostic> {
   const root = parse(output);
   return list(isObject(root) ? root.generalDiagnostics : undefined)
@@ -158,7 +150,6 @@ export function parsePyright(output: string): Array<Diagnostic> {
     });
 }
 
-/** `ty check --output-format concise`: `file:line:col: error[rule] message`. */
 export function parseTy(output: string): Array<Diagnostic> {
   const out: Array<Diagnostic> = [];
   for (const line of output.split('\n')) {

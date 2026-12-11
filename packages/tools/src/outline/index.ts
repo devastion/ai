@@ -1,6 +1,3 @@
-// The outline tool: the symbols of a file or directory with line ranges, so the model reads only the part it needs.
-// TS/JS are outlined by the project's own `typescript` under its own node, Python by `ast` under `uv run python`
-// (src/outline/runtime.ts); the tool is registered only when a runtime exists for the working directory.
 import { readdirSync, statSync } from 'node:fs';
 import { extname, join, relative } from 'node:path';
 import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
@@ -15,7 +12,6 @@ import { detectRuntimes, languageOf, outlineCommand } from './runtime.ts';
 import type { Language, Runtimes } from './runtime.ts';
 
 const TOOL_NAME = 'outline';
-/** The most files outlined for one directory. */
 const MAX_FILES = 500;
 const SKIPPED_DIRECTORIES = new Set([
   'node_modules',
@@ -39,9 +35,7 @@ export interface OutlineDetails {
   files: Array<{
     file: string;
     symbolCount: number;
-    /** Names of the top-level exported symbols. */
     exports: Array<string>;
-    /** For a single file: its symbols with line ranges. */
     symbols?: Array<OutlineSymbol>;
     error?: string;
   }>;
@@ -211,8 +205,6 @@ export function registerOutline(
     pi.setActiveTools(now ? [...active, TOOL_NAME] : active);
   };
 
-  // The tool is registered when a session starts in a directory with a runtime, and hidden again when a later session
-  // (resume, new) starts in one without.
   pi.on('session_start', (_event, ctx) => {
     const runtimes = detectRuntimes(ctx.cwd);
     const usable = runtimes.js || runtimes.python;

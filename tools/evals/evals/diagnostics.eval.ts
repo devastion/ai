@@ -1,4 +1,3 @@
-// Given a type error, the agent uses the diagnostics tool and leaves the project type-checking.
 import { describe, expect, it } from 'vite-plus/test';
 import { commandSucceeds, toolCalled } from '../src/checks.ts';
 import { runEval, runNumbers } from '../src/run.ts';

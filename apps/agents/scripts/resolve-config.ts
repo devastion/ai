@@ -1,7 +1,3 @@
-// Validates apps/agents/agent.config.ts and prints the resolved agents as JSON: each agent merged over the defaults,
-// with its extensions' package names and complete extension settings. The only file that knows the config's path.
-// Usage: node apps/agents/scripts/resolve-config.ts [--agent <name>]...
-// Run with plain `node` (type stripping): workspace packages are linked, not copied, so their .ts is outside node_modules.
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
@@ -23,7 +19,6 @@ import config from '../agent.config.ts';
 import { parseArgs, ROOT, runMain, ScriptError } from './cli.ts';
 
 export const PLUGINS_DIR = join(ROOT, 'packages/plugins');
-/** The config file: the same path as the import above. */
 export const CONFIG_FILE = join(import.meta.dirname, '../agent.config.ts');
 
 export interface Resolved {
@@ -35,7 +30,6 @@ export interface ExtensionModule {
   packageName: string;
   name: string;
   schema: TObject;
-  /** The config module, as an absolute path. */
   configPath: string;
 }
 
@@ -52,7 +46,6 @@ function pluginDependencies(): Array<string> {
     : [];
 }
 
-/** Each first-party extension's `src/config.ts` (`<package>/config`), resolved through the plugins package. */
 export async function loadExtensionModules(
   scope: string,
 ): Promise<Map<string, ExtensionModule>> {
@@ -66,7 +59,7 @@ export async function loadExtensionModules(
     try {
       configPath = require.resolve(`${packageName}/config`);
     } catch {
-      continue; // No "./config" export: resolveAgents reports it if an agent ships the extension.
+      continue;
     }
     const mod: unknown = await import(pathToFileURL(configPath).href);
     const shortName = packageName.slice(scope.length + 1);
@@ -101,7 +94,6 @@ function scopeOf(raw: JsonObject | undefined): string {
   return scope;
 }
 
-/** The resolved config; `only` filters the agents by name (each must exist). */
 export async function loadAgents(
   only: ReadonlyArray<string> = [],
 ): Promise<Resolved> {

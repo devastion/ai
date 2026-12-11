@@ -14,7 +14,6 @@ afterAll(() => {
   rmSync(scripts, { recursive: true, force: true });
 });
 
-/** Runs an outline script the way the tool does, in the fixture directory (typescript resolves from the repo). */
 async function outline(
   command: string,
   script: string,

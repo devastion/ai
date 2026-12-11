@@ -1,7 +1,3 @@
-// The shell commands plan mode lets the model run: an allowlist of read-only ones. Conservative on purpose: whatever it
-// cannot read with certainty (substitutions, redirects to files, interpreters, flags that write or execute) is refused.
-
-/** Commands that only read, whatever their arguments (flags that write or run programs are listed below). */
 const READ_ONLY = new Set([
   'cat',
   'head',
@@ -46,7 +42,6 @@ const READ_ONLY = new Set([
   'bat',
 ]);
 
-/** Per command, the flags that make it write a file or run another program. */
 const WRITING_OR_RUNNING_FLAGS = new Map<string, ReadonlySet<string>>([
   ['sort', new Set(['-o', '--output', '--compress-program'])],
   ['tree', new Set(['-o'])],
@@ -56,10 +51,6 @@ const WRITING_OR_RUNNING_FLAGS = new Map<string, ReadonlySet<string>>([
   ['file', new Set(['-C', '--compile'])],
 ]);
 
-/**
- * Whether `arg` uses one of `flags`: a long flag alone or as `--name=value`, a short flag anywhere in a group of short
- * flags or with an attached value (`-uo`, `-oout.txt`). Conservative: a value that merely contains the letter counts.
- */
 function usesFlag(arg: string, flags: ReadonlySet<string>): boolean {
   if (arg.startsWith('--')) {
     return flags.has(arg.split('=')[0] ?? arg);
@@ -139,7 +130,6 @@ function isReadOnlySegment(segment: string): boolean {
     const forbidden = WRITING_OR_RUNNING_FLAGS.get(command);
     const writes =
       forbidden !== undefined && args.some((a) => usesFlag(a, forbidden));
-    // `uniq input output` writes `output`.
     const uniqWrites =
       command === 'uniq' && args.filter((a) => !a.startsWith('-')).length > 1;
     return !writes && !uniqWrites;
@@ -160,7 +150,6 @@ function isReadOnlySegment(segment: string): boolean {
   return false;
 }
 
-/** Whether every command in `command` is on the read-only allowlist. */
 export function isReadOnlyCommand(command: string): boolean {
   const trimmed = command.trim();
   if (trimmed === '' || /\$\(|`|<\(|>\(|<<|\$\{/.test(trimmed)) {

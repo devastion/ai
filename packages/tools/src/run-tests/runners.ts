@@ -1,5 +1,3 @@
-// The built-in test runners: when each applies to a project and the argv that runs the wanted tests and writes a
-// machine-readable report. Model input only ever becomes argv elements, never shell text.
 import { existsSync, readFileSync } from 'node:fs';
 import { extname, isAbsolute, join, relative, resolve } from 'node:path';
 import type { RunnerName } from '../config.ts';
@@ -9,9 +7,7 @@ export type ReportFormat = 'vitest-json' | 'junit-xml';
 export interface RunnerSpec {
   name: RunnerName;
   report: ReportFormat;
-  /** Whether the project is set up for this runner. */
   detect(cwd: string): boolean;
-  /** The default command, as argv, before the arguments that select tests. */
   command(cwd: string): Array<string>;
 }
 
@@ -39,7 +35,6 @@ function readText(path: string): string {
   try {
     return readFileSync(path, 'utf8');
   } catch {
-    // The file is absent or unreadable: it names no runner.
     return '';
   }
 }
@@ -57,7 +52,6 @@ function pytestConfigured(cwd: string): boolean {
   );
 }
 
-/** In detection order: vp wraps vitest, so it comes first. */
 export const RUNNER_SPECS: ReadonlyArray<RunnerSpec> = [
   {
     name: 'vp',
@@ -98,7 +92,6 @@ export function specOf(name: RunnerName): RunnerSpec {
   return spec;
 }
 
-/** The runner for a call: the model's choice, else the option, else one that fits the paths, else the first detected. */
 export function chooseRunner(
   cwd: string,
   wanted: RunnerName | 'auto' | undefined,
@@ -124,15 +117,10 @@ function isPythonPath(path: string): boolean {
 
 export interface CommandRequest {
   cwd: string;
-  /** Test files, directories or (pytest) node ids; empty: the runner's default selection. */
   paths: ReadonlyArray<string>;
-  /** Test names to run, matched literally. */
   tests: ReadonlyArray<string>;
-  /** The changed files vitest's `related` mode starts from when no path is given. */
   changed: ReadonlyArray<string>;
-  /** Replaces the built-in command (a user option). */
   override: ReadonlyArray<string> | undefined;
-  /** Where the runner writes its report. */
   reportFile: string;
 }
 
@@ -148,11 +136,9 @@ function relativePath(cwd: string, path: string): string {
   const file = path.startsWith('@') ? path.slice(1) : path;
   const absolute = isAbsolute(file) ? file : resolve(cwd, file);
   const relativeToCwd = relative(cwd, absolute) || '.';
-  // `./-p` would otherwise reach the runner as the option `-p` (see optionLike).
   return relativeToCwd.startsWith('-') ? `./${relativeToCwd}` : relativeToCwd;
 }
 
-/** A leading "-" would make the runner read the value as an option (`-p <plugin>` loads code). */
 function optionLike(values: ReadonlyArray<string>): string | undefined {
   return values.find((value) => value.startsWith('-'));
 }

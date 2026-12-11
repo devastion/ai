@@ -1,5 +1,3 @@
-// Plan mode in the built binary: with --plan (print mode has no /plan) a scripted write call is refused and nothing is
-// written.
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vite-plus/test';

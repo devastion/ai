@@ -1,8 +1,3 @@
-// The outline scripts, as source text: the extension writes them into its data dir and runs them with the project's own
-// node (which loads the project's `typescript`) or `uv run python`. `typescript` is deliberately not compiled into the
-// agent (9 MB). Both print {"files": [{"file", "symbols": [{"name", "kind", "exported", "start", "end", "children"?}],
-// "error"?}]} for the files named on the command line.
-
 export const TS_OUTLINE = String.raw`import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';

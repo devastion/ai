@@ -1,8 +1,3 @@
-// Adds an extension to apps/agents/agent.config.ts: to `defaults.extensions`, or with --agent to those agents'
-// `extensions` (an agent without its own list gets a copy of the defaults plus the new one). Edits the parsed syntax tree
-// (oxc), never with regular expressions, then formats the file with `vp fmt`. When the config is not a shape it can
-// edit safely (spreads, computed keys, variables), it changes nothing, prints the edit to make by hand and exits 3.
-// Usage: node apps/agents/scripts/edit-config.ts --extension <ref> [--agent <name>]...
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { relative } from 'node:path';
@@ -25,18 +20,14 @@ const LIST_KEYS: ReadonlyArray<ListKey> = [
   'body',
 ];
 
-/** The parts of an ESTree node this script reads, copied out of the parser's tree. */
 interface Node {
   type: string;
   start: number;
   end: number;
-  /** Identifier name. */
   name?: string;
-  /** String literal value. */
   text?: string;
   computed?: boolean;
   children: Partial<Record<ChildKey, Node>>;
-  /** `undefined` entries are holes (`[a, , b]`). */
   lists: Partial<Record<ListKey, Array<Node | undefined>>>;
 }
 
@@ -114,7 +105,6 @@ function children(node: Node, name: ListKey): Array<Node> {
   });
 }
 
-/** `x as const`, `x satisfies T`, `(x)` → `x`. */
 function unwrap(node: Node): Node {
   if (
     node.type === 'TSAsExpression' ||
@@ -145,7 +135,6 @@ function propertyName(node: Node): string {
   return literal;
 }
 
-/** The value of property `name` in an object literal, or undefined. */
 function property(object: Node, name: string): Node | undefined {
   if (object.type !== 'ObjectExpression') {
     throw new Unsafe(`expected an object literal, found ${object.type}`);
@@ -198,7 +187,6 @@ interface Insert {
   text: string;
 }
 
-/** Text that appends `ref` to an array literal. */
 function append(array: Node, ref: string): Insert | undefined {
   if (arrayStrings(array).includes(ref)) {
     return undefined;

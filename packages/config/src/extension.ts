@@ -1,5 +1,3 @@
-// Runtime entry for extensions: their options from extensions.json, merged over four layers and reloaded live.
-// The only module that reads extensions.json (the Oxlint rule `paths/no-extensions-json` enforces it). Paths come from Pi's resolvers.
 import {
   copyFileSync,
   existsSync,
@@ -32,18 +30,13 @@ import {
 } from './merge.ts';
 import type { JsonObject, JsonValue } from './merge.ts';
 
-/** Where a value came from, lowest precedence first. */
 export type Layer = 'default' | 'bundled' | 'user' | 'project';
 type FileLayer = Exclude<Layer, 'default'>;
 
 export interface ExtensionConfig<T> {
-  /** The merged, validated and complete options. */
   get(): T;
-  /** Called after a reload changed the merged options. Returns an unsubscribe function. */
   onChange(listener: (next: T, prev: T) => void): () => void;
-  /** Top-level option → the layer its current value came from. */
   sources(): Record<string, Layer>;
-  /** The files read for each layer (the project file only in a trusted project). */
   files(): Partial<Record<FileLayer, string>>;
 }
 
@@ -58,10 +51,8 @@ interface Entry {
   schema: TObject;
   value: JsonObject;
   sources: Record<string, Layer>;
-  /** The last value of this extension's key that passed the schema, per layer. */
   lastValid: Partial<Record<FileLayer, JsonValue>>;
   changed: (next: JsonObject, prev: JsonObject) => void;
-  /** Rewrites the project layer's part before it is merged (see `defineExtensionConfig`). */
   mergeProject?: (part: JsonValue, below: JsonObject) => JsonValue;
 }
 
@@ -70,9 +61,7 @@ interface LayerFile {
   data: JsonObject | undefined;
 }
 
-// One store per process: every extension shares the files, the watchers and the warnings.
 const entries = new Map<string, Entry>();
-/** The last content of each file that parsed, so a half-saved file keeps the previous options. */
 const lastParsed = new Map<string, JsonObject>();
 const warned = new Set<string>();
 const pending: Array<string> = [];
@@ -151,7 +140,6 @@ function sameValue(
   return a === undefined || b === undefined ? a === b : deepEqual(a, b);
 }
 
-/** Whether `result` holds all of `wanted`: its keys recursively, and each of its array items somewhere. */
 function contains(result: JsonValue | undefined, wanted: JsonValue): boolean {
   if (isJsonObject(wanted)) {
     return (
@@ -172,7 +160,6 @@ function jsonPath(name: string, instancePath: string): string {
   return [name, ...instancePath.split('/').filter(Boolean)].join('.');
 }
 
-/** Merges the layers for one extension; `notify`: call onChange listeners when the value changed. */
 function compute(
   entry: Entry,
   layers: Partial<Record<FileLayer, LayerFile>>,
@@ -183,7 +170,6 @@ function compute(
   for (const key of Object.keys(isJsonObject(value) ? value : {})) {
     sources[key] = 'default';
   }
-  // `rewritten`: mergeProject made `part`, which names every key; the layer then sets only the keys whose value changed.
   const apply = (
     layer: FileLayer,
     part: JsonValue,
@@ -222,7 +208,6 @@ function compute(
     if (apply(layer, part, part !== raw)) {
       entry.lastValid[layer] = raw;
       if (part !== raw && isJsonObject(raw)) {
-        // mergeProject drops what it cannot use; report the values that would not even pass the schema.
         const invalid = new Set<string>();
         for (const error of Value.Errors(entry.schema, deepMerge(below, raw))) {
           invalid.add(error.instancePath.split('/')[1] ?? '');
@@ -230,7 +215,6 @@ function compute(
             `${layers[layer]?.path}: ${jsonPath(entry.name, error.instancePath)}: ${error.message}; ignoring this value`,
           );
         }
-        // And the valid ones it dropped: a project file may only tighten security-sensitive options.
         for (const [key, wanted] of Object.entries(raw)) {
           if (!invalid.has(key) && !contains(valueAt(value, key), wanted)) {
             warn(
@@ -356,7 +340,6 @@ function stamp(): string {
     .join('|');
 }
 
-/** Fallback when fs.watch is unavailable: stat the files once a second, only while a session runs. */
 function startPolling(): void {
   closeWatchers();
   if (poller) {
@@ -373,7 +356,6 @@ function startPolling(): void {
   poller.unref?.();
 }
 
-/** Watches `dir` for extensions.json, or its nearest existing ancestor until `dir` appears. */
 function arm(dir: string): void {
   let target = dir;
   while (!existsSync(target) && dirname(target) !== target) {
@@ -387,7 +369,6 @@ function arm(dir: string): void {
       }
       return;
     }
-    // A directory on the way to `dir` (or `dir` itself) appeared or went away: watch again from the nearest one.
     rearm();
     schedule();
   });
@@ -412,7 +393,6 @@ function rearm(): void {
   }
 }
 
-/** Copies the agent's JSON Schema beside the user's extensions.json, for editors. Never creates extensions.json. */
 function installSchema(): void {
   const source = join(getPackageDir(), SCHEMA_FILE);
   if (!existsSync(source)) {
@@ -447,9 +427,7 @@ function hook(pi: ExtensionAPI): void {
       warn(message);
     }
     installSchema();
-    // The session's first load (it adds the project layer) is not a change the user made: no onChange.
     reload(false);
-    // Print and JSON mode run once: no watchers that could keep them from exiting.
     if (ctx.mode === 'tui' || ctx.mode === 'rpc') {
       rearm();
     }
@@ -461,15 +439,6 @@ function hook(pi: ExtensionAPI): void {
   });
 }
 
-/**
- * The options of one first-party extension, from `extensions.json`. Layers, lowest first: the schema's defaults, the
- * agent's bundled defaults (`<package dir>/defaults/extensions.json`), the user file (`<config dir>/extensions.json`)
- * and, in a trusted project, `<cwd>/<config dir name>/extensions.json`. Every schema property needs a default.
- *
- * `mergeProject` rewrites the project layer's part before the usual deep merge. It receives that part as read (not yet
- * validated) and the merged value of the layers below, and returns the part to merge. Security-sensitive extensions use
- * it so a project can only tighten their options.
- */
 export function defineExtensionConfig<S extends TObject>(
   pi: ExtensionAPI,
   options: {
@@ -487,7 +456,6 @@ export function defineExtensionConfig<S extends TObject>(
     );
   }
   const listeners = new Set<(next: Static<S>, prev: Static<S>) => void>();
-  // A /reload creates the extension again: the new instance replaces the old one and its listeners.
   const entry: Entry = {
     name,
     schema,

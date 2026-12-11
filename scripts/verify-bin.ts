@@ -1,11 +1,4 @@
 #!/usr/bin/env node
-// Checks the built agents (apps/agents/dist/<name>/<name>) against apps/agents/agent.config.ts. Per agent: that it runs,
-// the branding read from the output package.json, the bundled
-// settings layer, extensions.schema.json, with resources: the bundled commit skill and /commit prompt, and with hello-world: the XDG directory matrix, /hello, config file
-// permissions, the extensions.json layers (bundled, user, XDG user, trusted and untrusted project, invalid values, invalid
-// JSON, unknown keys, /hello config sources) and live reload in an RPC session (create, write, atomic replace).
-// Every case runs in a clean environment (only the variables below) with its own temporary HOME, removed on exit.
-// Usage: scripts/verify-bin.ts [--agent <name>]... [--all]     (default: every agent)
 import { spawn, spawnSync } from 'node:child_process';
 import {
   accessSync,
@@ -44,19 +37,15 @@ const USAGE = 'usage: scripts/verify-bin.ts [--agent <name>]... [--all]';
 const DIST = join(ROOT, 'apps/agents/dist');
 const PATH = '/usr/bin:/bin';
 
-/** A resolved agent and the facts every check reads. */
 interface Agent extends ResolvedAgent {
   bin: string;
-  /** The shipped first-party extensions' config names, sorted, space-separated. */
   shipped: string;
   hello: boolean;
   resources: boolean;
   greeting: string;
-  /** Where the greeting comes from with no user files: `bundled` or `default`. */
   greetingSource: string;
 }
 
-/** The four user directories a run should use. */
 interface Dirs {
   config: string;
   data: string;
@@ -104,8 +93,6 @@ function newHome(): string {
   return mkdtempSync(join(tmp, 'home.'));
 }
 
-/** The environment of every run: nothing from the caller's (a running pi session exports PI_* variables). A dummy API key
- * only satisfies print mode's "a model is available" check: /hello is an extension command and runs before any request. */
 function cleanEnv(home: string): NodeJS.ProcessEnv {
   return {
     HOME: home,
@@ -119,7 +106,6 @@ function cleanEnv(home: string): NodeJS.ProcessEnv {
 interface Result {
   ok: boolean;
   stdout: string;
-  /** stdout and stderr. */
   out: string;
 }
 
@@ -143,7 +129,6 @@ function exec(
   };
 }
 
-/** The agent's binary in a clean environment, from `dir`, with `vars` added. */
 function runIn(
   agent: Agent,
   dir: string,
@@ -154,7 +139,6 @@ function runIn(
   return exec(agent.bin, args, dir, { ...cleanEnv(home), ...vars });
 }
 
-/** An RPC session of `bin`, started in `home`. */
 function rpcSession(bin: string, home: string) {
   const child = spawn(bin, ['--mode', 'rpc'], {
     cwd: home,
@@ -237,7 +221,6 @@ function rpcSession(bin: string, home: string) {
   };
 }
 
-/** The thinking level an RPC session of `bin` reports, or a reason it has none. */
 async function rpcThinkingLevel(bin: string, home: string): Promise<string> {
   const session = rpcSession(bin, home);
   const ready = await session.state();
@@ -249,7 +232,6 @@ async function rpcThinkingLevel(bin: string, home: string): Promise<string> {
   return isJsonObject(data) ? String(data.thinkingLevel) : String(data);
 }
 
-/** The resources extension loads the bundled `commit` skill and `/commit` prompt template copied beside the binary. */
 async function verifyBundledResources(agent: Agent): Promise<void> {
   if (!agent.resources) {
     skip(`bundled resources need resources, which ${agent.name} does not ship`);
@@ -271,7 +253,6 @@ async function verifyBundledResources(agent: Agent): Promise<void> {
   );
 }
 
-/** Rewrites <home>/<configDir>/extensions.json three ways in an RPC session; each must be reported within 2 s. */
 async function checkLiveReload(agent: Agent, home: string): Promise<void> {
   const session = rpcSession(agent.bin, home);
   if (!(await session.state())) {
@@ -308,15 +289,12 @@ async function checkLiveReload(agent: Agent, home: string): Promise<void> {
   session.close();
 }
 
-/** Every regular file under `dir`. */
 function files(dir: string): Array<string> {
   return readdirSync(dir, { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile())
     .map((entry) => join(entry.parentPath, entry.name));
 }
 
-/** `/hello paths` prints the four directories, the extension folder is <data>/extensions/hello-world, and every file the
- * run wrote is under one of those directories. */
 function checkCase(
   agent: Agent,
   label: string,
@@ -365,7 +343,6 @@ function checkCase(
   );
 }
 
-/** Every pattern is a line of (or, with a leading ~, appears in) `out`. */
 function expect(label: string, out: string, ...patterns: Array<string>): void {
   const lines = out.split('\n');
   for (const pattern of patterns) {
@@ -399,7 +376,6 @@ async function verifyExtensionsJson(agent: Agent): Promise<void> {
       command,
     ]).out;
 
-  // No files: the schema defaults, overridden by the agent's bundled defaults.
   let h = newHome();
   expect(
     'extensions.json: no files -> bundled defaults',
@@ -551,7 +527,6 @@ function verifySchema(agent: Agent): void {
 }
 
 async function verifyBundledSettings(agent: Agent): Promise<void> {
-  // A hard-linked copy of the output whose defaults/settings.json (a new file) sets the thinking level.
   const copy = join(tmp, `bundled-${agent.name}`);
   run('cp', ['-al', join(DIST, agent.name), copy]);
   rmSync(join(copy, 'defaults/settings.json'));
@@ -577,7 +552,6 @@ async function verifyBundledSettings(agent: Agent): Promise<void> {
   rmSync(copy, { recursive: true, force: true });
 }
 
-/** The built defaults/settings.json turns on `tool_search`, which loads the tools of deferred MCP servers. */
 function verifyToolSearchEnabled(agent: Agent): void {
   const file = join(DIST, agent.name, 'defaults/settings.json');
   const settings = existsSync(file) ? readJsonObject(file) : {};
@@ -617,7 +591,6 @@ function describe(resolved: ResolvedAgent): Agent {
   };
 }
 
-/** The four directories when all of them fall back to `dir` (cache in `<dir>/cache`). */
 function home(dir: string): Dirs {
   return { config: dir, data: dir, state: dir, cache: join(dir, 'cache') };
 }
@@ -682,7 +655,6 @@ async function verifyAgent(resolved: ResolvedAgent): Promise<void> {
 
   let h = newHome();
   checkCase(agent, 'no XDG', home(join(h, configDir)), h);
-  // Permissions: the config directory holds auth.json
   check(
     mode(join(h, configDir)) === '700',
     'config dir mode 0700',

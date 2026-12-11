@@ -1,8 +1,6 @@
-// Runs one command as an argv array (never through a shell) in its own process group and captures its output.
 import { spawn } from 'node:child_process';
 
 export interface CommandResult {
-  /** exit: the command ran to its end (any exit code); the others: it did not, and `note` says why. */
   status: 'exit' | 'missing' | 'timeout' | 'cancelled' | 'error';
   exitCode: number | null;
   stdout: string;
@@ -13,16 +11,11 @@ export interface CommandResult {
 const MAX_OUTPUT = 16 * 1024 * 1024;
 const GROUP = process.platform !== 'win32';
 
-/** Kills the group of `pid` (the command and what it started), or the process itself where groups do not exist. */
 export function killGroup(pid: number, signal: NodeJS.Signals): void {
   try {
-    if (GROUP) {
-      process.kill(-pid, signal);
-    } else {
-      process.kill(pid, signal);
-    }
+    process.kill(GROUP ? -pid : pid, signal);
   } catch {
-    // The group already exited between the check and the kill.
+    return undefined;
   }
 }
 

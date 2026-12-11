@@ -1,6 +1,3 @@
-// A scripted model for driving a built agent deterministically: an OpenAI chat-completions endpoint on 127.0.0.1 that
-// answers each request with the next scripted turn (text and/or tool calls) and records every request, so tests can
-// read the tool results the agent sent back. No network, no API key.
 import { createServer } from 'node:http';
 import { arr, isJsonObject, parseObject, str } from './json.ts';
 import type { JsonObject } from './json.ts';
@@ -17,7 +14,6 @@ export interface Turn {
 
 export interface ChatMessage {
   role: string;
-  /** The message text (text parts joined). */
   text: string;
   toolCallId?: string;
 }
@@ -25,7 +21,6 @@ export interface ChatMessage {
 export interface ChatRequest {
   model: string;
   messages: Array<ChatMessage>;
-  /** Names of the tools the agent offered. */
   tools: Array<string>;
 }
 
@@ -40,18 +35,15 @@ interface Delta {
   }>;
 }
 
-/** The next turn for a request; `index` counts requests from 0. */
 export type Script =
   | ReadonlyArray<Turn>
   | ((request: ChatRequest, index: number) => Turn);
 
 export interface MockModel {
-  /** The provider's base URL, for models.json. */
   baseUrl: string;
   provider: string;
   model: string;
   requests: Array<ChatRequest>;
-  /** Text of every tool result the agent sent, in order, with the tool call id. */
   toolResults(): Array<{ id: string; text: string }>;
   close(): Promise<void>;
 }

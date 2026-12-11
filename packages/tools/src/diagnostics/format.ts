@@ -1,4 +1,3 @@
-// The diagnostics tool's text for the model: counts first, then up to maxItems diagnostics, then checker problems.
 import { relative } from 'node:path';
 import type { Diagnostic } from './parse.ts';
 import type { CheckerRun } from './run.ts';

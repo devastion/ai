@@ -1,15 +1,9 @@
-// Finds where a JSON text stops being valid. JSON.parse's message has no position under Bun ("JSON Parse error:
-// Expected '}'"), so the warning would not say where to look.
-
 export interface JsonErrorPosition {
   offset: number;
-  /** 1-based. */
   line: number;
-  /** 1-based. */
   column: number;
 }
 
-/** Scans `text` as JSON; returns the offset of the first error, or -1. */
 function scan(text: string): number {
   let i = 0;
   let stop = -1;
@@ -127,7 +121,6 @@ function scan(text: string): number {
   return -1;
 }
 
-/** The position of the first error in `text`, or of its end when the scanner finds none. */
 export function locateJsonError(text: string): JsonErrorPosition {
   const bom = text.charCodeAt(0) === 0xfe_ff ? 1 : 0;
   const stop = scan(text.slice(bom));

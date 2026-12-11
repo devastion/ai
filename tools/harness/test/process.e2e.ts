@@ -1,5 +1,3 @@
-// The process tool in the built binary: a fake server is started in the background, its banner read, and it must not
-// outlive the session. A start the safety gate blocks never runs.
 import { existsSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { afterEach, describe, expect, it } from 'vite-plus/test';
@@ -16,8 +14,7 @@ afterEach(async () => {
   model = undefined;
 });
 
-const FAKE_SERVER = `// A stand-in dev server: prints a banner, records its pid, and stays alive until it is killed.
-import { writeFileSync } from 'node:fs';
+const FAKE_SERVER = `import { writeFileSync } from 'node:fs';
 console.log('fake server listening on http://localhost:4321');
 writeFileSync('server.pid', String(process.pid));
 setInterval(() => undefined, 1000);

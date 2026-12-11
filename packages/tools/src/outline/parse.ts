@@ -1,4 +1,3 @@
-// The outline scripts' JSON output.
 import { isObject, list, parseJson } from '../json.ts';
 import type { Json } from '../json.ts';
 
@@ -12,7 +11,6 @@ export interface OutlineSymbol {
 }
 
 export interface FileOutline {
-  /** The path as given to the script (absolute). */
   file: string;
   symbols: Array<OutlineSymbol>;
   error?: string;
@@ -41,7 +39,6 @@ function symbolOf(value: Json | undefined): OutlineSymbol | undefined {
   };
 }
 
-/** The files of a script's output, or the reason it has none. */
 export function parseOutput(
   stdout: string,
 ): { files: Array<FileOutline> } | { error: string } {
@@ -70,7 +67,6 @@ export function parseOutput(
   return { files };
 }
 
-/** Symbols counted with their children. */
 export function countSymbols(symbols: ReadonlyArray<OutlineSymbol>): number {
   return symbols.reduce(
     (total, symbol) => total + 1 + countSymbols(symbol.children ?? []),

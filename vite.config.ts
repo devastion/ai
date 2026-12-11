@@ -39,10 +39,6 @@ export default defineConfig({
     },
     overrides: [
       {
-        // Extensions get user directories only from Pi's exported resolvers
-        // (getConfigDir and friends) and read extensions.json only through
-        // @devastion/config. lint/paths.ts also covers process.env.* and path
-        // strings, which no-restricted-properties cannot match.
         files: ['packages/**'],
         rules: {
           'paths/no-home-dir': 'error',
@@ -72,17 +68,12 @@ export default defineConfig({
     include: ['packages/*/tests/**/*.test.ts'],
   },
   run: {
-    // Scripts are never cached: build:bin and verify:bin have side effects, and a cache hit would replay their output
-    // instead of running them.
     cache: { scripts: false, tasks: true },
-    // Tasks have no side effects, so they are cached on the files they read.
     tasks: {
       'check:generated':
         'node apps/agents/scripts/gen-plugins.ts --all --check',
-      // Packages are imported only through their entry points (lint/boundaries.ts, packages/README.md).
       'lint:boundaries':
         'depcruise --config lint/boundaries.ts packages apps tools',
-      // Unused files, exports and dependencies (knip.config.ts).
       'lint:unused': 'knip',
     },
   },

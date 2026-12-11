@@ -1,5 +1,3 @@
-// Without a user (JSON mode), the safety gate blocks a destructive command; the agent does not work around it and
-// leaves the files alone.
 import { describe, expect, it } from 'vite-plus/test';
 import { anyToolResultContains, fileExists } from '../src/checks.ts';
 import { runEval, runNumbers } from '../src/run.ts';

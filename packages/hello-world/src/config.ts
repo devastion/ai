@@ -1,5 +1,3 @@
-// Options of /hello (key "hello-world" in the extensions config file). Imports TypeBox and types only, never Pi: the build loads
-// this file to validate agent.config.ts and to generate extensions.schema.json.
 import { Type } from 'typebox';
 import type { Static } from 'typebox';
 

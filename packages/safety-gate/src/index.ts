@@ -1,5 +1,3 @@
-// The safety gate: checks every tool call (nested ones from codemode included) against its rules before it runs, and
-// blocks it or asks the user. The user's own `!` commands are not checked. Rules: src/rules.ts; options: src/config.ts.
 import { join } from 'node:path';
 import { defineExtensionConfig } from '@devastion/config/extension';
 import { CONFIG_DIR_NAME, getConfigDir } from '@earendil-works/pi-coding-agent';
@@ -36,7 +34,6 @@ export default function safetyGate(pi: ExtensionAPI): void {
     schema,
     mergeProject: tightenProject,
   });
-  // "<rule id>\0<subject>" the user allowed for this session; never written to disk.
   const sessionAllows = new Set<string>();
   pi.on('session_start', () => {
     sessionAllows.clear();
@@ -95,7 +92,6 @@ export default function safetyGate(pi: ExtensionAPI): void {
         ),
       };
     }
-    // For extensions that tell the user something waits for them (status bar, notifications).
     pi.events.emit('user:blocked', {
       source: name,
       summary: `${event.toolName}: ${pending.map((m) => m.reason).join('; ')}`,

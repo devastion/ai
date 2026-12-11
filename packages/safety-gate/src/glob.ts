@@ -1,7 +1,3 @@
-// Glob matching for path rules, without dependencies: `**` spans directories, `*` and `?` stay within one segment.
-// A pattern without `/` matches the file name at any depth; one starting with `/` matches the absolute path; any other
-// matches the path relative to the working directory, or anywhere when it starts with `**/`.
-
 const cache = new Map<string, RegExp>();
 
 function toRegExp(glob: string): RegExp {
@@ -35,7 +31,6 @@ function toRegExp(glob: string): RegExp {
   return regExp;
 }
 
-/** `absolute`: the resolved path; `relative`: the path relative to the working directory (may start with `../`). */
 export function matchesGlob(
   glob: string,
   absolute: string,

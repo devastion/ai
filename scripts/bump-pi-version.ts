@@ -1,10 +1,4 @@
 #!/usr/bin/env node
-// Moves the workspace to another Pi release: sets the @earendil-works/pi-coding-agent catalog entry in
-// pnpm-workspace.yaml, the exact peer dependency in every packages/*/package.json that has one, and the `typebox`
-// version (that release's own, from the npm registry) in the catalog and every `typebox` peer dependency. It drops the
-// old release's patchedDependencies entry but keeps its patch file, which the sync-upstream skill re-applies to the new
-// release; then runs `vp install`. Idempotent.
-// Usage: scripts/bump-pi-version.ts <version>     e.g. 1.9.1
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
@@ -40,7 +34,6 @@ async function piTypebox(version: string): Promise<string> {
   return typebox;
 }
 
-/** Replaces the one line starting with `prefix` by `line`; reports whether it changed. */
 function setLine(lines: Array<string>, prefix: string, line: string): boolean {
   const at = lines.findIndex((candidate) => candidate.startsWith(prefix));
   if (at === -1) {

@@ -1,5 +1,3 @@
-// The outline tool in the built binary, which runs the project's own node and typescript. The fixture project links
-// this repo's typescript as its node_modules/typescript.
 import { mkdir, symlink } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vite-plus/test';

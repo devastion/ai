@@ -1,6 +1,3 @@
-// A built agent in a clean environment: a temporary HOME with the agent's config dir, a project directory, and the binary
-// run with only the variables given (as `env -i` would), so a surrounding pi session cannot leak PI_* variables in.
-// Agents are read from apps/agents/scripts/resolve-config.ts, never hardcoded.
 import { execFileSync, spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import {
@@ -25,7 +22,6 @@ export interface AgentInfo {
   bin: string;
 }
 
-/** The agent `name` (default: the first agent) and its built binary. Throws when the binary is missing. */
 export function resolveAgent(name?: string): AgentInfo {
   const args = [
     join(ROOT, 'apps/agents/scripts/resolve-config.ts'),
@@ -58,9 +54,7 @@ export interface RunResult {
 }
 
 export interface RunOptions {
-  /** Working directory; default: the sandbox's project directory. */
   cwd?: string;
-  /** Extra environment variables (PATH replaces the default /usr/bin:/bin). */
   env?: Record<string, string>;
   timeoutMs?: number;
 }
@@ -68,32 +62,25 @@ export interface RunOptions {
 export interface Sandbox {
   agent: AgentInfo;
   home: string;
-  /** The project directory the agent runs in. */
   project: string;
-  /** The agent's user config dir: <home>/<configDir>. */
   configDir: string;
   run(args: ReadonlyArray<string>, options?: RunOptions): Promise<RunResult>;
-  /** One prompt in print mode against the sandbox's mock model. */
   print(
     prompt: string,
     options?: RunOptions & { args?: ReadonlyArray<string> },
   ): Promise<RunResult>;
-  /** One prompt in JSON mode: every event line parsed. */
   json(
     prompt: string,
     options?: RunOptions & { args?: ReadonlyArray<string> },
   ): Promise<RunResult & { events: Array<JsonObject> }>;
-  /** Writes a file relative to the project directory (or absolute). */
   write(path: string, content: string): Promise<string>;
   read(path: string): Promise<string>;
-  /** Writes <configDir>/extensions.json (`layer: 'user'`) or <project>/<configDir>/extensions.json (`'project'`). */
   extensionsJson(value: JsonObject, layer?: 'user' | 'project'): Promise<void>;
   cleanup(): Promise<void>;
 }
 
 export interface SandboxOptions {
   agent?: string;
-  /** Registered as provider `harness` in the sandbox's models.json; print/json select it. */
   model?: MockModel;
 }
 

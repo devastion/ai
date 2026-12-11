@@ -1,5 +1,3 @@
-// Behavioural evals of the built agents against a real model (`vp run @devastion/evals#eval`); never part of
-// `vp test`, `vp run check` or `vp run verify`. Cases run one at a time.
 import { defineConfig } from 'vite-plus';
 
 export default defineConfig({

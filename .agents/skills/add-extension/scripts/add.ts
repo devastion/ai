@@ -1,9 +1,4 @@
 #!/usr/bin/env node
-// Creates packages/<name> from templates/extension/ (package.json, README.md, src/index.ts, src/config.ts), adds it to
-// @devastion/plugins and runs vp install, adds it to apps/agents/agent.config.ts (defaults.extensions, or the agents given
-// with --agent) with apps/agents/scripts/edit-config.ts, regenerates packages/plugins/plugins.ts, then runs vp run check.
-// Usage: .agents/skills/add-extension/scripts/add.ts <name> [--agent <agent>]...
-//        <name>: kebab-case, no prefix (package <scope>/<name>, scope from agent.config.ts)
 import { spawnSync } from 'node:child_process';
 import {
   existsSync,
@@ -34,10 +29,8 @@ const DOCS_TEMPLATE = join(
 );
 const HELPERS = join(ROOT, 'apps/agents/scripts');
 const PLUGINS = join(ROOT, 'packages/plugins/package.json');
-/** edit-config.ts's exit code when the config needs a hand edit. */
 const EDIT_BY_HAND = 3;
 
-/** Every template file under `dir`. */
 function templates(dir: string): Array<string> {
   return readdirSync(dir, { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile() && entry.name.endsWith('.tmpl'))
@@ -68,7 +61,6 @@ runMain(async () => {
   }
 
   const { scope } = await loadAgents();
-  // The Pi release the workspace installs (the root's catalog dev dependency).
   const forkPackage = readJsonObject(
     join(ROOT, 'node_modules/@earendil-works/pi-coding-agent/package.json'),
   );
@@ -106,7 +98,6 @@ runMain(async () => {
   }
 
   process.stdout.write(`==> adding ${packageName} to @devastion/plugins\n`);
-  // Written directly: with the workspace's `catalogMode: prefer`, `vp add <pkg>@workspace:*` saves it as a broken catalog: entry.
   const plugins = readJsonObject(PLUGINS);
   const deps = isJsonObject(plugins.dependencies) ? plugins.dependencies : {};
   plugins.dependencies = Object.fromEntries(

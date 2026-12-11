@@ -15,7 +15,6 @@ import type {
 } from '@earendil-works/pi-coding-agent';
 import { name, schema } from './config.ts';
 
-// Print mode has no UI (ctx.hasUI is false), so write the reply to stdout there.
 function reply(ctx: ExtensionContext | undefined, text: string): void {
   if (ctx?.hasUI) {
     ctx.ui.notify(text, 'info');
@@ -44,7 +43,6 @@ async function countGreeting(extensionDir: string): Promise<number> {
 
 export default function helloWorld(pi: ExtensionAPI): void {
   const config = defineExtensionConfig(pi, { name, schema });
-  // The session's context, for notifications that do not come from a command (live reload).
   let session: ExtensionContext | undefined;
   pi.on('session_start', (_event, ctx) => {
     session = ctx;

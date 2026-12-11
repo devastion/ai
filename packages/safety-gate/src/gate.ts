@@ -1,4 +1,3 @@
-// The safety gate's decision for one tool call, without Pi: which rules match and the strictest action among them.
 import { isAbsolute, relative as relativePath, resolve } from 'node:path';
 import { matchesGlob } from './glob.ts';
 import { BUILTIN_COMMAND_RULES, builtinPathRules, stricter } from './rules.ts';
@@ -18,7 +17,6 @@ export interface Match {
   ruleId: string;
   action: Action;
   reason: string;
-  /** The command or path the rule matched, as the model wrote it. */
   subject: string;
 }
 
@@ -31,18 +29,15 @@ export interface GateContext extends PathContext {
   cwd: string;
 }
 
-/** Reads one field of a tool call's input: its value when it is a string, else undefined. */
 export type ReadField = (field: string) => string | undefined;
 
 export interface Rules {
   commands: Array<CommandRule>;
   paths: Array<PathRule>;
   tools: Record<string, Action>;
-  /** Tool name → the input field holding a shell command. */
   commandTools: Record<string, string>;
 }
 
-/** The rules in force for `options`: built-ins minus disabled ones, with their actions replaced, plus custom rules. */
 export function compileRules(
   options: SafetyGateOptions,
   ctx: PathContext,
@@ -60,7 +55,6 @@ export function compileRules(
     try {
       pattern = new RegExp(custom.pattern);
     } catch {
-      // An invalid pattern restricts every command, so a typo never silently loosens the gate.
       pattern = /(?:)/;
     }
     commands.push({
@@ -130,7 +124,6 @@ function checkPath(
   }
 }
 
-// Commands whose operands they write (or delete); other commands' operands are treated as reads.
 const WRITERS = new Set([
   'rm',
   'mv',
@@ -146,7 +139,6 @@ const WRITERS = new Set([
   'unlink',
 ]);
 
-/** Operands of a command that look like paths: words that are not options, and values of --name=value options. */
 function operands(cmd: SimpleCommand): Array<string> {
   const words: Array<string> = [];
   for (const arg of cmd.argv.slice(1)) {
@@ -190,7 +182,6 @@ function checkCommandLine(
   }
 }
 
-/** The decision for a call of `toolName` with `input`. Calls no rule restricts are allowed. */
 export function evaluate(
   rules: Rules,
   ctx: GateContext,

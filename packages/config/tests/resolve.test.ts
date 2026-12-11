@@ -45,7 +45,6 @@ function withDefaults(defaults: JsonObject): JsonObject {
   });
 }
 
-/** The `field` of the ConfigError that resolving `value` throws. */
 function errorField(value: JsonValue): string {
   try {
     resolveAgents(value, context);

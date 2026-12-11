@@ -1,5 +1,3 @@
-// The project layer of the safety gate's options may only tighten what the layers below allow: it can add rules and
-// make actions stricter, never turn the gate off, disable a rule or relax an action. Passed to defineExtensionConfig.
 import type { JsonObject, JsonValue } from '@devastion/config';
 import { BUILTIN_DEFAULTS, stricter } from './rules.ts';
 import type { Action } from './rules.ts';
@@ -13,7 +11,6 @@ function isAction(value: JsonValue | undefined): value is Action {
   return value === 'allow' || value === 'ask' || value === 'block';
 }
 
-/** Rule id or tool name → action, as in the `actions` and `tools` options. */
 type ActionsByName = SafetyGateOptions['actions'];
 
 function stricterMap(
@@ -34,7 +31,6 @@ function stricterMap(
   return out;
 }
 
-/** The project part to deep-merge over `below` (the merged user, bundled and default layers). */
 export function tightenProject(
   part: JsonValue,
   below: SafetyGateOptions,
@@ -59,7 +55,6 @@ export function tightenProject(
     }
   }
   out.commandTools = { ...commandTools, ...below.commandTools };
-  // Arrays replace in the deep merge: keep the rules from below and add the project's (the schema still validates them).
   out.commandRules = [
     ...below.commandRules,
     ...(Array.isArray(part.commandRules) ? part.commandRules : []),

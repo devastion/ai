@@ -1,5 +1,3 @@
-// Deterministic checks on the workspace and transcript after a run. Commands run where the agent ran (the container in
-// Docker isolation), never with the model's input.
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';

@@ -18,14 +18,12 @@ interface FakeApi {
   events: { emit(channel: string, data: unknown): void };
 }
 
-/** The fake implements the methods this extension calls; Pi's ExtensionAPI has many more. */
 function asApi(fake: FakeApi): ExtensionAPI {
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion, quality/no-chained-type-assertions -- a deliberately partial fake of Pi's API
   return fake as unknown as ExtensionAPI;
 }
 
 interface Dialogs {
-  /** The answers the user gives, in order: a menu entry picked by index, or a typed text; undefined cancels. */
   select?: Array<number | undefined>;
   input?: Array<string | undefined>;
 }
@@ -60,7 +58,6 @@ interface Result {
   asked: number;
 }
 
-/** Loads the extension against a fake API and calls the question tool the way the agent does. */
 async function callQuestion(
   call: Call,
   dialogs: Dialogs,
@@ -143,7 +140,6 @@ describe('question tool', () => {
   });
 
   it('collects several options and an own answer', async () => {
-    // Menu: red, blue, green, Other, Done. Toggle red, toggle green, Other, Done.
     const result = await callQuestion(
       { prompt: 'Which?', options: ['red', 'blue', 'green'], multiple: true },
       { select: [0, 2, 3, 4], input: ['teal'] },

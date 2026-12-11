@@ -1,8 +1,4 @@
 #!/usr/bin/env bash
-# Carries the old release's fork patch onto a newly installed Pi release (after scripts/bump-pi-version.ts): prepares the
-# new release with `vp pm patch`, applies the old patch file with `patch -p1` (git apply skips paths inside this work
-# tree), and lists every hunk that no longer fits (<file>.rej) for a hand edit.
-# Usage: .agents/skills/sync-upstream/scripts/reapply-patch.sh <X.Y.Z>
 set -euo pipefail
 
 usage() { echo 'usage: .agents/skills/sync-upstream/scripts/reapply-patch.sh <X.Y.Z>' >&2; }

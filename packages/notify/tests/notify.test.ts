@@ -30,7 +30,6 @@ interface FakeApi {
   };
 }
 
-/** The fake implements the methods this extension calls; Pi's ExtensionAPI has many more. */
 function asApi(fake: FakeApi): ExtensionAPI {
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion, quality/no-chained-type-assertions -- a deliberately partial fake of Pi's API
   return fake as unknown as ExtensionAPI;
@@ -39,7 +38,6 @@ function asApi(fake: FakeApi): ExtensionAPI {
 // oxlint-disable-next-line eslint/no-control-regex -- the sequence under test is made of control characters
 const OSC_777 = /\u001b\]777;notify;([^\u0007]*)\u0007/gu;
 
-/** Loads the extension against a fake API and a fake terminal; `run` drives its events. */
 function session(
   ctx: Partial<FakeCtx>,
   run: (drive: {

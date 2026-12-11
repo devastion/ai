@@ -60,7 +60,6 @@ interface FakeApi {
   };
 }
 
-/** The fake implements the methods this extension calls; Pi's ExtensionAPI has many more. */
 function asApi(fake: FakeApi): ExtensionAPI {
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion, quality/no-chained-type-assertions -- a deliberately partial fake of Pi's API
   return fake as unknown as ExtensionAPI;
@@ -71,7 +70,6 @@ const theme: Theme = {
   strikethrough: (text) => text,
 };
 
-/** One running agent session with the todo extension loaded, seen through Pi's public extension surface. */
 function startSession(
   options: { hasUI?: boolean; branch?: Array<SessionEntry> } = {},
 ) {
@@ -132,7 +130,6 @@ function startSession(
     emit: events.emit,
     savedEntries,
     widgets,
-    /** Calls the todo tool; returns the text the model reads and the saved details. */
     async call(params: TodoCall) {
       const result = await execute?.('id', params, undefined, undefined, ctx);
       return { text: result?.content[0]?.text ?? '', details: result?.details };

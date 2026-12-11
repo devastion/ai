@@ -1,5 +1,3 @@
-// Shared by the repo's TypeScript scripts (scripts/, .agents/skills/*/scripts/, apps/agents/scripts/): arguments, error
-// exits and child processes. They run with plain `node` (native type stripping).
 import { spawnSync } from 'node:child_process';
 import type { StdioOptions } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -9,13 +7,11 @@ import type { ParseArgsConfig } from 'node:util';
 import { ConfigError, isJsonObject, parseJson } from '@devastion/config';
 import type { JsonObject } from '@devastion/config';
 
-// For scripts outside apps/agents (scripts/, .agents/skills/), which cannot resolve @devastion/config themselves.
 export { isJsonObject, parseJson } from '@devastion/config';
 export type { JsonObject, JsonValue, ResolvedAgent } from '@devastion/config';
 
 export const ROOT = resolve(import.meta.dirname, '../../..');
 
-/** A failure that ends the script with `error: <message>` and `code` (default 1; 2 for usage errors). */
 export class ScriptError extends Error {
   readonly code: number;
 
@@ -25,8 +21,6 @@ export class ScriptError extends Error {
   }
 }
 
-/** node:util's parseArgs over the script's arguments. A lone `--` (from `vp run x -- …`) is dropped, `-h` / `--help`
- * prints `usage` and exits 0, and an invalid argument exits 2. */
 export function parseArgs<T extends ParseArgsConfig>(
   usage: string,
   config: T,
@@ -46,7 +40,6 @@ export function parseArgs<T extends ParseArgsConfig>(
   }
 }
 
-/** Runs a script's main function: a ScriptError or ConfigError prints one line and exits. */
 export function runMain(main: () => Promise<void> | void): void {
   Promise.resolve()
     .then(main)
@@ -64,16 +57,11 @@ export function runMain(main: () => Promise<void> | void): void {
 }
 
 export interface RunOptions {
-  /** Default: the repo root. */
   cwd?: string;
-  /** Added to the current environment. */
   env?: NodeJS.ProcessEnv;
-  /** Default: inherited. */
   stdio?: StdioOptions;
 }
 
-/** Runs a command and returns its stdout (captured only with `stdio: 'pipe'`) without trailing newlines; a failure throws
- * a ScriptError with the command's exit code. */
 export function run(
   command: string,
   args: ReadonlyArray<string>,
@@ -97,7 +85,6 @@ export function run(
   return (result.stdout ?? '').replace(/\n+$/, '');
 }
 
-/** A command's stdout (stderr passes through); throws like `run`. */
 export function output(
   command: string,
   args: ReadonlyArray<string>,
@@ -109,13 +96,11 @@ export function output(
   });
 }
 
-/** A JSON file's top-level object (an empty object for any other JSON value). */
 export function readJsonObject(file: string): JsonObject {
   const value = parseJson(readFileSync(file, 'utf8'));
   return isJsonObject(value) ? value : {};
 }
 
-/** `${JSON.stringify(value, null, indent)}\n`, the format of every JSON file the scripts write. */
 export function jsonText(value: unknown, indent: string | number = 2): string {
   return `${JSON.stringify(value, null, indent)}\n`;
 }

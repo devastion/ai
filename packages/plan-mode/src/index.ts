@@ -1,8 +1,3 @@
-// Plan mode: /plan (or --plan) limits the agent to read/search tools and an allowlist of read-only shell commands while
-// it writes a numbered plan. The user approves it in one action: normal tools return, `plan:approved` is emitted on
-// `pi.events` with `{ steps: string[] }` (@devastion/todo listens), and the agent starts. This is independent of the
-// safety gate, which still checks every call. State (on/off, the last steps) is kept in `plan-mode` session entries.
-// Options: src/config.ts.
 import { defineExtensionConfig } from '@devastion/config/extension';
 import type {
   ExtensionAPI,
@@ -17,9 +12,7 @@ const CONTEXT_TYPE = 'plan-mode-context';
 const STATUS = 'plan-mode';
 export const PLAN_APPROVED = 'plan:approved';
 
-/** The tools active in plan mode: read and search, shell for the allowlist, and asking the user. */
 const PLAN_TOOLS = ['read', 'bash', 'grep', 'find', 'ls', 'question'];
-/** The tools restored when the state does not say which were active before. */
 const FALLBACK_TOOLS = ['read', 'bash', 'edit', 'write'];
 
 const APPROVE = 'Approve the plan and start';
@@ -41,7 +34,6 @@ Plan:
 interface PlanState {
   enabled: boolean;
   steps: Array<string>;
-  /** The tools that were active before plan mode, restored when it ends. */
   toolsBefore?: Array<string>;
 }
 

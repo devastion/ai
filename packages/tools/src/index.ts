@@ -1,5 +1,3 @@
-// Model-callable tools that Pi does not ship, one module each under src/<tool>/; options under the tool's key in
-// src/config.ts. A disabled tool is not registered (takes effect on /reload).
 import type { JsonObject, JsonValue } from '@devastion/config';
 import { defineExtensionConfig } from '@devastion/config/extension';
 import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
@@ -14,10 +12,8 @@ function isObject(value: JsonValue | undefined): value is JsonObject {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-/** Tools whose `commands` option replaces what runs: a project file cannot set it, as the safety gate never sees it. */
 const COMMAND_TOOLS = ['diagnostics', 'run_tests'];
 
-/** A project file cannot set `commands` of a tool that runs checkers or test runners: they run outside the safety gate. */
 function withoutProjectCommands(part: JsonValue): JsonValue {
   if (!isObject(part)) {
     return part;

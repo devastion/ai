@@ -1,5 +1,3 @@
-// The numbered steps of a plan in an assistant message: the list under the last "Plan:" header.
-
 function clean(step: string): string {
   return step
     .replaceAll(/\*\*([^*]+)\*\*/g, '$1')

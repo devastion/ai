@@ -1,5 +1,3 @@
-// The two events of a child's JSON-mode stdout this extension reads: a tool starting (for the progress display) and a
-// finished assistant message (the result, usage and how the run stopped). Every other event is ignored.
 import { Type } from 'typebox';
 import type { Static } from 'typebox';
 import { Value } from 'typebox/value';
@@ -38,7 +36,6 @@ export type ToolStartEvent = Static<typeof toolStart>;
 export type AssistantMessageEndEvent = Static<typeof assistantMessageEnd>;
 export type ChildEvent = ToolStartEvent | AssistantMessageEndEvent;
 
-/** The event on one stdout line; undefined for an empty line, a stray log line or an event not read here. */
 export function parseChildEvent(line: string): ChildEvent | undefined {
   if (line.trim() === '') {
     return undefined;
@@ -60,7 +57,6 @@ interface LineReader {
   flush(): void;
 }
 
-/** Splits a stream into lines: `push` takes chunks, `flush` the last unfinished line. */
 export function lineReader(onLine: (line: string) => void): LineReader {
   let buffered = '';
   return {

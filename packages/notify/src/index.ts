@@ -1,6 +1,3 @@
-// Terminal notifications (OSC 777, e.g. Ghostty) when the agent finishes and when it waits for the user. Runs in the
-// interactive terminal UI only: print, JSON and RPC mode keep stdout clean. Waiting is signalled by other extensions
-// with the `user:blocked` event (README). Options: src/config.ts.
 import { basename } from 'node:path';
 import { defineExtensionConfig } from '@devastion/config/extension';
 import { APP_NAME } from '@earendil-works/pi-coding-agent';
@@ -25,7 +22,7 @@ function write(sequence: string): void {
   try {
     process.stdout.write(sequence);
   } catch {
-    // A cosmetic feature never affects the session.
+    return undefined;
   }
 }
 
@@ -49,9 +46,7 @@ export default function notify(pi: ExtensionAPI): void {
     return;
   }
 
-  /** The project dir of the running terminal session; undefined outside the terminal UI. */
   let projectDir: string | undefined;
-  /** Undefined until the terminal reports focus for the first time: then it counts as unfocused. */
   let focused: boolean | undefined;
   let stopFocusTracking: (() => void) | undefined;
   let stopBlockedListener: (() => void) | undefined;

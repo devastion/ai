@@ -1,6 +1,3 @@
-// Subagent definitions: Markdown files with frontmatter (name, description, tools, model) and the Subagent's system
-// prompt as the body. Lookup order, lowest first: bundled, the user's `subagents/` config directory, a trusted
-// project's `subagents/` directory; a later definition with the same name replaces an earlier one.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseFrontmatter } from '@earendil-works/pi-coding-agent';
@@ -10,24 +7,18 @@ export type DefinitionSource = 'bundled' | 'user' | 'project';
 export interface SubagentDefinition {
   name: string;
   description: string;
-  /** Tool names the Subagent may use; undefined: every tool of the Agent. */
   tools: Array<string> | undefined;
-  /** An alias (`fast`, `strong`) or a literal "provider/model"; undefined: the session's current model. */
   model: string | undefined;
-  /** The body of the file: appended to the Subagent's system prompt. */
   prompt: string;
   source: DefinitionSource;
 }
 
 export interface DefinitionLocations {
-  /** Paths of the files compiled into the binary. */
   bundled: ReadonlyArray<string>;
   userDir: string;
-  /** The project's directory; undefined when the project is not trusted. */
   projectDir: string | undefined;
 }
 
-/** A type alias, not an interface: `parseFrontmatter` needs the implicit index signature. */
 type RawFrontmatter = {
   name?: unknown;
   description?: unknown;
@@ -35,7 +26,6 @@ type RawFrontmatter = {
   model?: unknown;
 };
 
-/** `tools: read, grep` and `tools: [read, grep]` both name a list; anything else names none. */
 function toolList(value: unknown): Array<string> | undefined {
   const raw = Array.isArray(value)
     ? value
@@ -49,7 +39,6 @@ function toolList(value: unknown): Array<string> | undefined {
   return tools.length > 0 ? tools : undefined;
 }
 
-/** The definition in `text`, or undefined when it has no name or no description. */
 export function parseDefinition(
   text: string,
   source: DefinitionSource,
@@ -107,7 +96,6 @@ function parseFiles(
   });
 }
 
-/** Every available definition, sorted by name, each name once: the highest source wins. */
 export function loadDefinitions(
   locations: DefinitionLocations,
 ): Array<SubagentDefinition> {

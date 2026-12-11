@@ -1,4 +1,3 @@
-// With Exa in the user mcp.json, the agent looks up a recent release through the MCP tools and cites a URL. Needs network.
 import { describe, expect, it } from 'vite-plus/test';
 import { finalTextContainsUrl, toolCalledWithPrefix } from '../src/checks.ts';
 import { runEval, runNumbers } from '../src/run.ts';

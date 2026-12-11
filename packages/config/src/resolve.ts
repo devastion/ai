@@ -4,7 +4,6 @@ import { deepMerge, isJsonObject, toJson } from './merge.ts';
 import type { JsonObject, JsonValue } from './merge.ts';
 import type { ResolvedAgent, ResolvedExtension } from './types.ts';
 
-/** A config error; `field` is the path of the offending value, such as `agents[1].configDir`. */
 export class ConfigError extends Error {
   readonly field: string;
 
@@ -16,9 +15,7 @@ export class ConfigError extends Error {
 }
 
 export interface ResolveContext {
-  /** Package names that are dependencies of the plugins package: the only extensions a build can ship. */
   available: ReadonlySet<string>;
-  /** First-party extension config name → its options schema (`src/config.ts`). */
   schemas: ReadonlyMap<string, TSchema>;
 }
 
@@ -107,7 +104,6 @@ function resolveExtension(
   return { ref, packageName, firstParty: true, configName };
 }
 
-/** The schema defaults with `layers` merged over them, checked against the schema. */
 function extensionValue(
   schema: TSchema,
   layers: ReadonlyArray<JsonValue | undefined>,
@@ -193,10 +189,6 @@ function identity(agent: JsonObject, at: string, seen: Seen): AgentIdentity {
   return { name, configDir, xdgName };
 }
 
-/**
- * Validates a config (as JSON) and merges each agent over the defaults: `extensions` replaces, `settings`
- * and `extensionSettings` deep-merge (arrays replace). Throws a {@link ConfigError} naming the field on the first problem.
- */
 export function resolveAgents(
   config: JsonValue,
   context: ResolveContext,

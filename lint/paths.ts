@@ -1,9 +1,6 @@
-// Oxlint rules for the code in packages/ (enabled in vite.config.ts): user directories come only from Pi's exported
-// resolvers, and only @devastion/config reads extensions.json (extensions use defineExtensionConfig).
 import { definePlugin, defineRule } from 'vite-plus/lint/plugins';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
-/** Environment variables that name user directories; `HOME` only as a property of process.env. */
 const DIR_VARIABLE = /^(USERPROFILE|XDG_\w*)$/;
 const DIR_STRING = /^~\/|USERPROFILE|\bXDG_/;
 
@@ -18,7 +15,6 @@ function isProcessEnv(node: ESTree.Node | null): boolean {
   );
 }
 
-/** The name of a static key (`a.b`, `{ b }`) or a string-literal key (`a['b']`). */
 function keyName(key: ESTree.Node, computed: boolean): string | undefined {
   if (!computed && key.type === 'Identifier') {
     return key.name;
@@ -36,7 +32,6 @@ const noHomeDir = defineRule({
     },
   },
   create(context) {
-    // `import { homedir }` and `{ HOME }` hold two nodes at one position.
     const reported = new Set<number>();
     const report = (node: ESTree.Node): void => {
       if (!reported.has(node.start)) {

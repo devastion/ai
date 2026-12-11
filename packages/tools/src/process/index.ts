@@ -1,5 +1,3 @@
-// The process tool: starts, reads, lists and stops background processes, so a dev server or watcher does not block the
-// turn. `start` takes a shell command and is checked by the safety gate exactly like a bash command.
 import { join } from 'node:path';
 import { getStateDir } from '@earendil-works/pi-coding-agent';
 import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
@@ -54,7 +52,6 @@ export interface ProcessInfo {
   exitCode: number | null;
   signal: string | null;
   error?: string;
-  /** Output lines produced so far, including ones no longer kept. */
   totalLines: number;
 }
 
@@ -62,7 +59,6 @@ export interface ProcessDetails {
   action: 'start' | 'read' | 'list' | 'stop';
   process?: ProcessInfo;
   processes?: Array<ProcessInfo>;
-  /** For read: the lines returned. */
   lines?: Array<string>;
 }
 

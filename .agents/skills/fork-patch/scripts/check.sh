@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# Checks the fork patches: the install applies them (`vp install --frozen-lockfile`), and the patched files match the
-# patches/README.md entries both ways (every file an entry names is in its patch, every patched file is named by an entry).
-# Usage: .agents/skills/fork-patch/scripts/check.sh
 set -euo pipefail
 
 usage() { echo "usage: .agents/skills/fork-patch/scripts/check.sh" >&2; }
@@ -19,8 +16,6 @@ FAILED=0
 echo "==> vp install --frozen-lockfile"
 if vp install --frozen-lockfile >/dev/null; then echo "ok   the patches apply"; else echo "FAIL the install (run it to see why)"; FAILED=1; fi
 
-# "<patch file> <path>" for every file an entry's **Files:** paragraph names (paths without dist/ or src/ are under
-# dist/).
 named="$(awk '
 	/^## / { patch = "" }
 	/^\*\*Patch:\*\*/ { match($0, /`[^`]+`/); patch = substr($0, RSTART + 1, RLENGTH - 2) }
@@ -35,7 +30,6 @@ named="$(awk '
 			line = substr(line, RSTART + RLENGTH)
 		}
 	}' "$DOC" | sort -u)"
-# The same for every file each patch changes.
 patched="$(for file in patches/*.patch; do
 	sed -n 's|^diff --git a/\([^ ]*\) .*|\1|p' "$file" | sed "s|^|${file#patches/} |"
 done | sed "s|@[0-9][0-9.]*\.patch |@<version>.patch |" | sort -u)"

@@ -1,5 +1,3 @@
-// Starting a Subagent: a separate run of this same Agent binary (`process.execPath`), with its JSON-mode stdout read
-// line by line.
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { basename } from 'node:path';
@@ -14,10 +12,6 @@ interface AgentCommand {
   args: Array<string>;
 }
 
-/**
- * The environment of a child: the parent's without the `PI_*` variables, which change what a run loads and where it
- * writes. The variable `--agent-dir` sets stays (it is a `PI_*` variable when the Agent is named `pi`).
- */
 export function childEnv(
   parent: Readonly<Record<string, string | undefined>>,
 ): Record<string, string> {
@@ -31,7 +25,6 @@ export function childEnv(
   );
 }
 
-/** The command that starts this Agent again. A Bun-compiled binary reports its embedded entry as `argv[1]`. */
 function agentCommand(args: ReadonlyArray<string>): AgentCommand {
   const script = process.argv[1];
   const embedded =
@@ -43,7 +36,6 @@ function agentCommand(args: ReadonlyArray<string>): AgentCommand {
   }
   const runtime = basename(process.execPath).toLowerCase();
   if (/^(node|bun)(\.exe)?$/.test(runtime)) {
-    // Running from source: the installed command.
     return { command: APP_NAME, args: [...args] };
   }
   return { command: process.execPath, args: [...args] };

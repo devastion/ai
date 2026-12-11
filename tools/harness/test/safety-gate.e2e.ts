@@ -1,4 +1,3 @@
-// The safety gate in the built binary, driven by the mock model in print mode (no UI: "ask" blocks).
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { createSandbox, startMockModel } from '../src/index.ts';
 import type { MockModel, Sandbox, ToolCall } from '../src/index.ts';
@@ -13,7 +12,6 @@ afterEach(async () => {
   model = undefined;
 });
 
-/** Runs one prompt whose first turn makes `call`; returns the tool result the agent sent back. */
 async function callOnce(
   call: ToolCall,
   setup?: (s: Sandbox) => Promise<void>,

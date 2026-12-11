@@ -61,21 +61,16 @@ interface FakeApi {
   events: { emit(channel: string, data: unknown): void };
 }
 
-/** The fake implements the methods this extension calls; Pi's ExtensionAPI has many more. */
 function asApi(fake: FakeApi): ExtensionAPI {
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion, quality/no-chained-type-assertions -- a deliberately partial fake of Pi's API
   return fake as unknown as ExtensionAPI;
 }
 
 interface Options {
-  /** `--plan` given. */
   flag?: boolean;
   hasUI?: boolean;
-  /** The entries of the session branch. */
   branch?: Array<unknown>;
-  /** What the user picks in the "what next" menu, by index; undefined cancels. */
   choice?: number;
-  /** The text typed into the refine editor. */
   feedback?: string;
 }
 
@@ -85,7 +80,6 @@ function assistantMessage(text: string) {
   return { role: 'assistant', content: [{ type: 'text', text }] };
 }
 
-/** One running agent session with plan mode loaded, seen through Pi's public extension surface. */
 function startSession(options: Options = {}) {
   const handlers = new Map<string, Handler>();
   const commands = new Map<
@@ -165,10 +159,8 @@ function startSession(options: Options = {}) {
     notices,
     activeTools: () => activeTools,
     plan: (args = '') => commands.get('plan')?.(args, ctx),
-    /** What the bash guard says about `command`: undefined when it may run. */
     bash: (command: string) =>
       fire('tool_call', { toolName: 'bash', input: { command } }),
-    /** The agent finishing a run whose last message is `text`. */
     finish: (text: string) =>
       fire('agent_end', { messages: [assistantMessage(text)] }),
   };

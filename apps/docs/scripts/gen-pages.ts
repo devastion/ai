@@ -13,12 +13,10 @@ import {
 } from '../../agents/scripts/resolve-config.ts';
 
 const DOCS_DIR = join(import.meta.dirname, '..');
-/** Generated, gitignored: the extension pages and the data .vitepress/config.ts reads. */
 const EXTENSIONS_DIR = join(DOCS_DIR, 'extensions');
 const OPTIONS_DIR = join(DOCS_DIR, '.vitepress/options');
 const SITE_FILE = join(DOCS_DIR, '.vitepress/site.json');
 
-/** A schema's type in TypeScript-like notation, for the options table. */
 function typeOf(schema: JsonValue): string {
   if (!isJsonObject(schema)) {
     return 'unknown';
@@ -40,12 +38,10 @@ function typeOf(schema: JsonValue): string {
   return typeof schema.type === 'string' ? schema.type : 'unknown';
 }
 
-/** Text safe inside a Markdown table cell. */
 function cell(text: string): string {
   return text.replaceAll('|', String.raw`\|`).replaceAll(/\s*\n\s*/g, ' ');
 }
 
-/** One table row per option; an object with fixed properties becomes a row per property (`parent.child`). */
 function optionRows(
   schema: JsonValue,
   values: JsonValue,
@@ -64,7 +60,6 @@ function optionRows(
       isJsonObject(property) && typeof property.description === 'string'
         ? property.description
         : '';
-    // A property of an optional object has no value when the object is unset.
     const shown =
       value === undefined ? 'none' : `\`${cell(JSON.stringify(value))}\``;
     return [
@@ -73,7 +68,6 @@ function optionRows(
   });
 }
 
-/** The options table of one extension; `values` are the agent's complete options (defaults and bundled values). */
 function optionsTable(schema: JsonValue, values: JsonValue): string {
   const rows = optionRows(schema, values, '');
   if (rows.length === 0) {

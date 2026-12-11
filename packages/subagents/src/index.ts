@@ -1,7 +1,3 @@
-// The subagent tool: runs a named Subagent definition as a Subagent, a separate run of this same Agent with its own
-// context, and returns only its final result. One definition and task, or several in parallel. Options: src/config.ts;
-// the definitions: agents/*.md (bundled), `<config dir>/subagents/` (user) and `<project>/<config dir>/subagents/`
-// (trusted project).
 import { join } from 'node:path';
 import { defineExtensionConfig } from '@devastion/config/extension';
 import { CONFIG_DIR_NAME, getConfigDir } from '@earendil-works/pi-coding-agent';
@@ -56,7 +52,6 @@ const parameters = Type.Object({
   ),
 });
 
-/** What the tool result carries besides the text items. */
 interface SubagentDetails {
   runs: Array<{
     definition: string;
@@ -123,7 +118,6 @@ function errorResult(text: string) {
 export default function subagents(pi: ExtensionAPI): void {
   const config = defineExtensionConfig(pi, { name, schema });
 
-  // The tool result hook is where a tool marks its result as an error.
   pi.on('tool_result', (event) => {
     if (event.toolName === 'subagent' && hasFailed(event.details)) {
       return { isError: true };
@@ -131,7 +125,6 @@ export default function subagents(pi: ExtensionAPI): void {
     return undefined;
   });
 
-  /** (Re)registers the tool; its description lists the definitions available now. */
   const register = (definitions: ReadonlyArray<SubagentDefinition>): void => {
     pi.registerTool({
       name: 'subagent',
