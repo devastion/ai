@@ -1,6 +1,6 @@
 # 01 Telemetry honours an inbound TRACEPARENT
 
-Status: open
+Status: done (merged d53b808)
 Blocked by: none
 Spec: `.temp/telemetry/spec.md`, section 1 (Inbound context); acceptance criteria 1 and 2.
 

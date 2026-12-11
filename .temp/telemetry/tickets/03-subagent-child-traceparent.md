@@ -1,6 +1,6 @@
 # 03 Subagents pass the tool span's traceparent to the child
 
-Status: open
+Status: done (merged b03965a)
 Blocked by: none (the event contract is fixed in the spec)
 Spec: `.temp/telemetry/spec.md`, section 1 (Using it in subagents, Contract); acceptance criterion 4.
 
