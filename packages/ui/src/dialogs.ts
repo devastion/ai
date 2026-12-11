@@ -22,7 +22,7 @@ export const USER_WAIT_EVENT = 'user:blocked';
 export interface UserWait {
   /** The extension that waits. */
   source: string;
-  /** What it waits for: the dialog's title. */
+  /** What it waits for: the dialog's summary, else its title. */
   summary: string;
 }
 
@@ -35,6 +35,8 @@ export type DialogContext = Pick<ExtensionContext, 'ui'>;
 
 export interface DialogOptions {
   title: string;
+  /** What the User wait announcement says; defaults to the title. */
+  summary?: string | undefined;
   /** Longer text under the title; it scrolls when long. */
   body?: string | undefined;
   /** Closes the dialog as a cancel when aborted. */
@@ -74,6 +76,7 @@ export interface InputOptions extends DialogOptions {
 
 export interface EditorOptions {
   title: string;
+  summary?: string | undefined;
   body?: string | undefined;
   prefill?: string | undefined;
 }
@@ -273,14 +276,20 @@ export function createDialogs(
   pi: Pick<ExtensionAPI, 'events'>,
   source: string,
 ): Dialogs {
-  const announce = (summary: string) => {
-    const wait: UserWait = { source, summary };
+  const announce = (options: {
+    title: string;
+    summary?: string | undefined;
+  }) => {
+    const wait: UserWait = {
+      source,
+      summary: options.summary ?? options.title,
+    };
     pi.events.emit(USER_WAIT_EVENT, wait);
   };
 
   return {
     async select(ctx, options) {
-      announce(options.title);
+      announce(options);
       const other = otherSpec(options.other);
       const shown = await showList(
         ctx.ui,
@@ -301,7 +310,7 @@ export function createDialogs(
     },
 
     async multiSelect(ctx, options) {
-      announce(options.title);
+      announce(options);
       const other = otherSpec(options.other);
       const shown = await showList(
         ctx.ui,
@@ -322,7 +331,7 @@ export function createDialogs(
     },
 
     async confirm(ctx, options) {
-      announce(options.title);
+      announce(options);
       const shown = await showList(
         ctx.ui,
         options,
@@ -338,7 +347,7 @@ export function createDialogs(
     },
 
     async input(ctx, options) {
-      announce(options.title);
+      announce(options);
       const shown = await show<string>(
         ctx.ui,
         { signal: options.signal, blocked: options.title },
@@ -365,7 +374,7 @@ export function createDialogs(
     },
 
     async editor(ctx, options) {
-      announce(options.title);
+      announce(options);
       return ctx.ui.editor(
         withBody(options.title, options.body),
         options.prefill,
@@ -373,7 +382,7 @@ export function createDialogs(
     },
 
     async wizard(ctx, options) {
-      announce(options.title);
+      announce(options);
       const specs = options.steps.map(wizardSpec);
       const shown = await show<Array<StepAnswer>>(
         ctx.ui,

@@ -1,11 +1,12 @@
 import { defineExtensionConfig } from '@devastion/config/extension';
+import { widgetLines } from '@devastion/ui/display';
 import type {
   ExtensionAPI,
   ExtensionContext,
 } from '@earendil-works/pi-coding-agent';
 import { Type } from 'typebox';
 import { name, schema } from './config.ts';
-import { apply, EMPTY, listText, replaceOpen, widgetLines } from './state.ts';
+import { apply, EMPTY, listText, replaceOpen } from './state.ts';
 import type { TodoAction, TodoState } from './state.ts';
 
 const STATE_ENTRY = 'todo-state';
@@ -86,7 +87,7 @@ export default function todo(pi: ExtensionAPI): void {
       WIDGET,
       state.todos.length === 0
         ? undefined
-        : widgetLines(state.todos, ctx.ui.theme),
+        : widgetLines(ctx.ui.theme, state.todos),
     );
   }
 

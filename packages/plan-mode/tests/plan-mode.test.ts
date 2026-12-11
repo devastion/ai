@@ -37,6 +37,7 @@ interface FakeCtx {
     notify(message: string): void;
     select(title: string, menu: Array<string>): Promise<string | undefined>;
     editor(): Promise<string | undefined>;
+    custom(): Promise<undefined>;
   };
 }
 
@@ -144,6 +145,8 @@ function startSession(options: Options = {}) {
         );
       },
       editor: () => Promise.resolve(options.feedback),
+      // No custom UI, as in RPC mode: the UI kit falls back to the select and editor above.
+      custom: () => Promise.resolve(undefined),
     },
   };
   const fire = async (event: string, payload: HookEvent = {}) =>
@@ -165,6 +168,13 @@ function startSession(options: Options = {}) {
       fire('agent_end', { messages: [assistantMessage(text)] }),
   };
 }
+
+/** The UI kit's User wait announcement for a dialog with this title. */
+function userWait(summary: string) {
+  return { channel: 'user:blocked', data: { source: 'plan-mode', summary } };
+}
+
+const MENU_WAIT = userWait('Plan mode: 3 steps. What next?');
 
 const PLAN =
   'Here is what I found.\n\nPlan:\n1. Read the **config**\n2. Add the option\n   with a default\n3. Test it\n\nOk?';
@@ -312,6 +322,7 @@ describe('plan approval', () => {
 
     expect(session.menus[0]).toHaveLength(3);
     expect(session.emitted).toEqual([
+      MENU_WAIT,
       {
         channel: 'plan:approved',
         data: { steps: ['Read the config', 'Add the option', 'Test it'] },
@@ -336,7 +347,10 @@ describe('plan approval', () => {
     await session.finish(PLAN);
 
     expect(session.userMessages).toEqual(['Add a test first']);
-    expect(session.emitted).toEqual([]);
+    expect(session.emitted).toEqual([
+      MENU_WAIT,
+      userWait('How should the plan change?'),
+    ]);
     expect(session.activeTools()).toEqual(['read', 'bash', 'question']);
   });
 
@@ -345,7 +359,7 @@ describe('plan approval', () => {
       const session = startSession({ flag: true, choice });
       await session.fire('session_start');
       await session.finish(PLAN);
-      expect(session.emitted).toEqual([]);
+      expect(session.emitted).toEqual([MENU_WAIT]);
       expect(session.activeTools()).toEqual(['read', 'bash', 'question']);
     }
   });

@@ -31,6 +31,7 @@ export default defineConfig({
     jsPlugins: [
       { name: 'vite-plus', specifier: 'vite-plus/oxlint-plugin' },
       './lint/paths.ts',
+      './lint/ui.ts',
     ],
     rules: {
       'no-console': ['error', { allow: ['error'] }],
@@ -61,6 +62,15 @@ export default defineConfig({
       {
         files: ['packages/config/**'],
         rules: { 'paths/no-extensions-json': 'off' },
+      },
+      {
+        // Extensions ask the user through the UI kit (lint/ui.ts); the kit wraps Pi's dialogs itself.
+        files: ['packages/**'],
+        rules: { 'ui/no-direct-dialogs': 'error' },
+      },
+      {
+        files: ['packages/ui/**'],
+        rules: { 'ui/no-direct-dialogs': 'off' },
       },
     ],
   },

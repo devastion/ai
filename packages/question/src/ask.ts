@@ -1,26 +1,24 @@
-export interface QuestionUi {
-  select(
-    title: string,
-    options: Array<string>,
-    opts?: { signal?: AbortSignal },
-  ): Promise<string | undefined>;
-  input(
-    title: string,
-    placeholder?: string,
-    opts?: { signal?: AbortSignal },
-  ): Promise<string | undefined>;
-}
+import type {
+  Choice,
+  DialogContext,
+  Dialogs,
+  WizardAnswer,
+  WizardStep,
+} from '@devastion/ui/dialogs';
 
 export interface Question {
   prompt: string;
   options?: Array<string> | undefined;
   multiple?: boolean | undefined;
   allowOther?: boolean | undefined;
+  label?: string | undefined;
 }
 
+type Answered = { answer: string } | { answers: Array<string> };
+
 export type Answer =
-  | { answer: string }
-  | { answers: Array<string> }
+  | Answered
+  | { replies: Array<Answered> }
   | { declined: true }
   | { noUser: true };
 
@@ -28,10 +26,6 @@ export interface Reply {
   text: string;
   details: Answer;
 }
-
-const OTHER = 'Other (write your own answer)';
-const DONE = 'Done';
-const OTHER_PROMPT = 'Your answer:';
 
 export const NO_USER_TEXT =
   'No user available to answer. Proceed on your best assumption and state it in your reply.';
@@ -46,74 +40,20 @@ function declined(): Reply {
   return { text: DECLINED_TEXT, details: { declined: true } };
 }
 
-function answered(answer: string, wrote: boolean): Reply {
+/** One answer for the model: what the user picked or wrote. */
+interface Part {
+  text: string;
+  details: Answered;
+}
+
+function answered(answer: string, wrote: boolean): Part {
   return {
     text: `User ${wrote ? 'wrote' : 'selected'}: ${answer}`,
     details: { answer },
   };
 }
 
-async function askSingle(
-  ui: QuestionUi,
-  question: Question,
-  options: Array<string>,
-  signal: AbortSignal | undefined,
-): Promise<Reply> {
-  const menu = question.allowOther === false ? options : [...options, OTHER];
-  const picked = await ui.select(question.prompt, menu, { signal });
-  if (picked === undefined) {
-    return declined();
-  }
-  const option = options[menu.indexOf(picked)];
-  if (option !== undefined) {
-    return answered(option, false);
-  }
-  const written = await ui.input(OTHER_PROMPT, undefined, { signal });
-  return written === undefined ? declined() : answered(written.trim(), true);
-}
-
-async function askMultiple(
-  ui: QuestionUi,
-  question: Question,
-  options: Array<string>,
-  signal: AbortSignal | undefined,
-): Promise<Reply> {
-  const chosen = new Set<number>();
-  const written: Array<string> = [];
-  for (;;) {
-    const labels = options.map(
-      (option, index) => `${chosen.has(index) ? '[x]' : '[ ]'} ${option}`,
-    );
-    const menu = [
-      ...labels,
-      ...(question.allowOther === false ? [] : [OTHER]),
-      DONE,
-    ];
-    const picked = await ui.select(question.prompt, menu, { signal });
-    if (picked === undefined) {
-      return declined();
-    }
-    const index = menu.indexOf(picked);
-    if (index < options.length) {
-      if (!chosen.delete(index)) {
-        chosen.add(index);
-      }
-    } else if (picked === OTHER) {
-      const text = await ui.input(OTHER_PROMPT, undefined, { signal });
-      if (text === undefined) {
-        return declined();
-      }
-      if (text.trim() !== '') {
-        written.push(text.trim());
-      }
-    } else {
-      break;
-    }
-  }
-  const answers = [
-    ...options.filter((_option, index) => chosen.has(index)),
-    ...written,
-  ];
+function answeredMany(answers: Array<string>): Part {
   return {
     text:
       answers.length === 0
@@ -123,25 +63,89 @@ async function askMultiple(
   };
 }
 
-export function ask(
-  ui: QuestionUi,
-  question: Question,
-  signal?: AbortSignal,
-): Promise<Reply> {
-  const options = [...new Set(question.options ?? [])];
-  if (options.length === 0) {
-    return askFreeText(ui, question, signal);
-  }
-  return question.multiple === true
-    ? askMultiple(ui, question, options, signal)
-    : askSingle(ui, question, options, signal);
+/** The question's options without duplicates, which would share one menu entry. */
+function choices(question: Question): Array<Choice<string>> {
+  return [...new Set(question.options ?? [])].map((option) => ({
+    value: option,
+    label: option,
+  }));
 }
 
-async function askFreeText(
-  ui: QuestionUi,
+function step(question: Question, index: number): WizardStep {
+  const options = choices(question);
+  const title = question.label ?? `Q${index + 1}`;
+  if (options.length === 0) {
+    return { kind: 'input', title, prompt: question.prompt };
+  }
+  return {
+    kind: question.multiple === true ? 'multiSelect' : 'select',
+    title,
+    prompt: question.prompt,
+    options,
+    other: question.allowOther === false ? undefined : {},
+  };
+}
+
+/** A dialog's answer as the model's text. */
+function part(answer: WizardAnswer): Part {
+  if ('text' in answer) {
+    return answered(answer.text.trim(), true);
+  }
+  if ('values' in answer) {
+    return answeredMany(
+      answer.other === undefined
+        ? answer.values
+        : [...answer.values, answer.other],
+    );
+  }
+  return 'value' in answer
+    ? answered(answer.value, false)
+    : answered(answer.other, true);
+}
+
+async function askOne(
+  dialogs: Dialogs,
+  ctx: DialogContext,
   question: Question,
   signal: AbortSignal | undefined,
+): Promise<WizardAnswer | undefined> {
+  const asked = step(question, 0);
+  const dialog = { title: question.prompt, signal };
+  if (asked.kind === 'input') {
+    const text = await dialogs.input(ctx, dialog);
+    return text === undefined ? undefined : { text };
+  }
+  const menu = { ...dialog, options: asked.options, other: asked.other };
+  return asked.kind === 'multiSelect'
+    ? dialogs.multiSelect(ctx, menu)
+    : dialogs.select(ctx, menu);
+}
+
+/** Asks the questions, several in one dialog, and turns what the user did into the tool result. */
+export async function ask(
+  dialogs: Dialogs,
+  ctx: DialogContext,
+  questions: ReadonlyArray<Question>,
+  signal?: AbortSignal,
 ): Promise<Reply> {
-  const text = await ui.input(question.prompt, undefined, { signal });
-  return text === undefined ? declined() : answered(text.trim(), true);
+  const [only] = questions;
+  if (only !== undefined && questions.length === 1) {
+    const answer = await askOne(dialogs, ctx, only, signal);
+    return answer === undefined ? declined() : part(answer);
+  }
+  const answers = await dialogs.wizard(ctx, {
+    title: `${questions.length} questions`,
+    steps: questions.map(step),
+    signal,
+  });
+  if (answers === undefined) {
+    return declined();
+  }
+  const parts = answers.map(part);
+  return {
+    text: parts
+      .map((p, i) => `${i + 1}. ${questions[i]?.prompt ?? ''}\n${p.text}`)
+      .join('\n\n'),
+    details: { replies: parts.map((p) => p.details) },
+  };
 }

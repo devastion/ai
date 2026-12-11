@@ -121,6 +121,8 @@ so the source needs no comments for it. The user-facing behaviour is on each ext
 - **Interactive only.** Print, JSON and RPC mode keep stdout clean, so nothing is written there.
 - **Waiting** is announced by other extensions with the `user:blocked` event.
 - **Cosmetic.** A failed notification never affects the session.
+- **tmux passthrough.** tmux 3.8 drops a bare OSC 777 instead of forwarding it, so inside tmux the sequence goes out in
+  a DCS passthrough (`ESC Ptmux;` … `ESC \`, inner escapes doubled), which tmux forwards when `allow-passthrough` is on.
 
 ## Question
 

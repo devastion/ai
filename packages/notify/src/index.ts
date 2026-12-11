@@ -1,5 +1,6 @@
 import { basename } from 'node:path';
 import { defineExtensionConfig } from '@devastion/config/extension';
+import { USER_WAIT_EVENT } from '@devastion/ui/dialogs';
 import { APP_NAME } from '@earendil-works/pi-coding-agent';
 import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
 import { name, schema } from './config.ts';
@@ -9,9 +10,8 @@ import {
   FOCUS_REPORTING_OFF,
   FOCUS_REPORTING_ON,
   notificationSequence,
+  tmuxPassthrough,
 } from './osc.ts';
-
-const USER_BLOCKED = 'user:blocked';
 
 const BLOCKED_PREFIXES = new Map([
   ['safety-gate', 'needs approval: '],
@@ -58,7 +58,10 @@ export default function notify(pi: ExtensionAPI): void {
     if (config.get().onlyWhenUnfocused && focused === true) {
       return;
     }
-    write(notificationSequence(`${APP_NAME}: ${projectDir}`, body));
+    const sequence = notificationSequence(`${APP_NAME}: ${projectDir}`, body);
+    write(
+      process.env['TMUX'] === undefined ? sequence : tmuxPassthrough(sequence),
+    );
   }
 
   function stop(): void {
@@ -88,7 +91,7 @@ export default function notify(pi: ExtensionAPI): void {
       }
       return undefined;
     });
-    stopBlockedListener = pi.events.on(USER_BLOCKED, (payload) => {
+    stopBlockedListener = pi.events.on(USER_WAIT_EVENT, (payload) => {
       const body = blockedBody(payload);
       if (body !== undefined) {
         send(body);

@@ -1,5 +1,6 @@
 import { join } from 'node:path';
 import { defineExtensionConfig } from '@devastion/config/extension';
+import { createDialogs } from '@devastion/ui/dialogs';
 import { CONFIG_DIR_NAME, getConfigDir } from '@earendil-works/pi-coding-agent';
 import type {
   ExtensionAPI,
@@ -10,9 +11,11 @@ import { compileRules, evaluate } from './gate.ts';
 import type { Match } from './gate.ts';
 import { tightenProject } from './merge.ts';
 
-const ALLOW_ONCE = 'Allow once';
-const ALLOW_SESSION = 'Allow this exact call for the session';
-const BLOCK = 'Block';
+const CHOICES = [
+  { value: 'once', label: 'Allow once' },
+  { value: 'session', label: 'Allow this exact call for the session' },
+  { value: 'block', label: 'Block' },
+] as const;
 
 function describe(matches: ReadonlyArray<Match>): string {
   return matches
@@ -34,6 +37,7 @@ export default function safetyGate(pi: ExtensionAPI): void {
     schema,
     mergeProject: tightenProject,
   });
+  const dialogs = createDialogs(pi, name);
   const sessionAllows = new Set<string>();
   pi.on('session_start', () => {
     sessionAllows.clear();
@@ -92,21 +96,20 @@ export default function safetyGate(pi: ExtensionAPI): void {
         ),
       };
     }
-    pi.events.emit('user:blocked', {
-      source: name,
+    const picked = await dialogs.select(ctx, {
+      title: `The safety gate needs your confirmation for ${event.toolName}`,
+      body: describe(pending),
       summary: `${event.toolName}: ${pending.map((m) => m.reason).join('; ')}`,
+      options: CHOICES,
     });
-    const choice = await ctx.ui.select(
-      `The safety gate needs your confirmation for ${event.toolName}:\n${describe(pending)}`,
-      [ALLOW_ONCE, ALLOW_SESSION, BLOCK],
-    );
-    if (choice === ALLOW_SESSION) {
+    const choice = picked && 'value' in picked ? picked.value : undefined;
+    if (choice === 'session') {
       for (const m of pending) {
         sessionAllows.add(`${m.ruleId}\0${m.subject}`);
       }
       return undefined;
     }
-    if (choice === ALLOW_ONCE) {
+    if (choice === 'once') {
       return undefined;
     }
     return {

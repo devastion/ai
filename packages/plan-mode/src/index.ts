@@ -1,4 +1,6 @@
 import { defineExtensionConfig } from '@devastion/config/extension';
+import { createDialogs } from '@devastion/ui/dialogs';
+import { statusText } from '@devastion/ui/display';
 import type {
   ExtensionAPI,
   ExtensionContext,
@@ -15,9 +17,11 @@ export const PLAN_APPROVED = 'plan:approved';
 const PLAN_TOOLS = ['read', 'bash', 'grep', 'find', 'ls', 'question'];
 const FALLBACK_TOOLS = ['read', 'bash', 'edit', 'write'];
 
-const APPROVE = 'Approve the plan and start';
-const REFINE = 'Refine the plan';
-const STAY = 'Stay in plan mode';
+const CHOICES = [
+  { value: 'approve', label: 'Approve the plan and start' },
+  { value: 'refine', label: 'Refine the plan' },
+  { value: 'stay', label: 'Stay in plan mode' },
+] as const;
 
 const PLAN_INSTRUCTIONS = `[PLAN MODE ACTIVE]
 You are in plan mode: read-only exploration.
@@ -74,6 +78,7 @@ export default function planMode(pi: ExtensionAPI): void {
   if (!config.get().enabled) {
     return;
   }
+  const dialogs = createDialogs(pi, name);
 
   let state: PlanState = { enabled: false, steps: [] };
 
@@ -91,7 +96,9 @@ export default function planMode(pi: ExtensionAPI): void {
     if (ctx.hasUI) {
       ctx.ui.setStatus(
         STATUS,
-        state.enabled ? ctx.ui.theme.fg('warning', '⏸ plan') : undefined,
+        state.enabled
+          ? statusText(ctx.ui.theme, '⏸ plan', 'warning')
+          : undefined,
       );
     }
   }
@@ -224,11 +231,12 @@ export default function planMode(pi: ExtensionAPI): void {
       return;
     }
 
-    const choice = await ctx.ui.select(
-      `Plan mode: ${steps.length} steps. What next?`,
-      [APPROVE, REFINE, STAY],
-    );
-    if (choice === APPROVE) {
+    const picked = await dialogs.select(ctx, {
+      title: `Plan mode: ${steps.length} steps. What next?`,
+      options: CHOICES,
+    });
+    const choice = picked && 'value' in picked ? picked.value : undefined;
+    if (choice === 'approve') {
       disable(ctx);
       pi.events.emit(PLAN_APPROVED, { steps });
       pi.sendMessage(
@@ -239,8 +247,10 @@ export default function planMode(pi: ExtensionAPI): void {
         },
         { triggerTurn: true, deliverAs: 'followUp' },
       );
-    } else if (choice === REFINE) {
-      const feedback = await ctx.ui.editor('How should the plan change?', '');
+    } else if (choice === 'refine') {
+      const feedback = await dialogs.editor(ctx, {
+        title: 'How should the plan change?',
+      });
       if (feedback?.trim()) {
         pi.sendUserMessage(feedback.trim(), { deliverAs: 'followUp' });
       }

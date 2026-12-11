@@ -98,20 +98,3 @@ export function replaceOpen(
   }));
   return { todos: [...state.todos.filter((t) => t.done), ...added], nextId };
 }
-
-export interface WidgetTheme {
-  fg(color: 'success' | 'muted', text: string): string;
-  strikethrough(text: string): string;
-}
-
-export function widgetLines(
-  todos: ReadonlyArray<TodoItem>,
-  theme: WidgetTheme,
-): Array<string> {
-  return todos.map((t) =>
-    t.done
-      ? theme.fg('success', '☑ ') +
-        theme.fg('muted', theme.strikethrough(t.text))
-      : `${theme.fg('muted', '☐ ')}${t.text}`,
-  );
-}

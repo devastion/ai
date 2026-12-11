@@ -19,7 +19,11 @@ describe('question tool (binary, print mode)', () => {
         toolCalls: [
           {
             name: 'question',
-            arguments: { prompt: 'Which database?', options: ['sqlite', 'pg'] },
+            arguments: {
+              questions: [
+                { prompt: 'Which database?', options: ['sqlite', 'pg'] },
+              ],
+            },
           },
         ],
       },

@@ -41,6 +41,10 @@ if (picked !== undefined && 'value' in picked && picked.value === 'once') {
 - `wizard` asks several questions (`select`, `multiSelect` or `input` steps) in one dialog, a tab each, and a last tab
   to review and submit. It resolves to an answer per step, in step order.
 
+Extensions never call `ctx.ui.select`, `confirm`, `input`, `editor` or `custom` themselves: the Oxlint rule
+`ui/no-direct-dialogs` (`lint/ui.ts`) rejects it everywhere in `packages/` except the kit. `notify`, `setStatus` and
+`setWidget` stay allowed. A dialog's optional `summary` replaces the title in its User wait announcement.
+
 The dialogs check nothing about `ctx.hasUI`: without a UI, the caller decides what to do (the question tool tells the
 model to proceed on its best assumption).
 

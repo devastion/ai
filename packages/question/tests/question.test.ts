@@ -33,12 +33,13 @@ interface FakeCtx {
   ui: {
     select(title: string, options: Array<string>): Promise<string | undefined>;
     input(): Promise<string | undefined>;
+    custom(): Promise<undefined>;
   };
 }
 
 type Execute = (
   id: string,
-  params: Call,
+  params: { questions: Array<Call> },
   signal: undefined,
   onUpdate: undefined,
   ctx: FakeCtx,
@@ -93,9 +94,17 @@ async function callQuestion(
         asked += 1;
         return Promise.resolve(inputs.shift());
       },
+      // No custom UI, as in RPC mode: the UI kit falls back to the select and input above.
+      custom: () => Promise.resolve(undefined),
     },
   };
-  const result = await execute?.('id', call, undefined, undefined, ctx);
+  const result = await execute?.(
+    'id',
+    { questions: [call] },
+    undefined,
+    undefined,
+    ctx,
+  );
   return {
     text: result?.content[0]?.text ?? '',
     details: result?.details,

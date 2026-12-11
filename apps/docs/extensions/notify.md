@@ -17,17 +17,21 @@ Compiled into the agents that list `notify` in `apps/agents/agent.config.ts`.
 - Focus: the extension turns on terminal focus reporting (DECSET 1004) and tracks focus in and out. Until the terminal
   has reported focus once, it counts as unfocused, so the notification is sent.
 - A terminal without OSC 777 ignores the sequence. A failed write is swallowed.
+- Inside tmux (`$TMUX` set) the sequence is wrapped in tmux's passthrough (`ESC Ptmux; … ESC \`), since tmux drops a
+  bare OSC 777; the pane needs `allow-passthrough on`.
 
 ## Event `user:blocked`
 
-A public contract between extensions that wait for the user and this one. They emit `user:blocked` on `pi.events` with
-the payload `{ source: string, summary: string }` when they start waiting for the user, in a session with a UI:
+A public contract between extensions that wait for the user and this one. The [UI kit](../development/ui)'s dialogs
+emit `user:blocked` (`USER_WAIT_EVENT`) on `pi.events` with the payload `{ source: string, summary: string }` when they
+start waiting for the user, in a session with a UI:
 
 | `source`      | Emitted by                   | `summary`                        | Notification body           |
 | ------------- | ---------------------------- | -------------------------------- | --------------------------- |
 | `safety-gate` | `@devastion/safety-gate` ask | `<tool>: <reasons of the rules>` | `needs approval: <summary>` |
-| `question`    | `@devastion/question`        | the question's prompt            | `question: <summary>`       |
+| `question`    | `@devastion/question`        | the prompt, or `<n> questions`   | `question: <summary>`       |
+| `plan-mode`   | `@devastion/plan-mode`       | the plan menu or editor title    | `<summary>`                 |
 
-`notify` imports neither package. With `notify` off, the event has no listener. Other sources show their `summary` as is.
+`notify` imports neither package, only the event name from the UI kit. With `notify` off, the event has no listener. Other sources show their `summary` as is.
 
 <!--@include: ../.vitepress/options/notify.md-->
