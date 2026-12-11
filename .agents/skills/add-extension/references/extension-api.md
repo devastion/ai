@@ -10,7 +10,7 @@ Pitfalls found in this repo:
 
 - Print mode (`--print`) has no UI: `ctx.ui.notify` does nothing. Write to `process.stdout` when `!ctx.hasUI`
   (`packages/hello-world/src/index.ts`).
-- Print and RPC mode exit without a model. For credential-free checks, `scripts/verify-bin.sh` sets a dummy
+- Print and RPC mode exit without a model. For credential-free checks, `scripts/verify-bin.ts` sets a dummy
   `ANTHROPIC_API_KEY`; commands run before any request.
 - The binary is JIT-off: `bun:ffi` and heavy code loaded at run time do not work or run slowly. Avoid them, or build with
   `--jit on` deliberately (`vendor/pi-bolt/docs/BUILDING.md`).

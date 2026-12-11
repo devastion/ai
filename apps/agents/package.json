@@ -4,8 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build:bin": "../../scripts/build-bin.sh",
-    "verify:bin": "../../scripts/verify-bin.sh"
+    "build:bin": "node ../../scripts/build-bin.ts",
+    "verify:bin": "node ../../scripts/verify-bin.ts"
   },
   "dependencies": {
     "@devastion/config": "workspace:*",

@@ -48,7 +48,7 @@ git -C "$PI" fetch upstream tag "$OLD" --no-tags
 
 echo "==> rebasing brand from $OLD onto $TAG"
 if ! git -C "$PI" rebase --onto "$TAG" "$OLD" brand; then
-  echo "Rebase stopped on a conflict. Resolve it in vendor/pi (expected conflict areas: docs/fork-patches.md)," >&2
+  echo "Rebase stopped on a conflict. Resolve it in vendor/pi (see \"Expected conflicts on rebase\" in docs/fork-patches.md)," >&2
   echo "then: git -C vendor/pi add <files> && git -C vendor/pi rebase --continue" >&2
   exit 1
 fi

@@ -1,19 +1,14 @@
 // Generates a Pi-Bolt plugin manifest (default export: the extension factories to compile in).
-// Usage: node apps/agents/scripts/gen-plugins.ts --agent <name> --out <file>   one agent's extensions (build-bin.sh)
+// Usage: node apps/agents/scripts/gen-plugins.ts --agent <name> --out <file>   one agent's extensions (build-bin.ts)
 //        node apps/agents/scripts/gen-plugins.ts --all [--check]             every @devastion/plugins dependency, into
 //                                                                          packages/plugins/plugins.ts (type checks)
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { parseJson } from '@devastion/config';
-import {
-  loadAgents,
-  parseArgs,
-  PLUGINS_DIR,
-  ROOT,
-  runMain,
-  UsageError,
-} from './resolve-config.ts';
+import type { ResolvedAgent } from '@devastion/config';
+import { parseArgs, ROOT, runMain, ScriptError } from './cli.ts';
+import { loadAgents, PLUGINS_DIR } from './resolve-config.ts';
 
 const MANIFEST = join(PLUGINS_DIR, 'plugins.ts');
 const HEADER =
@@ -46,7 +41,7 @@ export function renderManifest(
   const names = new Set<string>();
   for (const plugin of plugins) {
     if (names.has(plugin.name)) {
-      throw new UsageError(
+      throw new ScriptError(
         `two extensions would be named builtin:${plugin.name}`,
       );
     }
@@ -112,20 +107,41 @@ function renderAll(): string {
   }
 }
 
-runMain(async () => {
-  const args = parseArgs(process.argv.slice(2), {
-    flags: ['--all', '--check'],
-    values: ['--out'],
+/** Writes the manifest of an agent's extensions to `out`. */
+export function writeAgentManifest(agent: ResolvedAgent, out: string): void {
+  writeFileSync(
+    out,
+    renderManifest(
+      agent.extensions.map((extension) => ({
+        packageName: extension.packageName,
+        name: shortName(extension.packageName),
+      })),
+      `The extensions of ${agent.name} (apps/agents/agent.config.ts).`,
+    ),
+  );
+}
+
+async function main(): Promise<void> {
+  const usage =
+    'usage: gen-plugins.ts --agent <name> --out <file> | --all [--check]';
+  const { values } = parseArgs(usage, {
+    options: {
+      agent: { type: 'string' },
+      out: { type: 'string' },
+      all: { type: 'boolean' },
+      check: { type: 'boolean' },
+    },
   });
-  if (args.flags.has('--all')) {
-    if (args.agents.length > 0 || args.values.has('--out')) {
-      throw new UsageError(
+  if (values.all) {
+    if (values.agent !== undefined || values.out !== undefined) {
+      throw new ScriptError(
         '--all writes packages/plugins/plugins.ts: no --agent or --out',
+        2,
       );
     }
     const expected = renderAll();
     const current = existsSync(MANIFEST) ? readFileSync(MANIFEST, 'utf8') : '';
-    if (args.flags.has('--check')) {
+    if (values.check) {
       if (current !== expected) {
         console.error(
           `error: ${relative(ROOT, MANIFEST)} is stale: run node apps/agents/scripts/gen-plugins.ts --all`,
@@ -140,26 +156,13 @@ runMain(async () => {
     }
     return;
   }
-  const out = args.values.get('--out');
-  if (
-    args.agents.length !== 1 ||
-    out === undefined ||
-    args.flags.has('--check')
-  ) {
-    throw new UsageError(
-      'usage: gen-plugins.ts --agent <name> --out <file> | --all [--check]',
-    );
+  if (values.agent === undefined || values.out === undefined || values.check) {
+    throw new ScriptError(usage, 2);
   }
-  const { agents } = await loadAgents(args.agents);
-  const agent = agents[0];
-  writeFileSync(
-    out,
-    renderManifest(
-      agent.extensions.map((extension) => ({
-        packageName: extension.packageName,
-        name: shortName(extension.packageName),
-      })),
-      `The extensions of ${agent.name} (apps/agents/agent.config.ts).`,
-    ),
-  );
-});
+  const { agents } = await loadAgents([values.agent]);
+  writeAgentManifest(agents[0], values.out);
+}
+
+if (process.argv[1] === import.meta.filename) {
+  runMain(main);
+}

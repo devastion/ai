@@ -35,7 +35,7 @@ description: Move the fork to a newer Pi release by rebasing the brand branch on
    ```
 
 5. Rebuild and verify: `.agents/skills/sync-upstream/scripts/finish.sh <X.Y.Z>`. `scripts/finish.sh` runs
-   `scripts/bump-pi-version.sh` and `../build-and-verify/scripts/run.sh`.
+   `scripts/bump-pi-version.ts` and `../build-and-verify/scripts/run.sh`.
 6. Refresh the informational SHAs in `docs/fork-patches.md`, then run `.agents/skills/fork-patch/scripts/check.sh`.
 7. Add a row to `references/version-matrix.md`.
 8. Commit in the monorepo (submodule pointers, docs, peer versions). Ask before `git -C vendor/pi push --force-with-lease origin brand`.

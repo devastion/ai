@@ -207,6 +207,9 @@ importers:
       '@earendil-works/pi-coding-agent':
         specifier: link:vendor/pi/packages/coding-agent
         version: link:vendor/pi/packages/coding-agent
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.11
       vite-plus:
         specifier: 'catalog:'
         version: 1.10.0(@types/node@26.6.11)(@vitest/ui@5.1.2)

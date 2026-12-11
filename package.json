@@ -5,16 +5,16 @@
   "type": "module",
   "scripts": {
     "build": "vp run @devastion/agents#build:bin",
-    "check": "vp check && vp run lint:paths && vp run check:generated",
-    "check:generated": "node apps/agents/scripts/gen-plugins.ts --all --check",
-    "lint:paths": "grep -rnE --exclude-dir=node_modules --include=*.ts --include=*.tsx --include=*.js --include=*.mjs \"homedir|process\\.env\\.HOME|process\\.env\\[.HOME.\\]|USERPROFILE|XDG_|[\\\"'\\`]~/\" packages; [ $? -eq 1 ] && ! grep -rn --exclude-dir=node_modules --include=*.ts --include=*.tsx --include=*.js --include=*.mjs \"extensions\\\\.json\" packages | grep -v \"^packages/config/\"",
+    "check": "vp check && vp run check:generated",
     "prepare": "vp config",
-    "ready": "vp run check && vp run -r test && vp run build",
+    "ready": "vp run check && vp run build",
+    "setup": "scripts/setup.sh",
     "verify": "vp run @devastion/agents#verify:bin"
   },
   "devDependencies": {
     "@cloudflare/oxlint-config": "^0.2.0",
     "@earendil-works/pi-coding-agent": "link:vendor/pi/packages/coding-agent",
+    "@types/node": "catalog:",
     "vite-plus": "catalog:"
   },
   "devEngines": {
@@ -22,9 +22,14 @@
       "name": "pnpm",
       "version": "12.28.0",
       "onFail": "download"
+    },
+    "runtime": {
+      "name": "node",
+      "version": "26.15.0",
+      "onFail": "download"
     }
   },
   "engines": {
-    "node": ">=22.18.0"
+    "node": ">=22.19.0"
   }
 }

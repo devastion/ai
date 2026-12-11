@@ -6,7 +6,7 @@ Read these upstream docs in the submodule (they move with `vendor/pi-bolt`):
 - `vendor/pi-bolt/docs/PLUGINS.md`: compiling plugins in, the compatibility checklist, AOT limits.
 - `vendor/pi-bolt/docs/TROUBLESHOOTING.md`: build and runtime failures.
 
-How `scripts/build-bin.sh` uses Pi-Bolt. Once: resolve `apps/agents/agent.config.ts` (`.stage/resolved.json`), deploy
+How `scripts/build-bin.ts` uses Pi-Bolt. Once: resolve `apps/agents/agent.config.ts` (`.stage/resolved.json`), deploy
 `@devastion/plugins` to `.stage/plugins`, build the fork, fetch the runtime (if an agent uses `pi-bolt`). Then per agent,
 one at a time (build-pi.sh stages plugins inside the fork, in `packages/coding-agent/.pibolt-plugins`):
 

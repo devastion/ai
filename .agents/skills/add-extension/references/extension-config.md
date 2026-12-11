@@ -43,6 +43,7 @@ Rules:
 
 ```ts
 import { defineExtensionConfig } from '@devastion/config/extension';
+import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
 import { name, schema } from './config.ts';
 
 export default function extension(pi: ExtensionAPI): void {
@@ -74,6 +75,7 @@ Behaviour of the helper:
 - On `session_start` it copies `<package dir>/extensions.schema.json` into the config dir when it differs. It never
   creates or edits `extensions.json`.
 - Paths come only from `getConfigDir()`, `getPackageDir()` and `CONFIG_DIR_NAME`. Extensions never read
-  `extensions.json` themselves: `vp run lint:paths` fails on the name in `packages/*/src` outside `packages/config`.
+  `extensions.json` themselves: the Oxlint rule `paths/no-extensions-json` fails on the name in a string
+  in `packages/` outside `packages/config`.
 
 Third-party extensions keep their own configuration; no adapters.

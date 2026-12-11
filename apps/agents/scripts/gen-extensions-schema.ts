@@ -4,14 +4,16 @@
 // Usage: node apps/agents/scripts/gen-extensions-schema.ts --agent <name> --out <file>
 import { writeFileSync } from 'node:fs';
 import { isJsonObject, toJson } from '@devastion/config';
-import type { JsonObject, JsonValue } from '@devastion/config';
-import {
-  loadAgents,
-  loadExtensionModules,
-  parseArgs,
-  runMain,
-  UsageError,
-} from './resolve-config.ts';
+import type { JsonObject, JsonValue, ResolvedAgent } from '@devastion/config';
+import { Value } from 'typebox/value';
+import { parseArgs, runMain, ScriptError } from './cli.ts';
+import { loadAgents, loadExtensionModules } from './resolve-config.ts';
+import type { ExtensionModule } from './resolve-config.ts';
+
+/** Whether a generated schema (such as extensions.schema.json) accepts `value`, checked by TypeBox. */
+export function schemaAccepts(schema: JsonObject, value: JsonValue): boolean {
+  return Value.Check(schema, value);
+}
 
 /** A copy of `schema` without `required`, at every level: an extensions.json layer may set any subset of options. */
 function partial(schema: JsonValue): JsonValue {
@@ -23,24 +25,24 @@ function partial(schema: JsonValue): JsonValue {
   }
   const result: JsonObject = {};
   for (const [key, value] of Object.entries(schema)) {
-    if (key !== 'required') {
+    if (key === 'properties' && isJsonObject(value)) {
+      // Option names, not keywords: an option may itself be called `required`.
+      result[key] = Object.fromEntries(
+        Object.entries(value).map(([name, item]) => [name, partial(item)]),
+      );
+    } else if (key !== 'required') {
       result[key] = partial(value);
     }
   }
   return result;
 }
 
-runMain(async () => {
-  const args = parseArgs(process.argv.slice(2), { values: ['--out'] });
-  const out = args.values.get('--out');
-  if (args.agents.length !== 1 || out === undefined) {
-    throw new UsageError(
-      'usage: gen-extensions-schema.ts --agent <name> --out <file>',
-    );
-  }
-  const { scope, agents } = await loadAgents(args.agents);
-  const agent = agents[0];
-  const modules = await loadExtensionModules(scope);
+/** Writes an agent's extensions.schema.json to `out`; `modules` from loadExtensionModules. */
+export function writeExtensionsSchema(
+  agent: ResolvedAgent,
+  modules: ReadonlyMap<string, ExtensionModule>,
+  out: string,
+): void {
   const properties: JsonObject = {
     $schema: {
       type: 'string',
@@ -65,4 +67,19 @@ runMain(async () => {
     additionalProperties: true,
   };
   writeFileSync(out, `${JSON.stringify(schema, null, 2)}\n`);
-});
+}
+
+if (process.argv[1] === import.meta.filename) {
+  runMain(async () => {
+    const usage = 'usage: gen-extensions-schema.ts --agent <name> --out <file>';
+    const { values } = parseArgs(usage, {
+      options: { agent: { type: 'string' }, out: { type: 'string' } },
+    });
+    if (values.agent === undefined || values.out === undefined) {
+      throw new ScriptError(usage, 2);
+    }
+    const { scope, agents } = await loadAgents([values.agent]);
+    const modules = await loadExtensionModules(scope);
+    writeExtensionsSchema(agents[0], modules, values.out);
+  });
+}

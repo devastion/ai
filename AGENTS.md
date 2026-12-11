@@ -14,59 +14,69 @@ agent's output).
 .agents/skills/      agent skills for this repo (see Skills)
 apps/agents/         @devastion/agents: the agents and their build
   agent.config.ts    the agents (defineConfig): the only place identities live
-  scripts/           TypeScript helpers (resolve-config, gen-plugins, gen-extensions-schema, edit-config)
+  scripts/           TypeScript helpers (cli, resolve-config, gen-plugins, gen-extensions-schema, edit-config)
   dist/<name>/       each agent's binary and assets (gitignored)
 packages/config/     @devastion/config: defineConfig, resolveAgents, defineExtensionConfig (library, knows no agents)
 packages/plugins/    @devastion/plugins: every extension as a dependency; plugins.ts is generated (do not edit)
 packages/<name>/     one extension per package (@devastion/<name>), TypeScript source, options in src/config.ts
-scripts/             repo shell scripts (bash only); not a workspace package
-tools/               reserved for workspace packages
+scripts/             repo scripts (bash or TypeScript, see Hard rules); not a workspace package
+lint/                Oxlint JS plugins (paths.ts: the user-directory and extensions.json rules for packages/)
+tools/               reserved for workspace packages (in pnpm-workspace.yaml; not created yet)
 docs/                fork-patches.md (every change on vendor/pi brand), configuration.md (extensions.json, for users)
 vendor/pi/           git submodule: the fork (devastion/pi, branch brand); change only through the fork-patch skill
 vendor/pi-bolt/      git submodule: Pi-Bolt at a release tag; never edit
 .stage/              build staging (gitignored)
+.vite-hooks/         Git hooks installed by `vp config` (pre-commit: `vp staged`)
 ```
 
 ## Commands
 
 Use `vp` for every workspace operation; never call `pnpm`, `npm` or `npx` directly.
 
-| Task                                                         | Command                                                            |
-| ------------------------------------------------------------ | ------------------------------------------------------------------ |
-| Install dependencies                                         | `vp install` (CI and verification: `vp install --frozen-lockfile`) |
-| Add or remove a dependency                                   | `vp add [-D] <pkg> --filter <workspace>`, `vp remove ...`          |
-| Run a script or task                                         | `vp run <script>`, `vp run <pkg>#<script>`, `vp run -r <script>`   |
-| Run a local binary                                           | `vp exec <bin>`                                                    |
-| Run a one-off binary                                         | `vp dlx <pkg>`                                                     |
-| Full check (format, lint, types, path rule, generated files) | `vp run check`                                                     |
-| Build agents (all, or `-- --agent <name>`)                   | `vp run build`                                                     |
-| Verify built agents (same arguments)                         | `vp run verify`                                                    |
-| Other package-manager commands                               | `vp pm <cmd>`                                                      |
+| Task                                                  | Command                                                            |
+| ----------------------------------------------------- | ------------------------------------------------------------------ |
+| Set up a clone (submodules, install, fork build)      | `scripts/setup.sh` (or `vp run setup`)                             |
+| Install dependencies                                  | `vp install` (CI and verification: `vp install --frozen-lockfile`) |
+| Add or remove a dependency                            | `vp add [-D] <pkg> --filter <workspace>`, `vp remove ...`          |
+| Run a script or task                                  | `vp run <script>`, `vp run <pkg>#<script>`, `vp run -r <script>`   |
+| Run a local binary                                    | `vp exec <bin>`                                                    |
+| Run a one-off binary                                  | `vp dlx <pkg>`                                                     |
+| Full check (formatting, lint, types, generated files) | `vp run check`                                                     |
+| Unit tests (`packages/*/tests/`, not part of `check`) | `vp test`                                                          |
+| Build agents (all, or `-- --agent <name>`)            | `vp run build`                                                     |
+| Verify built agents (same arguments)                  | `vp run verify`                                                    |
+| Other package-manager commands                        | `vp pm <cmd>`                                                      |
 
 Exceptions:
 
 1. `vendor/pi` is an npm workspace outside the Vite+ workspace. Build it only through
-   `PIBOLT_PI=<abs vendor/pi> vendor/pi-bolt/scripts/prepare-pi.sh` (npm inside). Never run `vp install` there.
-2. `vp pm` does not forward `deploy`: `scripts/build-bin.sh` calls `pnpm deploy` for that one step.
+   `scripts/build-fork.sh` (Pi-Bolt's `prepare-pi.sh`, npm inside). Never run `vp install` there.
+2. `vp pm` does not forward `deploy`: `scripts/build-bin.ts` calls `pnpm deploy` for that one step.
 3. Workspace dependencies (`workspace:*`): `vp add` turns them into broken `catalog:` entries (`catalogMode: prefer`).
-   Write them into `package.json` and run `vp install`, as `.agents/skills/add-extension/scripts/add.sh` does.
-4. The TypeScript helpers in `apps/agents/scripts/` run with plain `node` (native type stripping, Node ≥ 22.18), as the
-   bash scripts call them; not `vpx`. This needs workspace packages linked, not injected: `@devastion/config` has no peer
+   Write them into `package.json` and run `vp install`, as `.agents/skills/add-extension/scripts/add.ts` does.
+4. TypeScript scripts run with plain `node` (native type stripping, Node ≥ 22.19, the fork's minimum): directly
+   (`#!/usr/bin/env node`, executable) or as `node <file>`; not `vpx`. This overrides the Vite+ section below, which
+   suggests `vpx <file>`. This needs workspace packages linked, not injected: `@devastion/config` has no peer
    dependencies for that reason.
 
 `vite.config.ts` turns caching off for `package.json` scripts (`run.cache.scripts: false`): `build` and `verify` have side
-effects, and a cache hit would replay their output instead of running them.
+effects, and a cache hit would replay their output instead of running them. `check:generated` has none, so it is a cached
+task in `vite.config.ts` (`run.tasks`).
+
+`pnpm-workspace.yaml` enforces the supply-chain policy (`minimumReleaseAge`, `trustPolicy`, `blockExoticSubdeps`,
+`strictDepBuilds`).
 
 Key scripts:
 
 | Script                                                     | Does                                                                                                       |
 | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `scripts/build-bin.sh [--agent <name>]... [--all]`         | resolve the config, deploy plugins, build fork, per agent: manifest, compile, brand, defaults              |
-| `scripts/verify-bin.sh [--agent <name>]... [--all]`        | per agent: runtime, branding, settings layer, schema, XDG matrix, `/hello`, `extensions.json`, live reload |
+| `scripts/setup.sh [--frozen-lockfile]`                     | init missing submodules, `vp install`, build the fork; rerun after pulling                                 |
+| `scripts/build-bin.ts [--agent <name>]... [--all]`         | resolve the config, deploy plugins, build fork, per agent: manifest, compile, brand, defaults              |
+| `scripts/verify-bin.ts [--agent <name>]... [--all]`        | per agent: runtime, branding, settings layer, schema, XDG matrix, `/hello`, `extensions.json`, live reload |
 | `node apps/agents/scripts/resolve-config.ts [--agent <n>]` | validate `agent.config.ts` and print the resolved agents as JSON                                           |
 | `node apps/agents/scripts/gen-plugins.ts --all [--check]`  | regenerate (or check) `packages/plugins/plugins.ts`                                                        |
 | `scripts/sync-upstream.sh <bolt-tag>`                      | rebase `brand` onto a Pi-Bolt release tag; never pushes                                                    |
-| `scripts/bump-pi-version.sh <version>`                     | pin the Pi and `typebox` peer dependencies (and the `typebox` catalog) to the fork's versions              |
+| `scripts/bump-pi-version.ts <version>`                     | pin the Pi and `typebox` peer dependencies (and the `typebox` catalog) to the fork's versions              |
 
 ## Configuration
 
@@ -90,17 +100,21 @@ authors: `.agents/skills/add-extension/references/extension-config.md`.
 
 ## Hard rules
 
-- Never hardcode an agent name, config dir or the scope. Scripts read the resolved config (`resolve-config.ts`); code
-  uses `APP_NAME` / `CONFIG_DIR_NAME` from `@earendil-works/pi-coding-agent`. Agents are added or changed only in
-  `apps/agents/agent.config.ts`.
-- Root `scripts/` is bash only; TypeScript helpers live in `apps/agents/scripts/`. Only `resolve-config.ts` knows the
-  config's path.
+- Never hardcode an agent name, config dir or the extension scope (`scope` in `agent.config.ts`, which names
+  first-party extension packages). The workspace's own packages (`@devastion/config`, `@devastion/plugins`,
+  `@devastion/agents`) have fixed names and may be named directly. Scripts read the resolved config
+  (`resolve-config.ts`); code uses `APP_NAME` / `CONFIG_DIR_NAME` from `@earendil-works/pi-coding-agent`. Agents are
+  added or changed only in `apps/agents/agent.config.ts`.
+- Scripts: bash (`set -euo pipefail`) for git and process orchestration; TypeScript for anything that reads the config
+  or edits JSON. Shared TypeScript lives in `apps/agents/scripts/` (`cli.ts`: arguments, exits, child processes;
+  `resolve-config.ts`: the config); scripts elsewhere import it by relative path, since only `apps/agents` can resolve
+  `@devastion/config` (`cli.ts` re-exports what they need). Only `resolve-config.ts` knows the config's path.
 - User directories: only the exported resolvers `getConfigDir()`, `getDataDir()`, `getStateDir()`, `getCacheDir()`
   (`getAgentDir()` = config). Never `os.homedir()`, `HOME`, `USERPROFILE`, `XDG_*` or `~/` paths. Extensions keep files in
-  `<category>/extensions/<name>/`. Enforced in `packages/**` by Oxlint and `vp run lint:paths`.
+  `<category>/extensions/<name>/`. Enforced in `packages/**` by Oxlint (`paths/no-home-dir`, `lint/paths.ts`).
 - Extensions read their options only with `defineExtensionConfig` (`@devastion/config/extension`); never read
-  `extensions.json` directly (`vp run lint:paths`). Every option in `src/config.ts` has a `default` and a `description`,
-  and `src/config.ts` imports nothing from Pi.
+  `extensions.json` directly (Oxlint `paths/no-extensions-json`). Every option in `src/config.ts` has a `default` and a
+  `description`, and `src/config.ts` imports nothing from Pi.
 - Generated files are never edited: `packages/plugins/plugins.ts` (`vp run check` fails when it is stale) and everything
   under `apps/agents/dist/` and `.stage/`.
 - Import Pi only by its original package names (`@earendil-works/pi-*`). Never rename the fork's packages or alias
@@ -109,11 +123,11 @@ authors: `.agents/skills/add-extension/references/extension-config.md`.
   `@earendil-works/pi-coding-agent` and `typebox` as exact peer dependencies matching the fork and a
   `link:../../vendor/pi/packages/coding-agent` dev dependency for types. Never list `@earendil-works/pi-*` or `typebox`
   in `dependencies`.
-- Type checks need the fork's `dist/*.d.ts`: build the fork once before `vp run check` in a fresh clone.
-- The build never writes to `vendor/pi`, and the fork carries no branding (`scripts/build-bin.sh` checks its status).
+- Type checks need the fork's `dist/*.d.ts`: run `scripts/setup.sh` before `vp run check` in a fresh clone.
+- The build never writes to `vendor/pi`, and the fork carries no branding (`scripts/build-bin.ts` checks its status).
 - Every change to `vendor/pi` is a separate commit on `brand` with a `Fork-Patch: <id>` trailer and an entry in
   `docs/fork-patches.md` (fork-patch skill).
-- Run the binary in tests with a clean environment (`env -i`): a running pi session exports `PI_*` variables
+- Run the binary in tests with a clean environment (`env -i`, or an explicit `env` when spawning): a running pi session exports `PI_*` variables
   (`PI_PACKAGE_DIR`, `PI_CODING_AGENT_DIR`) that change what it loads and where it writes.
 - Do not push, fork or publish without the user's approval.
 
@@ -122,6 +136,7 @@ authors: `.agents/skills/add-extension/references/extension-config.md`.
 A change is done when:
 
 - `vp run check` passes.
+- For changes to `packages/config/`: `vp test` passes.
 - For anything touching the build, extensions, `apps/agents/` or `vendor/`: `.agents/skills/build-and-verify/scripts/run.sh` passes.
 - For fork changes: `.agents/skills/fork-patch/scripts/check.sh` passes.
 
@@ -131,6 +146,20 @@ A change is done when:
 - `build-and-verify`: after any change to the build, extensions, `apps/agents/agent.config.ts` or `vendor/`.
 - `sync-upstream`: moving to a newer Pi / Pi-Bolt release.
 - `fork-patch`: changing `vendor/pi` for what an extension cannot do.
+
+## Agent skills
+
+### Issue tracker
+
+Local markdown files under `.temp/<feature>/`. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default triage roles, each label the same as its role name. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
 
 <!--VITE PLUS START-->
 

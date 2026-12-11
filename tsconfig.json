@@ -1,11 +1,17 @@
 {
   "compilerOptions": {
     "noEmit": true,
+    "strict": true,
+    // Scripts run under Node's type stripping: only erasable syntax, explicit type-only imports.
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
     "module": "nodenext",
     "moduleResolution": "nodenext",
     "allowImportingTsExtensions": true,
     "esModuleInterop": true,
     "skipLibCheck": true
   },
+  // The default include skips dot-directories; the skills' scripts live in .agents/.
+  "include": ["**/*", ".agents/**/*"],
   "exclude": ["node_modules", "vendor", ".stage", "**/dist"]
 }

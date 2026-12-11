@@ -8,7 +8,6 @@ catalogMode: prefer
 catalog:
   '@types/node': ^26.6.5
   typebox: 1.3.27
-  typescript: ^7.0.2
   vite: npm:@voidzero-dev/vite-plus-core@8.4.2000
   vite-plus: 1.10.0
 overrides:
@@ -23,3 +22,20 @@ autoInstallPeers: false
 # Keeps the injected extensions' peer unresolved in the lockfile, so `pnpm deploy`
 # does not look for the link: target (a file: entry the lockfile does not have).
 resolvePeersFromWorkspaceRoot: false
+
+# Supply chain: install only versions published at least a day ago (an explicit
+# value makes pnpm fail instead of silently excluding newer ones), refuse a
+# version with weaker publish provenance than its predecessors, and refuse git
+# or tarball URLs in transitive dependencies.
+minimumReleaseAge: 1440
+minimumReleaseAgeExclude:
+  - vite-plus
+  - '@voidzero-dev/*'
+trustPolicy: no-downgrade
+blockExoticSubdeps: true
+# Fail the install on a build script nobody approved instead of skipping it.
+strictDepBuilds: true
+# Fail the install on a Node.js version outside `engines.node`.
+engineStrict: true
+# Vite+ selects Node.js from `devEngines.runtime`; pnpm must not download its own.
+runtimeOnFail: ignore

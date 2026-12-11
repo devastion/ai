@@ -7,13 +7,8 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { relative } from 'node:path';
 import { parseSync } from 'vite-plus';
-import {
-  CONFIG_FILE,
-  parseArgs,
-  ROOT,
-  runMain,
-  UsageError,
-} from './resolve-config.ts';
+import { parseArgs, ROOT, runMain, ScriptError } from './cli.ts';
+import { CONFIG_FILE } from './resolve-config.ts';
 
 type ChildKey = 'key' | 'value' | 'expression' | 'declaration';
 type ListKey = 'properties' | 'elements' | 'arguments' | 'body';
@@ -244,7 +239,7 @@ function plan(
         return value !== undefined && stringValue(value) === name;
       });
     if (!agent) {
-      throw new UsageError(`no agent named "${name}" in agent.config.ts`);
+      throw new ScriptError(`no agent named "${name}" in agent.config.ts`, 2);
     }
     const own = property(agent, 'extensions');
     if (own) {
@@ -285,19 +280,23 @@ function manual(
   process.exit(3);
 }
 
-runMain(async () => {
-  await Promise.resolve();
-  const args = parseArgs(process.argv.slice(2), { values: ['--extension'] });
-  const ref = args.values.get('--extension');
+runMain(() => {
+  const usage = 'usage: edit-config.ts --extension <ref> [--agent <name>]...';
+  const { values } = parseArgs(usage, {
+    options: {
+      extension: { type: 'string' },
+      agent: { type: 'string', multiple: true, default: [] },
+    },
+  });
+  const ref = values.extension;
   if (ref === undefined) {
-    throw new UsageError(
-      'usage: edit-config.ts --extension <ref> [--agent <name>]...',
-    );
+    throw new ScriptError(usage, 2);
   }
+  const agents = values.agent;
   const source = readFileSync(CONFIG_FILE, 'utf8');
   let inserts: Array<Insert>;
   try {
-    inserts = plan(source, ref, args.agents);
+    inserts = plan(source, ref, agents);
   } catch (error) {
     if (
       typeof error === 'object' &&
@@ -307,7 +306,7 @@ runMain(async () => {
     ) {
       manual(
         ref,
-        args.agents,
+        agents,
         'message' in error ? String(error.message) : 'unsupported shape',
       );
     }

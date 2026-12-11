@@ -32,5 +32,8 @@ dist-ssr
 # AI agent worktrees
 .claude/worktrees/
 
-# Pi-Bolt plugin staging (scripts/build-bin.sh)
+# Pi-Bolt plugin staging (scripts/build-bin.ts)
 .stage/
+
+# Local issue tracker (docs/agents/issue-tracker.md)
+.temp/

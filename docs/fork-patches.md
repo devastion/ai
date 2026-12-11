@@ -9,7 +9,7 @@ of bytecode in one function, the limit is 256 KB), which Pi-Bolt's own tree spli
 Pi-Bolt's tree already has `src/bun/version-fast-path.ts`, so the `pibolt-compat` patch of the first attempt is gone.
 
 **Branding is not a patch:** since 2026-12-11 the fork keeps upstream's `piConfig` (`.pi`, no name).
-`scripts/build-bin.sh` writes each agent's `piConfig.name`, `piConfig.configDir` and `bin` into its output
+`scripts/build-bin.ts` writes each agent's `piConfig.name`, `piConfig.configDir` and `bin` into its output
 `package.json` (`apps/agents/dist/<name>/package.json`), which Pi reads at startup, in both runtimes. The agents are defined
 in `apps/agents/agent.config.ts`.
 
@@ -66,7 +66,7 @@ reorders them often); the lock and mkdir code in `settings-manager.ts`; help tex
 `extensions/mcp/cli.ts`. New upstream code that joins paths onto `getAgentDir()` or an `agentDir` parameter needs
 classifying: `grep -rnE 'join\((this\.|options\.)?agentDir|getAgentDir\(\)' packages/coding-agent/src`.
 
-**Verify:** `scripts/verify-bin.sh` (the XDG matrix and permissions)
+**Verify:** `scripts/verify-bin.ts` (the XDG matrix and permissions)
 
 ## brand-names
 
@@ -82,7 +82,7 @@ classifying: `grep -rnE 'join\((this\.|options\.)?agentDir|getAgentDir\(\)' pack
 
 **Expected conflicts on rebase:** the `COMMAND_NAME` / `PRODUCT_NAME` / `APP_TITLE` lines of `config.ts`.
 
-**Verify:** `apps/agents/dist/<name>/<name> --help | head -1` starts with `<name> -` (`scripts/verify-bin.sh`)
+**Verify:** `apps/agents/dist/<name>/<name> --help | head -1` starts with `<name> -` (`scripts/verify-bin.ts`)
 
 ## bundled-defaults
 
@@ -102,7 +102,7 @@ error is reported like a global settings error, with the file's path.
 
 **Expected conflicts on rebase:** `SettingsManager.create()`, `mergeSettings()` and the field list of `SettingsManager`.
 
-**Verify:** `scripts/verify-bin.sh` ("bundled settings.json is a settings layer", "user settings.json overrides the bundled
+**Verify:** `scripts/verify-bin.ts` ("bundled settings.json is a settings layer", "user settings.json overrides the bundled
 one")
 
 ## project-extensions-trust
@@ -121,4 +121,4 @@ Adds `extensions.json` to `TRUST_REQUIRING_PROJECT_CONFIG_RESOURCES`.
 
 **Expected conflicts on rebase:** the `TRUST_REQUIRING_PROJECT_CONFIG_RESOURCES` list.
 
-**Verify:** `scripts/verify-bin.sh` ("project file ignored without a trust decision")
+**Verify:** `scripts/verify-bin.ts` ("project file ignored without a trust decision")

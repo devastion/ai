@@ -9,7 +9,7 @@ Match: `symlinks in .stage/plugins`
 - Cause: the deploy linked a package instead of copying it. Pi-Bolt copies the plugins with `rsync -a`, which keeps links,
   and they break in the copy. Usually a peer dependency was installed (and its `.bin` link created).
 - Fix: keep `autoInstallPeers: false` and `injectWorkspacePackages: true` in `pnpm-workspace.yaml`; keep
-  `--node-linker hoisted` in `scripts/build-bin.sh`; never list `@earendil-works/pi-*` in an extension's `dependencies`.
+  `--node-linker hoisted` in `scripts/build-bin.ts`; never list `@earendil-works/pi-*` in an extension's `dependencies`.
 
 ### Deploy fails with "Broken lockfile: no entry for ...@file:"
 
@@ -32,7 +32,7 @@ Match: `no training profile|profiles/pi-[0-9.]+.*not found|without a profile`
 Match: `checksums at .* are not those of|RUNTIME_STAMP|signature of .* does not verify|runtime stamp`
 
 - Cause: `.work/runtime/bun` belongs to another Pi-Bolt release, or the download is not the release's.
-- Fix: `scripts/build-bin.sh` fetches `bolt-v$(cat vendor/pi-bolt/VERSION)`; rerun it. Delete `vendor/pi-bolt/.work/runtime`
+- Fix: `scripts/build-bin.ts` fetches `bolt-v$(cat vendor/pi-bolt/VERSION)`; rerun it. Delete `vendor/pi-bolt/.work/runtime`
   if it persists.
 
 ### Provider catalog module missing
@@ -56,7 +56,7 @@ Match: `bigger than maximumAOTCandidateBytecodeSize`
 Match: `bun:ffi|JIT is off|jit.*off.*ffi`
 
 - Cause: the default build has the JIT off; FFI and heavy run-time-loaded code need it.
-- Fix: avoid `bun:ffi` in extensions; otherwise build with `--jit on` (add it to `scripts/build-bin.sh` deliberately).
+- Fix: avoid `bun:ffi` in extensions; otherwise build with `--jit on` (add it to `scripts/build-bin.ts` deliberately).
 
 ### XDG matrix: wrong config dir
 
@@ -64,7 +64,7 @@ Match: `FAIL .*(resolved directories|files only in|no ~/)`
 
 - Cause: a fork caller joins a path onto `getAgentDir()`/`agentDir` for data, state or cache, or the binary read another
   product's environment (`PI_PACKAGE_DIR`, `PI_CODING_AGENT_DIR` from a running pi session).
-- Fix: reroute the caller (fork-patch skill, id `xdg-dirs`); `scripts/verify-bin.sh` already runs every case with `env -i`.
+- Fix: reroute the caller (fork-patch skill, id `xdg-dirs`); `scripts/verify-bin.ts` already runs every case in a clean environment.
 
 ### agent.config.ts rejected
 
@@ -100,7 +100,8 @@ Match: `ERR_UNSUPPORTED_NODE_MODULES_TYPE_STRIPPING`
   `.ts`. pnpm injects a workspace package when one of its peer dependencies resolves in the consumer, as with a
   `@devastion/config` that declares peers.
 - Fix: keep `@devastion/config` without peer dependencies (Pi provides `typebox` and Pi at runtime; its dev dependencies
-  give the types), then `vp install`. The other way out is running the helpers with `bun` (an approved fallback).
+  give the types), then `vp install`. The helpers run with plain `node` (AGENTS.md, exception 4); do not switch them to
+  `bun` without the user's approval.
 
 ### Invalid extensions.json
 
@@ -108,14 +109,14 @@ Match: `FAIL extensions\.json|invalid JSON at line|must be string; |unknown key 
 
 - Cause: an `extensions.json` layer (bundled, user or project) has a value its extension's schema rejects, or a syntax
   error. The warning names the file and the JSON path (or line and column); the layer's last valid value stays in use.
-- Fix: correct the file. A `verify-bin.sh` FAIL here is a regression in `packages/config/src/extension.ts` or the
+- Fix: correct the file. A `verify-bin.ts` FAIL here is a regression in `packages/config/src/extension.ts` or the
   extension's `src/config.ts`.
 
 ### Branding not applied (frozen into the binary)
 
 Match: `FAIL --help names|FAIL output package.json branded`
 
-- Cause: the binary did not take `piConfig` from its output `package.json`: `scripts/build-bin.sh` did not brand it, or a
+- Cause: the binary did not take `piConfig` from its output `package.json`: `scripts/build-bin.ts` did not brand it, or a
   Pi-Bolt release froze `APP_NAME` / `CONFIG_DIR_NAME` into the prebuilt heap.
 - Fix: check `apps/agents/dist/<name>/package.json`. If it is branded and the binary still says `pi`/`pi-bolt`, switch to
   the overlay build described at the end of `references/pi-bolt.md`.
@@ -139,7 +140,7 @@ Match: `Cannot find module '@earendil-works/pi-coding-agent'|has no exported mem
 Match: `sources changed since it was built`
 
 - Cause: `vendor/pi` sources are newer than its `dist`.
-- Fix: rerun `scripts/build-bin.sh` (it rebuilds the fork first).
+- Fix: rerun `scripts/build-bin.ts` (it rebuilds the fork first).
 
 ### No pi-bin.hot
 

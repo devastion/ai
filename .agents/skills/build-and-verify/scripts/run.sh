@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Preflight, then vp install --frozen-lockfile, vp run check, scripts/build-bin.sh and scripts/verify-bin.sh (for every
+# Preflight, then vp install --frozen-lockfile, vp run check, scripts/build-bin.ts and scripts/verify-bin.ts (for every
 # agent in apps/agents/agent.config.ts, or the ones given). On a failure: the failing step, the end of its log (and of
 # Pi-Bolt's prepare-pi.log for the build), and the matching entries of references/troubleshooting.md.
 # Usage: .agents/skills/build-and-verify/scripts/run.sh [--skip-install] [--agent <name>]...
@@ -38,9 +38,12 @@ triage() {
 		tail -n 40 "$extra" 2>/dev/null || true
 	fi
 	printf -- '--- matching entries in references/troubleshooting.md ---\n'
+	# Pi-Bolt's log only belongs to the build: a normal build's log matches some entries, which would mislead other steps.
+	local logs=("$log")
+	[[ "$step" != build ]] || logs+=("$extra")
 	local found=""
 	while IFS=$'\t' read -r heading pattern; do
-		if grep -qE -- "$pattern" "$log" "$extra" 2>/dev/null; then
+		if grep -qE -- "$pattern" "${logs[@]}" 2>/dev/null; then
 			found=1
 			awk -v h="$heading" '$0 == h {p = 1; print; next} /^### / {p = 0} p' "$SKILL/references/troubleshooting.md"
 		fi
@@ -73,7 +76,7 @@ preflight() {
 	fi
 	# Type checks resolve @earendil-works/pi-coding-agent to the fork's dist: build it once in a fresh clone.
 	if [[ ! -f vendor/pi/packages/coding-agent/dist/index.d.ts ]]; then
-		PIBOLT_PI="$ROOT/vendor/pi" vendor/pi-bolt/scripts/prepare-pi.sh
+		scripts/build-fork.sh
 	fi
 }
 
@@ -90,7 +93,7 @@ step preflight preflight
 [[ -n "$SKIP_INSTALL" ]] || step install vp install --frozen-lockfile
 step agents agents
 step check vp run check
-step build scripts/build-bin.sh "${AGENT_ARGS[@]}"
+step build scripts/build-bin.ts "${AGENT_ARGS[@]}"
 printf '==> verify\n'
-scripts/verify-bin.sh "${AGENT_ARGS[@]}" | tee "$LOGS/verify.log" || triage verify "$LOGS/verify.log"
+scripts/verify-bin.ts "${AGENT_ARGS[@]}" | tee "$LOGS/verify.log" || triage verify "$LOGS/verify.log"
 echo "==> all steps passed"

@@ -19,5 +19,5 @@ directories when first writing, with `mkdir(dir, { recursive: true })`.
 
 Forbidden in `packages/**`: importing `os`/`node:os`, `os.homedir()`, `process.env.HOME`, `USERPROFILE`, any `XDG_*`
 variable, and paths starting with `~/`. They bypass the resolvers, so files land outside the user's chosen directories and
-`--agent-dir` stops isolating profiles. Oxlint (`vite.config.ts` overrides) and `vp run lint:paths` enforce this; both run
-in `vp run check`.
+`--agent-dir` stops isolating profiles. Oxlint enforces this (`vite.config.ts` overrides and the `paths/no-home-dir` rule
+in `lint/paths.ts`) in `vp run check`.

@@ -11,11 +11,12 @@ description: Scaffold a new compiled-in Pi extension package under packages/, wi
 3. Scaffold and wire it:
 
    ```bash
-   .agents/skills/add-extension/scripts/add.sh <name>                    # every agent that uses the defaults
-   .agents/skills/add-extension/scripts/add.sh <name> --agent <agent>    # only these agents (repeatable)
+   .agents/skills/add-extension/scripts/add.ts <name>                    # every agent that uses the defaults
+   .agents/skills/add-extension/scripts/add.ts <name> --agent <agent>    # only these agents (repeatable)
    ```
 
-   `scripts/add.sh` renders `templates/extension/` into `packages/<name>/` (`src/index.ts`, `src/config.ts`), adds
+   `scripts/add.ts` renders `templates/extension/` into `packages/<name>/` (`package.json`, `README.md`, `src/index.ts`,
+   `src/config.ts`), adds
    `"<scope>/<name>": "workspace:*"` to `packages/plugins/package.json`, runs `vp install`, adds `<name>` to
    `defaults.extensions` (or to the given agents' `extensions`) in `apps/agents/agent.config.ts` with
    `apps/agents/scripts/edit-config.ts`, regenerates `packages/plugins/plugins.ts` and runs `vp run check`. When the
@@ -25,7 +26,7 @@ description: Scaffold a new compiled-in Pi extension package under packages/, wi
    `default` and a `description`; the file imports TypeBox and `@devastion/config` types only, never Pi.
 5. Fill in `packages/<name>/src/index.ts`. Read `references/extension-api.md` first; use the API exactly as
    `vendor/pi/packages/coding-agent/docs/extensions.md` documents it. Read options only through
-   `defineExtensionConfig(pi, { name, schema })`: never read `extensions.json` yourself (`vp run lint:paths` fails).
+   `defineExtensionConfig(pi, { name, schema })`: never read `extensions.json` yourself (Oxlint `paths/no-extensions-json` fails).
 6. Follow the directory rules in `references/xdg-paths.md`: only the exported resolvers, files under
    `<category>/extensions/<name>/`, no `os`, `HOME`, `XDG_*` or `~/`.
 7. Keep the package shape: `exports` → `./src/index.ts` and `./config` → `./src/config.ts` (TypeScript source, no build),
@@ -39,7 +40,7 @@ description: Scaffold a new compiled-in Pi extension package under packages/, wi
 ## Checklist
 
 - [ ] Extension, not fork patch (decision guide read)
-- [ ] `add.sh <name>` passed (or the printed config edit made by hand)
+- [ ] `add.ts <name>` passed (or the printed config edit made by hand)
 - [ ] `src/config.ts`: every option has a default and a description; the `ExtensionConfigs` augmentation names `<name>`
 - [ ] Options read with `defineExtensionConfig`; code follows `vendor/pi/packages/coding-agent/docs/extensions.md`; types
       imported with `import type`

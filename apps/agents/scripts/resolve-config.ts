@@ -4,7 +4,7 @@
 // Run with plain `node` (type stripping): workspace packages are linked, not copied, so their .ts is outside node_modules.
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import {
   ConfigError,
@@ -20,8 +20,8 @@ import type {
 import { IsObject } from 'typebox';
 import type { TObject } from 'typebox';
 import config from '../agent.config.ts';
+import { parseArgs, ROOT, runMain, ScriptError } from './cli.ts';
 
-export const ROOT = resolve(import.meta.dirname, '../../..');
 export const PLUGINS_DIR = join(ROOT, 'packages/plugins');
 /** The config file: the same path as the import above. */
 export const CONFIG_FILE = join(import.meta.dirname, '../agent.config.ts');
@@ -37,10 +37,6 @@ export interface ExtensionModule {
   schema: TObject;
   /** The config module, as an absolute path. */
   configPath: string;
-}
-
-export class UsageError extends Error {
-  override name = 'UsageError';
 }
 
 function pluginDependencies(): Array<string> {
@@ -125,8 +121,9 @@ export async function loadAgents(
   const agents = resolveAgents(raw, context);
   for (const name of only) {
     if (!agents.some((agent) => agent.name === name)) {
-      throw new UsageError(
+      throw new ScriptError(
         `no agent named "${name}" in agent.config.ts (agents: ${agents.map((agent) => agent.name).join(', ')})`,
+        2,
       );
     }
   }
@@ -139,81 +136,14 @@ export async function loadAgents(
   };
 }
 
-export interface ParsedArgs {
-  /** `--agent <name>`, repeatable. */
-  agents: Array<string>;
-  /** Flags that were given, such as `--all`. */
-  flags: Set<string>;
-  /** Options with a value, such as `--out <file>`. */
-  values: Map<string, string>;
-}
-
-/** Parses `--agent <name>`, the listed flags and value options; a lone `--` (from `vp run x -- …`) is skipped. */
-export function parseArgs(
-  argv: ReadonlyArray<string>,
-  spec: { flags?: ReadonlyArray<string>; values?: ReadonlyArray<string> } = {},
-): ParsedArgs {
-  const parsed: ParsedArgs = {
-    agents: [],
-    flags: new Set(),
-    values: new Map(),
-  };
-  const valueOptions = new Set(['--agent', ...(spec.values ?? [])]);
-  for (let i = 0; i < argv.length; i++) {
-    const arg = argv[i] ?? '';
-    if (valueOptions.has(arg)) {
-      const value = argv[i + 1];
-      if (value === undefined || value.startsWith('--')) {
-        throw new UsageError(`${arg} needs a value`);
-      }
-      if (arg === '--agent') {
-        parsed.agents.push(value);
-      } else {
-        parsed.values.set(arg, value);
-      }
-      i++;
-    } else if (spec.flags?.includes(arg)) {
-      parsed.flags.add(arg);
-    } else if (arg !== '--') {
-      throw new UsageError(`unknown argument ${arg}`);
-    }
-  }
-  return parsed;
-}
-
-function errorNamed(error: unknown, name: string): string | undefined {
-  return typeof error === 'object' &&
-    error !== null &&
-    'name' in error &&
-    error.name === name &&
-    'message' in error &&
-    typeof error.message === 'string'
-    ? error.message
-    : undefined;
-}
-
-/** Runs a script's main function: config and usage errors print one line and exit 1 or 2. */
-export function runMain(main: () => Promise<void>): void {
-  main().catch((error: unknown) => {
-    const configError = errorNamed(error, 'ConfigError');
-    if (configError !== undefined) {
-      console.error(`error: agent.config.ts: ${configError}`);
-      process.exit(1);
-    }
-    const usageError = errorNamed(error, 'UsageError');
-    if (usageError !== undefined) {
-      console.error(`error: ${usageError}`);
-      process.exit(2);
-    }
-    throw error;
-  });
-}
-
 if (process.argv[1] === import.meta.filename) {
   runMain(async () => {
-    const { agents } = parseArgs(process.argv.slice(2));
+    const { values } = parseArgs(
+      'usage: resolve-config.ts [--agent <name>]...',
+      { options: { agent: { type: 'string', multiple: true, default: [] } } },
+    );
     process.stdout.write(
-      `${JSON.stringify(await loadAgents(agents), null, 2)}\n`,
+      `${JSON.stringify(await loadAgents(values.agent), null, 2)}\n`,
     );
   });
 }

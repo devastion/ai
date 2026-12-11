@@ -1,5 +1,5 @@
 // Runtime entry for extensions: their options from extensions.json, merged over four layers and reloaded live.
-// The only module that reads extensions.json (`vp run lint:paths` enforces it). Paths come from Pi's resolvers.
+// The only module that reads extensions.json (the Oxlint rule `paths/no-extensions-json` enforces it). Paths come from Pi's resolvers.
 import {
   copyFileSync,
   existsSync,
