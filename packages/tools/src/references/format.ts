@@ -1,5 +1,5 @@
 import { relative } from 'node:path';
-import type { ReferencesResult } from './parse.ts';
+import type { ReferencesResult } from './result.ts';
 
 function plural(count: number, word: string): string {
   return `${count} ${word}${count === 1 ? '' : 's'}`;
@@ -20,12 +20,8 @@ export function formatReferences(
     definition === undefined
       ? 'outside the project (no definition in its files)'
       : `${definition.kind} defined at ${shown(cwd, definition.file)}:${definition.line}`;
-  const source =
-    result.config === undefined
-      ? `no tsconfig, ${plural(result.searched, 'file')} under the working directory`
-      : `${shown(cwd, result.config)}, ${plural(result.searched, 'file')}`;
   const lines = [
-    `references: ${result.symbol} (${where}): ${plural(result.references.length, 'reference')} in ${plural(files.size, 'file')} (searched ${source})`,
+    `references: ${result.symbol} (${where}): ${plural(result.references.length, 'reference')} in ${plural(files.size, 'file')} (searched ${result.searched})`,
   ];
   for (const extra of result.definitions.slice(1)) {
     lines.push(
@@ -41,7 +37,7 @@ export function formatReferences(
     const marks = [
       ref.definition ? '[definition] ' : '',
       ref.import ? '[import] ' : '',
-      ref.write && !ref.definition ? '[write] ' : '',
+      ref.write && !ref.definition && !ref.import ? '[write] ' : '',
     ].join('');
     lines.push(`  L${ref.line}:${ref.column} ${marks}${ref.text}`);
   }

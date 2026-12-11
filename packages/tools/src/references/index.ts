@@ -1,26 +1,27 @@
-import { statSync } from 'node:fs';
-import { extname, relative } from 'node:path';
+import { readFile } from 'node:fs/promises';
 import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
 import { Type } from 'typebox';
 import type { ReferencesOptions } from '../config.ts';
-import { normalizePath } from '../diagnostics/targets.ts';
-import { runCommand } from '../exec.ts';
-import {
-  detectRuntimes,
-  EXTENSIONS,
-  installScript,
-} from '../outline/runtime.ts';
+import { formatFailure, shortPath } from '../lsp/format.ts';
+import type { LspManager, OpenFile } from '../lsp/manager.ts';
+import { uriToPath } from '../lsp/manager.ts';
+import type { Location, Position } from '../lsp/protocol.ts';
 import { formatReferences } from './format.ts';
-import { parseReferences } from './parse.ts';
-import type { ReferencesResult } from './parse.ts';
-import { REFERENCES_SCRIPT } from './script.ts';
+import { isImportLine, kindAt, locateSymbol } from './locate.ts';
+import type {
+  Definition,
+  Location as Place,
+  Reference,
+  ReferencesResult,
+} from './result.ts';
 
 const TOOL_NAME = 'references';
-const TAIL_CHARS = 1000;
+const MS_PER_SECOND = 1000;
+const WRITE_HIGHLIGHT = 3;
 
 const parameters = Type.Object({
   path: Type.String({
-    description: 'The TS/JS file where the symbol is defined or used.',
+    description: 'The file where the symbol is defined or used.',
   }),
   symbol: Type.String({
     minLength: 1,
@@ -47,6 +48,9 @@ export interface ReferencesDetails {
   }>;
 }
 
+const placeKey = (uri: string, at: Position): string =>
+  `${uri}:${at.line}:${at.character}`;
+
 function sortReferences(result: ReferencesResult): ReferencesResult {
   return {
     ...result,
@@ -57,103 +61,163 @@ function sortReferences(result: ReferencesResult): ReferencesResult {
   };
 }
 
-export function registerReferences(
-  pi: ExtensionAPI,
-  options: () => ReferencesOptions,
-): void {
-  let registered = false;
-  let available = false;
-
-  const register = (): void => {
-    pi.registerTool({
-      name: TOOL_NAME,
-      label: 'References',
-      description:
-        "Finds a TS/JS symbol's definition and every reference to it in the files of its tsconfig (and the projects that config references), with the TypeScript language service (the project's own typescript), so renames, imports and shadowed names are told apart, unlike text search. Packages that import it under another tsconfig are not searched. Writes and the definition are marked. Output is bounded, and says when it was truncated.",
-      promptSnippet: 'Definition and references of a TS/JS symbol',
-      promptGuidelines: [
-        'Use references (not grep) before renaming, moving or changing the signature of a TS/JS symbol, to find every caller.',
-      ],
-      parameters,
-      async execute(_toolCallId, params, signal, _onUpdate, ctx) {
-        const { maxItems, timeoutSeconds } = options();
-        const cwd = ctx.cwd;
-        const target = normalizePath(params.path, cwd);
-        if (statSync(target, { throwIfNoEntry: false })?.isFile() !== true) {
-          throw new Error(`references: ${params.path} is not a file`);
-        }
-        if (!EXTENSIONS.js.includes(extname(target))) {
-          throw new Error(`references: ${params.path} is not a TS/JS file`);
-        }
-        if (!detectRuntimes(cwd).js) {
-          throw new Error(
-            `references: no runtime for TS/JS (needs node and typescript in node_modules) in ${cwd}`,
-          );
-        }
-        const run = await runCommand(
-          [
-            'node',
-            installScript(TOOL_NAME, 'references.mjs', REFERENCES_SCRIPT),
-            target,
-            params.symbol,
-            ...(params.line === undefined ? [] : [String(params.line)]),
-          ],
-          cwd,
-          timeoutSeconds * 1000,
-          signal,
-        );
-        if (run.status !== 'exit') {
-          throw new Error(`references: ${run.note ?? run.status}`);
-        }
-        const parsed = parseReferences(run.stdout);
-        if ('error' in parsed) {
-          const output = run.stderr.trim().slice(-TAIL_CHARS);
-          throw new Error(
-            `references: ${parsed.error}${output === '' ? '' : `\n${output}`}`,
-          );
-        }
-        const result = sortReferences(parsed);
-        const rel = (file: string): string => relative(cwd, file) || file;
-        return {
-          content: [
-            { type: 'text', text: formatReferences(cwd, result, maxItems) },
-          ],
-          details: {
-            symbol: result.symbol,
-            definitions: result.definitions.map((d) => ({
-              file: rel(d.file),
-              line: d.line,
-              kind: d.kind,
-            })),
-            references: result.references.slice(0, maxItems).map((r) => ({
-              file: rel(r.file),
-              line: r.line,
-              column: r.column,
-              write: r.write,
-            })),
-          } satisfies ReferencesDetails,
-        };
-      },
-    });
-  };
-
-  const setAvailable = (now: boolean): void => {
-    if (now === available) {
+function deadline<T>(
+  work: Promise<T>,
+  seconds: number,
+  signal: AbortSignal | undefined,
+): Promise<T> {
+  const limit = AbortSignal.timeout(seconds * MS_PER_SECOND);
+  const stop = signal === undefined ? limit : AbortSignal.any([signal, limit]);
+  return new Promise<T>((resolve, reject) => {
+    const fail = (): void => {
+      reject(
+        limit.aborted
+          ? new Error(`references: no answer within ${seconds}s`)
+          : new Error('references: cancelled'),
+      );
+    };
+    if (stop.aborted) {
+      fail();
       return;
     }
-    available = now;
-    const active = pi.getActiveTools().filter((name) => name !== TOOL_NAME);
-    pi.setActiveTools(now ? [...active, TOOL_NAME] : active);
-  };
+    stop.addEventListener('abort', fail, { once: true });
+    work.then(resolve, reject).finally(() => {
+      stop.removeEventListener('abort', fail);
+    });
+  });
+}
 
-  pi.on('session_start', (_event, ctx) => {
-    const usable = detectRuntimes(ctx.cwd).js;
-    if (usable && !registered) {
-      registered = true;
-      available = true;
-      register();
-    } else if (registered) {
-      setAvailable(usable);
-    }
+async function collect(
+  manager: LspManager,
+  open: OpenFile,
+  symbol: string,
+  line: number | undefined,
+): Promise<ReferencesResult | { error: string }> {
+  const { client } = open.server;
+  const name = symbol.split('.').filter(Boolean).at(-1) ?? symbol;
+  const text = await readFile(open.file, 'utf8');
+  const symbols = await client.symbols(open.uri).catch(() => []);
+  const located = locateSymbol(text, symbol, line, symbols);
+  if ('error' in located) {
+    return { error: located.error };
+  }
+  const at = located.position;
+  const [definitions, found] = await Promise.all([
+    client.definition(open.uri, at).catch((): Array<Location> => []),
+    client.references(open.uri, at, true),
+  ]);
+  const uris = [...new Set([...definitions, ...found].map((l) => l.uri))];
+  const texts = new Map<string, Array<string>>();
+  const symbolsOf = new Map<string, typeof symbols>();
+  const writes = new Set<string>();
+  await Promise.all(
+    uris.map(async (uri) => {
+      const content =
+        uri === open.uri
+          ? text
+          : await readFile(uriToPath(uri), 'utf8').catch(() => '');
+      texts.set(uri, content.split('\n'));
+      if (uri !== open.uri) {
+        client.open(uri, content);
+      }
+      const first =
+        found.find((l) => l.uri === uri) ??
+        definitions.find((l) => l.uri === uri);
+      if (first === undefined) {
+        return;
+      }
+      for (const mark of await client
+        .highlights(uri, first.range.start)
+        .catch(() => [])) {
+        if (mark.kind === WRITE_HIGHLIGHT) {
+          writes.add(placeKey(uri, mark.range.start));
+        }
+      }
+      symbolsOf.set(
+        uri,
+        uri === open.uri ? symbols : await client.symbols(uri).catch(() => []),
+      );
+    }),
+  );
+  const lineText = (location: Location): string =>
+    (texts.get(location.uri)?.[location.range.start.line] ?? '').trim();
+  const place = (location: Location): Place => ({
+    file: uriToPath(location.uri),
+    line: location.range.start.line + 1,
+    column: location.range.start.character + 1,
+    text: lineText(location),
+  });
+  const defined = new Set(
+    definitions.map((d) => placeKey(d.uri, d.range.start)),
+  );
+  return {
+    symbol,
+    searched: `${open.server.language} language server, workspace ${shortPath(manager.cwd(), open.server.root)}`,
+    definitions: definitions.map((d): Definition => ({
+      ...place(d),
+      kind: kindAt(symbolsOf.get(d.uri) ?? [], name, d.range.start),
+    })),
+    references: found.map((r): Reference => ({
+      ...place(r),
+      write: writes.has(placeKey(r.uri, r.range.start)),
+      definition: defined.has(placeKey(r.uri, r.range.start)),
+      import: isImportLine(lineText(r)),
+    })),
+  };
+}
+
+export function registerReferences(
+  pi: ExtensionAPI,
+  manager: LspManager,
+  options: () => ReferencesOptions,
+): void {
+  pi.registerTool({
+    name: TOOL_NAME,
+    label: 'References',
+    description:
+      "Finds a symbol's definition and every reference to it in its language server's workspace (TypeScript, Go, Rust, Python and the other languages with a server), so renames, imports and shadowed names are told apart, unlike text search. Writes, imports and the definition are marked (an import is recognised by its line's text). Output is bounded, and says when it was truncated.",
+    promptSnippet: 'Definition and references of a symbol',
+    promptGuidelines: [
+      'Use references (not grep) before renaming, moving or changing the signature of a symbol, to find every caller.',
+    ],
+    parameters,
+    async execute(_toolCallId, params, signal) {
+      const { maxItems, timeoutSeconds } = options();
+      const cwd = manager.cwd();
+      const outcome = await deadline(
+        manager.withFile(params.path, signal, (open) =>
+          collect(manager, open, params.symbol, params.line),
+        ),
+        timeoutSeconds,
+        signal,
+      );
+      if (!outcome.ok) {
+        throw new Error(formatFailure(cwd, outcome.failure));
+      }
+      if ('error' in outcome.value) {
+        throw new Error(`references: ${outcome.value.error}`);
+      }
+      const result = sortReferences(outcome.value);
+      const rel = (file: string): string => shortPath(cwd, file);
+      return {
+        content: [
+          { type: 'text', text: formatReferences(cwd, result, maxItems) },
+        ],
+        details: {
+          symbol: result.symbol,
+          definitions: result.definitions.map((d) => ({
+            file: rel(d.file),
+            line: d.line,
+            kind: d.kind,
+          })),
+          references: result.references.slice(0, maxItems).map((r) => ({
+            file: rel(r.file),
+            line: r.line,
+            column: r.column,
+            write: r.write,
+          })),
+        } satisfies ReferencesDetails,
+      };
+    },
   });
 }

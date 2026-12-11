@@ -225,7 +225,7 @@ export const schema = Type.Object(
         enabled: Type.Boolean({
           default: true,
           description:
-            'Whether the references tool is offered to the model (takes effect on /reload). It is offered only when the project has node and typescript in node_modules.',
+            'Whether the references tool is offered to the model (takes effect on /reload). It uses the language servers, so it is offered only when lsp is enabled.',
         }),
         maxItems: Type.Integer({
           minimum: 1,
@@ -237,14 +237,14 @@ export const schema = Type.Object(
           minimum: 1,
           default: 120,
           description:
-            'How long one lookup may take before it is stopped (the language service loads the whole project).',
+            'How long one lookup may take before it is stopped (a language server may load the whole project first).',
         }),
       },
       {
         additionalProperties: false,
         default: {},
         description:
-          "The references tool: a TS/JS symbol's definition and references across the project.",
+          "The references tool: a symbol's definition and references across the language server's workspace.",
       },
     ),
     settle_check: Type.Object(
@@ -331,7 +331,7 @@ export const schema = Type.Object(
         additionalProperties: false,
         default: {},
         description:
-          'Language servers: hover, definitions, references and symbols as lsp_* tools, and their diagnostics in the diagnostics tool and settle checks.',
+          'Language servers: hover, definitions and symbols as lsp_* tools, and their diagnostics in the diagnostics tool and settle checks.',
       },
     ),
     worktree: Type.Object(

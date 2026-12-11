@@ -90,8 +90,8 @@ export default function tools(pi: ExtensionAPI): void {
   if (initial.outline.enabled) {
     registerOutline(pi, () => config.get().outline);
   }
-  if (initial.references.enabled) {
-    registerReferences(pi, () => config.get().references);
+  if (initial.references.enabled && manager !== undefined) {
+    registerReferences(pi, manager, () => config.get().references);
   }
   if (initial.settle_check.enabled) {
     registerSettleCheck(pi, () => config.get(), lspCheck);

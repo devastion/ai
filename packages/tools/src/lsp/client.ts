@@ -4,12 +4,14 @@ import { isObject, parseJson, str } from '../json.ts';
 import type { Json, JsonObject } from '../json.ts';
 import {
   decodeDiagnostics,
+  decodeHighlights,
   decodeHover,
   decodeLocations,
   decodeSymbols,
 } from './protocol.ts';
 import type {
   DocumentSymbol,
+  Highlight,
   Location,
   LspDiagnostic,
   Position,
@@ -203,6 +205,15 @@ export class LspClient {
         textDocument: { uri },
         position: { ...at },
         context: { includeDeclaration },
+      }),
+    );
+  }
+
+  async highlights(uri: string, at: Position): Promise<Array<Highlight>> {
+    return decodeHighlights(
+      await this.#request('textDocument/documentHighlight', {
+        textDocument: { uri },
+        position: { ...at },
       }),
     );
   }

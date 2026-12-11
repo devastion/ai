@@ -16,6 +16,11 @@ export interface Location {
   range: Range;
 }
 
+export interface Highlight {
+  range: Range;
+  kind: number;
+}
+
 export interface LspDiagnostic {
   range: Range;
   severity: number;
@@ -61,6 +66,15 @@ export function decodeLocations(value: Json | undefined): Array<Location> {
     const decoded = isObject(entry) ? location(entry) : undefined;
     return decoded === undefined ? [] : [decoded];
   });
+}
+
+export function decodeHighlights(value: Json | undefined): Array<Highlight> {
+  return list(value)
+    .filter(isObject)
+    .map((entry) => ({
+      range: range(entry['range']),
+      kind: num(entry['kind']),
+    }));
 }
 
 function code(value: Json | undefined): string {

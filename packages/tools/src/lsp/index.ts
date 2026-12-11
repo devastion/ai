@@ -26,7 +26,7 @@ import type { Position } from './protocol.ts';
 const NAMESPACE = {
   name: 'lsp',
   description:
-    'Language server lookups for code files: hover (types and docs), definitions, references and symbols.',
+    'Language server lookups for code files: hover (types and docs), definitions and symbols.',
 };
 const READ_ONLY: ToolAnnotations = {
   readOnlyHint: true,
@@ -47,20 +47,6 @@ const column = Type.Integer({
 
 const positionParameters = Type.Object(
   { file, line, column },
-  { additionalProperties: false },
-);
-
-const referenceParameters = Type.Object(
-  {
-    file,
-    line,
-    column,
-    includeDeclaration: Type.Optional(
-      Type.Boolean({
-        description: 'Include the declaration itself. Default true.',
-      }),
-    ),
-  },
   { additionalProperties: false },
 );
 
@@ -195,26 +181,6 @@ function registerTools(pi: ExtensionAPI, manager: LspManager): void {
           manager.cwd(),
           await open.server.client.definition(open.uri, position(params)),
           'No definition found.',
-        ),
-      ),
-  });
-  pi.registerTool({
-    ...common,
-    name: 'lsp_references',
-    label: 'LSP references',
-    description:
-      'Every reference to the symbol at a position across the workspace, as file:line:column; more precise than a text search.',
-    parameters: referenceParameters,
-    execute: async (_toolCallId, params, signal) =>
-      lookup(manager, params.file, signal, async (open) =>
-        formatLocations(
-          manager.cwd(),
-          await open.server.client.references(
-            open.uri,
-            position(params),
-            params.includeDeclaration ?? true,
-          ),
-          'No references found.',
         ),
       ),
   });

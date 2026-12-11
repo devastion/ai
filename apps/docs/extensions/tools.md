@@ -98,35 +98,32 @@ skipped).
 
 ## `references`
 
-A TS/JS symbol's definition and every reference to it across the project, from the TypeScript language service, so
-imports, renamed imports (`import { total as sum }`) and a local that shadows the name are told apart, unlike text
-search. Arguments: `path` (a file where the symbol is defined or used), `symbol` (the identifier; `Cart.total` picks
-the `total` inside the class, interface, namespace or object named `Cart`) and `line` (which occurrence, when the name
+A symbol's definition and every reference to it across its language server's workspace, in every language `lsp` has a
+server for, so imports, renamed imports (`import { total as sum }`) and a local that shadows the name are told apart,
+unlike text search. Arguments: `path` (a file where the symbol is defined or used), `symbol` (the identifier; `Cart.total`
+picks the `total` inside the symbol named `Cart` in the file's symbol tree) and `line` (which occurrence, when the name
 appears more than once; default: its declaration in the file, else its first occurrence). A `line` without the name,
 or a qualifier with no such member, is refused with what would work.
 
 - The result gives the definition first, then counts, then each reference as `L<line>:<column>` and the line's text,
-  grouped by file and marked `[definition]`, `[import]` or `[write]`. References inside `node_modules` are left out
-  unless the symbol itself lives there.
-- Which files are searched: the nearest `tsconfig.json` (or `jsconfig.json`) above the file, with its project
-  references followed, so a solution-style config works; without one, every TS/JS file under the working directory
-  (`node_modules`, `dist` and `build` skipped). A package that imports the symbol under its own tsconfig, without being
-  referenced, is not searched; the header's file count shows what was. Each call loads the project afresh, so a large
-  one takes seconds.
-- Like `outline`, `typescript` is not compiled into the agent: the extension writes `references.mjs` into
-  `<data dir>/extensions/tools/references/` and runs it with the project's `node` and its own `typescript`. The tool is
-  registered at `session_start` only when the working directory has that runtime.
+  grouped by file and marked `[definition]`, `[import]` or `[write]`. The header names the server and workspace that
+  were searched.
+- How it asks the server: the symbol's position comes from the file's text and symbol tree, then one `definition` and one
+  `references` request, then one `documentHighlight` request per file with a reference, whose write highlights give
+  `[write]`. `[definition]` comes from the definition result. `[import]` is a guess from the line's text (`import …`,
+  `from … import …`, `require(…)`), because language servers do not report it.
+- It needs `lsp` enabled: it uses the same servers, workspaces, start rules and failures (a missing server returns the
+  install hint). Unlike the `lsp_*` tools it is not deferred. `timeoutSeconds` is the limit for the whole call.
 - Options: `enabled`, `maxItems` (default 100 references), `timeoutSeconds` (default 120).
 
 ## `lsp`
 
-Language servers for code files: five lookup tools, `/lsp`, and their diagnostics in the `diagnostics` tool and
+Language servers for code files: four lookup tools, `/lsp`, and their diagnostics in the `diagnostics` tool and
 settle checks. Code in `src/lsp/`: `client.ts` (JSON-RPC over stdio), `servers.ts` (which server for which file),
 `manager.ts` (one server per language and workspace), `check.ts` (diagnostics), `format.ts`, `index.ts` (tools and
 command).
 
-- Tools: `lsp_hover`, `lsp_definition`, `lsp_references` (with `includeDeclaration`, default `true`),
-  `lsp_document_symbols`, `lsp_find_symbol` (`query`, `kinds`, `exact`, `topLevelOnly`, `maxResults`). Lines and columns
+- Tools: `lsp_hover`, `lsp_definition`, `lsp_document_symbols`, `lsp_find_symbol` (`query`, `kinds`, `exact`, `topLevelOnly`, `maxResults`). Lines and columns
   are 1-based, in arguments and results alike. The tools are `deferred` in the `lsp` namespace: the model does not see
   them until `tool_search` finds them, so they cost no prompt space until used. They are read-only and annotated so.
 - Languages and servers, by file extension: TypeScript and JavaScript, Python, Rust (`rust-analyzer`), Go (`gopls`),
