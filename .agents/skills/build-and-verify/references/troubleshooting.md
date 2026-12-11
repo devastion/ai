@@ -92,7 +92,10 @@ Match: `FAIL interactive startup`
 - Cause: something the interactive UI loads at startup failed; print and RPC mode never load it, so only this check sees
   it. `Failed to load theme "<name>"`: the bundled `settings.json` names a theme Pi applies before an extension
   registers it (in `resources_discover`). `the editor never showed`: a dialog (project trust, a
-  sign-in, a first-run intro) covers the screen; the detail prints it.
+  sign-in, a first-run intro) covers the screen; the detail prints it. The check knows the editor by its footer's
+  context figure: Pi's `0%/200k` or the statusline's `ctx … 0%` (`showsFooter` in `scripts/verify-bin.ts`). Pi's footer
+  shows only until the statusline replaces it, so a footer change that drops `ctx` makes the check miss a working
+  editor; the printed screen then ends in the footer.
 - Fix: for a theme, make it resolvable when settings load (not only through `resources_discover`); for a dialog, start
   from settings that answer it (`TUI_SETTINGS` in `tools/harness/src/sandbox.ts`) or a directory that is not a project.
 - Theme detail: `InteractiveMode` registers themes again once extensions are bound (`setRegisteredThemes` in

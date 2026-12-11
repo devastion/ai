@@ -301,6 +301,13 @@ async function verifyBundledSettings(agent: Agent): Promise<void> {
   rmSync(copy, { recursive: true, force: true });
 }
 
+const STOCK_FOOTER_CONTEXT = /\d%\/\d/;
+const STATUSLINE_CONTEXT = /\bctx\b.*(?:\d%|\?)/;
+
+function showsFooter(screen: string): boolean {
+  return STOCK_FOOTER_CONTEXT.test(screen) || STATUSLINE_CONTEXT.test(screen);
+}
+
 async function verifyInteractiveStartup(agent: Agent): Promise<void> {
   if (findTmux() === undefined) {
     skip('interactive startup needs tmux, which is not on PATH');
@@ -326,7 +333,7 @@ async function verifyInteractiveStartup(agent: Agent): Promise<void> {
     },
   });
   try {
-    const ready = await tui.waitFor((screen) => /\d%\/\d/.test(screen));
+    const ready = await tui.waitFor(showsFooter);
     const screen = await tui.settle();
     const errors = screen.split('\n').filter((line) => /^\s*Error:/.test(line));
     check(
