@@ -38,5 +38,10 @@
     "query": "Write a CONTRIBUTING.md guide that explains how to set up and test this project.",
     "should_trigger": false,
     "split": "validation"
+  },
+  {
+    "query": "Export to CSV worked in last month's release and now produces an empty file. Which commit introduced that?",
+    "should_trigger": false,
+    "split": "validation"
   }
 ]

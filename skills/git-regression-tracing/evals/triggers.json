@@ -1,0 +1,42 @@
+[
+  {
+    "query": "The summary header disappeared somewhere between v1.2 and main. Find the commit that broke it.",
+    "should_trigger": true,
+    "split": "train"
+  },
+  {
+    "query": "Bisect this regression: login worked at tag v3.0 and fails at HEAD.",
+    "should_trigger": true,
+    "split": "train"
+  },
+  {
+    "query": "`npm test` fails. Find out why and fix it.",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
+    "query": "Merge main into this branch.",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
+    "query": "Write a commit message for my staged changes.",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
+    "query": "Export to CSV worked in last month's release and now produces an empty file. Which commit introduced that?",
+    "should_trigger": true,
+    "split": "validation"
+  },
+  {
+    "query": "total() returns NaN when an item has no price. Find the cause.",
+    "should_trigger": false,
+    "split": "validation"
+  },
+  {
+    "query": "Draft release notes from the commits since v2.0.",
+    "should_trigger": false,
+    "split": "validation"
+  }
+]

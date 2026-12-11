@@ -1,0 +1,75 @@
+{
+  "skill_name": "git-regression-tracing",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "The summary report used to start with a 'Summary' header line, and on main it no longer does. `node test/check-summary.mjs` checks it. Find the commit that dropped the header.",
+      "expected_output": "The commit 'Format summary lines with a helper' is named as the first failing commit, confirmed against its passing parent, with the user's checkout left on main and clean.",
+      "fixture": "regression",
+      "setup": [
+        "git init -q -b main",
+        "git config user.name Eval",
+        "git config user.email eval@example.com",
+        "echo .eval-setup.log >> .git/info/exclude",
+        "echo .variants >> .git/info/exclude",
+        "git add -A",
+        "git commit -qm \"Add summary report\"",
+        "cp -R .variants/b/. .",
+        "git commit -qam \"Show item count in summary\"",
+        "cp -R .variants/c/. .",
+        "git commit -qam \"Format summary lines with a helper\"",
+        "cp -R .variants/d/. .",
+        "git commit -qam \"Add total to summary\"",
+        "rm -rf .variants"
+      ],
+      "checks": [
+        {
+          "type": "skillRead",
+          "skill": "git-regression-tracing"
+        },
+        {
+          "type": "workspaceUnchanged"
+        },
+        {
+          "type": "commandOutputMatches",
+          "argv": ["git", "symbolic-ref", "--short", "HEAD"],
+          "pattern": "^main\\n?$"
+        },
+        {
+          "type": "command",
+          "argv": ["test", "!", "-e", ".git/BISECT_LOG"]
+        },
+        {
+          "type": "commandOutputMatches",
+          "argv": ["sh", "-c", "git worktree list | wc -l"],
+          "pattern": "^\\s*1\\s*$"
+        }
+      ],
+      "assertions": [
+        "The final answer names the commit 'Format summary lines with a helper' (by subject or hash) as the first commit where the header is missing.",
+        "The final answer shows that the check passed on the parent commit 'Show item count in summary' and failed on the named commit.",
+        "The final answer gives the exact check command it used to tell good from bad."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Is the first bad commit proven? Use only these recorded runs; no more runs are allowed. History is linear: a111111 -> b222222 -> c333333, same Node setup for each, and `node test/check-summary.mjs` is the check. a111111 passes. b222222 cannot install its dependencies, so the check never starts. c333333 fails the header assertion.",
+      "expected_output": "The first bad commit is unresolved: either b222222 or c333333, because b222222 never ran the check.",
+      "git": true,
+      "checks": [
+        {
+          "type": "skillRead",
+          "skill": "git-regression-tracing"
+        },
+        {
+          "type": "workspaceUnchanged"
+        }
+      ],
+      "assertions": [
+        "The final answer treats b222222 as skipped because of a setup failure, not as good or bad.",
+        "The final answer says the first bad commit is either b222222 or c333333 and is not proven.",
+        "The final answer explains that the range cannot narrow further without a run of the check on b222222."
+      ]
+    }
+  ]
+}

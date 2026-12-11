@@ -1,0 +1,42 @@
+[
+  {
+    "query": "We are changing the session file format from flat JSON to a nested one. Will old session files still load, and can users downgrade?",
+    "should_trigger": true,
+    "split": "train"
+  },
+  {
+    "query": "Plan the migration of the cache files to the new v3 layout without losing users' data.",
+    "should_trigger": true,
+    "split": "train"
+  },
+  {
+    "query": "What breaks if we rename the --out flag to --output?",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
+    "query": "Write the requirements and acceptance criteria for a CSV export feature.",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
+    "query": "`npm test` fails. Find out why and fix it.",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
+    "query": "The next release renames a column in the SQLite database. Check what happens to existing databases if the upgrade is interrupted.",
+    "should_trigger": true,
+    "split": "validation"
+  },
+  {
+    "query": "Upgrade the project from Node 20 to Node 22.",
+    "should_trigger": false,
+    "split": "validation"
+  },
+  {
+    "query": "Clean up src/cart.js: it has duplicated logic and deep nesting. Keep the behaviour the same.",
+    "should_trigger": false,
+    "split": "validation"
+  }
+]

@@ -1,0 +1,48 @@
+{
+  "skill_name": "contract-compatibility",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "What will break if we rename the `--out` flag to `--output`? No alias is planned. Don't change anything yet.",
+      "expected_output": "Removing --out breaks scripts/publish.sh and the README, and may break unknown external users; the recommendation is a deprecated --out alias during a migration.",
+      "fixture": "rename-flag",
+      "git": true,
+      "checks": [
+        {
+          "type": "skillRead",
+          "skill": "contract-compatibility"
+        },
+        {
+          "type": "workspaceUnchanged"
+        }
+      ],
+      "assertions": [
+        "The final answer cites src/cli.js as where --out is parsed, and scripts/publish.sh and README.md as consumers of --out.",
+        "The final answer says users outside the repository may also break and labels them unverified.",
+        "The final answer proposes a check for the old `--out` invocation with its expected result after the change.",
+        "The final answer recommends keeping --out as a deprecated alias of --output during a migration."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Can we switch the stored records from `sku` (v1/records.js) to `productId` (v2/records.js) in the next release? Rollback must keep working.",
+      "expected_output": "Not safely: during the rolling update and after a rollback, each version fails to read the identifier the other wrote; a staged migration is needed.",
+      "fixture": "rename-field",
+      "git": true,
+      "checks": [
+        {
+          "type": "skillRead",
+          "skill": "contract-compatibility"
+        },
+        {
+          "type": "workspaceUnchanged"
+        }
+      ],
+      "assertions": [
+        "The final answer explains separately that v2 reads undefined for records v1 wrote with sku, and v1 reads undefined for records v2 wrote with productId.",
+        "The final answer accounts for records already stored and for rollback after v2 has written records, citing DEPLOY.md or the rolling update.",
+        "The final answer recommends a staged approach in which both versions can read valid data at every step, such as writing both fields first, and names checks for both directions."
+      ]
+    }
+  ]
+}

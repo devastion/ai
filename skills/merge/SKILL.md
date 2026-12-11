@@ -13,14 +13,16 @@ discards work. Keep hooks enabled.
    uncommitted changes, ask how to handle them first.
 2. From the repository root, run `bash <this skill's directory>/scripts/conflicts.sh`. It names the operation, the
    two sides, and for each conflicted file the commits on each side since their merge base.
-3. For each conflict, learn what each side meant before editing: read those commits (`git show <commit> -- <file>`).
+3. For each conflict, learn what each side meant before editing: read the base and both sides of the file
+   (`git show :1:<file>`, `:2:<file>`, `:3:<file>`) and those commits (`git show <commit> -- <file>`).
    Combine both intentions in the result instead of picking a side. When the intentions contradict, show both and ask
    the user.
 4. For lockfiles and generated files, take either side, resolve their sources first, then regenerate with the
    project's command (its install or generator). Never edit conflict markers in a lockfile by hand.
 5. Stage the resolved files and run `git diff --cached --check`, which reports leftover conflict markers.
-6. Run the project's checks. When a check fails, run it on each side's tip as well: fix failures the resolution
-   caused, and report failures already present on a side without fixing them.
+6. Run the project's checks, including one that exercises each side's change and one where they meet. When a check
+   fails, run it on each side's tip as well: fix failures the resolution caused, and report failures already present
+   on a side without fixing them.
 7. Continue the operation (`git merge --continue`, `git rebase --continue`, ...) only when the user asked for the
    merge or rebase; in a rebase, repeat steps 2 to 6 for each stop. Otherwise stop with everything staged.
 8. Report each resolved conflict and how both intentions survived, the checks and their results, and any failure

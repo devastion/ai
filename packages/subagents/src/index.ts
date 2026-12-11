@@ -8,12 +8,16 @@ import type {
 import { Type } from 'typebox';
 import committer from '../agents/committer.md' with { type: 'file' };
 import diagnoser from '../agents/diagnoser.md' with { type: 'file' };
+import docsVerifier from '../agents/docs-verifier.md' with { type: 'file' };
 import implementer from '../agents/implementer.md' with { type: 'file' };
+import performanceInvestigator from '../agents/performance-investigator.md' with { type: 'file' };
 import planner from '../agents/planner.md' with { type: 'file' };
 import researcher from '../agents/researcher.md' with { type: 'file' };
 import reviewer from '../agents/reviewer.md' with { type: 'file' };
 import scout from '../agents/scout.md' with { type: 'file' };
+import securityAuditor from '../agents/security-auditor.md' with { type: 'file' };
 import tester from '../agents/tester.md' with { type: 'file' };
+import verifier from '../agents/verifier.md' with { type: 'file' };
 import { name, schema } from './config.ts';
 import { loadDefinitions } from './definitions.ts';
 import type { SubagentDefinition } from './definitions.ts';
@@ -32,6 +36,10 @@ const BUNDLED = [
   diagnoser,
   implementer,
   tester,
+  verifier,
+  securityAuditor,
+  docsVerifier,
+  performanceInvestigator,
 ];
 const SUBDIR = 'subagents';
 

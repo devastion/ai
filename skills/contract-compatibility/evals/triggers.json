@@ -1,0 +1,42 @@
+[
+  {
+    "query": "What breaks if we rename the --out flag to --output?",
+    "should_trigger": true,
+    "split": "train"
+  },
+  {
+    "query": "We want to change the default of the `timeout` config key from 30 to 10. Who relies on the current default?",
+    "should_trigger": true,
+    "split": "train"
+  },
+  {
+    "query": "Review the commits on this branch against main.",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
+    "query": "Rename the variable `tmp` in src/cart.js to something clearer.",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
+    "query": "Write an implementation plan for adding a removeItem(id) function to src/cart.js.",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
+    "query": "If I remove the exported `formatPrice` function from the package, does anything need a migration?",
+    "should_trigger": true,
+    "split": "validation"
+  },
+  {
+    "query": "`npm test` fails. Find out why and fix it.",
+    "should_trigger": false,
+    "split": "validation"
+  },
+  {
+    "query": "Clean up src/cart.js: it has duplicated logic and deep nesting. Keep the behaviour the same.",
+    "should_trigger": false,
+    "split": "validation"
+  }
+]

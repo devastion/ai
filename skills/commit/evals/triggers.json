@@ -10,6 +10,11 @@
     "split": "train"
   },
   {
+    "query": "Stage only the quantity fix in invoice.mjs, not the currency change next to it.",
+    "should_trigger": true,
+    "split": "train"
+  },
+  {
     "query": "Summarise this branch's commits into a PR description.",
     "should_trigger": false,
     "split": "train"
@@ -37,6 +42,11 @@
   {
     "query": "Write a CONTRIBUTING.md guide that explains how to set up and test this project.",
     "should_trigger": false,
+    "split": "validation"
+  },
+  {
+    "query": "Stage the null check I added in src/cart.js but leave my other edits in that file unstaged.",
+    "should_trigger": true,
     "split": "validation"
   }
 ]

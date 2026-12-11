@@ -79,5 +79,14 @@ Bundled:
 - `implementer` (read, grep, find, ls, edit, write, bash, outline, diagnostics, run_tests; the session's model): one
   scoped change from its brief, checked, with no tests unless the brief names them.
 - `tester` (the implementer's tools; the session's model): exactly the tests its task names, changing only test files.
+- `verifier` (read, grep, find, ls, bash, outline, diagnostics, run_tests; `strong`): checks each acceptance criterion
+  through the real public entry point and returns pass, fail or blocked with the commands run; its prompt forbids edits
+  through bash.
+- `security-auditor` (read, grep, find, ls, outline; `strong`): security findings from static evidence, ranked by
+  severity, each with preconditions, impact and a mitigation; confirmed findings apart from hypotheses.
+- `docs-verifier` (read, grep, find, ls, outline; `fast`): checks documented commands, flags, config keys, defaults and
+  API examples against the source and returns each mismatch with a correction.
+- `performance-investigator` (read, grep, find, ls, bash, outline; `strong`): compares a baseline and a candidate on one
+  workload by the `benchmark-comparison` skill, within a time budget the task must name.
 
 <!--@include: ../.vitepress/options/subagents.md-->

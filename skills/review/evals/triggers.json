@@ -43,5 +43,10 @@
     "query": "Research how Node.js's built-in test runner handles test timeouts and save what you find.",
     "should_trigger": false,
     "split": "validation"
+  },
+  {
+    "query": "If I remove the exported `formatPrice` function from the package, does anything need a migration?",
+    "should_trigger": false,
+    "split": "validation"
   }
 ]

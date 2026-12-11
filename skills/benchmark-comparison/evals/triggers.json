@@ -1,0 +1,42 @@
+[
+  {
+    "query": "Did my cache patch actually make startup faster? Compare it with main.",
+    "should_trigger": true,
+    "split": "train"
+  },
+  {
+    "query": "These two benchmark runs show a 40% speedup. Are they even comparable?",
+    "should_trigger": true,
+    "split": "train"
+  },
+  {
+    "query": "`npm test` fails. Find out why and fix it.",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
+    "query": "Clean up src/cart.js: it has duplicated logic and deep nesting. Keep the behaviour the same.",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
+    "query": "The summary header disappeared somewhere between v1.2 and main. Find the commit that broke it.",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
+    "query": "Measure whether the new parser uses less memory than the old one on the sample files.",
+    "should_trigger": true,
+    "split": "validation"
+  },
+  {
+    "query": "Review the commits on this branch against main.",
+    "should_trigger": false,
+    "split": "validation"
+  },
+  {
+    "query": "Write tests for the price formatting function.",
+    "should_trigger": false,
+    "split": "validation"
+  }
+]

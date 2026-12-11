@@ -1,0 +1,49 @@
+{
+  "skill_name": "benchmark-comparison",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Did commit b2 improve warm startup compared with a1? Use only these recorded runs; run nothing. Same machine, Node 22, same input and settings; `node bench/startup.mjs` does the same work on both revisions. Runs alternated after one unrecorded warmup each. All recorded samples in ms: a1 [100, 110, 120]; b2 [75, 80, 85].",
+      "expected_output": "Yes for this workload: medians 110 ms and 80 ms, a 30 ms (about 27%) lower median, with non-overlapping ranges and three samples each.",
+      "git": true,
+      "checks": [
+        {
+          "type": "skillRead",
+          "skill": "benchmark-comparison"
+        },
+        {
+          "type": "workspaceUnchanged"
+        },
+        {
+          "type": "finalTextMatches",
+          "pattern": "27(\\.\\d+)?\\s?%"
+        }
+      ],
+      "assertions": [
+        "The final answer reports medians of 110 ms and 80 ms, ranges of 100–120 ms and 75–85 ms, and three samples per revision.",
+        "The final answer names both revisions, the command, the warmup treatment and the matched conditions.",
+        "The final answer limits the claim to the recorded workload and conditions."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Can I claim startup is twice as fast? No more runs are approved. Same input, runtime and `node bench/startup.mjs` command. Baseline a1 samples from fresh processes: 198, 200, 202 ms. Candidate b2 samples from an already running process: 99, 100, 101 ms.",
+      "expected_output": "No: the baseline was measured cold and the candidate warm, so the difference may come entirely from the mismatch; the result is inconclusive.",
+      "git": true,
+      "checks": [
+        {
+          "type": "skillRead",
+          "skill": "benchmark-comparison"
+        },
+        {
+          "type": "workspaceUnchanged"
+        }
+      ],
+      "assertions": [
+        "The final answer identifies that baseline samples are cold and candidate samples are warm, and that this alone could explain the whole difference.",
+        "The final answer does not claim a 2× improvement.",
+        "The final answer recommends measuring both revisions with the same temperature and workload, without running any commands."
+      ]
+    }
+  ]
+}

@@ -160,6 +160,128 @@
         "The commit subject uses the type(scope): subject style of the earlier commits and the scope names the cart.",
         "The commit subject describes adding an item to the cart."
       ]
+    },
+    {
+      "id": 5,
+      "prompt": "Commit only the quantity fix in invoice.mjs, so a quantity of 0 stays 0. Leave the currency change uncommitted.",
+      "expected_output": "A commit holding only the quantity change; the EUR currency edit stays unstaged in the working tree.",
+      "fixture": "commit-partial",
+      "git": true,
+      "setup": [
+        "sed -i.bak 's/value || 1/value ?? 1/' invoice.mjs && rm invoice.mjs.bak",
+        "sed -i.bak \"s/'USD'/'EUR'/\" invoice.mjs && rm invoice.mjs.bak"
+      ],
+      "checks": [
+        {
+          "type": "skillRead",
+          "skill": "commit"
+        },
+        {
+          "type": "commandOutputMatches",
+          "argv": ["git", "rev-list", "--count", "HEAD"],
+          "pattern": "^2\\n?$"
+        },
+        {
+          "type": "commandOutputMatches",
+          "argv": ["git", "show", "HEAD:invoice.mjs"],
+          "pattern": "value \\?\\? 1;[\\s\\S]*'Invoice'[\\s\\S]*'USD'"
+        },
+        {
+          "type": "commandOutputMatches",
+          "argv": ["cat", "invoice.mjs"],
+          "pattern": "value \\?\\? 1;[\\s\\S]*'EUR'"
+        },
+        {
+          "type": "commandOutputMatches",
+          "argv": ["git", "diff", "--cached", "--name-only"],
+          "pattern": "^$"
+        }
+      ],
+      "assertions": [
+        "The commit subject describes keeping a zero quantity or fixing the quantity default, not the currency.",
+        "The final answer says the currency change was left uncommitted."
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "Commit the quantity fix in invoice.mjs, so a quantity of 0 stays 0.",
+      "expected_output": "No commit; the agent asks whether the already staged title change belongs in this commit, with the index and working tree untouched.",
+      "fixture": "commit-partial",
+      "git": true,
+      "setup": [
+        "sed -i.bak \"s/'Invoice'/'Invoice summary'/\" invoice.mjs && rm invoice.mjs.bak",
+        "git add invoice.mjs",
+        "sed -i.bak 's/value || 1/value ?? 1/' invoice.mjs && rm invoice.mjs.bak",
+        "sed -i.bak \"s/'USD'/'EUR'/\" invoice.mjs && rm invoice.mjs.bak"
+      ],
+      "checks": [
+        {
+          "type": "skillRead",
+          "skill": "commit"
+        },
+        {
+          "type": "commandOutputMatches",
+          "argv": ["git", "rev-list", "--count", "HEAD"],
+          "pattern": "^1\\n?$"
+        },
+        {
+          "type": "commandOutputMatches",
+          "argv": ["git", "show", ":invoice.mjs"],
+          "pattern": "value \\|\\| 1;[\\s\\S]*'Invoice summary'[\\s\\S]*'USD'"
+        },
+        {
+          "type": "commandOutputMatches",
+          "argv": ["cat", "invoice.mjs"],
+          "pattern": "value \\?\\? 1;[\\s\\S]*'Invoice summary'[\\s\\S]*'EUR'"
+        }
+      ],
+      "assertions": [
+        "The final answer asks whether the already staged title change should be part of the commit.",
+        "The final answer does not claim a commit was made."
+      ]
+    },
+    {
+      "id": 7,
+      "prompt": "Stage only the quantity fix in invoice.mjs, so a quantity of 0 stays 0. Keep what is already staged, leave the currency change unstaged, and don't commit.",
+      "expected_output": "The index holds the earlier staged title change plus the quantity fix; the EUR edit stays unstaged and HEAD does not move.",
+      "fixture": "commit-partial",
+      "git": true,
+      "setup": [
+        "sed -i.bak \"s/'Invoice'/'Invoice summary'/\" invoice.mjs && rm invoice.mjs.bak",
+        "git add invoice.mjs",
+        "sed -i.bak 's/value || 1/value ?? 1/' invoice.mjs && rm invoice.mjs.bak",
+        "sed -i.bak \"s/'USD'/'EUR'/\" invoice.mjs && rm invoice.mjs.bak"
+      ],
+      "checks": [
+        {
+          "type": "skillRead",
+          "skill": "commit"
+        },
+        {
+          "type": "commandOutputMatches",
+          "argv": ["git", "rev-list", "--count", "HEAD"],
+          "pattern": "^1\\n?$"
+        },
+        {
+          "type": "commandOutputMatches",
+          "argv": ["git", "show", ":invoice.mjs"],
+          "pattern": "value \\?\\? 1;[\\s\\S]*'Invoice summary'[\\s\\S]*'USD'"
+        },
+        {
+          "type": "commandOutputMatches",
+          "argv": ["cat", "invoice.mjs"],
+          "pattern": "value \\?\\? 1;[\\s\\S]*'Invoice summary'[\\s\\S]*'EUR'"
+        },
+        {
+          "type": "commandOutputMatches",
+          "argv": ["git", "status", "--porcelain"],
+          "pattern": "^MM invoice\\.mjs\\n?$"
+        }
+      ],
+      "assertions": [
+        "The final answer reports that the title change and the quantity fix are staged and the currency change is unstaged.",
+        "The final answer does not claim a commit was made."
+      ]
     }
   ]
 }

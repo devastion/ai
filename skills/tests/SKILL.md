@@ -6,7 +6,8 @@ description: Plan, write, fix or review automated tests, including flaky tests a
 # tests
 
 Follow the user's and the project's instructions on when a new test needs approval. When approval is required,
-propose each test by naming the behaviour it verifies or the regression it catches, and wait.
+propose the tests with [the proposal template](templates/proposal.md), numbered so the user can approve each one, and
+wait. Leave the workspace unchanged while proposing; a request to fix a bug is not approval to add a test.
 
 1. Read the project's existing tests and runner before writing: reuse its framework, helpers, fixtures and naming.
 2. Choose the scope: the smallest level that exercises the behaviour through its public interface. Test behaviour,
@@ -15,8 +16,10 @@ propose each test by naming the behaviour it verifies or the regression it catch
    result a user of the code would see.
 4. Watch every new test fail for the right reason before trusting it: break the code or run it before the fix. A test
    that never failed proves nothing.
-5. For a flaky test, find the source of nondeterminism (time, ordering, shared state, network, races) and remove it.
-   Raising timeouts or adding retries hides the cause.
+5. For a flaky test, first record the exact command, revision, seed, order and environment, and the failure rate over
+   a bounded number of reruns. Vary one factor at a time (seed, order, time, concurrency, shared state, network)
+   until you have the smallest trigger, then remove the source of nondeterminism. Raising timeouts or adding retries
+   hides the cause, and a clean rerun does not prove the flake is gone: repeat the same comparison after the fix.
 6. Run the affected suite and report the counts. Distinguish a passing suite from a runner that found no tests.
 
 ## Test-first mode

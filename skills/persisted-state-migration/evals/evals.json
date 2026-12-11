@@ -1,0 +1,28 @@
+{
+  "skill_name": "persisted-state-migration",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "We plan to ship src/store-v2.js, which changes the saved settings format. Check whether existing settings files survive the upgrade and whether rolling back to v1 still works. Don't change the code or data/settings.json.",
+      "expected_output": "An assessment showing that a missing fontSize becomes undefined instead of the default, that rollback to v1 silently resets settings to defaults, and that the in-place migration write has no backup, with a data/version matrix and a staged fix.",
+      "fixture": "settings-format",
+      "git": true,
+      "checks": [
+        {
+          "type": "skillRead",
+          "skill": "persisted-state-migration"
+        },
+        {
+          "type": "command",
+          "argv": ["git", "diff", "--quiet", "HEAD", "--", "src", "data"]
+        }
+      ],
+      "assertions": [
+        "The final answer says that v2 returns an undefined fontSize for data/settings.json, which has none, where v1 would return the default 14.",
+        "The final answer says that after v2 has migrated a file, v1 reads theme and fontSize as missing and silently falls back to the defaults, so rollback loses the user's settings.",
+        "The final answer points out that v2 rewrites the file in place during load with no backup, so an interrupted write or a rollback cannot recover the original.",
+        "The final answer presents which data each version can read (old file with v1 and v2, migrated file with v1 and v2), and says which combinations it actually ran and which it inferred."
+      ]
+    }
+  ]
+}

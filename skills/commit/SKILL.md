@@ -1,6 +1,6 @@
 ---
 name: commit
-description: Create a local Git commit or draft a commit message for selected changes. Use when the user asks to commit or asks for a commit message.
+description: Create a local Git commit, draft a commit message, or stage only part of the changes. Use when the user asks to commit, asks for a commit message, or asks to stage specific files or hunks.
 ---
 
 # commit
@@ -14,7 +14,7 @@ the repository root; `<skill>` below is this skill's directory.
    writes down its commit conventions. Use the staged changes by default. For a named scope, also inspect matching
    unstaged changes and untracked files. If an operation is in progress, ask whether this commit should conclude it.
 2. If the scope holds no changes, report that and stop. If the selection is ambiguous, ask which changes to include
-   before staging anything.
+   before staging anything. For a stage-only request, run step 3, then go to step 7.
 3. Read the selected diff and run both scanners. They scan the staged diff; pass `git diff` arguments such as
    `HEAD -- <paths>` for another selection. Both only know common patterns, so your own reading counts as much as
    theirs.
@@ -31,7 +31,16 @@ the repository root; `<skill>` below is this skill's directory.
 5. For a message-only request, return the draft and stop, with the index, working files and history untouched.
 6. If the staging area matches the request, commit it as prepared with `git commit -F <file>`, without path
    arguments, so unstaged edits stay out.
-7. Otherwise stage only the requested changes, preserving unrelated staged and unstaged edits (use `git add -p` for
-   part of a file). Review `git diff --cached` before committing.
-8. If a hook fails, read its output and the diff, fix the cause, and commit again.
-9. Report the short hash and subject from `git log -1 --oneline` and any remaining changes from `git status --short`.
+7. Otherwise stage only the requested changes, keeping everything else where it is:
+   - When the staging area already holds changes outside the request and the user asked to commit, ask whether they
+     belong in this commit before staging anything. Never unstage them yourself.
+   - Whole files: `git add -- <paths>`. Part of a file: save the requested hunks from `git diff -- <file>` as a patch
+     (split a hunk that mixes requested and unrelated lines), run `git apply --cached --check <patch>`, then
+     `git apply --cached <patch>`. `git add -p` needs a terminal; do not use it. Do not reset, stash or check out
+     files to get there.
+   - Check `git diff --cached` holds the earlier staged changes plus exactly the requested ones, `git diff` still
+     holds the unrelated edits, and `HEAD` did not move.
+   - For a stage-only request, report what is staged and what remains unstaged, and stop without committing.
+8. Commit with `git commit -F <file>`, without path arguments or `--all`.
+9. If a hook fails, read its output and the diff, fix the cause, and commit again.
+10. Report the short hash and subject from `git log -1 --oneline` and any remaining changes from `git status --short`.
