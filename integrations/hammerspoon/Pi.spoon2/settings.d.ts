@@ -6,12 +6,14 @@ export interface Features {
     clip: boolean;
     ocr: boolean;
 }
+export type NotifyActions = 'reply' | 'all' | 'none';
 export interface Settings {
     features: Partial<Features>;
     terminals: Array<string>;
     awakeCapMinutes: number;
     staleAfterMinutes: number;
     notifyMinSeconds: number;
+    notifyActions: NotifyActions;
 }
 export declare const DEFAULT_FEATURES: Features;
 export declare const MINUTE_MS = 60000;

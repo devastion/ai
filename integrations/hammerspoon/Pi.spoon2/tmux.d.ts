@@ -11,5 +11,6 @@ export declare function paneInView(agent: TmuxAgent, focusedTitle: string | null
 export declare function queryServers(watched: Iterable<Agent>, done: () => void): void;
 export declare function forgetServers(): void;
 export declare function switchToPane(agent: TmuxAgent): Promise<boolean>;
+export declare function sendKeys(agent: TmuxAgent, keys: ReadonlyArray<string>): Promise<boolean>;
 export declare function pasteIntoPane(agent: TmuxAgent, file: string): Promise<boolean>;
 export {};

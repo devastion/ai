@@ -11,6 +11,29 @@ const windows_1 = require("./windows");
 const shown = new Map();
 const BODIES = { waiting: 'Waiting for you', done: 'Turn finished' };
 const SECOND_MS = 1000;
+function actionsOf(agent) {
+    const mode = (0, settings_1.settings)().notifyActions;
+    if (mode === 'none') {
+        return [];
+    }
+    if (agent.state === 'done' || agent.wait?.kind === 'input') {
+        return [
+            {
+                identifier: 'reply',
+                title: 'Reply',
+                textInput: true,
+                textInputPlaceholder: 'Reply to the agent',
+            },
+        ];
+    }
+    if (mode === 'all' && agent.wait?.kind === 'confirm') {
+        return [
+            { identifier: 'approve', title: 'Approve' },
+            { identifier: 'deny', title: 'Deny', destructive: true },
+        ];
+    }
+    return [];
+}
 function bodyOf(agent) {
     if (agent.state === 'waiting') {
         return agent.wait?.summary ?? BODIES.waiting;
@@ -36,7 +59,7 @@ function withdrawResolved(agents) {
         }
     }
 }
-function notifyEntered(agent, previous, onClick) {
+function notifyEntered(agent, previous, handlers) {
     if (!(0, settings_1.featureOn)('notify') ||
         (agent.state !== 'waiting' && agent.state !== 'done') ||
         (0, windows_1.isInView)(agent)) {
@@ -52,7 +75,22 @@ function notifyEntered(agent, previous, onClick) {
         title: (0, agents_1.labelOf)(agent),
         body: bodyOf(agent),
         threadIdentifier: `agent-${agent.id}`,
-        callback: () => onClick(agent.id),
+        actions: actionsOf(agent),
+        callback: (response) => {
+            switch (response.actionIdentifier) {
+                case 'reply':
+                    handlers.reply(agent, response.userText ?? '');
+                    break;
+                case 'approve':
+                    handlers.answer(agent, 'Enter');
+                    break;
+                case 'deny':
+                    handlers.answer(agent, 'Escape');
+                    break;
+                default:
+                    handlers.focus(agent.id);
+            }
+        },
     });
     if (notification !== null) {
         notification.send();

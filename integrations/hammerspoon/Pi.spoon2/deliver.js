@@ -2,6 +2,8 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.deliverText = deliverText;
+exports.deliverReply = deliverReply;
+exports.deliverKey = deliverKey;
 const agents_1 = require("./agents");
 const clipboard_1 = require("./clipboard");
 const log_1 = require("./log");
@@ -12,15 +14,31 @@ const FOCUS_TIMEOUT_SECONDS = 1;
 function target() {
     return ([...agents_1.agents.values()].find((agent) => (0, windows_1.isInView)(agent)) ?? (0, agents_1.mostRecentlyHeard)());
 }
-function pasteWithKeyboard(text) {
+const KEY_NAMES = {
+    Enter: 'return',
+    Escape: 'escape',
+};
+function pasteWithKeyboard(text, submit) {
     const saved = (0, clipboard_1.snapshotClipboard)();
     hs.pasteboard.writeString(text);
     hs.timer.doAfter(PASTE_DELAY_SECONDS, () => {
         hs.eventtap.keyStroke(['cmd'], 'v');
+        if (submit) {
+            hs.timer.doAfter(PASTE_DELAY_SECONDS, () => {
+                hs.eventtap.keyStroke([], KEY_NAMES.Enter);
+            });
+        }
         hs.timer.doAfter(PASTE_DELAY_SECONDS, () => {
             (0, clipboard_1.restoreClipboard)(saved);
         });
     });
+}
+async function focusedOrRefuse(agent, label) {
+    if (await (0, clipboard_1.waitUntil)(FOCUS_TIMEOUT_SECONDS, () => (0, windows_1.isFocusedAgent)(agent))) {
+        return true;
+    }
+    (0, log_1.alert)(`Could not bring ${(0, agents_1.basename)(agent.cwd)} forward: not sending the ${label}`);
+    return false;
 }
 async function pasteIntoTmux(agent, text) {
     if (!(0, tmux_1.isTmuxAgent)(agent)) {
@@ -63,10 +81,47 @@ async function deliverText(text, label) {
         }
         return;
     }
-    if (!(await (0, clipboard_1.waitUntil)(FOCUS_TIMEOUT_SECONDS, () => (0, windows_1.isFocusedAgent)(agent)))) {
-        (0, log_1.alert)(`Could not bring ${name} forward: not sending the ${label}`);
+    if (!(await focusedOrRefuse(agent, label))) {
         return;
     }
-    pasteWithKeyboard(text);
+    pasteWithKeyboard(text, false);
     (0, log_1.alert)(`Sent the ${label} to ${name}`);
+}
+async function deliverReply(agent, text) {
+    if (text.trim() === '') {
+        (0, log_1.alert)('Nothing to send: the reply is empty');
+        return;
+    }
+    const name = (0, agents_1.basename)(agent.cwd);
+    (0, windows_1.focusAgent)(agent);
+    if ((0, tmux_1.isTmuxAgent)(agent)) {
+        const sent = (await pasteIntoTmux(agent, text)) && (await (0, tmux_1.sendKeys)(agent, ['Enter']));
+        if (!sent) {
+            (0, log_1.error)(`tmux reply into ${agent.tmuxPane} failed`);
+        }
+        (0, log_1.alert)(sent
+            ? `Sent the reply to ${name}`
+            : `Could not send the reply to ${name}`);
+        return;
+    }
+    if (!(await focusedOrRefuse(agent, 'reply'))) {
+        return;
+    }
+    pasteWithKeyboard(text, true);
+    (0, log_1.alert)(`Sent the reply to ${name}`);
+}
+async function deliverKey(agent, key) {
+    const name = (0, agents_1.basename)(agent.cwd);
+    (0, windows_1.focusAgent)(agent);
+    if ((0, tmux_1.isTmuxAgent)(agent)) {
+        if (!(await (0, tmux_1.sendKeys)(agent, [key]))) {
+            (0, log_1.error)(`tmux ${key} into ${agent.tmuxPane} failed`);
+            (0, log_1.alert)(`Could not answer ${name}`);
+        }
+        return;
+    }
+    if (!(await focusedOrRefuse(agent, 'answer'))) {
+        return;
+    }
+    hs.eventtap.keyStroke([], KEY_NAMES[key]);
 }

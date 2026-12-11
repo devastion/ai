@@ -12,6 +12,7 @@ declare const pi: {
     awakeCapMinutes: number;
     staleAfterMinutes: number;
     notifyMinSeconds: number;
+    notifyActions: "all";
     handle: typeof handle;
     focus: typeof focus;
     focusWaiting: typeof focusWaiting;

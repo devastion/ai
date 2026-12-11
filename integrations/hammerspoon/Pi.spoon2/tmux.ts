@@ -130,6 +130,23 @@ export function switchToPane(agent: TmuxAgent): Promise<boolean> {
     .catch(() => false);
 }
 
+export function sendKeys(
+  agent: TmuxAgent,
+  keys: ReadonlyArray<string>,
+): Promise<boolean> {
+  return hs.task
+    .runAsync(agent.tmuxBin, [
+      '-S',
+      agent.tmuxSocket,
+      'send-keys',
+      '-t',
+      agent.tmuxPane,
+      ...keys,
+    ])
+    .then(() => true)
+    .catch(() => false);
+}
+
 export function pasteIntoPane(
   agent: TmuxAgent,
   file: string,

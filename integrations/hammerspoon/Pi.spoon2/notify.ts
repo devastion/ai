@@ -1,11 +1,42 @@
 import { labelOf } from './agents';
 import type { Agent } from './agents';
+import type { AgentKey } from './deliver';
 import { featureOn, settings } from './settings';
 import { isInView } from './windows';
+
+export interface NotifyHandlers {
+  focus: (id: string) => void;
+  reply: (agent: Agent, text: string) => void;
+  answer: (agent: Agent, key: AgentKey) => void;
+}
 
 const shown = new Map<string, HSNotification>();
 const BODIES = { waiting: 'Waiting for you', done: 'Turn finished' } as const;
 const SECOND_MS = 1000;
+
+function actionsOf(agent: Agent): Array<HSNotificationAction> {
+  const mode = settings().notifyActions;
+  if (mode === 'none') {
+    return [];
+  }
+  if (agent.state === 'done' || agent.wait?.kind === 'input') {
+    return [
+      {
+        identifier: 'reply',
+        title: 'Reply',
+        textInput: true,
+        textInputPlaceholder: 'Reply to the agent',
+      },
+    ];
+  }
+  if (mode === 'all' && agent.wait?.kind === 'confirm') {
+    return [
+      { identifier: 'approve', title: 'Approve' },
+      { identifier: 'deny', title: 'Deny', destructive: true },
+    ];
+  }
+  return [];
+}
 
 function bodyOf(agent: Agent): string {
   if (agent.state === 'waiting') {
@@ -41,7 +72,7 @@ export function withdrawResolved(agents: ReadonlyMap<string, Agent>): void {
 export function notifyEntered(
   agent: Agent,
   previous: Agent | undefined,
-  onClick: (id: string) => void,
+  handlers: NotifyHandlers,
 ): void {
   if (
     !featureOn('notify') ||
@@ -62,7 +93,22 @@ export function notifyEntered(
     title: labelOf(agent),
     body: bodyOf(agent),
     threadIdentifier: `agent-${agent.id}`,
-    callback: () => onClick(agent.id),
+    actions: actionsOf(agent),
+    callback: (response) => {
+      switch (response.actionIdentifier) {
+        case 'reply':
+          handlers.reply(agent, response.userText ?? '');
+          break;
+        case 'approve':
+          handlers.answer(agent, 'Enter');
+          break;
+        case 'deny':
+          handlers.answer(agent, 'Escape');
+          break;
+        default:
+          handlers.focus(agent.id);
+      }
+    },
   });
   if (notification !== null) {
     notification.send();

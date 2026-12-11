@@ -60,6 +60,7 @@ hs.spoons.use('Pi', {
 | `features.ocr`      | `true`                      | The `captureText` action                                                                                          |
 | `terminals`         | `["com.mitchellh.ghostty"]` | Bundle ids searched for an agent's window, after its own `bundleId`; the first is launched when none has a window |
 | `notifyMinSeconds`  | `0`                         | A finished turn notifies only when it took at least this long                                                     |
+| `notifyActions`     | `"all"`                     | Buttons on notifications: `all` (Reply, and Approve and Deny for a waiting confirm), `reply` or `none`            |
 | `awakeCapMinutes`   | `120`                       | The longest one awake period lasts; it renews once no agent is active                                             |
 | `staleAfterMinutes` | `30`                        | A working or waiting agent not heard from for this long is dropped                                                |
 
@@ -79,6 +80,11 @@ hs.spoons.use('Pi', {
   title equal to the pane's; outside tmux, its title matches, or no window of the terminal can be told apart.
 - **Notifications**: when an agent enters _waiting_, or _done_ after a turn of at least `notifyMinSeconds`, and is not in
   view. One per agent; clicking it focuses the agent, and it is withdrawn once the agent no longer waits or is seen.
+  Its buttons depend on `notifyActions`: a finished turn, or a waiting input, gets **Reply** (a text field: the text is pasted
+  into the agent and sent with Enter, through tmux or ⌘V, as **Sending text** does, but without its state refusal, since a
+  waiting agent is the one that needs the answer). With `all`, a waiting confirm also gets **Approve** (Enter, which takes the
+  default Yes) and **Deny** (Escape, which answers No). Approve can allow a command without reading it in full: set
+  `notifyActions` to `reply` to drop it. Each button refuses, with an alert, when the agent cannot be brought forward.
 - **Awake**: while any agent is _working_ or _waiting_, until the cap, in Auto. The display still sleeps and locks as
   usual. `hs.power` keeps one assertion per sleep type for the whole Hammerspoon config: if your config already holds it,
   the Spoon leaves it alone (the menu says _held elsewhere_), and it releases only its own.

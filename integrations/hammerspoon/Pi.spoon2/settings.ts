@@ -6,12 +6,15 @@ export interface Features {
   ocr: boolean;
 }
 
+export type NotifyActions = 'reply' | 'all' | 'none';
+
 export interface Settings {
   features: Partial<Features>;
   terminals: Array<string>;
   awakeCapMinutes: number;
   staleAfterMinutes: number;
   notifyMinSeconds: number;
+  notifyActions: NotifyActions;
 }
 
 export const DEFAULT_FEATURES: Features = {

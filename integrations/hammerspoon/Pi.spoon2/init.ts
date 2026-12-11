@@ -4,6 +4,8 @@ import { releaseAwake, updateAwake } from './awake';
 import { chooseAgent, closeChooser } from './chooser';
 import { sendClipboardText, sendSelection } from './clip';
 import { alert, warn, warnOnce } from './log';
+import { deliverKey, deliverReply } from './deliver';
+import type { AgentKey } from './deliver';
 import { createMenu, destroyMenu, renderMenu } from './menu';
 import {
   notifyEntered,
@@ -39,6 +41,7 @@ const pi = {
   awakeCapMinutes: 120,
   staleAfterMinutes: 30,
   notifyMinSeconds: 0,
+  notifyActions: 'all' as const,
   handle,
   focus,
   focusWaiting,
@@ -56,6 +59,12 @@ const pi = {
 };
 
 bindSettings(pi);
+
+const notifyHandlers = {
+  focus,
+  reply: (agent: Agent, text: string) => void deliverReply(agent, text),
+  answer: (agent: Agent, key: AgentKey) => void deliverKey(agent, key),
+};
 
 const LOADER_PROPERTIES = [
   'name',
@@ -104,7 +113,7 @@ function handle(payload: unknown): void {
     };
     agents.set(agent.id, agent);
     if (previous?.state !== state) {
-      notifyEntered(agent, previous, focus);
+      notifyEntered(agent, previous, notifyHandlers);
     }
   }
   refresh();

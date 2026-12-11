@@ -5,6 +5,7 @@ const awake_1 = require("./awake");
 const chooser_1 = require("./chooser");
 const clip_1 = require("./clip");
 const log_1 = require("./log");
+const deliver_1 = require("./deliver");
 const menu_1 = require("./menu");
 const notify_1 = require("./notify");
 const ocr_1 = require("./ocr");
@@ -21,6 +22,7 @@ const pi = {
     awakeCapMinutes: 120,
     staleAfterMinutes: 30,
     notifyMinSeconds: 0,
+    notifyActions: 'all',
     handle,
     focus,
     focusWaiting,
@@ -37,6 +39,11 @@ const pi = {
     shutdown,
 };
 (0, settings_1.bindSettings)(pi);
+const notifyHandlers = {
+    focus,
+    reply: (agent, text) => void (0, deliver_1.deliverReply)(agent, text),
+    answer: (agent, key) => void (0, deliver_1.deliverKey)(agent, key),
+};
 const LOADER_PROPERTIES = [
     'name',
     'author',
@@ -80,7 +87,7 @@ function handle(payload) {
         };
         agents_1.agents.set(agent.id, agent);
         if (previous?.state !== state) {
-            (0, notify_1.notifyEntered)(agent, previous, focus);
+            (0, notify_1.notifyEntered)(agent, previous, notifyHandlers);
         }
     }
     refresh();

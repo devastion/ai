@@ -7,6 +7,7 @@ exports.paneInView = paneInView;
 exports.queryServers = queryServers;
 exports.forgetServers = forgetServers;
 exports.switchToPane = switchToPane;
+exports.sendKeys = sendKeys;
 exports.pasteIntoPane = pasteIntoPane;
 const FORMAT = [
     '#{pane_id}',
@@ -101,6 +102,19 @@ function switchToPane(agent) {
         'select-pane',
         '-t',
         pane,
+    ])
+        .then(() => true)
+        .catch(() => false);
+}
+function sendKeys(agent, keys) {
+    return hs.task
+        .runAsync(agent.tmuxBin, [
+        '-S',
+        agent.tmuxSocket,
+        'send-keys',
+        '-t',
+        agent.tmuxPane,
+        ...keys,
     ])
         .then(() => true)
         .catch(() => false);

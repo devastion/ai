@@ -2,7 +2,7 @@ import { agents, basename, mostRecentlyHeard } from './agents';
 import type { Agent } from './agents';
 import { restoreClipboard, snapshotClipboard, waitUntil } from './clipboard';
 import { alert, error } from './log';
-import { isTmuxAgent, pasteIntoPane } from './tmux';
+import { isTmuxAgent, pasteIntoPane, sendKeys } from './tmux';
 import { focusAgent, isFocusedAgent, isInView } from './windows';
 
 const PASTE_DELAY_SECONDS = 0.3;
@@ -14,15 +14,37 @@ function target(): Agent | undefined {
   );
 }
 
-function pasteWithKeyboard(text: string): void {
+export type AgentKey = 'Enter' | 'Escape';
+
+const KEY_NAMES: Record<AgentKey, string> = {
+  Enter: 'return',
+  Escape: 'escape',
+};
+
+function pasteWithKeyboard(text: string, submit: boolean): void {
   const saved = snapshotClipboard();
   hs.pasteboard.writeString(text);
   hs.timer.doAfter(PASTE_DELAY_SECONDS, () => {
     hs.eventtap.keyStroke(['cmd'], 'v');
+    if (submit) {
+      hs.timer.doAfter(PASTE_DELAY_SECONDS, () => {
+        hs.eventtap.keyStroke([], KEY_NAMES.Enter);
+      });
+    }
     hs.timer.doAfter(PASTE_DELAY_SECONDS, () => {
       restoreClipboard(saved);
     });
   });
+}
+
+async function focusedOrRefuse(agent: Agent, label: string): Promise<boolean> {
+  if (await waitUntil(FOCUS_TIMEOUT_SECONDS, () => isFocusedAgent(agent))) {
+    return true;
+  }
+  alert(
+    `Could not bring ${basename(agent.cwd)} forward: not sending the ${label}`,
+  );
+  return false;
 }
 
 async function pasteIntoTmux(agent: Agent, text: string): Promise<boolean> {
@@ -65,10 +87,52 @@ export async function deliverText(text: string, label: string): Promise<void> {
     }
     return;
   }
-  if (!(await waitUntil(FOCUS_TIMEOUT_SECONDS, () => isFocusedAgent(agent)))) {
-    alert(`Could not bring ${name} forward: not sending the ${label}`);
+  if (!(await focusedOrRefuse(agent, label))) {
     return;
   }
-  pasteWithKeyboard(text);
+  pasteWithKeyboard(text, false);
   alert(`Sent the ${label} to ${name}`);
+}
+
+export async function deliverReply(agent: Agent, text: string): Promise<void> {
+  if (text.trim() === '') {
+    alert('Nothing to send: the reply is empty');
+    return;
+  }
+  const name = basename(agent.cwd);
+  focusAgent(agent);
+  if (isTmuxAgent(agent)) {
+    const sent =
+      (await pasteIntoTmux(agent, text)) && (await sendKeys(agent, ['Enter']));
+    if (!sent) {
+      error(`tmux reply into ${agent.tmuxPane} failed`);
+    }
+    alert(
+      sent
+        ? `Sent the reply to ${name}`
+        : `Could not send the reply to ${name}`,
+    );
+    return;
+  }
+  if (!(await focusedOrRefuse(agent, 'reply'))) {
+    return;
+  }
+  pasteWithKeyboard(text, true);
+  alert(`Sent the reply to ${name}`);
+}
+
+export async function deliverKey(agent: Agent, key: AgentKey): Promise<void> {
+  const name = basename(agent.cwd);
+  focusAgent(agent);
+  if (isTmuxAgent(agent)) {
+    if (!(await sendKeys(agent, [key]))) {
+      error(`tmux ${key} into ${agent.tmuxPane} failed`);
+      alert(`Could not answer ${name}`);
+    }
+    return;
+  }
+  if (!(await focusedOrRefuse(agent, 'answer'))) {
+    return;
+  }
+  hs.eventtap.keyStroke([], KEY_NAMES[key]);
 }
