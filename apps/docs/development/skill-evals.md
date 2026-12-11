@@ -8,9 +8,11 @@ import { data } from './skill-evals.data.ts';
 
 # Skill evals
 
-Each bundled skill carries its own cases (`skills/<name>/evals/`). Every run compares the skill with a baseline that
-cannot see it and is saved to `tools/evals/history/<skill>.json`, which keeps the last five runs per model. Runs are
-never compared across models. How to run and write cases: [Evals](./evals.md).
+Each bundled skill carries its own cases (`skills/<name>/evals/`). Every benchmark compares the skill with a baseline
+(the agent without it, or an earlier snapshot of it) and is saved to `tools/evals/history/<skill>.json`, which keeps the
+last five benchmarks and trigger runs per model. The pass rate is the share of expectations (checks and graded
+assertions) that pass, averaged over the runs. Runs are never compared across models. How to run and write cases:
+[Evals](./evals.md).
 
 <p v-if="data.skills.length === 0">No run is recorded yet.</p>
 

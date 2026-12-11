@@ -37,7 +37,9 @@ tools/harness/       @devastion/harness: mock model and clean-env sandbox; binar
 tools/git/           @devastion/git: git library (no Pi imports): runner, parsers, cache, Task worktrees, merge, rebase, landing
 tools/evals/         @devastion/evals: behavioural evals against a real model (fixtures/, evals/*.eval.ts, history/);
                      each skill's own cases live in skills/<name>/evals/ (evals.json, triggers.json),
-                     each prompt template's in prompts/evals/<template>.json
+                     each prompt template's in prompts/evals/<template>.json;
+                     skill-creator/: TypeScript port of Anthropic's skill-creator evaluation (run-benchmark,
+                     run-eval, run-loop, the review page); its agents/, references/, assets/, viewer.html are verbatim
 scripts/             repo scripts (bash or TypeScript, see Hard rules); not a workspace package
 skills/ prompts/     Bundled resources: copied beside every agent's binary, loaded by agents that list resources
                      (apps/docs/extensions/resources.md);
@@ -73,6 +75,7 @@ Use `vp` (Vite+) for every workspace operation; never call `pnpm`, `npm` or `npx
 | Binary end-to-end suites (after `vp run build`)                              | `vp run @devastion/harness#test:e2e [<file filter>]` (no `--`)     |
 | Run a built agent by hand, against the mock model                            | `node tools/harness/scripts/mock.ts` (prints the command)          |
 | Evals (real model; see `apps/docs/development/evals.md`)                     | `vp run @devastion/evals#eval`                                     |
+| Skill benchmark (real model; same page)                                      | `vp run @devastion/evals#run-benchmark --skill <name>`             |
 | Build agents (all, or `-- --agent <name>`)                                   | `vp run build`                                                     |
 | Verify built agents (same arguments)                                         | `vp run verify`                                                    |
 | Other package-manager commands                                               | `vp pm <cmd>`                                                      |

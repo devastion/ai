@@ -2,7 +2,7 @@ import { defineConfig } from 'vite-plus';
 
 export default defineConfig({
   test: {
-    globalSetup: ['src/teardown.ts'],
+    globalSetup: ['src/global-setup.ts'],
     include: ['evals/**/*.eval.ts'],
     testTimeout: 900_000,
     hookTimeout: 900_000,

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { existsSync } from 'node:fs';
 import { isAbsolute, join, resolve } from 'node:path';
-import { EVAL_DIR, isErrored, readResults } from '../src/history.ts';
+import { EVAL_DIR, isErrored, readResults } from '../src/run.ts';
 import type { EvalResult } from '../src/run.ts';
 
 interface Outcome {
@@ -22,16 +22,10 @@ function runDir(arg: string): string {
   return dir;
 }
 
-function keyOf(result: EvalResult): string {
-  return result.variant === undefined
-    ? result.case
-    : `${result.case} (${result.variant})`;
-}
-
 function outcomes(results: ReadonlyArray<EvalResult>): Map<string, Outcome> {
   const out = new Map<string, Outcome>();
   for (const result of results) {
-    const entry = out.get(keyOf(result)) ?? {
+    const entry = out.get(result.case) ?? {
       passed: 0,
       runs: 0,
       cost: 0,
@@ -48,7 +42,7 @@ function outcomes(results: ReadonlyArray<EvalResult>): Map<string, Outcome> {
     for (const assertion of result.assertions.filter((a) => !a.passed)) {
       entry.failing.add(`assertion: ${assertion.text}`);
     }
-    out.set(keyOf(result), entry);
+    out.set(result.case, entry);
   }
   return out;
 }

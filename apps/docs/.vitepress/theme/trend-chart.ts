@@ -3,6 +3,8 @@ import type { HistoryEntry } from '../../../../tools/evals/src/history.ts';
 
 Chart.register(...registerables);
 
+const PRIMARY = 'with_skill';
+
 export function drawTrend(
   canvas: HTMLCanvasElement,
   entries: ReadonlyArray<HistoryEntry>,
@@ -14,11 +16,18 @@ export function drawTrend(
       datasets: [
         {
           label: 'with skill',
-          data: entries.map((e) => e.variants.with_skill.passRate.mean),
+          data: entries.map(
+            (e) => e.benchmark?.configurations[PRIMARY]?.pass_rate.mean ?? null,
+          ),
         },
         {
-          label: 'without skill',
-          data: entries.map((e) => e.variants.without_skill.passRate.mean),
+          label: 'baseline',
+          data: entries.map((e) => {
+            const baseline = e.benchmark?.baseline;
+            return baseline
+              ? (e.benchmark?.configurations[baseline]?.pass_rate.mean ?? null)
+              : null;
+          }),
         },
       ],
     },

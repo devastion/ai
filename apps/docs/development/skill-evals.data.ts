@@ -30,7 +30,7 @@ function isEntry(value: unknown): value is HistoryEntry {
     typeof value.date === 'string' &&
     'provider' in value &&
     'model' in value &&
-    'variants' in value
+    ('benchmark' in value || 'triggers' in value)
   );
 }
 

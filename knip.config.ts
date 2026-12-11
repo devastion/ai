@@ -35,7 +35,13 @@ const config: KnipConfig = {
       entry: ['test/**/*.e2e.ts', 'scripts/*.ts'],
     },
     'tools/evals': {
-      entry: ['evals/**/*.eval.ts'],
+      entry: [
+        'evals/**/*.eval.ts',
+        'scripts/*.ts',
+        'skill-creator/scripts/*.ts',
+        'skill-creator/eval-viewer/*.ts',
+        'tests/**/*.test.ts',
+      ],
       ignore: ['fixtures/**'],
     },
   },
