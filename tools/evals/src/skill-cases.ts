@@ -61,6 +61,13 @@ export interface SkillEvals {
   triggers: Array<TriggerQuery>;
 }
 
+export interface PromptEvals {
+  template: string;
+  dir: string;
+  file: string;
+  cases: Array<SkillCase>;
+}
+
 export const EVALS_DIRNAME = 'evals';
 const CASES_FILE = 'evals.json';
 const TRIGGERS_FILE = 'triggers.json';
@@ -497,6 +504,84 @@ export function loadSkillEvals(root: string): Array<SkillEvals> {
         : [],
     });
   }
+  if (errors.length > 0) {
+    throw new Error(errors.join('\n'));
+  }
+  return loaded;
+}
+
+function loadPromptCases(
+  template: string,
+  promptsDir: string,
+  file: string,
+  errors: Array<string>,
+): Array<SkillCase> {
+  const problems = createProblems(file);
+  const json = readJson(problems, file);
+  const cases: Array<SkillCase> = [];
+  if (json !== undefined) {
+    if (!isJsonObject(json)) {
+      problems.add('file', 'must be an object');
+    } else {
+      if (json.template !== template) {
+        problems.add(
+          'template',
+          `must equal the file name ${JSON.stringify(template)}`,
+        );
+      }
+      if (!existsSync(join(promptsDir, `${template}.md`))) {
+        problems.add('template', `prompts/${template}.md does not exist`);
+      }
+      if (!Array.isArray(json.evals) || json.evals.length === 0) {
+        problems.add('evals', 'must be a non-empty array');
+      }
+      for (const [index, item] of arr(json.evals).entries()) {
+        const field = `evals[${index}]`;
+        const parsed = parseCase(problems, promptsDir, field, item);
+        if (!parsed) {
+          continue;
+        }
+        const command = `/${template}`;
+        if (
+          !parsed.prompt.startsWith(command) ||
+          !/^(?:\s|$)/.test(parsed.prompt.slice(command.length))
+        ) {
+          problems.add(`${field}.prompt`, `must start with /${template}`);
+        }
+        cases.push(parsed);
+      }
+      const seen = new Set<number>();
+      for (const { id } of cases) {
+        if (seen.has(id)) {
+          problems.add('evals', `id ${id} is used twice`);
+        }
+        seen.add(id);
+      }
+    }
+  }
+  errors.push(...problems.list);
+  return cases;
+}
+
+export function loadPromptEvals(promptsDir: string): Array<PromptEvals> {
+  const dir = join(promptsDir, EVALS_DIRNAME);
+  if (!existsSync(dir)) {
+    return [];
+  }
+  const errors: Array<string> = [];
+  const loaded = readdirSync(dir, { withFileTypes: true })
+    .filter((entry) => entry.isFile() && entry.name.endsWith('.json'))
+    .toSorted((a, b) => a.name.localeCompare(b.name))
+    .map((entry) => {
+      const template = entry.name.slice(0, -'.json'.length);
+      const file = join(dir, entry.name);
+      return {
+        template,
+        dir: promptsDir,
+        file,
+        cases: loadPromptCases(template, promptsDir, file, errors),
+      };
+    });
   if (errors.length > 0) {
     throw new Error(errors.join('\n'));
   }

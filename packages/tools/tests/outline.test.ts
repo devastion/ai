@@ -1,9 +1,10 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vite-plus/test';
 import { runCommand } from '../src/exec.ts';
 import { formatDirectory, formatFile } from '../src/outline/format.ts';
+import { reexportTarget, resolvePackage } from '../src/outline/package.ts';
 import { parseOutput } from '../src/outline/parse.ts';
 import type { FileOutline } from '../src/outline/parse.ts';
 import { PY_OUTLINE, TS_OUTLINE } from '../src/outline/scripts.ts';
@@ -71,6 +72,7 @@ describe('outline of a TS file', async () => {
         name: '* from ./other.ts',
         kind: 'reexport',
         exported: true,
+        source: './other.ts',
         start: 40,
         end: 40,
       },
@@ -173,3 +175,102 @@ describe.skipIf(!hasPython)('outline of a Python file', async () => {
 function script(source: string): string {
   return source;
 }
+
+describe('package resolution', () => {
+  const root = mkdtempSync(join(process.env.TMPDIR ?? '/tmp', 'outline-pkg-'));
+  const write = (path: string, content: string): void => {
+    mkdirSync(dirname(join(root, path)), { recursive: true });
+    writeFileSync(join(root, path), content);
+  };
+  write(
+    'node_modules/exported/package.json',
+    JSON.stringify({
+      version: '2.1.0',
+      exports: {
+        '.': {
+          import: { types: './dist/index.d.mts', default: './dist/index.mjs' },
+        },
+        './sub': './dist/sub.js',
+      },
+    }),
+  );
+  write(
+    'node_modules/exported/dist/index.d.mts',
+    "export * from './parts.mjs';\n",
+  );
+  write(
+    'node_modules/exported/dist/parts.d.mts',
+    'export declare const a: 1;\n',
+  );
+  write('node_modules/exported/dist/sub.js', 'export const b = 2;\n');
+  write('node_modules/exported/dist/sub.d.ts', 'export declare const b: 2;\n');
+  write(
+    'node_modules/untyped/package.json',
+    JSON.stringify({ version: '1.0.0', main: 'lib.js' }),
+  );
+  write('node_modules/untyped/lib.js', 'module.exports = {};\n');
+  write(
+    'node_modules/@scope/plain/package.json',
+    JSON.stringify({ version: '0.1.0', main: 'main.js' }),
+  );
+  write('node_modules/@scope/plain/main.js', 'export const c = 3;\n');
+  write(
+    'node_modules/@types/scope__plain/package.json',
+    JSON.stringify({ version: '0.1.1', types: 'index.d.ts' }),
+  );
+  write(
+    'node_modules/@types/scope__plain/index.d.ts',
+    'export declare const c: 3;\n',
+  );
+  const cwd = join(root, 'app', 'src');
+  mkdirSync(cwd, { recursive: true });
+  afterAll(() => {
+    rmSync(root, { recursive: true, force: true });
+  });
+
+  it('takes the types condition from exports, found from a subdirectory', () => {
+    expect(resolvePackage('exported', cwd)).toMatchObject({
+      version: '2.1.0',
+      typed: true,
+      entry: join(root, 'node_modules/exported/dist/index.d.mts'),
+    });
+  });
+
+  it('finds the declaration beside a subpath export', () => {
+    expect(resolvePackage('exported/sub', cwd).entry).toBe(
+      join(root, 'node_modules/exported/dist/sub.d.ts'),
+    );
+  });
+
+  it('falls back to @types, then to the JavaScript entry', () => {
+    expect(resolvePackage('@scope/plain', cwd)).toMatchObject({
+      version: '0.1.0',
+      typed: true,
+      entry: join(root, 'node_modules/@types/scope__plain/index.d.ts'),
+    });
+    expect(resolvePackage('untyped', cwd)).toMatchObject({
+      typed: false,
+      entry: join(root, 'node_modules/untyped/lib.js'),
+    });
+  });
+
+  it('refuses paths and missing packages', () => {
+    expect(() => resolvePackage('../etc', cwd)).toThrow(
+      'is not a package name',
+    );
+    expect(() => resolvePackage('exported/../../x', cwd)).toThrow(
+      'is not a package name',
+    );
+    expect(() => resolvePackage('missing', cwd)).toThrow('is not installed');
+  });
+
+  it('follows a relative re-export to its declaration inside the package only', () => {
+    const pkg = join(root, 'node_modules/exported');
+    const entry = join(pkg, 'dist/index.d.mts');
+    expect(reexportTarget(entry, './parts.mjs', pkg)).toBe(
+      join(pkg, 'dist/parts.d.mts'),
+    );
+    expect(reexportTarget(entry, '../../untyped/lib.js', pkg)).toBeUndefined();
+    expect(reexportTarget(entry, 'other-package', pkg)).toBeUndefined();
+  });
+});

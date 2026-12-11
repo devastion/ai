@@ -25,6 +25,11 @@
     "split": "train"
   },
   {
+    "query": "total() in src/cart.js is slow for carts with thousands of items. Make it faster.",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
     "query": "Measure whether the new parser uses less memory than the old one on the sample files.",
     "should_trigger": true,
     "split": "validation"

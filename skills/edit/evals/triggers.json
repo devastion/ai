@@ -15,6 +15,11 @@
     "split": "train"
   },
   {
+    "query": "Compress this system prompt into a dense register so it uses fewer tokens.",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
     "query": "Review the commits on this branch against main.",
     "should_trigger": false,
     "split": "train"

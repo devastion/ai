@@ -24,6 +24,10 @@ export class RingBuffer {
     return this.#partial !== '';
   }
 
+  get partialLine(): string {
+    return this.#partial;
+  }
+
   push(chunk: string): void {
     const parts = (this.#partial + chunk).split('\n');
     this.#partial = parts.pop() ?? '';

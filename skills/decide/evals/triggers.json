@@ -20,6 +20,11 @@
     "split": "train"
   },
   {
+    "query": "Upgrade express from 4 to 5 and fix whatever breaks.",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
     "query": "Jest or the built-in node:test runner for this project? Weigh the options and pick one.",
     "should_trigger": true,
     "split": "validation"

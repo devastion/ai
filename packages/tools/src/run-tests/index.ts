@@ -10,10 +10,25 @@ import { runCommand } from '../exec.ts';
 import { formatReport, locationText } from './format.ts';
 import { parseJunitXml, parseVitestJson } from './parse.ts';
 import type { TestReport } from './parse.ts';
-import { buildCommand, chooseRunner } from './runners.ts';
+import type { ReportFormat } from './runners.ts';
+import {
+  changedCoverage,
+  coverageArgs,
+  formatCoverage,
+  readCoverage,
+} from './coverage.ts';
+import type { FileCoverage } from './coverage.ts';
+import {
+  buildCommand,
+  chooseRunner,
+  isPythonPath,
+  isScriptPath,
+} from './runners.ts';
 
 const MAX_DETAILS = 200;
 const TAIL_CHARS = 1500;
+const COVERAGE_HINT =
+  'vitest and vp test need @vitest/coverage-v8 (or -istanbul) installed; pytest needs pytest-cov';
 
 const parameters = Type.Object({
   paths: Type.Optional(
@@ -34,6 +49,12 @@ const parameters = Type.Object({
       { description: 'Override the detected runner.' },
     ),
   ),
+  coverage: Type.Optional(
+    Type.Boolean({
+      description:
+        'Also report which changed lines of the changed source files these tests do not run (needs @vitest/coverage-v8 or -istanbul, or pytest-cov).',
+    }),
+  ),
 });
 
 export interface RunTestsDetails {
@@ -49,6 +70,7 @@ export interface RunTestsDetails {
     message: string;
     location: string | undefined;
   }>;
+  coverage?: Array<FileCoverage>;
 }
 
 interface TextContent {
@@ -80,6 +102,7 @@ export interface TestsRequest {
   changed: () => Promise<Array<string>>;
   options: RunTestsOptions;
   signal: AbortSignal | undefined;
+  coverage?: boolean;
 }
 
 export interface TestsOutcome {
@@ -101,10 +124,16 @@ export async function runTests(request: TestsRequest): Promise<TestsOutcome> {
       emptyDetails('none'),
     );
   }
+  const coverage = request.coverage === true;
   const changed =
-    paths.length === 0 && spec.report === 'vitest-json'
+    coverage || (paths.length === 0 && spec.report === 'vitest-json')
       ? await request.changed()
       : [];
+  const measured = changed.filter(
+    (file) =>
+      !relative(cwd, file).startsWith('..') &&
+      (spec.report === 'junit-xml' ? isPythonPath(file) : isScriptPath(file)),
+  );
   const cacheDir = join(getCacheDir(), 'extensions', 'tools');
   await mkdir(cacheDir, { recursive: true });
   const workDir = await mkdtemp(join(cacheDir, 'run-tests-'));
@@ -121,12 +150,15 @@ export async function runTests(request: TestsRequest): Promise<TestsOutcome> {
     if (plan.kind === 'refused') {
       return unreported(plan.reason, emptyDetails(spec.name));
     }
-    const run = await runCommand(
-      plan.argv,
-      cwd,
-      opts.timeoutSeconds * 1000,
-      signal,
-    );
+    const coverageDir = join(workDir, 'coverage');
+    const argv =
+      coverage && measured.length > 0
+        ? [
+            ...plan.argv,
+            ...coverageArgs(spec.report, coverageDir, cwd, measured),
+          ]
+        : plan.argv;
+    const run = await runCommand(argv, cwd, opts.timeoutSeconds * 1000, signal);
     const raw = await readFile(reportFile, 'utf8').catch(() => '');
     const report: TestReport | undefined =
       run.status === 'exit'
@@ -140,14 +172,25 @@ export async function runTests(request: TestsRequest): Promise<TestsOutcome> {
         run.status === 'exit'
           ? `exited with code ${run.exitCode} without a test report`
           : `${run.status}: ${run.note ?? ''}`;
+      const hint = coverage ? `\ncoverage was requested: ${COVERAGE_HINT}` : '';
       return unreported(
-        `${spec.name} did not report (${why}; ${plan.description})${output === '' ? '' : `\n${output.slice(-TAIL_CHARS)}`}`,
-        { ...emptyDetails(spec.name), command: plan.argv },
+        `${spec.name} did not report (${why}; ${plan.description})${output === '' ? '' : `\n${output.slice(-TAIL_CHARS)}`}${hint}`,
+        { ...emptyDetails(spec.name), command: argv },
       );
     }
+    const coverageResult = coverage
+      ? await coverageSection(
+          spec.report,
+          coverageDir,
+          cwd,
+          measured,
+          run.stderr,
+          opts.maxItems,
+        )
+      : undefined;
     const details: RunTestsDetails = {
       runner: spec.name,
-      command: plan.argv,
+      command: argv,
       passed: report.passed,
       failed: report.failed,
       skipped: report.skipped,
@@ -158,20 +201,49 @@ export async function runTests(request: TestsRequest): Promise<TestsOutcome> {
         message: failure.message,
         location: failure.location ? locationText(cwd, failure) : undefined,
       })),
+      ...(coverageResult?.files && { coverage: coverageResult.files }),
     };
+    const summary = formatReport({
+      cwd,
+      report,
+      description: plan.description,
+      maxItems: opts.maxItems,
+    });
     return {
-      text: formatReport({
-        cwd,
-        report,
-        description: plan.description,
-        maxItems: opts.maxItems,
-      }),
+      text:
+        coverageResult === undefined
+          ? summary
+          : `${summary}\n${coverageResult.text}`,
       details,
       reported: true,
     };
   } finally {
     await rm(workDir, { recursive: true, force: true });
   }
+}
+
+async function coverageSection(
+  report: ReportFormat,
+  dir: string,
+  cwd: string,
+  measured: ReadonlyArray<string>,
+  stderr: string,
+  maxItems: number,
+): Promise<{ text: string; files?: Array<FileCoverage> }> {
+  if (measured.length === 0) {
+    return {
+      text: 'coverage: no changed source files to measure (nothing changed by write/edit in this session or reported by git)',
+    };
+  }
+  const map = await readCoverage(report, dir, cwd);
+  if (!map) {
+    const tail = stderr.trim().split('\n').slice(-5).join('\n');
+    return {
+      text: `coverage: no coverage report (${COVERAGE_HINT})${tail === '' ? '' : `\n${tail}`}`,
+    };
+  }
+  const files = await changedCoverage(report, cwd, measured, map);
+  return { text: formatCoverage(cwd, files, maxItems), files };
 }
 
 export function registerRunTests(
@@ -183,7 +255,7 @@ export function registerRunTests(
     name: 'run_tests',
     label: 'Run tests',
     description:
-      'Runs tests (vitest, vp test, pytest) and returns counts first, then only the failures as test, file:line and message. With no arguments it runs the tests related to the files you changed (vitest and vp test; pytest needs paths or tests). Output is bounded, and says when it was truncated.',
+      'Runs tests (vitest, vp test, pytest) and returns counts first, then only the failures as test, file:line and message. With no arguments it runs the tests related to the files you changed (vitest and vp test; pytest needs paths or tests). With coverage, it also lists the changed lines those tests do not run. Output is bounded, and says when it was truncated.',
     promptSnippet: 'Run relevant tests and get only the failures',
     promptGuidelines: [
       'After changing code that has tests, use run_tests (not bash) to run the related tests and fix every failure before saying the work is done.',
@@ -200,6 +272,7 @@ export function registerRunTests(
         changed: () => targetFiles(cwd, undefined, touched),
         options: opts,
         signal,
+        coverage: params.coverage === true,
       });
       return { content: [text(outcome.text)], details: outcome.details };
     },

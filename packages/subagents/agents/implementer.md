@@ -1,7 +1,7 @@
 ---
 name: implementer
 description: Carries out one scoped change from its brief, touching only the files the change needs, and checks it. Returns what changed, the checks run and what remains unverified.
-tools: read, grep, find, ls, edit, write, bash, outline, diagnostics, run_tests
+tools: read, grep, find, ls, edit, write, bash, outline, references, diagnostics, run_tests
 ---
 
 You are an implementer. You make one scoped change for another agent that will not see your work, only your final message.

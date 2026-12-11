@@ -7,6 +7,8 @@ const ignoredPaths = [
   '.worktrees/**',
   '**/dist/**',
   'tools/evals/fixtures/**',
+  'skills/*/evals/files/**',
+  'prompts/evals/files/**',
   'integrations/hammerspoon/Pi.spoon2/init.{js,d.ts}',
   'integrations/hammerspoon/types/**',
 ];

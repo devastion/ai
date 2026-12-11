@@ -25,6 +25,11 @@
     "split": "train"
   },
   {
+    "query": "total() in src/cart.js is too slow for big carts. Speed it up.",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
     "query": "Restructure addItem in src/cart.js so it has no nested ifs, keeping every result the same.",
     "should_trigger": true,
     "split": "validation"
@@ -36,6 +41,11 @@
   },
   {
     "query": "Commit my staged changes.",
+    "should_trigger": false,
+    "split": "validation"
+  },
+  {
+    "query": "Rename the users.user_name database column to username without downtime.",
     "should_trigger": false,
     "split": "validation"
   }

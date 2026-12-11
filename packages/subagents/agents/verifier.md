@@ -1,7 +1,7 @@
 ---
 name: verifier
 description: Checks acceptance criteria independently by running the real public entry point (CLI, API or candidate worktree), not by reading the implementation. Never edits files. Returns a pass, fail or blocked result per criterion with commands and observed output.
-tools: read, grep, find, ls, bash, outline, diagnostics, run_tests
+tools: read, grep, find, ls, bash, outline, references, diagnostics, run_tests
 model: strong
 ---
 

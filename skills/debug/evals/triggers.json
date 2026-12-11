@@ -25,6 +25,16 @@
     "split": "train"
   },
   {
+    "query": "CI is red on my pull request but everything passes locally. Figure out what broke and fix it.",
+    "should_trigger": true,
+    "split": "train"
+  },
+  {
+    "query": "The product list page loads in four seconds. Make it faster.",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
     "query": "The price test fails and I do not know why. Track down the root cause.",
     "should_trigger": true,
     "split": "validation"

@@ -5,6 +5,7 @@ import { name, schema } from './config.ts';
 import { registerDiagnostics } from './diagnostics/index.ts';
 import { registerOutline } from './outline/index.ts';
 import { registerProcess } from './process/index.ts';
+import { registerReferences } from './references/index.ts';
 import { registerRunTests } from './run-tests/index.ts';
 import { registerSettleCheck } from './settle-check/index.ts';
 import { trackTouched } from './touched.ts';
@@ -62,6 +63,9 @@ export default function tools(pi: ExtensionAPI): void {
   }
   if (initial.outline.enabled) {
     registerOutline(pi, () => config.get().outline);
+  }
+  if (initial.references.enabled) {
+    registerReferences(pi, () => config.get().references);
   }
   if (initial.settle_check.enabled) {
     registerSettleCheck(pi, () => config.get());

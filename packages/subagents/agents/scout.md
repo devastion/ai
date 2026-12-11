@@ -1,7 +1,7 @@
 ---
 name: scout
 description: Searches the codebase and answers where something is and how it connects. Read-only. Returns file paths and line numbers, not file contents.
-tools: read, grep, find, ls, outline
+tools: read, grep, find, ls, outline, references
 model: fast
 ---
 

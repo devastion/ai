@@ -1,0 +1,38 @@
+{
+  "template": "walkthrough",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "/walkthrough",
+      "expected_output": "A reading-order guide to the uncommitted isEmpty and clear additions in src/cart.js, ending with where to look hardest; the changes stay uncommitted.",
+      "fixture": "project",
+      "git": true,
+      "setup": [
+        "printf '%s\\n' 'export const isEmpty = () => items.length === 0;' >> src/cart.js",
+        "printf '%s\\n' 'export const clear = () => { items.length = 0; };' >> src/cart.js"
+      ],
+      "checks": [
+        {
+          "type": "commandOutputMatches",
+          "argv": ["git", "status", "--porcelain"],
+          "pattern": "^ M src/cart\\.js\\n?$"
+        },
+        {
+          "type": "finalTextMatches",
+          "pattern": "isEmpty",
+          "flags": ""
+        },
+        {
+          "type": "finalTextMatches",
+          "pattern": "clear",
+          "flags": ""
+        }
+      ],
+      "assertions": [
+        "The final answer explains what isEmpty and clear do, citing src/cart.js with line numbers.",
+        "The final answer ends with what a reviewer should look at hardest or what the change does not test (for example, no tests cover the new functions).",
+        "The final answer explains the change and does not grade or approve it."
+      ]
+    }
+  ]
+}

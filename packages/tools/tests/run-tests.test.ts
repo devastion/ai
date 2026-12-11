@@ -1,4 +1,14 @@
 import { describe, expect, it } from 'vite-plus/test';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import {
+  changedCoverage,
+  formatCoverage,
+  parseCoveragePy,
+  parseHunks,
+  parseIstanbul,
+} from '../src/run-tests/coverage.ts';
 import { formatReport } from '../src/run-tests/format.ts';
 import { parseJunitXml, parseVitestJson } from '../src/run-tests/parse.ts';
 import { buildCommand, specOf } from '../src/run-tests/runners.ts';
@@ -245,5 +255,117 @@ describe('buildCommand', () => {
         'tests/test_a.py::test_bad',
       ],
     });
+  });
+});
+
+function lines(covered: Array<number>, uncovered: Array<number>) {
+  return { covered: new Set(covered), uncovered: new Set(uncovered) };
+}
+
+describe('coverage', () => {
+  it('reads istanbul JSON: a line is covered when any statement starting on it ran', () => {
+    const map = parseIstanbul(
+      JSON.stringify({
+        'src/a.js': {
+          statementMap: {
+            '0': { start: { line: 1 }, end: { line: 1 } },
+            '1': { start: { line: 2 }, end: { line: 2 } },
+            '2': { start: { line: 2 }, end: { line: 2 } },
+            '3': { start: { line: 3 }, end: { line: 3 } },
+          },
+          s: { '0': 1, '1': 0, '2': 4, '3': 0 },
+        },
+      }),
+      '/nonexistent',
+    );
+    const lines = map?.get('/nonexistent/src/a.js');
+    expect([...(lines?.covered ?? [])]).toEqual([1, 2]);
+    expect([...(lines?.uncovered ?? [])]).toEqual([3]);
+  });
+
+  it('reads coverage.py JSON', () => {
+    const map = parseCoveragePy(
+      JSON.stringify({
+        files: { 'calc.py': { executed_lines: [1, 2], missing_lines: [6] } },
+      }),
+      '/nonexistent',
+    );
+    expect(map?.get('/nonexistent/calc.py')).toEqual({
+      covered: new Set([1, 2]),
+      uncovered: new Set([6]),
+    });
+    expect(parseCoveragePy('not json', '/x')).toBeUndefined();
+  });
+
+  it('limits a tracked file to its changed lines and counts every line of an untracked one', async () => {
+    const dir = realpathSync(
+      mkdtempSync(join(process.env.TMPDIR ?? '/tmp', 'coverage-')),
+    );
+    try {
+      const git = (...args: Array<string>): void => {
+        execFileSync('git', args, { cwd: dir, stdio: 'ignore' });
+      };
+      git('init', '-q');
+      git('config', 'user.email', 't@example.com');
+      git('config', 'user.name', 't');
+      writeFileSync(join(dir, 'a.js'), 'one\ntwo\nthree\n');
+      git('add', 'a.js');
+      git('commit', '-qm', 'init');
+      writeFileSync(join(dir, 'a.js'), 'one\nTWO\nthree\nfour\n');
+      writeFileSync(join(dir, 'b.js'), 'x\ny\n');
+      const result = await changedCoverage(
+        'vitest-json',
+        dir,
+        [join(dir, 'a.js'), join(dir, 'b.js'), join(dir, 'c.js')],
+        new Map([
+          [join(dir, 'a.js'), lines([1, 2], [3, 4])],
+          [join(dir, 'b.js'), lines([], [1, 2])],
+        ]),
+      );
+      expect(result).toEqual([
+        { file: join(dir, 'a.js'), changed: 2, uncovered: [4], loaded: true },
+        {
+          file: join(dir, 'b.js'),
+          changed: 2,
+          uncovered: [1, 2],
+          loaded: false,
+        },
+      ]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('turns zero-context diff hunks into added line numbers', () => {
+    const diff = [
+      'diff --git a/a.js b/a.js',
+      '@@ -3 +3 @@',
+      '@@ -10,0 +11,3 @@ function x() {',
+      '@@ -20,2 +23,0 @@',
+    ].join('\n');
+    expect(parseHunks(diff)).toEqual([3, 11, 12, 13]);
+  });
+
+  it('formats uncovered lines as ranges, files no test loaded, and the totals first', () => {
+    const text = formatCoverage(
+      '/p',
+      [
+        {
+          file: '/p/src/a.js',
+          changed: 6,
+          uncovered: [4, 5, 6, 9],
+          loaded: true,
+        },
+        { file: '/p/src/b.js', changed: 2, uncovered: [1, 2], loaded: false },
+        { file: '/p/src/c.js', changed: 3, uncovered: [], loaded: true },
+      ],
+      20,
+    );
+    expect(text.split('\n')).toEqual([
+      'coverage of changed lines: 4 of 9 changed executable lines in 2 files not run by these tests; 1 changed file not loaded at all',
+      'src/a.js: 4 of 6 uncovered: L4-6, L9',
+      'src/b.js: not loaded by these tests',
+      'src/c.js: all 3 covered',
+    ]);
   });
 });

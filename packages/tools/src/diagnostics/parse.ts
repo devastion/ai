@@ -171,6 +171,21 @@ export function parseTy(output: string): Array<Diagnostic> {
   return out;
 }
 
+export function parseShellcheck(output: string): Array<Diagnostic> {
+  const root = parse(output);
+  return list(isObject(root) ? root.comments : undefined)
+    .filter((c) => c.level === 'error' || c.level === 'warning')
+    .map((c) => ({
+      file: str(c.file),
+      line: num(c.line, 1),
+      column: num(c.column, 1),
+      severity: severity(c.level),
+      rule: `SC${num(c.code)}`,
+      message: str(c.message),
+      checker: 'shellcheck' as const,
+    }));
+}
+
 export const PARSERS: Readonly<
   Record<CheckerName, (output: string) => Array<Diagnostic>>
 > = {
@@ -180,4 +195,5 @@ export const PARSERS: Readonly<
   ruff: parseRuff,
   pyright: parsePyright,
   ty: parseTy,
+  shellcheck: parseShellcheck,
 };

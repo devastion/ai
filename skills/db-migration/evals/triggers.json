@@ -1,0 +1,62 @@
+[
+  {
+    "query": "Add a non-null `currency` column to the orders table. It has 40 million rows and we cannot take downtime.",
+    "should_trigger": true,
+    "split": "train"
+  },
+  {
+    "query": "Rename the users.user_name column to username without breaking the running app.",
+    "should_trigger": true,
+    "split": "train"
+  },
+  {
+    "query": "Backfill the new `slug` column for every existing product.",
+    "should_trigger": true,
+    "split": "train"
+  },
+  {
+    "query": "Should we store carts in SQLite or in Redis? Compare the options and recommend one.",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
+    "query": "Restructure addItem in src/cart.js so it has no nested ifs, keeping every result the same.",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
+    "query": "The orders query takes three seconds. Make it faster.",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
+    "query": "We are changing the session file format from flat JSON to a nested one. Will old session files still load after the upgrade?",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
+    "query": "Add a unique constraint on users.email; there may be duplicates already.",
+    "should_trigger": true,
+    "split": "validation"
+  },
+  {
+    "query": "Split the address fields out of customers into their own table.",
+    "should_trigger": true,
+    "split": "validation"
+  },
+  {
+    "query": "Write the spec for a new loyalty-points feature.",
+    "should_trigger": false,
+    "split": "validation"
+  },
+  {
+    "query": "Upgrade the Postgres driver from pg 7 to pg 8.",
+    "should_trigger": false,
+    "split": "validation"
+  },
+  {
+    "query": "What breaks if we rename the --out flag to --output?",
+    "should_trigger": false,
+    "split": "validation"
+  }
+]

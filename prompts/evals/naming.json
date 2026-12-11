@@ -1,0 +1,21 @@
+{
+  "template": "naming",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "/naming a new function in src/cart.js that removes every item from the cart",
+      "expected_output": "Three to five name candidates in camelCase, best first, none using the glossary's avoided word 'basket'; no file changes.",
+      "fixture": "project",
+      "git": true,
+      "checks": [
+        {
+          "type": "workspaceUnchanged"
+        }
+      ],
+      "assertions": [
+        "The final answer proposes between three and five names, in camelCase like the existing functions in src/cart.js.",
+        "No proposed name uses the word basket, which GLOSSARY.md says to avoid."
+      ]
+    }
+  ]
+}

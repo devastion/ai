@@ -52,8 +52,12 @@ export function languageOf(extension: string): Language | undefined {
   );
 }
 
-function installScript(file: string, source: string): string {
-  const dir = join(getDataDir(), 'extensions', 'tools', 'outline');
+export function installScript(
+  tool: string,
+  file: string,
+  source: string,
+): string {
+  const dir = join(getDataDir(), 'extensions', 'tools', tool);
   const path = join(dir, file);
   mkdirSync(dir, { recursive: true });
   let current: string | undefined;
@@ -73,12 +77,12 @@ export function outlineCommand(
   files: ReadonlyArray<string>,
 ): Array<string> {
   return language === 'js'
-    ? ['node', installScript('outline.mjs', TS_OUTLINE), ...files]
+    ? ['node', installScript('outline', 'outline.mjs', TS_OUTLINE), ...files]
     : [
         'uv',
         'run',
         'python',
-        installScript('outline.py', PY_OUTLINE),
+        installScript('outline', 'outline.py', PY_OUTLINE),
         ...files,
       ];
 }

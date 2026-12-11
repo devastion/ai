@@ -10,6 +10,7 @@ export const CHECKERS = [
   'ruff',
   'pyright',
   'ty',
+  'shellcheck',
 ] as const;
 export type CheckerName = (typeof CHECKERS)[number];
 
@@ -42,7 +43,7 @@ export const schema = Type.Object(
         checkers: Type.Array(checkerName, {
           default: [],
           description:
-            'The checkers to run. Empty: every checker whose project files are present (tsc: tsconfig.json; oxlint: .oxlintrc.json or an oxlint binary in node_modules/.bin; eslint: eslint.config.*; ruff, pyright, ty: their config file or a [tool.<name>] table in pyproject.toml).',
+            'The checkers to run. Empty: every checker whose project files are present (tsc: tsconfig.json; oxlint: .oxlintrc.json or an oxlint binary in node_modules/.bin; eslint: eslint.config.*; ruff, pyright, ty: their config file or a [tool.<name>] table in pyproject.toml; shellcheck: a .shellcheckrc or shellcheck on PATH).',
         }),
         commands: Type.Object(
           {
@@ -52,6 +53,7 @@ export const schema = Type.Object(
             ruff: command('ruff'),
             pyright: command('pyright'),
             ty: command('ty'),
+            shellcheck: command('shellcheck'),
           },
           {
             additionalProperties: false,
@@ -153,6 +155,12 @@ export const schema = Type.Object(
           default: 200,
           description: 'The most output lines one read returns.',
         }),
+        maxWaitSeconds: Type.Integer({
+          minimum: 1,
+          default: 300,
+          description:
+            'The longest a waitFor may wait; a longer timeoutSeconds is cut to this.',
+        }),
       },
       {
         additionalProperties: false,
@@ -186,6 +194,33 @@ export const schema = Type.Object(
         default: {},
         description:
           'The outline tool: the symbols of a file or directory with their line ranges.',
+      },
+    ),
+    references: Type.Object(
+      {
+        enabled: Type.Boolean({
+          default: true,
+          description:
+            'Whether the references tool is offered to the model (takes effect on /reload). It is offered only when the project has node and typescript in node_modules.',
+        }),
+        maxItems: Type.Integer({
+          minimum: 1,
+          default: 100,
+          description:
+            'The most references listed in one result; the counts always cover all of them.',
+        }),
+        timeoutSeconds: Type.Integer({
+          minimum: 1,
+          default: 120,
+          description:
+            'How long one lookup may take before it is stopped (the language service loads the whole project).',
+        }),
+      },
+      {
+        additionalProperties: false,
+        default: {},
+        description:
+          "The references tool: a TS/JS symbol's definition and references across the project.",
       },
     ),
     settle_check: Type.Object(
@@ -254,6 +289,7 @@ export type DiagnosticsOptions = ToolsOptions['diagnostics'];
 export type RunTestsOptions = ToolsOptions['run_tests'];
 export type ProcessOptions = ToolsOptions['process'];
 export type OutlineOptions = ToolsOptions['outline'];
+export type ReferencesOptions = ToolsOptions['references'];
 export type SettleCheckOptions = ToolsOptions['settle_check'];
 export type WorktreeOptions = ToolsOptions['worktree'];
 

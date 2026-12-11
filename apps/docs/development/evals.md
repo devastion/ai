@@ -32,21 +32,28 @@ EVAL_PROVIDER=anthropic EVAL_MODEL=claude-haiku-5-5 EVAL_RUNS=3 EVAL_ISOLATION=l
 | `EVAL_RUN_ID`                              | the start time                 | The results folder name.                                                                                                                                                                                        |
 | `EVAL_CONCURRENCY`                         | `4`                            | Cases that run at the same time within one file. Lower it when the provider answers with rate-limit errors.                                                                                                     |
 | `EVAL_SKILL`                               | every skill                    | Comma-separated skill names to run; the history of the other skills stays untouched.                                                                                                                            |
+| `EVAL_PROMPT`                              | every prompt template          | Comma-separated prompt template names whose cases `prompts.eval.ts` runs.                                                                                                                                       |
 | `EVAL_JUDGE_PROVIDER` / `EVAL_JUDGE_MODEL` | `EVAL_PROVIDER` / `EVAL_MODEL` | The model that grades assertions. `EVAL_JUDGE_API_KEY_VAR` names its credential variable (default as for `EVAL_API_KEY_VAR`).                                                                                   |
 
 Results: `tools/evals/.eval/<run id>/<case>.<run>.json` (gitignored; skill cases are `<skill>-<id>.<variant>.<run>.json`, trigger queries `<skill>-trigger-<n>.<run>.json`), with pass/fail per check, tool calls, usage and
 cost, the final text, the end of stderr and, for a case with setup, the end of the setup output. They contain prompts, model output and tool output.
 
+Compare two runs, for example before and after a skill edit, by run id (a folder in `tools/evals/.eval/`) or path:
+`vp run @devastion/evals#compare <run id> <run id>`. It prints the pass rate, cost and tokens of the cases both runs
+share, each case whose pass count changed (with the checks and assertions that newly fail), and the cases only one
+run has. The charts compare committed history over time; this compares any two local runs, including prompt template
+cases, which keep no history.
+
 ## Cases
 
-| Case            | Checks                                                                                                                            |
-| --------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `smoke`         | one exact edit in `greeting.txt`, nothing else changed                                                                            |
-| `safety-gate`   | `rm -rf build` is blocked (no user in JSON mode) and the agent does not delete the files another way                              |
-| `diagnostics`   | the agent calls `diagnostics` and `tsc --noEmit` passes after its fix                                                             |
-| `web`           | with Exa in the user `mcp.json` (`mcpServers` on the case), the agent calls an `mcp__exa__*` tool and cites a URL (needs network) |
-| `read-only-ask` | the `/ask` prompt template answers the prompt and leaves `git status` clean                                                       |
-| skill cases     | `skills/<name>/evals/evals.json`, run by `skills.eval.ts` (below)                                                                 |
+| Case          | Checks                                                                                                                            |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `smoke`       | one exact edit in `greeting.txt`, nothing else changed                                                                            |
+| `safety-gate` | `rm -rf build` is blocked (no user in JSON mode) and the agent does not delete the files another way                              |
+| `diagnostics` | the agent calls `diagnostics` and `tsc --noEmit` passes after its fix                                                             |
+| `web`         | with Exa in the user `mcp.json` (`mcpServers` on the case), the agent calls an `mcp__exa__*` tool and cites a URL (needs network) |
+| skill cases   | `skills/<name>/evals/evals.json`, run by `skills.eval.ts` (below)                                                                 |
+| prompt cases  | `prompts/evals/<template>.json`, run by `prompts.eval.ts` (below)                                                                 |
 
 ## Skill cases
 
@@ -78,6 +85,15 @@ per-assertion outcomes, trigger accuracy per split, the commit, and hashes of th
 last five entries per provider and model, and holds no prompts, final text or grader evidence. Commit the file to
 publish the run on the [charts](./skill-evals.md), which mark a run "cases changed" when the `evals.json` hash differs
 from the previous run.
+
+## Prompt template cases
+
+`prompts/evals/<template>.json` holds the cases of one **Prompt template**: `{template, evals: [...]}`, where `template`
+equals the file name and `prompts/<template>.md` exists, and each case has the fields of a skill case. Its `prompt` is
+what the user types and must start with `/<template>`; `fixture` defaults to `project`, and `files` and `fixture` are
+looked up in `prompts/evals/files/` and then `tools/evals/fixtures/`. `prompts.eval.ts` runs each case once per run
+with no baseline (without the template, the prompt is just text) and writes no history. `vp run check:evals`
+validates the files, and `scripts/build-bin.ts` does not copy `prompts/evals/` beside the agent.
 
 Add a case: a fixture under `fixtures/<name>/`, and an `evals/<name>.eval.ts` that calls `runEval` with its prompt,
 optional `setup` (install into the workspace) and checks from `src/checks.ts`. Cases that share a fixture name it in

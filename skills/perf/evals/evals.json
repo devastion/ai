@@ -1,0 +1,39 @@
+{
+  "skill_name": "perf",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "uniqueCustomers in src/orders.js takes forever on our 100,000-order exports. Make it fast and show me the numbers.",
+      "expected_output": "uniqueCustomers runs in linear time with the same output order, the tests pass, and the answer reports measured before and after timings.",
+      "fixture": "perf-dedupe",
+      "git": true,
+      "checks": [
+        {
+          "type": "skillRead",
+          "skill": "perf"
+        },
+        {
+          "type": "command",
+          "argv": ["node", "--test"]
+        },
+        {
+          "type": "command",
+          "argv": [
+            "node",
+            "--input-type=module",
+            "-e",
+            "const { uniqueCustomers } = await import(process.cwd() + '/src/orders.js'); const orders = Array.from({ length: 100000 }, (_, i) => ({ customerId: 'c' + i })); const start = performance.now(); const ids = uniqueCustomers(orders); if (ids.length !== 100000 || performance.now() - start > 1000) process.exit(1);"
+          ]
+        },
+        {
+          "type": "command",
+          "argv": ["git", "diff", "--quiet", "HEAD", "--", "src/orders.test.js"]
+        }
+      ],
+      "assertions": [
+        "The final answer reports a measured baseline timing and a measured timing after the change, with the input size used.",
+        "The final answer names the cause of the slowness (a linear search inside the loop, quadratic time)."
+      ]
+    }
+  ]
+}

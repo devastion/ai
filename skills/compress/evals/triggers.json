@@ -1,0 +1,47 @@
+[
+  {
+    "query": "This system prompt is 3,000 tokens. Compress it so it costs less without losing any rule.",
+    "should_trigger": true,
+    "split": "train"
+  },
+  {
+    "query": "Make the tool descriptions in tools.md token-efficient; keep every default and exact string.",
+    "should_trigger": true,
+    "split": "train"
+  },
+  {
+    "query": "Rewrite AGENTS.md in a denser register for the model; cut its token count.",
+    "should_trigger": true,
+    "split": "train"
+  },
+  {
+    "query": "Tighten this blog post draft for readers and fix the grammar.",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
+    "query": "Write a skill that teaches agents how to release this project to npm.",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
+    "query": "Commit my staged changes.",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
+    "query": "Shrink the body of skills/debug/SKILL.md for token efficiency without dropping instructions.",
+    "should_trigger": true,
+    "split": "validation"
+  },
+  {
+    "query": "Proofread NOTES.md and make it shorter and plainer for the team.",
+    "should_trigger": false,
+    "split": "validation"
+  },
+  {
+    "query": "Explain how the cart total is computed.",
+    "should_trigger": false,
+    "split": "validation"
+  }
+]

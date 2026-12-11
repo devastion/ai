@@ -25,6 +25,11 @@
     "split": "train"
   },
   {
+    "query": "Add a non-null `currency` column to the orders table. It has 40 million rows and we cannot take downtime.",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
     "query": "The next release renames a column in the SQLite database. Check what happens to existing databases if the upgrade is interrupted.",
     "should_trigger": true,
     "split": "validation"

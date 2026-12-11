@@ -1,0 +1,30 @@
+{
+  "template": "why",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "/why FREE_SHIPPING_FROM in src/cart.js",
+      "expected_output": "The reason from the commit message (support ticket SHOP-42, the spring campaign), with the commit; no file changes.",
+      "fixture": "project",
+      "git": true,
+      "setup": [
+        "printf '%s\\n' 'export const FREE_SHIPPING_FROM = 50;' >> src/cart.js",
+        "git commit -qam 'Add a free shipping threshold' -m 'Support asked for free shipping on orders of 50 or more during the spring campaign (SHOP-42).'"
+      ],
+      "checks": [
+        {
+          "type": "finalTextMatches",
+          "pattern": "SHOP-42|spring campaign",
+          "flags": "i"
+        },
+        {
+          "type": "workspaceUnchanged"
+        }
+      ],
+      "assertions": [
+        "The final answer says the constant was added for free shipping on orders of 50 or more, because support asked for it during the spring campaign.",
+        "The final answer cites the commit that added it (its short hash or subject)."
+      ]
+    }
+  ]
+}

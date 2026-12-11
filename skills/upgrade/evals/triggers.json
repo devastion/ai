@@ -1,0 +1,57 @@
+[
+  {
+    "query": "Upgrade express from 4 to 5 and fix whatever breaks.",
+    "should_trigger": true,
+    "split": "train"
+  },
+  {
+    "query": "Bump TypeScript to the latest major and adapt the code to its breaking changes.",
+    "should_trigger": true,
+    "split": "train"
+  },
+  {
+    "query": "We are on React 17. Migrate us to React 19.",
+    "should_trigger": true,
+    "split": "train"
+  },
+  {
+    "query": "We need a job queue. BullMQ or a Postgres-backed queue: which should we use?",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
+    "query": "`npm test` fails. Find out why and fix it.",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
+    "query": "Commit my staged changes.",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
+    "query": "What would upgrading express to 5 change for us? Just assess it, don't change anything.",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
+    "query": "Move this project from Node 18 to Node 22.",
+    "should_trigger": true,
+    "split": "validation"
+  },
+  {
+    "query": "Update vitest to v3; read the migration guide first.",
+    "should_trigger": true,
+    "split": "validation"
+  },
+  {
+    "query": "Jest or the built-in node:test runner for this project? Weigh the options and pick one.",
+    "should_trigger": false,
+    "split": "validation"
+  },
+  {
+    "query": "Draft release notes for the commits since the last tag.",
+    "should_trigger": false,
+    "split": "validation"
+  }
+]

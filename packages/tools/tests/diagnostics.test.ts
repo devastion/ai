@@ -17,6 +17,7 @@ import {
   parseRuff,
   parseTsc,
   parseTy,
+  parseShellcheck,
 } from '../src/diagnostics/parse.ts';
 import {
   gitChangedFiles,
@@ -146,6 +147,33 @@ describe('parsers', () => {
         column: 5,
         severity: 'error',
         rule: 'unresolved-reference',
+      },
+    ]);
+  });
+
+  it('shellcheck', () => {
+    const out = JSON.stringify({
+      comments: [
+        {
+          file: 'run.sh',
+          line: 3,
+          column: 1,
+          level: 'warning',
+          code: 2164,
+          message: "Use 'cd ... || exit' in case cd fails.",
+        },
+        { file: 'run.sh', line: 4, column: 1, level: 'info', code: 2086 },
+      ],
+    });
+    expect(parseShellcheck(out)).toEqual([
+      {
+        file: 'run.sh',
+        line: 3,
+        column: 1,
+        severity: 'warning',
+        rule: 'SC2164',
+        message: "Use 'cd ... || exit' in case cd fails.",
+        checker: 'shellcheck',
       },
     ]);
   });

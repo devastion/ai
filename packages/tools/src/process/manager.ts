@@ -21,6 +21,12 @@ export interface ManagedProcess {
   logFile: string;
 }
 
+export type WaitOutcome =
+  | { kind: 'matched'; line: string; lineNumber: number }
+  | { kind: 'exited' }
+  | { kind: 'timeout' }
+  | { kind: 'aborted' };
+
 export interface ProcessLimits {
   maxProcesses: number;
   bufferLines: number;
@@ -35,9 +41,37 @@ function timeout(ms: number): Promise<void> {
   });
 }
 
+function matcher(
+  proc: ManagedProcess,
+  pattern: RegExp,
+  from: number,
+): () => WaitOutcome | undefined {
+  let cursor = from;
+  return () => {
+    const { lines, next } = proc.buffer.since(cursor);
+    const first = next - lines.length;
+    cursor = next;
+    const index = lines.findIndex((line) => pattern.test(line));
+    if (index !== -1) {
+      return {
+        kind: 'matched',
+        line: lines[index] ?? '',
+        lineNumber: first + index + 1,
+      };
+    }
+    const partial = proc.buffer.partialLine;
+    if (partial !== '' && pattern.test(partial)) {
+      return { kind: 'matched', line: partial, lineNumber: next + 1 };
+    }
+    return undefined;
+  };
+}
+
 export class ProcessManager {
   readonly #processes = new Map<number, ManagedProcess>();
   readonly #exits = new Map<number, Promise<void>>();
+  readonly #closes = new Map<number, Promise<void>>();
+  readonly #outputListeners = new Map<number, Set<() => void>>();
   readonly #logDir: string;
   #nextId = 1;
 
@@ -97,18 +131,22 @@ export class ProcessManager {
     const onData = (chunk: string): void => {
       proc.buffer.push(chunk);
       log(chunk);
+      this.#notify(id);
     };
     child.stdout.setEncoding('utf8').on('data', onData);
     child.stderr.setEncoding('utf8').on('data', onData);
 
     const { promise: exited, resolve: finish } = Promise.withResolvers<void>();
     this.#exits.set(id, exited);
+    const { promise: closed, resolve: close } = Promise.withResolvers<void>();
+    this.#closes.set(id, closed);
     const started = new Promise<void>((resolve) => {
       child.once('spawn', resolve);
       child.once('error', (error) => {
         proc.status = 'failed';
         proc.error = error.message;
         finish();
+        close();
         resolve();
       });
     });
@@ -122,9 +160,58 @@ export class ProcessManager {
     });
     child.once('close', () => {
       proc.buffer.flush();
+      close();
     });
     await started;
     return proc;
+  }
+
+  async waitFor(
+    proc: ManagedProcess,
+    pattern: RegExp,
+    from: number,
+    timeoutMs: number,
+    signal: AbortSignal | undefined,
+  ): Promise<WaitOutcome> {
+    const closed = this.#closes.get(proc.id) ?? Promise.resolve();
+    const listeners = this.#outputListeners.get(proc.id) ?? new Set();
+    this.#outputListeners.set(proc.id, listeners);
+    const { promise, resolve } = Promise.withResolvers<WaitOutcome>();
+    const findMatch = matcher(proc, pattern, from);
+    const check = (): void => {
+      const match = findMatch();
+      if (match) {
+        resolve(match);
+      }
+    };
+    const timer = setTimeout(() => {
+      resolve({ kind: 'timeout' });
+    }, timeoutMs);
+    const onAbort = (): void => {
+      resolve({ kind: 'aborted' });
+    };
+    signal?.addEventListener('abort', onAbort, { once: true });
+    listeners.add(check);
+    void closed.then(() => {
+      resolve(findMatch() ?? { kind: 'exited' });
+    });
+    if (signal?.aborted === true) {
+      onAbort();
+    }
+    check();
+    try {
+      return await promise;
+    } finally {
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', onAbort);
+      listeners.delete(check);
+    }
+  }
+
+  #notify(id: number): void {
+    for (const listener of this.#outputListeners.get(id) ?? []) {
+      listener();
+    }
   }
 
   async stop(id: number): Promise<ManagedProcess | undefined> {
@@ -176,6 +263,8 @@ export class ProcessManager {
     for (const proc of finished.slice(0, Math.max(0, finished.length - keep))) {
       this.#processes.delete(proc.id);
       this.#exits.delete(proc.id);
+      this.#closes.delete(proc.id);
+      this.#outputListeners.delete(proc.id);
     }
   }
 }

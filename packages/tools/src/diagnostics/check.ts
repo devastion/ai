@@ -31,7 +31,8 @@ export async function runCheckers(
     const files = targets.filter(
       (t) =>
         spec.extensions.includes(extname(t)) ||
-        statSync(t, { throwIfNoEntry: false })?.isDirectory() === true,
+        (spec.filesOnly !== true &&
+          statSync(t, { throwIfNoEntry: false })?.isDirectory() === true),
     );
     if (files.length === 0) {
       continue;

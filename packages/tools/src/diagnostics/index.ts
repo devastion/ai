@@ -50,7 +50,7 @@ export function registerDiagnostics(
     name: 'diagnostics',
     label: 'Diagnostics',
     description:
-      'Type and lint errors (tsc, oxlint, eslint, ruff, pyright, ty) for the files you changed, as file:line:column severity rule (checker): message. Runs the project-wide checkers and keeps only the target files. Counts come first; the list is truncated, and says so.',
+      'Type and lint errors (tsc, oxlint, eslint, ruff, pyright, ty, shellcheck) for the files you changed, as file:line:column severity rule (checker): message. Runs the project-wide checkers and keeps only the target files. Counts come first; the list is truncated, and says so.',
     promptSnippet: 'Type and lint errors for the files you changed',
     promptGuidelines: settleChecked
       ? []

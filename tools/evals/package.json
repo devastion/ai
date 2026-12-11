@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "compare": "node scripts/compare.ts",
     "eval": "vp test run"
   },
   "dependencies": {

@@ -25,6 +25,11 @@
     "split": "train"
   },
   {
+    "query": "CI is red on my pull request but everything passes locally. Figure out what broke and fix it.",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
     "query": "Export to CSV worked in last month's release and now produces an empty file. Which commit introduced that?",
     "should_trigger": true,
     "split": "validation"

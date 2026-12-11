@@ -110,7 +110,11 @@ export function chooseRunner(
   );
 }
 
-function isPythonPath(path: string): boolean {
+export function isScriptPath(path: string): boolean {
+  return JS.has(extname(path));
+}
+
+export function isPythonPath(path: string): boolean {
   const file = path.split('::')[0] ?? path;
   return extname(file) === '.py';
 }

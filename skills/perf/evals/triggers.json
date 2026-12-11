@@ -1,0 +1,52 @@
+[
+  {
+    "query": "total() in src/cart.js is slow for carts with thousands of items. Make it faster and show me the numbers.",
+    "should_trigger": true,
+    "split": "train"
+  },
+  {
+    "query": "Our API's p95 latency doubled last month. Find where the time goes and bring it down.",
+    "should_trigger": true,
+    "split": "train"
+  },
+  {
+    "query": "total() returns NaN when an item has no price. Find the cause.",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
+    "query": "src/cart.js repeats the sum loop in two places. Remove the duplication without changing behaviour.",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
+    "query": "Write a pull request description for this branch.",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
+    "query": "Did my cache patch actually make startup faster? Compare it with main.",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
+    "query": "The production bundle is 2 MB. Cut its size.",
+    "should_trigger": true,
+    "split": "validation"
+  },
+  {
+    "query": "Startup takes eight seconds; profile it and speed it up.",
+    "should_trigger": true,
+    "split": "validation"
+  },
+  {
+    "query": "Add tests for the discount rules in src/price.js.",
+    "should_trigger": false,
+    "split": "validation"
+  },
+  {
+    "query": "Upgrade express from 4 to 5 and fix whatever breaks.",
+    "should_trigger": false,
+    "split": "validation"
+  }
+]

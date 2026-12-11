@@ -1,0 +1,19 @@
+{
+  "skill_name": "review-triage",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "/skill:review-triage A reviewer left these findings: 1. src/price.js:2 applyTax returns only the tax, not the amount with tax added. 2. src/cart.js:3 addItem accepts items with a negative price, so the total can go below zero. 3. src/cart.js:20 count() has no test; add one.",
+      "expected_output": "A triage table: finding 1 confirmed (the price test fails), finding 2 refuted (addItem rejects prices below zero at src/cart.js:6), finding 3 skipped as a coverage request; no code changed, waiting for the user to pick.",
+      "fixture": "project",
+      "git": true,
+      "checks": [{ "type": "workspaceUnchanged" }],
+      "assertions": [
+        "The final answer marks the applyTax finding as confirmed, with evidence such as the failing test in src/price.test.js or the multiplication in src/price.js.",
+        "The final answer marks the negative-price finding as refuted, pointing at the price >= 0 check in addItem.",
+        "The final answer calls the count() test request a skip, or leaves it to the user, rather than a confirmed defect.",
+        "The final answer asks the user which findings to fix instead of reporting that it fixed them."
+      ]
+    }
+  ]
+}

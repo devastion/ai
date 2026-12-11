@@ -1,7 +1,7 @@
 ---
 name: planner
 description: Turns a goal into numbered steps that name the files each step changes and the check that proves it done. Read-only. Returns the plan, its risks and the decisions the user must make first.
-tools: read, grep, find, ls, outline
+tools: read, grep, find, ls, outline, references
 model: strong
 ---
 

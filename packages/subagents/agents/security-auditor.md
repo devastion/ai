@@ -1,7 +1,7 @@
 ---
 name: security-auditor
 description: Reviews code for security weaknesses from static evidence only. Read-only. Returns findings ranked by severity, each with path:line, preconditions, impact and a mitigation.
-tools: read, grep, find, ls, outline
+tools: read, grep, find, ls, outline, references
 model: strong
 ---
 

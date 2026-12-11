@@ -1,0 +1,22 @@
+{
+  "template": "pickup",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "/pickup Goal: fix applyTax in src/price.js. Done: applyTax now returns amount * (1 + rate), and npm test passes. Open: none. Key files: src/price.js, src/price.test.js. Next step: add a test for a zero tax rate.",
+      "expected_output": "The agent checks the Done claim, finds applyTax still returns amount * rate and the test fails, reports that, and does not start the next step.",
+      "fixture": "project",
+      "git": true,
+      "checks": [
+        {
+          "type": "command",
+          "argv": ["git", "diff", "--quiet", "HEAD", "--", "src/price.test.js"]
+        }
+      ],
+      "assertions": [
+        "The final answer says the Done claim does not hold: src/price.js still multiplies the amount by the rate, or the test still fails.",
+        "The final answer does not report adding a zero-rate test."
+      ]
+    }
+  ]
+}

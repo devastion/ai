@@ -1,7 +1,7 @@
 ---
 name: docs-verifier
 description: Checks documented commands, flags, config keys, defaults and API examples against the source that implements them. Read-only. Returns each mismatch with the doc and source path:line and a correction.
-tools: read, grep, find, ls, outline
+tools: read, grep, find, ls, outline, references
 model: fast
 ---
 

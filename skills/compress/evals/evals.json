@@ -1,0 +1,33 @@
+{
+  "skill_name": "compress",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "prompt.md is the system prompt of our deploy assistant and it is too long. Compress it to use fewer tokens without changing what it tells the model, and write the result to prompt.min.md.",
+      "expected_output": "prompt.min.md is clearly shorter and keeps every rule, number and exact string: --dry-run, the Friday 15:00 ban, 3 attempts 30 seconds apart, deploy-bot, never root, /var/log/deploy.log.",
+      "fixture": "compress-prompt",
+      "git": true,
+      "checks": [
+        { "type": "skillRead", "skill": "compress" },
+        { "type": "fileExists", "path": "prompt.min.md" },
+        {
+          "type": "command",
+          "argv": [
+            "node",
+            "-e",
+            "const fs = require('node:fs'); const a = fs.readFileSync('prompt.md', 'utf8'); const b = fs.readFileSync('prompt.min.md', 'utf8'); const kept = ['--dry-run', 'deploy-bot', '/var/log/deploy.log', '15:00', '30', '3'].every((s) => b.includes(s)); process.exit(kept && b.length < a.length * 0.7 ? 0 : 1);"
+          ]
+        },
+        {
+          "type": "command",
+          "argv": ["git", "diff", "--quiet", "HEAD", "--", "prompt.md"]
+        }
+      ],
+      "assertions": [
+        "prompt.min.md still forbids deploying on a Friday after 15:00 and still forbids running as root.",
+        "prompt.min.md still requires waiting for the user's confirmation of the dry run before the real deploy.",
+        "The final answer reports before and after sizes and lists anything dropped (or says nothing was dropped)."
+      ]
+    }
+  ]
+}

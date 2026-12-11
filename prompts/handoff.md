@@ -13,3 +13,4 @@ these sections:
 - **Next step**: the single next action.
 
 Report only what happened in this session; mark anything unverified. Change no files. Focus on ${@:-the whole session}.
+End with one line: the new session can start from this note with `/pickup` followed by the note or a file holding it.

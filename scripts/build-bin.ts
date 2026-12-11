@@ -49,9 +49,12 @@ const WORKERS: Array<[string, string]> = [
 ];
 const UNPATCHED = join(PI, 'dist/bundle') + sep;
 
-function isSkillEvals(source: string): boolean {
-  const parts = relative(join(ROOT, 'skills'), source).split(sep);
-  return parts.length === 2 && parts[1] === 'evals';
+function isEvals(source: string): boolean {
+  const parts = relative(ROOT, source).split(sep);
+  return (
+    (parts[0] === 'skills' && parts.length === 3 && parts[2] === 'evals') ||
+    (parts[0] === 'prompts' && parts.length === 2 && parts[1] === 'evals')
+  );
 }
 
 function atLeast(version: string, min: string): boolean {
@@ -272,7 +275,7 @@ async function main(): Promise<void> {
     for (const dir of BUNDLED_RESOURCES) {
       cpSync(join(ROOT, dir), join(out, dir), {
         recursive: true,
-        filter: (source) => !isSkillEvals(source),
+        filter: (source) => !isEvals(source),
       });
     }
 

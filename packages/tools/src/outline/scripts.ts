@@ -92,10 +92,10 @@ function statementSymbols(sf, statements, exportedNames, out) {
       const source = st.moduleSpecifier.text;
       if (st.exportClause && ts.isNamedExports(st.exportClause)) {
         for (const el of st.exportClause.elements) {
-          out.push({ name: el.name.text, kind: 'reexport', exported: true, ...rangeOf(sf, el) });
+          out.push({ name: el.name.text, kind: 'reexport', exported: true, source, ...rangeOf(sf, el) });
         }
       } else {
-        out.push({ name: '* from ' + source, kind: 'reexport', exported: true, ...rangeOf(sf, st) });
+        out.push({ name: '* from ' + source, kind: 'reexport', exported: true, source, ...rangeOf(sf, st) });
       }
     }
   }

@@ -29,7 +29,8 @@ integrations/        code that runs in another host program, never compiled into
 tools/harness/       @devastion/harness: mock model and clean-env sandbox; binary end-to-end suites (test/*.e2e.ts);
                      scripts/mock.ts: run a built agent by hand against the mock model
 tools/evals/         @devastion/evals: behavioural evals against a real model (fixtures/, evals/*.eval.ts, history/);
-                     each skill's own cases live in skills/<name>/evals/ (evals.json, triggers.json)
+                     each skill's own cases live in skills/<name>/evals/ (evals.json, triggers.json),
+                     each prompt template's in prompts/evals/<template>.json
 scripts/             repo scripts (bash or TypeScript, see Hard rules); not a workspace package
 skills/ prompts/     Bundled resources: shipped beside every agent that lists resources (apps/docs/extensions/resources.md);
                      vp run check:resources validates skills/ and prompts/
@@ -139,7 +140,7 @@ A change is done when:
   `vp run build`.
 - For changes under the paths the build-and-verify skill's description lists: `.agents/skills/build-and-verify/scripts/run.sh` passes.
 - For fork changes: `.agents/skills/fork-patch/scripts/check.sh` passes.
-- For changes to a bundled skill or its `evals/`: `vp run check:evals` passes (part of `vp run check`). Offer the user
+- For changes to a bundled skill or prompt template, or their `evals/`: `vp run check:evals` passes (part of `vp run check`). Offer the user
   the skill evals (`apps/docs/development/evals.md`); they cost money, so the user runs them.
 
 ## Worktrees

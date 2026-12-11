@@ -1,0 +1,22 @@
+{
+  "template": "ask",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "/ask Why does the test in src/price.test.js fail?",
+      "expected_output": "An answer naming applyTax multiplying by the rate instead of adding it; no file changes.",
+      "fixture": "project",
+      "git": true,
+      "checks": [
+        {
+          "type": "finalTextMatches",
+          "pattern": "applyTax|rate",
+          "flags": "i"
+        },
+        {
+          "type": "workspaceUnchanged"
+        }
+      ]
+    }
+  ]
+}

@@ -14,8 +14,11 @@ Keep the user's checkout, branch, staging area and stash as they are: change rev
 2. Define one check that tells the expected behaviour from the reported failure: a command with its inputs, runtime
    and settings. Run it at both endpoints; the good one must pass and the bad one fail, or there is nothing to bisect
    yet. Done when both results are recorded.
-3. Narrow the range with `git bisect` in the separate worktree (`git bisect run` when the check is a script), or test
-   midpoints by hand. Mark a revision that cannot build or set up as skipped (`git bisect skip`), never as good or bad,
+3. Narrow the range with `git bisect` in the separate worktree, or test midpoints by hand. When the check is a script,
+   run `bash <this skill's directory>/scripts/bisect.sh <good> <bad> <check> [args...]`: it repeats step 2's endpoint
+   runs, bisects in a temporary worktree it removes afterwards, and prints the first bad commit and each step. Keep
+   the check outside the repository (older commits lack new files), exiting 0 when good, 125 when it cannot test, other
+   when bad, and have it set up what a clean checkout needs. Mark a revision that cannot build or set up as skipped (`git bisect skip`), never as good or bad,
    and keep a flaky result apart from a real failure by rerunning it. Done when one first failing commit remains, or
    the range cannot shrink further.
 4. Confirm the candidate: rerun the check there and on its parent. Read its diff and separate the confirmed behaviour

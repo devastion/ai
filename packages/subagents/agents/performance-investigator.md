@@ -1,7 +1,7 @@
 ---
 name: performance-investigator
 description: Compares a baseline and a candidate on one workload within a time budget, following the benchmark-comparison skill. Never edits source. Returns commands, sample counts, measurements with spread, and the narrowest supported explanation.
-tools: read, grep, find, ls, bash, outline
+tools: read, grep, find, ls, bash, outline, references
 model: strong
 ---
 

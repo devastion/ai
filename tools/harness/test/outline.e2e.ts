@@ -78,6 +78,46 @@ describe('outline tool (binary, print mode)', () => {
     );
   });
 
+  it('outlines an installed package and the files it re-exports', async () => {
+    model = await startMockModel([
+      { toolCalls: [{ name: 'outline', arguments: { package: 'shapes' } }] },
+      { text: 'Done.' },
+    ]);
+    sandbox = await createSandbox({ model });
+    await mkdir(join(sandbox.project, 'node_modules'), { recursive: true });
+    await symlink(
+      join(ROOT, 'node_modules/typescript'),
+      join(sandbox.project, 'node_modules/typescript'),
+    );
+    await sandbox.write(
+      'node_modules/shapes/package.json',
+      JSON.stringify({ name: 'shapes', version: '1.2.3', types: 'index.d.ts' }),
+    );
+    await sandbox.write(
+      'node_modules/shapes/index.d.ts',
+      "export * from './circle.js';\nexport declare function area(): number;\n",
+    );
+    await sandbox.write(
+      'node_modules/shapes/circle.d.ts',
+      'export declare class Circle {\n  radius(): number;\n}\n',
+    );
+    const result = await sandbox.print('go', {
+      env: { PATH: `${dirname(process.execPath)}:/usr/bin:/bin` },
+    });
+    expect(result.code, result.stderr).toBe(0);
+    expect(model.toolResults()[0]?.text).toBe(
+      [
+        'package shapes@1.2.3: type declarations at node_modules/shapes/index.d.ts',
+        'outline: node_modules/shapes/index.d.ts: 2 symbols (2 exported)',
+        'L1 export reexport * from ./circle.js',
+        'L2 export function area',
+        'Re-exported files (outline one by path for its symbols and line ranges):',
+        'outline: node_modules/shapes/: 1 file, 2 symbols',
+        'node_modules/shapes/circle.d.ts: 2 symbols; exports: Circle',
+      ].join('\n'),
+    );
+  });
+
   it('is not offered when the project has no typescript', async () => {
     await run([{ text: 'Done.' }], { typescript: false });
     expect(model?.requests[0]?.tools).not.toContain('outline');

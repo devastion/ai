@@ -7,6 +7,7 @@ export interface OutlineSymbol {
   exported: boolean;
   start: number;
   end: number;
+  source?: string;
   children?: Array<OutlineSymbol>;
 }
 
@@ -35,6 +36,7 @@ function symbolOf(value: Json | undefined): OutlineSymbol | undefined {
     exported: value.exported === true,
     start: value.start,
     end: value.end,
+    ...(typeof value.source === 'string' && { source: value.source }),
     ...(children && { children }),
   };
 }

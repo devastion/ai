@@ -1,7 +1,7 @@
 ---
 name: diagnoser
 description: Reproduces a failing check, test or bug and finds its root cause. Never edits files. Returns the cause with evidence and the fix it suggests.
-tools: read, grep, find, ls, bash, outline, diagnostics, run_tests
+tools: read, grep, find, ls, bash, outline, references, diagnostics, run_tests
 model: strong
 ---
 

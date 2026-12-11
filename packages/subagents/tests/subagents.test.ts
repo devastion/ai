@@ -173,7 +173,11 @@ describe('definition loading', () => {
         'strong',
         ['read', 'grep', 'find', 'diagnostics', 'run_tests'],
       ],
-      ['scout', 'fast', ['read', 'grep', 'find', 'ls', 'outline']],
+      [
+        'scout',
+        'fast',
+        ['read', 'grep', 'find', 'ls', 'outline', 'references'],
+      ],
     ]);
   });
 });

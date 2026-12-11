@@ -28,7 +28,7 @@ name, status and last activity.
 - **Tools**: the definition's `tools` that the Agent has, minus `subagent` and `question`, passed to the child as an
   explicit `--tools` allowlist (`--no-tools` when none is left). A definition without `tools` gets every tool of the
   Agent but those two. The child keeps MCP tools only when its tool set contains `tool_search` or an `mcp__` tool.
-  Tools that do not exist yet (`outline`, `run_tests`) drop out of the list.
+  Tools that do not exist yet (`outline` and `references` without a TS runtime, `run_tests`) drop out of the list.
 - **Safety gate**: it is compiled into the child, so every **Rule** applies. The child has no UI, so an `ask` is a block:
   the block reason comes back in the child's result and the parent can run the step itself.
 - **Model**: a definition's `model` is `fast`, `strong` or a literal `provider/model`. An alias without an entry in
@@ -61,7 +61,7 @@ description (the list the model sees) is rebuilt on `session_start`, so `/reload
 
 Bundled:
 
-- `scout` (read, grep, find, ls, outline; `fast`).
+- `scout` (read, grep, find, ls, outline, references; `fast`).
 - `researcher` (tool_search, read; `fast`).
 - `reviewer` (read, grep, find, diagnostics, run_tests; `strong`): a verdict (correct or incorrect, explanation,
   confidence), then findings ordered P0 (blocking), P1 (should fix), P2–P3 (nit), each with a title, priority,
@@ -72,21 +72,21 @@ Bundled:
   (MIT, `agents/reviewer.LICENSE`). The reply is text; nothing parses or validates the fields.
 - `committer` (bash, read; `fast`): one local commit by the commit skill, or a question back when the selection is
   unclear.
-- `planner` (read, grep, find, ls, outline; `strong`): numbered steps, each naming its files and the check that proves
+- `planner` (read, grep, find, ls, outline, references; `strong`): numbered steps, each naming its files and the check that proves
   it done, plus risks and open decisions.
-- `diagnoser` (read, grep, find, ls, bash, outline, diagnostics, run_tests; `strong`): reproduces a failure and returns
+- `diagnoser` (read, grep, find, ls, bash, outline, references, diagnostics, run_tests; `strong`): reproduces a failure and returns
   its root cause and a suggested fix; its prompt forbids edits through bash.
-- `implementer` (read, grep, find, ls, edit, write, bash, outline, diagnostics, run_tests; the session's model): one
+- `implementer` (read, grep, find, ls, edit, write, bash, outline, references, diagnostics, run_tests; the session's model): one
   scoped change from its brief, checked, with no tests unless the brief names them.
 - `tester` (the implementer's tools; the session's model): exactly the tests its task names, changing only test files.
-- `verifier` (read, grep, find, ls, bash, outline, diagnostics, run_tests; `strong`): checks each acceptance criterion
+- `verifier` (read, grep, find, ls, bash, outline, references, diagnostics, run_tests; `strong`): checks each acceptance criterion
   through the real public entry point and returns pass, fail or blocked with the commands run; its prompt forbids edits
   through bash.
-- `security-auditor` (read, grep, find, ls, outline; `strong`): security findings from static evidence, ranked by
+- `security-auditor` (read, grep, find, ls, outline, references; `strong`): security findings from static evidence, ranked by
   severity, each with preconditions, impact and a mitigation; confirmed findings apart from hypotheses.
-- `docs-verifier` (read, grep, find, ls, outline; `fast`): checks documented commands, flags, config keys, defaults and
+- `docs-verifier` (read, grep, find, ls, outline, references; `fast`): checks documented commands, flags, config keys, defaults and
   API examples against the source and returns each mismatch with a correction.
-- `performance-investigator` (read, grep, find, ls, bash, outline; `strong`): compares a baseline and a candidate on one
+- `performance-investigator` (read, grep, find, ls, bash, outline, references; `strong`): compares a baseline and a candidate on one
   workload by the `benchmark-comparison` skill, within a time budget the task must name.
 
 <!--@include: ../.vitepress/options/subagents.md-->

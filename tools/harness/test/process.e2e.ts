@@ -96,6 +96,46 @@ describe('process tool (binary, print mode)', () => {
     expect(await gone(pid), `server ${pid} outlived the session`).toBe(true);
   });
 
+  it('waits on start until the banner matches waitFor, without polling', async () => {
+    const results = await run([
+      {
+        toolCalls: [
+          {
+            name: 'process',
+            arguments: {
+              action: 'start',
+              command: 'sleep 0.5; node server.mjs',
+              waitFor: 'listening on',
+              timeoutSeconds: 20,
+            },
+          },
+        ],
+      },
+      {
+        toolCalls: [
+          {
+            name: 'process',
+            arguments: {
+              action: 'read',
+              id: 1,
+              waitFor: 'never printed',
+              timeoutSeconds: 1,
+            },
+          },
+        ],
+      },
+      { text: 'Done.' },
+    ]);
+    expect(results[0]).toContain('process 1 started');
+    expect(results[0]).toContain(
+      'waitFor /listening on/ matched line 1: fake server listening on http://localhost:4321',
+    );
+    expect(results[1]).toContain(
+      'waitFor /never printed/: no line matched within 1s; the process keeps running',
+    );
+    expect(await gone(await pidOf(sandbox!))).toBe(true);
+  });
+
   it('stops a process on request', async () => {
     const results = await run([
       { toolCalls: [start] },
