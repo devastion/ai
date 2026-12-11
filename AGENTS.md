@@ -23,7 +23,8 @@ packages/<name>/     one extension per package, TypeScript source, options in sr
 tools/harness/       @devastion/harness: mock model and clean-env sandbox; binary end-to-end suites (test/*.e2e.ts)
 tools/evals/         @devastion/evals: behavioural evals against a real model (fixtures/, evals/*.eval.ts)
 scripts/             repo scripts (bash or TypeScript, see Hard rules); not a workspace package
-lint/                Oxlint JS plugins (paths.ts: the user-directory and extensions.json rules for packages/)
+lint/                custom lint rules (paths.ts: Oxlint plugin for packages/ user directories and extensions.json;
+                     boundaries.ts: dependency-cruiser package boundaries)
 patches/             the fork patches (pnpm patchedDependencies) and README.md (one entry per patch id); fork-patch skill
 .stage/              build staging (gitignored)
 ```

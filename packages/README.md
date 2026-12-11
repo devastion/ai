@@ -2,7 +2,7 @@
 
 Each package here hides a lot of behaviour behind a small interface: its **entry points**, the files its
 `package.json` `exports` names. Everything else in the package is private to it. `vp run lint:boundaries`
-(dependency-cruiser, `.dependency-cruiser.mjs`; part of `vp run check`) enforces this.
+(dependency-cruiser, `lint/boundaries.ts`; part of `vp run check`) enforces this.
 
 ```
 packages/<name>/

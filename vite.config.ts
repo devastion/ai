@@ -79,8 +79,11 @@ export default defineConfig({
     tasks: {
       'check:generated':
         'node apps/agents/scripts/gen-plugins.ts --all --check',
-      // Packages are imported only through their entry points (.dependency-cruiser.mjs, packages/README.md).
-      'lint:boundaries': 'depcruise packages apps tools',
+      // Packages are imported only through their entry points (lint/boundaries.ts, packages/README.md).
+      'lint:boundaries':
+        'depcruise --config lint/boundaries.ts packages apps tools',
+      // Unused files, exports and dependencies (knip.config.ts).
+      'lint:unused': 'knip',
     },
   },
 });

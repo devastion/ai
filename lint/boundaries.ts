@@ -1,5 +1,3 @@
-// @ts-check
-/// <reference types="node" />
 // Deep-module enforcement for dependency-cruiser (`vp run lint:boundaries`, part of `vp run check`).
 //
 // Each workspace package under packages/ is a deep module: a lot of behaviour behind a small interface. Its entry
@@ -8,17 +6,14 @@
 // package's own files, its tests included, import each other freely. Conventions: packages/README.md.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { posix } from 'node:path';
+import type { IConfiguration } from 'dependency-cruiser';
 
 /** Where packages live: one directory per package, each with a package.json. */
 const PACKAGES_ROOT = 'packages';
 const R = PACKAGES_ROOT;
 
-/**
- * Every file an exports map names, through nested conditions.
- * @param {unknown} field
- * @returns {Array<string>}
- */
-function exportTargets(field) {
+/** Every file an exports map names, through nested conditions. */
+function exportTargets(field: unknown): Array<string> {
   if (typeof field === 'string') {
     return [field];
   }
@@ -28,8 +23,7 @@ function exportTargets(field) {
   return Object.values(field).flatMap(exportTargets);
 }
 
-/** @param {string} text */
-const escapeRegExp = (text) =>
+const escapeRegExp = (text: string) =>
   text.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
 
 const entryPoints = readdirSync(R, { withFileTypes: true })
@@ -38,18 +32,20 @@ const entryPoints = readdirSync(R, { withFileTypes: true })
       dir.isDirectory() && existsSync(posix.join(R, dir.name, 'package.json')),
   )
   .flatMap((dir) => {
-    /** @type {{ exports?: unknown }} */
-    const manifest = JSON.parse(
+    const manifest: unknown = JSON.parse(
       readFileSync(posix.join(R, dir.name, 'package.json'), 'utf8'),
     );
-    return exportTargets(manifest.exports).map((target) =>
+    const exports =
+      typeof manifest === 'object' && manifest !== null && 'exports' in manifest
+        ? manifest.exports
+        : undefined;
+    return exportTargets(exports).map((target) =>
       posix.join(R, dir.name, target),
     );
   });
 /** The entry points of every package, as one anchored pattern. */
 const ENTRY_POINTS = `^(${entryPoints.map(escapeRegExp).join('|')})$`;
 
-/** @type {import('dependency-cruiser').IConfiguration} */
 export default {
   forbidden: [
     {
@@ -96,11 +92,11 @@ export default {
     // },
   ],
   options: {
-    // Generated or vendored code, and eval fixtures (sample projects, not workspace code).
+    // Generated code and eval fixtures (sample projects, not workspace code).
     exclude: {
-      path: String.raw`(^|/)(node_modules|dist|\.stage)/|^vendor/|^tools/evals/fixtures/`,
+      path: String.raw`(^|/)(node_modules|dist|\.stage)/|^tools/evals/fixtures/`,
     },
-    doNotFollow: { path: '(^|/)node_modules/|^vendor/' },
+    doNotFollow: { path: '(^|/)node_modules/' },
     tsPreCompilationDeps: true,
     tsConfig: { fileName: 'tsconfig.json' },
     enhancedResolveOptions: {
@@ -109,4 +105,4 @@ export default {
       extensions: ['.ts', '.js', '.json'],
     },
   },
-};
+} satisfies IConfiguration;
