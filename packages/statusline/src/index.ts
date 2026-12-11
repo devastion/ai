@@ -6,6 +6,7 @@ import type {
 import { name, schema } from './config.ts';
 import { RepoTracker } from './git.ts';
 import { statuslineRows } from './render.ts';
+import type { TurnTime } from './render.ts';
 import { usageReader } from './usage.ts';
 
 function thinkingShown(
@@ -15,12 +16,38 @@ function thinkingShown(
   return ctx.model?.reasoning && level !== 'off' ? level : undefined;
 }
 
+const TICK_MS = 1000;
+
 export default function extension(pi: ExtensionAPI): void {
   defineExtensionConfig(pi, { name, schema });
   let tracker: RepoTracker | undefined;
   let requestRender: (() => void) | undefined;
+  let runStartedAt: number | undefined;
+  let lastRunMs: number | undefined;
+  let ticker: ReturnType<typeof setInterval> | undefined;
+
+  const turnTime = (): TurnTime | undefined => {
+    if (runStartedAt !== undefined) {
+      return { elapsedMs: performance.now() - runStartedAt, running: true };
+    }
+    return lastRunMs === undefined
+      ? undefined
+      : { elapsedMs: lastRunMs, running: false };
+  };
+
+  const stopTicker = (): void => {
+    clearInterval(ticker);
+    ticker = undefined;
+  };
+
+  const resetTurn = (): void => {
+    stopTicker();
+    runStartedAt = undefined;
+    lastRunMs = undefined;
+  };
 
   pi.on('session_start', (_event, ctx) => {
+    resetTurn();
     if (ctx.mode !== 'tui' || !ctx.hasUI) {
       return;
     }
@@ -51,6 +78,7 @@ export default function extension(pi: ExtensionAPI): void {
               thinking: thinkingShown(ctx, pi.getThinkingLevel()),
               contextPercent: ctx.getContextUsage()?.percent,
               usage: usage(ctx.sessionManager),
+              turn: turnTime(),
               statuses: data.getExtensionStatuses(),
             },
             theme,
@@ -73,7 +101,23 @@ export default function extension(pi: ExtensionAPI): void {
     tracker?.request();
   });
 
+  pi.on('agent_start', () => {
+    if (runStartedAt !== undefined || requestRender === undefined) {
+      return;
+    }
+    runStartedAt = performance.now();
+    lastRunMs = undefined;
+    ticker = setInterval(() => requestRender?.(), TICK_MS);
+    ticker.unref();
+    requestRender();
+  });
+
   pi.on('agent_settled', () => {
+    if (runStartedAt !== undefined) {
+      lastRunMs = performance.now() - runStartedAt;
+      runStartedAt = undefined;
+    }
+    stopTicker();
     tracker?.request();
     requestRender?.();
   });
@@ -86,6 +130,7 @@ export default function extension(pi: ExtensionAPI): void {
   pi.on('turn_end', refresh);
 
   pi.on('session_shutdown', () => {
+    resetTurn();
     tracker?.dispose();
     tracker = undefined;
     requestRender = undefined;

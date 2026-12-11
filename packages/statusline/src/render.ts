@@ -19,8 +19,16 @@ const THOUSAND = 1000;
 const MILLION = 1_000_000;
 const SINGLE_DIGIT_LIMIT = 10;
 const MIN_SHOWN_COST = 0.01;
+const MS_PER_SECOND = 1000;
+const SECONDS_PER_MINUTE = 60;
+const SECONDS_PER_HOUR = 3600;
 
 export type StatuslineTheme = Pick<Theme, 'fg'>;
+
+export interface TurnTime {
+  elapsedMs: number;
+  running: boolean;
+}
 
 export interface StatuslineState {
   cwd: string;
@@ -31,6 +39,7 @@ export interface StatuslineState {
   thinking: string | undefined;
   contextPercent: number | null | undefined;
   usage: UsageTotals;
+  turn: TurnTime | undefined;
   statuses: ReadonlyMap<string, string>;
 }
 
@@ -71,6 +80,28 @@ function compactNumber(value: number): string {
 
 function formatCost(cost: number): string {
   return cost > 0 && cost < MIN_SHOWN_COST ? '<$0.01' : `$${cost.toFixed(2)}`;
+}
+
+function formatClock(durationMs: number): string {
+  const seconds = Math.max(0, Math.floor(durationMs / MS_PER_SECOND));
+  const parts = [
+    Math.floor(seconds / SECONDS_PER_MINUTE) % SECONDS_PER_MINUTE,
+    seconds % SECONDS_PER_MINUTE,
+  ];
+  if (seconds >= SECONDS_PER_HOUR) {
+    parts.unshift(Math.floor(seconds / SECONDS_PER_HOUR));
+  }
+  return parts.map((part) => String(part).padStart(2, '0')).join(':');
+}
+
+function turnLabel(turn: TurnTime | undefined, theme: StatuslineTheme): string {
+  if (turn === undefined) {
+    return '';
+  }
+  return theme.fg(
+    turn.running ? 'accent' : 'dim',
+    `⏱ ${formatClock(turn.elapsedMs)}`,
+  );
 }
 
 function contextBar(percent: number, cells: number): string {
@@ -182,13 +213,14 @@ function usageRow(
     `↑${compactNumber(state.usage.input)} ↓${compactNumber(state.usage.output)}`,
   );
   const cost = theme.fg('muted', formatCost(state.usage.cost));
+  const turn = turnLabel(state.turn, theme);
   return fitRow(
     [
       meter(WIDE_BAR_CELLS),
       meter(NARROW_BAR_CELLS),
       theme.fg(color, `ctx ${label}`),
     ],
-    [join(tokens, cost), cost],
+    [join(turn, tokens, cost), join(turn, cost), cost],
     width,
   );
 }

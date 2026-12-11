@@ -11,21 +11,26 @@ The **Statusline**: replaces Pi's footer under the prompt in interactive session
 
 ## Rows
 
-| Row      | Left                                                                                  | Right                         |
-| -------- | ------------------------------------------------------------------------------------- | ----------------------------- |
-| Location | Directory, session name, `⎇ branch` with `+staged ~modified ?untracked`               | Model `·` thinking level      |
-| Usage    | `ctx` bar and context percentage: muted, amber from 75%, red from 90%; `?` if unknown | `↑input ↓output` tokens, cost |
-| Statuses | Every **Extension status** (such as `⏸ plan`), sorted by key, joined with `·`         |                               |
+| Row      | Left                                                                                  | Right                                       |
+| -------- | ------------------------------------------------------------------------------------- | ------------------------------------------- |
+| Location | Directory, session name, `⎇ branch` with `+staged ~modified ?untracked`               | Model `·` thinking level                    |
+| Usage    | `ctx` bar and context percentage: muted, amber from 75%, red from 90%; `?` if unknown | `⏱` run time, `↑input ↓output` tokens, cost |
+| Statuses | Every **Extension status** (such as `⏸ plan`), sorted by key, joined with `·`         |                                             |
 
 - The directory is the repo's folder name and the path inside it (`ai/packages/vim`); outside a git repo, the full
   path.
 - The thinking level shows only for reasoning models, and not when it is `off`.
 - Tokens and cost count the active branch of the session tree only: branches left behind by `/tree` do not add up.
 - The status row is absent when no extension has posted a status.
+- The run time counts from `agent_start` and ticks every second while the run is going. When the run settles (or is
+  aborted) it stops and stays, dimmed, until the next run starts. It is absent before the first run of a session.
+  The clock format (`mm:ss`, `h:mm:ss` from an hour) is adapted from
+  [`@spences10/pi-turn-timer`](https://github.com/spences10/my-pi/tree/main/packages/pi-turn-timer) 0.1.1 (MIT,
+  Scott Spence); its working message and "Completed in" session entries are left out.
 
 On a narrow terminal each row drops detail until it fits: the location row first drops the thinking level, then
 shortens the directory to its last folder and drops the session name, then drops the directory; the usage row drops
-the tokens, then shortens the bar, then drops it. A row that still does not fit is cut off with `…`.
+the tokens, then the run time, then shortens the bar, then drops it. A row that still does not fit is cut off with `…`.
 
 ## Refreshing
 

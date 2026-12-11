@@ -14,6 +14,7 @@ const state: StatuslineState = {
   thinking: 'medium',
   contextPercent: 42,
   usage: { input: 12_345, output: 678, cost: 0.42 },
+  turn: undefined,
   statuses: new Map([
     ['plan-mode', '⏸ plan'],
     ['alpha', 'a\nb'],
