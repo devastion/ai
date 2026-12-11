@@ -12,7 +12,7 @@ For each agent, in order:
 2. Generates the agent's plugin manifest.
 3. Compiles Pi (the installed `@earendil-works/pi-coding-agent`, with the fork patches) and the manifest's extensions
    with stock Bun into `apps/agents/dist/<name>/`.
-4. Copies Pi's assets and the bundled resources (`skills/`, `prompts/`) beside the binary. The `resources` extension
+4. Copies Pi's assets and the bundled resources (`skills/`, `prompts/`, `themes/`) beside the binary. The `resources` extension
    finds them through `getPackageDir()`.
 5. Writes the output `package.json` (`piConfig.name`, `piConfig.configDir`, `bin`), the bundled `defaults/settings.json`
    and `defaults/extensions.json`, and `extensions.schema.json`.

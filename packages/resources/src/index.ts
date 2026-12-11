@@ -6,5 +6,6 @@ export default function extension(pi: ExtensionAPI): void {
   pi.on('resources_discover', () => ({
     skillPaths: [join(getPackageDir(), 'skills')],
     promptPaths: [join(getPackageDir(), 'prompts')],
+    themePaths: [join(getPackageDir(), 'themes')],
   }));
 }
