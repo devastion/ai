@@ -4,10 +4,13 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check": "vp check && vp run lint:paths",
-    "lint:paths": "grep -rnE --exclude-dir=node_modules --include=*.ts --include=*.tsx --include=*.js --include=*.mjs \"homedir|process\\.env\\.HOME|process\\.env\\[.HOME.\\]|USERPROFILE|XDG_|[\\\"'\\`]~/\" packages; [ $? -eq 1 ]",
+    "build": "vp run @devastion/agents#build:bin",
+    "check": "vp check && vp run lint:paths && vp run check:generated",
+    "check:generated": "node apps/agents/scripts/gen-plugins.ts --all --check",
+    "lint:paths": "grep -rnE --exclude-dir=node_modules --include=*.ts --include=*.tsx --include=*.js --include=*.mjs \"homedir|process\\.env\\.HOME|process\\.env\\[.HOME.\\]|USERPROFILE|XDG_|[\\\"'\\`]~/\" packages; [ $? -eq 1 ] && ! grep -rn --exclude-dir=node_modules --include=*.ts --include=*.tsx --include=*.js --include=*.mjs \"extensions\\\\.json\" packages | grep -v \"^packages/config/\"",
     "prepare": "vp config",
-    "ready": "vp check && vp run -r test && vp run -r build"
+    "ready": "vp run check && vp run -r test && vp run build",
+    "verify": "vp run @devastion/agents#verify:bin"
   },
   "devDependencies": {
     "@cloudflare/oxlint-config": "^0.2.0",

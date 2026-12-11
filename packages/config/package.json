@@ -1,0 +1,15 @@
+{
+  "name": "@devastion/config",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./extension": "./src/extension.ts"
+  },
+  "devDependencies": {
+    "@earendil-works/pi-coding-agent": "link:../../vendor/pi/packages/coding-agent",
+    "@types/node": "catalog:",
+    "typebox": "catalog:"
+  }
+}

@@ -1,20 +1,25 @@
 #!/usr/bin/env bash
-# Preflight, then vp install --frozen-lockfile, vp run check, scripts/build-bin.sh and scripts/verify-bin.sh. On a failure:
-# the failing step, the end of its log (and of Pi-Bolt's prepare-pi.log for the build), and the matching entries of
-# references/troubleshooting.md.
-# Usage: .agents/skills/build-and-verify/scripts/run.sh [--skip-install] [--stable]
+# Preflight, then vp install --frozen-lockfile, vp run check, scripts/build-bin.sh and scripts/verify-bin.sh (for every
+# agent in apps/agents/agent.config.ts, or the ones given). On a failure: the failing step, the end of its log (and of
+# Pi-Bolt's prepare-pi.log for the build), and the matching entries of references/troubleshooting.md.
+# Usage: .agents/skills/build-and-verify/scripts/run.sh [--skip-install] [--agent <name>]...
 set -euo pipefail
 
-usage() { echo "usage: .agents/skills/build-and-verify/scripts/run.sh [--skip-install] [--stable]" >&2; }
+usage() { echo "usage: .agents/skills/build-and-verify/scripts/run.sh [--skip-install] [--agent <name>]..." >&2; }
 SKIP_INSTALL=""
-BUILD_ARGS=()
-for arg in "$@"; do
-	case "$arg" in
+AGENT_ARGS=()
+while [[ $# -gt 0 ]]; do
+	case "$1" in
 	--skip-install) SKIP_INSTALL=1 ;;
-	--stable) BUILD_ARGS=(--stable) ;;
+	--agent)
+		[[ $# -ge 2 && "$2" != -* ]] || { usage; exit 2; }
+		AGENT_ARGS+=(--agent "$2")
+		shift
+		;;
 	-h | --help) usage; exit 0 ;;
 	*) usage; exit 2 ;;
 	esac
+	shift
 done
 
 ROOT="$(git rev-parse --show-toplevel)"
@@ -66,17 +71,26 @@ preflight() {
 		echo "submodules not initialised or not at the recorded commits: git submodule update --init"
 		return 1
 	fi
-	scripts/apply-brand.sh --check
 	# Type checks resolve @earendil-works/pi-coding-agent to the fork's dist: build it once in a fresh clone.
 	if [[ ! -f vendor/pi/packages/coding-agent/dist/index.d.ts ]]; then
 		PIBOLT_PI="$ROOT/vendor/pi" vendor/pi-bolt/scripts/prepare-pi.sh
 	fi
 }
 
+# The agents: a valid apps/agents/agent.config.ts, and stock Bun when an agent uses the "pi" runtime.
+agents() {
+	node apps/agents/scripts/resolve-config.ts "${AGENT_ARGS[@]}" | tee "$LOGS/resolved.json"
+	if node -e 'process.exit(require(process.argv[1]).agents.some((a) => a.runtime === "pi") ? 0 : 1)' "$LOGS/resolved.json"; then
+		command -v "${PIBOLT_STABLE_BUN:-bun}" >/dev/null ||
+			{ echo "missing: stock Bun (${PIBOLT_STABLE_BUN:-bun}), needed by the \"pi\" runtime"; return 1; }
+	fi
+}
+
 step preflight preflight
 [[ -n "$SKIP_INSTALL" ]] || step install vp install --frozen-lockfile
+step agents agents
 step check vp run check
-step build scripts/build-bin.sh "${BUILD_ARGS[@]}"
+step build scripts/build-bin.sh "${AGENT_ARGS[@]}"
 printf '==> verify\n'
-scripts/verify-bin.sh | tee "$LOGS/verify.log" || triage verify "$LOGS/verify.log"
+scripts/verify-bin.sh "${AGENT_ARGS[@]}" | tee "$LOGS/verify.log" || triage verify "$LOGS/verify.log"
 echo "==> all steps passed"

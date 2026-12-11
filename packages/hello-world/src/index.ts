@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { defineExtensionConfig } from '@devastion/config/extension';
 import {
   APP_NAME,
   getCacheDir,
@@ -12,12 +13,11 @@ import type {
   ExtensionAPI,
   ExtensionContext,
 } from '@earendil-works/pi-coding-agent';
-
-const EXTENSION_NAME = 'hello-world';
+import { name, schema } from './config.ts';
 
 // Print mode has no UI (ctx.hasUI is false), so write the reply to stdout there.
-function reply(ctx: ExtensionContext, text: string): void {
-  if (ctx.hasUI) {
+function reply(ctx: ExtensionContext | undefined, text: string): void {
+  if (ctx?.hasUI) {
     ctx.ui.notify(text, 'info');
   } else {
     process.stdout.write(`${text}\n`);
@@ -43,14 +43,54 @@ async function countGreeting(extensionDir: string): Promise<number> {
 }
 
 export default function helloWorld(pi: ExtensionAPI): void {
+  const config = defineExtensionConfig(pi, { name, schema });
+  // The session's context, for notifications that do not come from a command (live reload).
+  let session: ExtensionContext | undefined;
+  pi.on('session_start', (_event, ctx) => {
+    session = ctx;
+  });
+  pi.on('session_shutdown', () => {
+    session = undefined;
+  });
+  config.onChange((next, prev) => {
+    if (next.greeting !== prev.greeting) {
+      reply(session, `hello-world: greeting is now "${next.greeting}"`);
+    }
+  });
+
   pi.registerCommand('hello', {
-    description: `Say hello from ${APP_NAME}; "/hello paths" lists its directories`,
+    description: `Say hello from ${APP_NAME}; "/hello paths" lists its directories, "/hello config" its options`,
     handler: async (args, ctx) => {
-      if (args.trim() !== 'paths') {
-        reply(ctx, `Hello from ${APP_NAME}`);
+      const { greeting, showPaths } = config.get();
+      const command = args.trim();
+      if (command === 'config') {
+        const sources = config.sources();
+        const files = config.files();
+        reply(
+          ctx,
+          [
+            `${name} options:`,
+            ...Object.entries(config.get()).map(
+              ([key, value]) =>
+                `  ${key}: ${JSON.stringify(value)} (${sources[key] ?? 'default'})`,
+            ),
+            'files:',
+            ...Object.entries(files).map(
+              ([layer, path]) => `  ${layer}: ${path}`,
+            ),
+          ].join('\n'),
+        );
         return;
       }
-      const extensionDir = join(getDataDir(), 'extensions', EXTENSION_NAME);
+      if (command !== 'paths') {
+        reply(ctx, `${greeting} from ${APP_NAME}`);
+        return;
+      }
+      if (!showPaths) {
+        reply(ctx, 'paths are hidden (hello-world option showPaths: false)');
+        return;
+      }
+      const extensionDir = join(getDataDir(), 'extensions', name);
       const count = await countGreeting(extensionDir);
       reply(
         ctx,

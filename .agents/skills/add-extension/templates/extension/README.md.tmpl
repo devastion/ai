@@ -1,7 +1,9 @@
 # {{packageName}}
 
-A Pi extension compiled into {{appName}} (Pi {{piVersion}}), listed in `packages/plugins/plugins.ts`.
+A Pi extension compiled into the agents of this repo that list `{{name}}` in `apps/agents/agent.config.ts` (Pi
+{{piVersion}}).
 
 - Entry: `src/index.ts` (default-export factory, shipped as TypeScript).
+- Options: `src/config.ts` (TypeBox schema), key `{{name}}` in `extensions.json` (`docs/configuration.md`).
 - Commands: `/{{name}}`.
 - Files: only under `<category>/extensions/{{name}}/`, from the exported directory resolvers.

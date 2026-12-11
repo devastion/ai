@@ -16,8 +16,11 @@ vp run ready
 vp run -r test
 ```
 
-- Build the monorepo:
+- Build the agents defined in `apps/agents/agent.config.ts` (all, or one with `-- --agent <name>`), then check them:
 
 ```bash
-vp run -r build
+vp run build
+vp run verify
 ```
+
+Binaries land in `apps/agents/dist/<name>/<name>`. Extension options: `docs/configuration.md`. Repo rules: `AGENTS.md`.

@@ -8,11 +8,22 @@ section here. Ids are stable; SHAs are informational and change on every `script
 of bytecode in one function, the limit is 256 KB), which Pi-Bolt's own tree splits up.
 Pi-Bolt's tree already has `src/bun/version-fast-path.ts`, so the `pibolt-compat` patch of the first attempt is gone.
 
+**Branding is not a patch:** since 2026-12-11 the fork keeps upstream's `piConfig` (`.pi`, no name).
+`scripts/build-bin.sh` writes each agent's `piConfig.name`, `piConfig.configDir` and `bin` into its output
+`package.json` (`apps/agents/dist/<name>/package.json`), which Pi reads at startup, in both runtimes. The agents are defined
+in `apps/agents/agent.config.ts`.
+
 **Not patched, on purpose:** `~/.agents/skills/` (the Agent Skills standard location, shared with other tools) stays
 where upstream reads it; project-local `<cwd>/<configDir>/` is unchanged. `src/gen-plugin-manifest.mjs`
 (`defaultAgentDir`, used by Pi-Bolt's build scripts when no agent dir is passed) still assumes `~/.pi/agent`.
 
 ## brand-config
+
+**Status:** Removed 2026-12-11, by a revert commit that keeps the `Fork-Patch: brand-config` trailer (the original commit
+stays in the history). Branding now goes on each agent's build output (see above): one fork serves several agents, and
+the first experiment showed `APP_NAME` / `CONFIG_DIR_NAME` are read from the output `package.json` at startup, not frozen
+into Pi-Bolt's prebuilt heap. The history below is kept for reference; `git -C vendor/pi diff bolt-v1.4.1 brand --
+'**/package.json'` is empty.
 
 **Title:** Apply brand.config.json to the coding-agent package
 **Added:** 2026-12-11
@@ -22,12 +33,11 @@ where upstream reads it; project-local `<cwd>/<configDir>/` is unchanged. `src/g
 
 **Files:** `packages/coding-agent/package.json`
 
-**Commits** (informational; SHAs change on every sync): `2e9d07668`
+**Commits** (informational; SHAs change on every sync): `2e9d07668`, reverted by `369905718`
 
-**Expected conflicts on rebase:** `packages/coding-agent/package.json` (the version bump of each release). Resolve by
-taking upstream's file and running `scripts/apply-brand.sh`.
+**Expected conflicts on rebase:** none (the commit and its revert cancel out).
 
-**Verify:** `scripts/apply-brand.sh --check`
+**Verify:** `git -C vendor/pi diff bolt-v1.4.1 brand -- '**/package.json'` prints nothing
 
 ## xdg-dirs
 
@@ -72,4 +82,43 @@ classifying: `grep -rnE 'join\((this\.|options\.)?agentDir|getAgentDir\(\)' pack
 
 **Expected conflicts on rebase:** the `COMMAND_NAME` / `PRODUCT_NAME` / `APP_TITLE` lines of `config.ts`.
 
-**Verify:** `apps/cli/dist/<name> --help | head -1` starts with `<name> -`
+**Verify:** `apps/agents/dist/<name>/<name> --help | head -1` starts with `<name> -` (`scripts/verify-bin.sh`)
+
+## bundled-defaults
+
+**Title:** Read the distribution's bundled settings defaults
+**Added:** 2026-12-11
+
+**Why:** Each agent ships default Pi settings (`settings` in `apps/agents/agent.config.ts`, written to
+`apps/agents/dist/<name>/defaults/settings.json`). Pi had no layer below the user's settings, and an extension loads too
+late to change startup settings. `SettingsManager.create()` now reads `<getPackageDir()>/defaults/settings.json`, if it
+exists, as the lowest layer: bundled < user (`<config dir>/settings.json`) < project. Bundled values are never written
+back. Settings Pi reads from the global layer only (`defaultProjectTrust`, `cacheWarming`, `packages`) ignore it. A parse
+error is reported like a global settings error, with the file's path.
+
+**Files:** `packages/coding-agent/src/core/settings-manager.ts`
+
+**Commits** (informational; SHAs change on every sync): `67fd8f911`
+
+**Expected conflicts on rebase:** `SettingsManager.create()`, `mergeSettings()` and the field list of `SettingsManager`.
+
+**Verify:** `scripts/verify-bin.sh` ("bundled settings.json is a settings layer", "user settings.json overrides the bundled
+one")
+
+## project-extensions-trust
+
+**Title:** A project extensions.json requires project trust
+**Added:** 2026-12-11
+
+**Why:** First-party extensions read `<cwd>/<configDir>/extensions.json` only in trusted projects
+(`ctx.isProjectTrusted()`). A project whose only project-local file was `extensions.json` counted as having no
+trust-requiring resources, so Pi trusted it without asking, and a cloned repository could configure the extensions.
+Adds `extensions.json` to `TRUST_REQUIRING_PROJECT_CONFIG_RESOURCES`.
+
+**Files:** `packages/coding-agent/src/core/trust-manager.ts`
+
+**Commits** (informational; SHAs change on every sync): `d301a101f`
+
+**Expected conflicts on rebase:** the `TRUST_REQUIRING_PROJECT_CONFIG_RESOURCES` list.
+
+**Verify:** `scripts/verify-bin.sh` ("project file ignored without a trust decision")

@@ -1,16 +1,25 @@
-import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
+import { defineExtensionConfig } from '@devastion/config/extension';
 import { APP_NAME } from '@earendil-works/pi-coding-agent';
+import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
+import { name, schema } from './config.ts';
 
 // Storage: keep this extension's files under <data>/extensions/{{name}}/, from the exported resolvers only.
 // import { join } from 'node:path';
 // import { getDataDir } from '@earendil-works/pi-coding-agent';
-// const storageDir = join(getDataDir(), 'extensions', '{{name}}');
+// const storageDir = join(getDataDir(), 'extensions', name);
 
 export default function extension(pi: ExtensionAPI): void {
+  // Options from the extensions config file (merged, validated, reloaded live): never read it yourself.
+  const config = defineExtensionConfig(pi, { name, schema });
+
   pi.registerCommand('{{name}}', {
     description: 'TODO: what /{{name}} does',
     handler: (_args, ctx) => {
-      ctx.ui.notify(`{{name}} runs in ${APP_NAME}`, 'info');
+      const { enabled } = config.get();
+      ctx.ui.notify(
+        `${name} runs in ${APP_NAME} (enabled: ${enabled})`,
+        'info',
+      );
       return Promise.resolve();
     },
   });

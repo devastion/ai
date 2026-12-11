@@ -10,7 +10,7 @@ do not cache their result in a module-level constant (`--agent-dir` is applied a
 | state    | `getStateDir()`                                | logs, crash records, trust, history            | `$XDG_STATE_HOME/<xdgName>`  | `~/<configDir>`       |
 | cache    | `getCacheDir()`                                | anything safe to delete                        | `$XDG_CACHE_HOME/<xdgName>`  | `~/<configDir>/cache` |
 
-`<xdgName>` is the brand's `configDir` without its dot. A variable counts only when it is a non-empty absolute path.
+`<xdgName>` is the agent's `configDir` (`apps/agents/agent.config.ts`) without its dot. A variable counts only when it is a non-empty absolute path.
 `<NAME>_CODING_AGENT_DIR` (`--agent-dir`) puts all four in that directory (cache in `<dir>/cache`).
 
 An extension keeps its files under `<category>/extensions/<extension-name>/`, for example

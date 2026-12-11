@@ -54,6 +54,8 @@ export default defineConfig({
     ],
   },
   run: {
-    cache: true,
+    // Scripts are never cached: build:bin and verify:bin have side effects, and a cache hit would replay their output
+    // instead of running them.
+    cache: { scripts: false, tasks: true },
   },
 });

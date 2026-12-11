@@ -16,4 +16,8 @@ Pitfalls found in this repo:
   `--jit on` deliberately (`vendor/pi-bolt/docs/BUILDING.md`).
 - One module over 256 KB of bytecode stops the AOT build (a big literal): split data out.
 - Never list `@earendil-works/pi-*` or `typebox` in `dependencies`: Pi provides them, and a copy would be a second Pi.
+  `@devastion/config` is the one workspace dependency (`workspace:*`); it has no peer dependencies on purpose (a peer makes
+  pnpm copy it instead of linking it, which breaks `pnpm deploy` and Node's type stripping).
+- Options: `references/extension-config.md` (`defineExtensionConfig`, never read `extensions.json` yourself).
+- `APP_NAME` is known only at run time: several agents ship the same extension.
 - Lint: use `import type { ... }` for types (a separate statement, not inline `type` specifiers).
