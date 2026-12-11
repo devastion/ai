@@ -1,3 +1,5 @@
+import { access } from 'node:fs/promises';
+import { join } from 'node:path';
 import type { ExecOptions, ExecResult } from '@earendil-works/pi-coding-agent';
 
 const REFRESH_INTERVAL_MS = 2000;
@@ -23,9 +25,46 @@ export interface DirtyCounts {
   untracked: number;
 }
 
+export type GitOperation =
+  | 'rebase'
+  | 'merge'
+  | 'cherry-pick'
+  | 'revert'
+  | 'bisect';
+
 export interface RepoState {
   root: string;
   dirty: DirtyCounts;
+  operation: GitOperation | undefined;
+}
+
+const OPERATION_MARKERS: ReadonlyArray<readonly [string, GitOperation]> = [
+  ['rebase-merge', 'rebase'],
+  ['rebase-apply', 'rebase'],
+  ['MERGE_HEAD', 'merge'],
+  ['CHERRY_PICK_HEAD', 'cherry-pick'],
+  ['REVERT_HEAD', 'revert'],
+  ['BISECT_LOG', 'bisect'],
+];
+
+async function exists(path: string): Promise<boolean> {
+  try {
+    await access(path);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function readOperation(
+  gitDir: string,
+): Promise<GitOperation | undefined> {
+  for (const [marker, operation] of OPERATION_MARKERS) {
+    if (await exists(join(gitDir, marker))) {
+      return operation;
+    }
+  }
+  return undefined;
 }
 
 function carriesOriginalPath(staged: string, unstaged: string): boolean {
@@ -71,6 +110,7 @@ function sameState(
   }
   return (
     left.root === right.root &&
+    left.operation === right.operation &&
     left.dirty.staged === right.dirty.staged &&
     left.dirty.modified === right.dirty.modified &&
     left.dirty.untracked === right.dirty.untracked
@@ -86,7 +126,7 @@ async function readRepo(
   try {
     const root = await exec(
       'git',
-      [...GIT_ARGS, 'rev-parse', '--show-toplevel'],
+      [...GIT_ARGS, 'rev-parse', '--show-toplevel', '--absolute-git-dir'],
       options,
     );
     if (root.code !== 0) {
@@ -100,9 +140,11 @@ async function readRepo(
     if (status.code !== 0) {
       return undefined;
     }
+    const [toplevel = '', gitDir = ''] = root.stdout.trim().split('\n');
     return {
-      root: root.stdout.trim(),
+      root: toplevel,
       dirty: parseDirtyCounts(status.stdout),
+      operation: await readOperation(gitDir),
     };
   } catch {
     return undefined;

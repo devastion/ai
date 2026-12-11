@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { visibleWidth } from '@earendil-works/pi-tui';
+import { UNICODE } from '../src/glyphs.ts';
 import { location, statuslineRows } from '../src/render.ts';
 import type { StatuslineState } from '../src/render.ts';
 
@@ -7,13 +8,18 @@ const theme = { fg: (_color: string, text: string) => text };
 
 const state: StatuslineState = {
   cwd: '/work/ai/packages/vim',
-  repo: { root: '/work/ai', dirty: { staged: 1, modified: 2, untracked: 3 } },
+  repo: {
+    root: '/work/ai',
+    dirty: { staged: 1, modified: 2, untracked: 3 },
+    operation: undefined,
+  },
   sessionName: 'refactor',
   branch: 'main',
   model: 'claude-opus',
   thinking: 'medium',
   contextPercent: 42,
-  usage: { input: 12_345, output: 678, cost: 0.42 },
+  compactAt: undefined,
+  usage: { input: 12_345, output: 678, cost: 0.42, promptCost: 0.42 },
   turn: undefined,
   statuses: new Map([
     ['plan-mode', '⏸ plan'],
@@ -22,7 +28,7 @@ const state: StatuslineState = {
 };
 
 function rows(width: number): Array<string> {
-  return statuslineRows(state, theme, width);
+  return statuslineRows(state, theme, width, UNICODE);
 }
 
 describe('location', () => {
@@ -65,7 +71,7 @@ describe('statuslineRows', () => {
 
   it('leaves out the status row when no extension posted a status', () => {
     expect(
-      statuslineRows({ ...state, statuses: new Map() }, theme, 80),
+      statuslineRows({ ...state, statuses: new Map() }, theme, 80, UNICODE),
     ).toHaveLength(2);
   });
 });

@@ -28,10 +28,20 @@ describe('usageReader', () => {
     const read = usageReader();
     const first = session.appendMessage(assistant(100, 10, 0.5));
     session.appendMessage(assistant(1000, 100, 5));
-    expect(read(session)).toEqual({ input: 1100, output: 110, cost: 5.5 });
+    expect(read(session)).toEqual({
+      input: 1100,
+      output: 110,
+      cost: 5.5,
+      promptCost: 5.5,
+    });
 
     session.branch(first);
     session.appendMessage(assistant(200, 20, 1));
-    expect(read(session)).toEqual({ input: 300, output: 30, cost: 1.5 });
+    expect(read(session)).toEqual({
+      input: 300,
+      output: 30,
+      cost: 1.5,
+      promptCost: 1.5,
+    });
   });
 });

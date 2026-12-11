@@ -6,11 +6,13 @@ import {
   truncateToWidth,
   visibleWidth,
 } from '@earendil-works/pi-tui';
+import type { Glyphs } from './glyphs.ts';
 import type { RepoState } from './git.ts';
 import type { UsageTotals } from './usage.ts';
 
 const CONTEXT_WARNING = 75;
 const CONTEXT_CRITICAL = 90;
+const CONTEXT_WARNING_MARGIN = 10;
 const WIDE_BAR_CELLS = 8;
 const NARROW_BAR_CELLS = 5;
 const EDGE = ' ';
@@ -38,6 +40,7 @@ export interface StatuslineState {
   model: string | undefined;
   thinking: string | undefined;
   contextPercent: number | null | undefined;
+  compactAt: number | undefined;
   usage: UsageTotals;
   turn: TurnTime | undefined;
   statuses: ReadonlyMap<string, string>;
@@ -82,6 +85,10 @@ function formatCost(cost: number): string {
   return cost > 0 && cost < MIN_SHOWN_COST ? '<$0.01' : `$${cost.toFixed(2)}`;
 }
 
+function splitCost(usage: UsageTotals): string {
+  return `${formatCost(usage.promptCost)}/${formatCost(usage.cost)}`;
+}
+
 function formatClock(durationMs: number): string {
   const seconds = Math.max(0, Math.floor(durationMs / MS_PER_SECOND));
   const parts = [
@@ -94,22 +101,26 @@ function formatClock(durationMs: number): string {
   return parts.map((part) => String(part).padStart(2, '0')).join(':');
 }
 
-function turnLabel(turn: TurnTime | undefined, theme: StatuslineTheme): string {
+function turnLabel(
+  turn: TurnTime | undefined,
+  theme: StatuslineTheme,
+  glyphs: Glyphs,
+): string {
   if (turn === undefined) {
     return '';
   }
   return theme.fg(
     turn.running ? 'accent' : 'dim',
-    `⏱ ${formatClock(turn.elapsedMs)}`,
+    `${glyphs.clock} ${formatClock(turn.elapsedMs)}`,
   );
 }
 
-function contextBar(percent: number, cells: number): string {
+function contextBar(percent: number, cells: number, glyphs: Glyphs): string {
   const filled = Math.min(
     cells,
     Math.max(0, Math.round((percent / 100) * cells)),
   );
-  return '█'.repeat(filled) + '░'.repeat(cells - filled);
+  return glyphs.barFull.repeat(filled) + glyphs.barEmpty.repeat(cells - filled);
 }
 
 function spread(
@@ -124,14 +135,15 @@ function spread(
     : `${EDGE}${left}${' '.repeat(gap)}${right}${EDGE}`;
 }
 
-function truncateLine(text: string, width: number): string {
-  return truncateToWidth(`${EDGE}${text}`, width, '…');
+function truncateLine(text: string, width: number, glyphs: Glyphs): string {
+  return truncateToWidth(`${EDGE}${text}`, width, glyphs.ellipsis);
 }
 
 function fitRow(
   lefts: ReadonlyArray<string>,
   rights: ReadonlyArray<string>,
   width: number,
+  glyphs: Glyphs,
 ): string {
   for (const left of lefts) {
     for (const right of rights) {
@@ -141,18 +153,29 @@ function fitRow(
       }
     }
   }
-  return truncateLine(lefts.at(-1) ?? '', width);
+  return truncateLine(lefts.at(-1) ?? '', width, glyphs);
 }
 
 function join(...parts: ReadonlyArray<string>): string {
   return parts.filter(Boolean).join('  ');
 }
 
-function branchLabel(state: StatuslineState, theme: StatuslineTheme): string {
+function branchLabel(
+  state: StatuslineState,
+  theme: StatuslineTheme,
+  glyphs: Glyphs,
+  withChanges: boolean,
+): string {
   if (!state.branch) {
     return '';
   }
-  const dirty = state.repo?.dirty;
+  const operation = state.repo?.operation;
+  const color = operation ? 'warning' : 'mdLink';
+  const name = theme.fg(color, `${glyphs.branch} ${plain(state.branch)}`);
+  const marker = operation
+    ? theme.fg('warning', `${glyphs.warning} ${operation}`)
+    : '';
+  const dirty = withChanges ? state.repo?.dirty : undefined;
   const changes = dirty
     ? [
         dirty.staged ? theme.fg('success', `+${dirty.staged}`) : '',
@@ -160,68 +183,92 @@ function branchLabel(state: StatuslineState, theme: StatuslineTheme): string {
         dirty.untracked ? theme.fg('muted', `?${dirty.untracked}`) : '',
       ]
     : [];
-  return [theme.fg('mdLink', `⎇ ${plain(state.branch)}`), ...changes]
-    .filter(Boolean)
-    .join(' ');
+  return [name, marker, ...changes].filter(Boolean).join(' ');
 }
 
 function locationRow(
   state: StatuslineState,
   theme: StatuslineTheme,
   width: number,
+  glyphs: Glyphs,
 ): string {
   const place = (text: string): string => theme.fg('muted', plain(text));
   const folder = basename(state.cwd) || state.cwd;
   const session = state.sessionName
     ? theme.fg('dim', plain(state.sessionName))
     : '';
-  const branch = branchLabel(state, theme);
+  const branch = branchLabel(state, theme, glyphs, true);
+  const bareBranch = branchLabel(state, theme, glyphs, false);
   const model = theme.fg('accent', plain(state.model ?? 'no model'));
   const thinking = state.thinking
-    ? `${model}${theme.fg('dim', ' · ')}${theme.fg('muted', plain(state.thinking))}`
+    ? `${model}${theme.fg('dim', ` ${glyphs.separator} `)}${theme.fg('muted', plain(state.thinking))}`
     : model;
   return fitRow(
     [
       join(place(location(state.cwd, state.repo?.root)), session, branch),
       join(place(folder), branch),
-      branch || place(folder),
+      join(place(folder), bareBranch),
+      bareBranch || place(folder),
     ],
     [thinking, model],
     width,
+    glyphs,
   );
 }
 
-function contextColor(percent: number): ThemeColor {
-  if (percent >= CONTEXT_CRITICAL) {
+function contextColor(
+  percent: number,
+  compactAt: number | undefined,
+): ThemeColor {
+  const critical = compactAt ?? CONTEXT_CRITICAL;
+  const warning =
+    compactAt === undefined
+      ? CONTEXT_WARNING
+      : compactAt - CONTEXT_WARNING_MARGIN;
+  if (percent >= critical) {
     return 'error';
   }
-  return percent >= CONTEXT_WARNING ? 'warning' : 'muted';
+  return percent >= warning ? 'warning' : 'muted';
+}
+
+function contextMarker(color: ThemeColor, glyphs: Glyphs): string {
+  if (color === 'error') {
+    return `${glyphs.critical} `;
+  }
+  return color === 'warning' ? `${glyphs.warning} ` : '';
 }
 
 function usageRow(
   state: StatuslineState,
   theme: StatuslineTheme,
   width: number,
+  glyphs: Glyphs,
 ): string {
   const percent = state.contextPercent ?? undefined;
-  const color = contextColor(percent ?? 0);
+  const color = contextColor(percent ?? 0, state.compactAt);
+  const marker = contextMarker(color, glyphs);
   const label = percent === undefined ? '?' : `${Math.round(percent)}%`;
   const meter = (cells: number): string =>
-    theme.fg(color, `ctx ${contextBar(percent ?? 0, cells)} ${label}`);
+    theme.fg(
+      color,
+      `${marker}ctx ${contextBar(percent ?? 0, cells, glyphs)} ${label}`,
+    );
   const tokens = theme.fg(
     'muted',
-    `↑${compactNumber(state.usage.input)} ↓${compactNumber(state.usage.output)}`,
+    `${glyphs.up}${compactNumber(state.usage.input)} ${glyphs.down}${compactNumber(state.usage.output)}`,
   );
+  const split = theme.fg('muted', splitCost(state.usage));
   const cost = theme.fg('muted', formatCost(state.usage.cost));
-  const turn = turnLabel(state.turn, theme);
+  const turn = turnLabel(state.turn, theme, glyphs);
   return fitRow(
     [
       meter(WIDE_BAR_CELLS),
       meter(NARROW_BAR_CELLS),
-      theme.fg(color, `ctx ${label}`),
+      theme.fg(color, `${marker}ctx ${label}`),
     ],
-    [join(turn, tokens, cost), join(turn, cost), cost],
+    [join(turn, tokens, split), join(turn, split), join(turn, cost), cost],
     width,
+    glyphs,
   );
 }
 
@@ -229,6 +276,7 @@ function statusRow(
   state: StatuslineState,
   theme: StatuslineTheme,
   width: number,
+  glyphs: Glyphs,
 ): string | undefined {
   const labels = [...state.statuses]
     .sort(([a], [b]) => a.localeCompare(b))
@@ -236,17 +284,22 @@ function statusRow(
   if (labels.length === 0) {
     return undefined;
   }
-  return truncateLine(labels.join(theme.fg('dim', ' · ')), width);
+  return truncateLine(
+    labels.join(theme.fg('dim', ` ${glyphs.separator} `)),
+    width,
+    glyphs,
+  );
 }
 
 export function statuslineRows(
   state: StatuslineState,
   theme: StatuslineTheme,
   width: number,
+  glyphs: Glyphs,
 ): Array<string> {
   return [
-    locationRow(state, theme, width),
-    usageRow(state, theme, width),
-    statusRow(state, theme, width),
+    locationRow(state, theme, width, glyphs),
+    usageRow(state, theme, width, glyphs),
+    statusRow(state, theme, width, glyphs),
   ].filter((row) => row !== undefined);
 }

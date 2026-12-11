@@ -1,10 +1,12 @@
 import { defineExtensionConfig } from '@devastion/config/extension';
+import { DEFAULT_COMPACTION_SETTINGS } from '@earendil-works/pi-coding-agent';
 import type {
   ExtensionAPI,
   ExtensionContext,
 } from '@earendil-works/pi-coding-agent';
 import { name, schema } from './config.ts';
 import { RepoTracker } from './git.ts';
+import { ASCII, UNICODE } from './glyphs.ts';
 import { statuslineRows } from './render.ts';
 import type { TurnTime } from './render.ts';
 import { usageReader } from './usage.ts';
@@ -17,9 +19,28 @@ function thinkingShown(
 }
 
 const TICK_MS = 1000;
+const MIN_COMPACT_AT = 10;
+const FULL_PERCENT = 100;
+
+function compactAt(
+  ctx: ExtensionContext,
+  settings: ReturnType<ExtensionAPI['getSettings']>['compaction'],
+): number | undefined {
+  const window = ctx.model?.contextWindow;
+  if (!ctx.model || !window || settings?.enabled === false) {
+    return undefined;
+  }
+  const reserve =
+    settings?.modelOverrides?.[`${ctx.model.provider}/${ctx.model.id}`]
+      ?.reserveTokens ??
+    settings?.reserveTokens ??
+    DEFAULT_COMPACTION_SETTINGS.reserveTokens;
+  const percent = ((window - reserve) / window) * FULL_PERCENT;
+  return Math.min(FULL_PERCENT, Math.max(MIN_COMPACT_AT, percent));
+}
 
 export default function extension(pi: ExtensionAPI): void {
-  defineExtensionConfig(pi, { name, schema });
+  const config = defineExtensionConfig(pi, { name, schema });
   let tracker: RepoTracker | undefined;
   let requestRender: (() => void) | undefined;
   let runStartedAt: number | undefined;
@@ -45,6 +66,8 @@ export default function extension(pi: ExtensionAPI): void {
     runStartedAt = undefined;
     lastRunMs = undefined;
   };
+
+  config.onChange(() => requestRender?.());
 
   pi.on('session_start', (_event, ctx) => {
     resetTurn();
@@ -77,12 +100,14 @@ export default function extension(pi: ExtensionAPI): void {
               model: ctx.model?.id,
               thinking: thinkingShown(ctx, pi.getThinkingLevel()),
               contextPercent: ctx.getContextUsage()?.percent,
+              compactAt: compactAt(ctx, pi.getSettings().compaction),
               usage: usage(ctx.sessionManager),
               turn: turnTime(),
               statuses: data.getExtensionStatuses(),
             },
             theme,
             width,
+            config.get().ascii ? ASCII : UNICODE,
           ),
         invalidate: () => undefined,
         dispose: () => {

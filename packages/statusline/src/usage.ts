@@ -7,6 +7,7 @@ export interface UsageTotals {
   input: number;
   output: number;
   cost: number;
+  promptCost: number;
 }
 
 interface UsageSource {
@@ -42,13 +43,18 @@ function counted(value: number | undefined): number {
 }
 
 function branchUsage(branch: ReadonlyArray<SessionEntry>): UsageTotals {
-  const totals: UsageTotals = { input: 0, output: 0, cost: 0 };
+  const totals: UsageTotals = { input: 0, output: 0, cost: 0, promptCost: 0 };
   for (const entry of branch) {
+    if (entry.type === 'message' && entry.message.role === 'user') {
+      totals.promptCost = 0;
+    }
     const usage = usageOf(entry);
     if (usage) {
       totals.input += counted(usage.input);
       totals.output += counted(usage.output);
-      totals.cost += counted(usage.cost.total);
+      const cost = counted(usage.cost.total);
+      totals.cost += cost;
+      totals.promptCost += cost;
     }
   }
   return totals;
