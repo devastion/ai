@@ -12,6 +12,7 @@ export interface ToolCallRecord {
 export interface Transcript {
   toolCalls: Array<ToolCallRecord>;
   finalText: string;
+  providerError?: string;
   usage: { input: number; output: number; totalTokens: number; cost: number };
 }
 
@@ -34,6 +35,7 @@ export function readTranscript(events: ReadonlyArray<JsonObject>): Transcript {
   const calls = new Map<string, ToolCallRecord>();
   const usage = { input: 0, output: 0, totalTokens: 0, cost: 0 };
   let finalText = '';
+  let providerError: string | undefined;
   for (const event of events) {
     if (event.type === 'tool_execution_start') {
       const id = str(event.toolCallId) ?? '';
@@ -58,6 +60,11 @@ export function readTranscript(events: ReadonlyArray<JsonObject>): Transcript {
       event.message.role === 'assistant'
     ) {
       finalText = contentText(event.message.content);
+      providerError =
+        event.message.stopReason === 'error'
+          ? (str(event.message.errorMessage) ??
+            'the provider returned an error')
+          : undefined;
       const u = event.message.usage;
       if (isJsonObject(u)) {
         usage.input += num(u.input);
@@ -67,5 +74,10 @@ export function readTranscript(events: ReadonlyArray<JsonObject>): Transcript {
       }
     }
   }
-  return { toolCalls: [...calls.values()], finalText, usage };
+  return {
+    toolCalls: [...calls.values()],
+    finalText,
+    ...(providerError !== undefined && { providerError }),
+    usage,
+  };
 }

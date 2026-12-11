@@ -301,6 +301,13 @@ export async function runEval(
     for (const check of evalCase.checks) {
       checks.push(await runCheck(check));
     }
+    if (transcript.providerError !== undefined) {
+      checks.push({
+        name: 'the provider answered',
+        pass: false,
+        detail: transcript.providerError,
+      });
+    }
     const guard =
       evalCase.variant === 'without_skill' && evalCase.skill
         ? await runCheck(skillRead(evalCase.skill, false))

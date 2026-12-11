@@ -158,7 +158,7 @@ export function summarise(
 ): Map<string, HistoryEntry> {
   const entries = new Map<string, HistoryEntry>();
   const bySkill = Map.groupBy(
-    results.filter((r) => r.skill !== undefined),
+    results.filter((r) => r.skill !== undefined && r.usage.totalTokens > 0),
     (r) => r.skill ?? '',
   );
   for (const [skill, group] of bySkill) {
