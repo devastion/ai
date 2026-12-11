@@ -739,6 +739,9 @@ importers:
       '@devastion/config':
         specifier: workspace:*
         version: link:../config
+      '@devastion/redact':
+        specifier: workspace:*
+        version: link:../redact
       '@devastion/ui':
         specifier: workspace:*
         version: link:../ui

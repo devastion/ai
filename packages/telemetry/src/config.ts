@@ -36,7 +36,7 @@ export const schema = Type.Object(
           minimum: 1,
           default: 16_384,
           description:
-            'Longest captured value in characters (one message part, one tool argument, one tool result); longer values are cut. A project file can only lower it.',
+            'Longest captured text in characters, counted per message part, per tool argument string and per tool result text part; longer text is cut. A project file can only lower it.',
         }),
       },
       {

@@ -1,4 +1,5 @@
-import type { AttributeValue, Attributes, Span } from './recorder.ts';
+import type { JsonValue } from '@devastion/config';
+import type { AttributeValue, Span } from './recorder.ts';
 
 export interface Resource {
   'service.name': string;
@@ -15,9 +16,11 @@ type AnyValue =
   | { boolValue: boolean }
   | { intValue: string }
   | { doubleValue: number }
-  | { arrayValue: { values: Array<AnyValue> } };
+  | { arrayValue: { values: Array<AnyValue> } }
+  | { kvlistValue: { values: Array<{ key: string; value: AnyValue }> } }
+  | Record<string, never>;
 
-function anyValue(key: string, value: AttributeValue): AnyValue {
+function anyValue(key: string, value: AttributeValue | JsonValue): AnyValue {
   if (typeof value === 'string') {
     return { stringValue: value };
   }
@@ -29,11 +32,17 @@ function anyValue(key: string, value: AttributeValue): AnyValue {
       ? { intValue: String(value) }
       : { doubleValue: value };
   }
-  return { arrayValue: { values: value.map((v) => ({ stringValue: v })) } };
+  if (value === null) {
+    return {};
+  }
+  if (Array.isArray(value)) {
+    return { arrayValue: { values: value.map((v) => anyValue(key, v)) } };
+  }
+  return { kvlistValue: { values: keyValues(value) } };
 }
 
 function keyValues(
-  attributes: Readonly<Attributes>,
+  attributes: Readonly<Record<string, AttributeValue | JsonValue>>,
 ): Array<{ key: string; value: AnyValue }> {
   return Object.entries(attributes).map(([key, value]) => ({
     key,

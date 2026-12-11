@@ -1,7 +1,14 @@
 import { randomBytes } from 'node:crypto';
+import type { JsonObject } from '@devastion/config';
 import type { TraceContext } from './traceparent.ts';
 
-export type AttributeValue = string | number | boolean | Array<string>;
+export type AttributeValue =
+  | string
+  | number
+  | boolean
+  | Array<string>
+  | JsonObject
+  | Array<JsonObject>;
 
 export type Attributes = Record<string, AttributeValue>;
 
@@ -170,7 +177,7 @@ export class Recorder {
     this.modelStartTime = this.now();
   }
 
-  modelResponse(response: ModelResponse): void {
+  modelResponse(response: ModelResponse, content: Attributes = {}): void {
     const { usage } = response;
     const failed = response.stopReason === 'error';
     const reasoning = usage.reasoning ?? 0;
@@ -203,7 +210,7 @@ export class Recorder {
       `chat ${response.model}`,
       'client',
       this.turn ?? this.run ?? this.session,
-      attributes,
+      { ...attributes, ...content },
       this.modelStartTime ?? this.turn?.startTime,
     );
     this.modelStartTime = undefined;
@@ -214,6 +221,7 @@ export class Recorder {
     toolCallId: string,
     toolName: string,
     parentToolCallId?: string,
+    content: Attributes = {},
   ): string {
     const parent =
       (parentToolCallId !== undefined && this.tools.get(parentToolCallId)) ||
@@ -225,17 +233,24 @@ export class Recorder {
       'gen_ai.tool.name': toolName,
       'gen_ai.tool.call.id': toolCallId,
       'gen_ai.conversation.id': this.sessionId,
+      ...content,
     });
     this.tools.set(toolCallId, span);
     return span.spanId;
   }
 
-  toolEnd(toolCallId: string, isError: boolean, durationMs?: number): void {
+  toolEnd(
+    toolCallId: string,
+    isError: boolean,
+    durationMs?: number,
+    content: Attributes = {},
+  ): void {
     const span = this.tools.get(toolCallId);
     if (!span) {
       return;
     }
     this.tools.delete(toolCallId);
+    Object.assign(span.attributes, content);
     if (durationMs !== undefined) {
       span.attributes['pi.tool.duration_ms'] = durationMs;
     }

@@ -1,8 +1,11 @@
 import { join } from 'node:path';
 import { defineExtensionConfig } from '@devastion/config/extension';
 import { scrollView } from '@devastion/ui/views';
+import { defaultRedact, MATCHER_EVENT } from '@devastion/redact/matcher';
+import type { MatcherPayload, Redact } from '@devastion/redact/matcher';
 import {
   APP_NAME,
+  convertToLlm,
   getStateDir,
   VERSION,
 } from '@earendil-works/pi-coding-agent';
@@ -10,17 +13,47 @@ import type {
   ExtensionAPI,
   ExtensionCommandContext,
   ExtensionContext,
+  MessageEndEvent,
 } from '@earendil-works/pi-coding-agent';
+import type { JsonObject } from '@devastion/config';
+import { resolveCapture } from './capture.ts';
+import type { Capture } from './capture.ts';
 import { name, schema } from './config.ts';
+import {
+  cleanArguments,
+  InputTracker,
+  systemInstructions,
+  toMessages,
+  toolResultText,
+} from './content.ts';
+import type { ContentOptions, InputDelta } from './content.ts';
 import { appendSpan, deleteOldFiles, sessionFile } from './files.ts';
 import { tightenProject } from './merge.ts';
 import { OtlpExporter, parseHeaders, tracesUrl } from './otlp.ts';
 import type { Resource } from './otlp.ts';
 import { Recorder } from './recorder.ts';
+import type { Attributes } from './recorder.ts';
 import { offLines, recordingLines, withoutQuery } from './status.ts';
 import { formatTraceparent, parseTraceparent } from './traceparent.ts';
 
 const TOOL_SPAN = 'telemetry:tool-span';
+const CAPTURE_ENV = 'OTEL_INSTRUMENTATION_GENAI_CAPTURE_CONTENT';
+
+interface PendingInput {
+  messages: Array<JsonObject>;
+  scope: InputDelta['scope'];
+  compacted: boolean;
+  system: Array<JsonObject> | undefined;
+}
+
+function isMatcherPayload(data: unknown): data is MatcherPayload {
+  return (
+    typeof data === 'object' &&
+    data !== null &&
+    'redact' in data &&
+    typeof data.redact === 'function'
+  );
+}
 
 function report(ctx: ExtensionContext, message: string): void {
   if (ctx.hasUI) {
@@ -64,6 +97,25 @@ export default function telemetry(pi: ExtensionAPI): void {
   let recorder: Recorder | undefined;
   let exporter: OtlpExporter | undefined;
   let statusLines: (() => Array<string>) | undefined;
+  let redact: Redact = defaultRedact(process.env);
+  let capture: Capture | undefined;
+  let inputs = new InputTracker();
+  let sentSystemPrompt: string | undefined;
+  let pendingInput: PendingInput | undefined;
+
+  const contentOptions = (): ContentOptions => ({
+    redact: () => redact,
+    maxLength: config.get().content.maxLength,
+  });
+  const contentRecorded = (): boolean =>
+    capture?.spans === true || capture?.events === true;
+  const spanContent = (): boolean => capture?.spans === true;
+
+  pi.events.on(MATCHER_EVENT, (data) => {
+    if (isMatcherPayload(data)) {
+      redact = data.redact;
+    }
+  });
 
   pi.on('session_start', (event, ctx) => {
     const options = config.get();
@@ -118,6 +170,10 @@ export default function telemetry(pi: ExtensionAPI): void {
       parseTraceparent(process.env.TRACEPARENT),
     );
     recorder = sessionRecorder;
+    capture = resolveCapture(options.content.capture, process.env[CAPTURE_ENV]);
+    inputs = new InputTracker();
+    sentSystemPrompt = undefined;
+    pendingInput = undefined;
     recorder.sessionStart(event.reason, ctx.sessionManager.getSessionFile());
     statusLines = () =>
       recordingLines({
@@ -166,6 +222,32 @@ export default function telemetry(pi: ExtensionAPI): void {
     });
   });
 
+  pi.on('context', (event, ctx) => {
+    if (!contentRecorded()) {
+      return;
+    }
+    const delta = inputs.next(event.messages);
+    const prompt = ctx.getSystemPrompt();
+    pendingInput = {
+      messages: toMessages(convertToLlm(delta.messages), contentOptions()),
+      scope: delta.scope,
+      compacted: delta.compacted,
+      system:
+        prompt === sentSystemPrompt
+          ? undefined
+          : systemInstructions(prompt, contentOptions()),
+    };
+    sentSystemPrompt = prompt;
+  });
+
+  pi.on('session_compact', () => {
+    inputs.reset(true);
+  });
+
+  pi.on('session_tree', () => {
+    inputs.reset(false);
+  });
+
   pi.on('message_start', (event) => {
     if (event.message.role === 'assistant') {
       recorder?.modelStart();
@@ -174,18 +256,51 @@ export default function telemetry(pi: ExtensionAPI): void {
 
   pi.on('message_end', (event) => {
     if (event.message.role === 'assistant') {
-      recorder?.modelResponse(event.message);
+      recorder?.modelResponse(event.message, chatContent(event.message));
     }
   });
+
+  function chatContent(message: MessageEndEvent['message']): Attributes {
+    const input = pendingInput;
+    pendingInput = undefined;
+    if (input === undefined) {
+      return {};
+    }
+    inputs.recordOutput();
+    if (!spanContent()) {
+      return {};
+    }
+    return {
+      'gen_ai.input.messages': input.messages,
+      'gen_ai.output.messages': toMessages(
+        convertToLlm([message]),
+        contentOptions(),
+      ),
+      'pi.input.messages.scope': input.scope,
+      ...(input.system !== undefined && {
+        'gen_ai.system_instructions': input.system,
+      }),
+      ...(input.compacted && { 'gen_ai.conversation.compacted': true }),
+    };
+  }
 
   pi.on('tool_execution_start', (event) => {
     if (!recorder) {
       return;
     }
+    const content: Attributes = spanContent()
+      ? {
+          'gen_ai.tool.call.arguments': cleanArguments(
+            event.args,
+            contentOptions(),
+          ),
+        }
+      : {};
     const spanId = recorder.toolStart(
       event.toolCallId,
       event.toolName,
       event.parentToolCallId,
+      content,
     );
     pi.events.emit(TOOL_SPAN, {
       toolCallId: event.toolCallId,
@@ -194,7 +309,15 @@ export default function telemetry(pi: ExtensionAPI): void {
   });
 
   pi.on('tool_execution_end', (event) => {
-    recorder?.toolEnd(event.toolCallId, event.isError, event.durationMs);
+    const result = spanContent()
+      ? toolResultText(event.result, contentOptions())
+      : undefined;
+    recorder?.toolEnd(
+      event.toolCallId,
+      event.isError,
+      event.durationMs,
+      result === undefined ? {} : { 'gen_ai.tool.call.result': result },
+    );
   });
 
   pi.on('session_shutdown', async (event) => {

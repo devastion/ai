@@ -7,7 +7,14 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vite-plus/test';
 import { createEventBus } from '@earendil-works/pi-coding-agent';
 import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
 import type { TelemetryOptions } from '../src/config.ts';
@@ -23,6 +30,7 @@ import {
 import { Recorder } from '../src/recorder.ts';
 import type { ModelResponse, Span } from '../src/recorder.ts';
 import { parseTraceparent } from '../src/traceparent.ts';
+import { MATCHER_EVENT, configuredRedact } from '@devastion/redact/matcher';
 import type { TraceContext } from '../src/traceparent.ts';
 
 const fixture = vi.hoisted(() => ({
@@ -220,6 +228,57 @@ describe('Recorder', () => {
 });
 
 describe('OTLP encoding', () => {
+  it('encodes structured attributes as OTLP kvlist and array values', () => {
+    const chat = byName(recordTurn(), 'chat claude-test');
+    const [resourceSpans] = encodeTraces(
+      [
+        {
+          ...chat,
+          attributes: {
+            'gen_ai.input.messages': [{ role: 'user', parts: [] }],
+            'pi.test.object': { a: 1, b: [true, null] },
+          },
+        },
+      ],
+      { 'service.name': 'agent', 'service.version': '1.0.0' },
+      'agent/telemetry',
+    ).resourceSpans;
+    const attributes = resourceSpans?.scopeSpans[0]?.spans[0]?.attributes ?? [];
+    expect(attributes).toEqual([
+      {
+        key: 'gen_ai.input.messages',
+        value: {
+          arrayValue: {
+            values: [
+              {
+                kvlistValue: {
+                  values: [
+                    { key: 'role', value: { stringValue: 'user' } },
+                    { key: 'parts', value: { arrayValue: { values: [] } } },
+                  ],
+                },
+              },
+            ],
+          },
+        },
+      },
+      {
+        key: 'pi.test.object',
+        value: {
+          kvlistValue: {
+            values: [
+              { key: 'a', value: { intValue: '1' } },
+              {
+                key: 'b',
+                value: { arrayValue: { values: [{ boolValue: true }, {}] } },
+              },
+            ],
+          },
+        },
+      },
+    ]);
+  });
+
   it('encodes spans as OTLP/JSON', () => {
     const chat = byName(recordTurn(), 'chat claude-test');
     const body = encodeTraces(
@@ -475,8 +534,14 @@ interface HookEvent {
   isError?: boolean;
   turnIndex?: number;
   outcome?: string;
-  message?: { role: string } & Partial<ModelResponse>;
+  message?: {
+    role: string;
+    content?: unknown;
+    timestamp?: number;
+  } & Partial<ModelResponse>;
   messages?: Array<unknown>;
+  args?: unknown;
+  result?: unknown;
   messageEntryId?: string;
   toolResults?: Array<unknown>;
   toolResultEntryIds?: Array<string>;
@@ -485,6 +550,7 @@ interface HookEvent {
 interface FakeCtx {
   hasUI: boolean;
   sessionManager: { getSessionId(): string; getSessionFile(): string };
+  getSystemPrompt(): string;
 }
 
 type Handler = (
@@ -525,6 +591,7 @@ interface Session {
   fire(type: string, payload?: HookEvent): Promise<void>;
   showTelemetry(): Promise<string>;
   published: Array<unknown>;
+  emit(channel: string, data: unknown): void;
 }
 
 async function startSession(): Promise<Session> {
@@ -553,6 +620,7 @@ async function startSession(): Promise<Session> {
       getSessionId: () => 'session-1',
       getSessionFile: () => '/sessions/session-1.jsonl',
     },
+    getSystemPrompt: () => 'You are a test agent.',
   };
   const fire = async (type: string, payload: HookEvent = {}) =>
     handlers.get(type)?.({ type, ...payload }, ctx);
@@ -572,7 +640,12 @@ async function startSession(): Promise<Session> {
     return written.join('');
   };
   await fire('session_start', { reason: 'startup' });
-  return { fire, showTelemetry, published };
+  return {
+    fire,
+    showTelemetry,
+    published,
+    emit: (channel, data) => events.emit(channel, data),
+  };
 }
 
 async function runToolCall(): Promise<Array<unknown>> {
@@ -742,5 +815,234 @@ describe('/telemetry', () => {
     await session.fire('session_shutdown', { reason: 'quit' });
 
     expect(output.split('\n')).toContain('Export    off');
+  });
+});
+
+const TOOL_TEXT = 'file body';
+
+function userMessage(content: unknown) {
+  return { role: 'user', content, timestamp: 1 };
+}
+
+function assistantMessage(timestamp: number, content: Array<unknown>) {
+  return { role: 'assistant', timestamp, content, ...RESPONSE };
+}
+
+async function runCalls(
+  session: Session,
+  user: unknown,
+  toolText = TOOL_TEXT,
+): Promise<void> {
+  const { fire } = session;
+  const first = assistantMessage(2, [
+    { type: 'text', text: 'reading' },
+    {
+      type: 'toolCall',
+      id: 'call-1',
+      name: 'read',
+      arguments: { path: 'a.txt' },
+    },
+  ]);
+  const toolResult = {
+    role: 'toolResult',
+    toolCallId: 'call-1',
+    toolName: 'read',
+    content: [{ type: 'text', text: toolText }],
+    isError: false,
+    timestamp: 3,
+  };
+  await fire('agent_start');
+  await fire('turn_start', { turnIndex: 0 });
+  await fire('context', { messages: [user] });
+  await fire('message_start', { message: { role: 'assistant' } });
+  await fire('message_end', { message: first });
+  await fire('tool_execution_start', {
+    toolCallId: 'call-1',
+    toolName: 'read',
+    args: { path: 'a.txt' },
+  });
+  await fire('tool_execution_end', {
+    toolCallId: 'call-1',
+    toolName: 'read',
+    isError: false,
+    result: { content: toolResult.content },
+  });
+  await fire('context', { messages: [user, first, toolResult] });
+  await fire('message_start', { message: { role: 'assistant' } });
+  await fire('message_end', {
+    message: assistantMessage(4, [{ type: 'text', text: 'done' }]),
+  });
+  await fire('turn_end', {
+    outcome: 'completed',
+    messageEntryId: 'e-2',
+    toolResults: [],
+    toolResultEntryIds: [],
+  });
+  await fire('agent_end', { messages: [] });
+  await fire('session_shutdown', { reason: 'quit' });
+}
+
+describe('content capture', () => {
+  beforeEach(() => {
+    vi.stubEnv('OTEL_INSTRUMENTATION_GENAI_CAPTURE_CONTENT', '');
+  });
+
+  afterEach(async () => {
+    await rm(fixture.stateDir, { recursive: true, force: true });
+    fixture.options.content = { capture: '', maxLength: 16_384 };
+    vi.unstubAllEnvs();
+  });
+
+  it('records no content without opt-in', async () => {
+    const session = await startSession();
+    await runCalls(session, userMessage('read a.txt'));
+    const spans = await writtenSpans();
+    const contentKeys = spans.flatMap((span) =>
+      Object.keys(span.attributes).filter((key) =>
+        /^(gen_ai\.input|gen_ai\.output|gen_ai\.system_instructions|gen_ai\.tool\.call\.(arguments|result))/.test(
+          key,
+        ),
+      ),
+    );
+    expect(contentKeys).toEqual([]);
+  });
+
+  it('records delta input, output and tool content on spans under SPAN_ONLY', async () => {
+    fixture.options.content = { capture: 'SPAN_ONLY', maxLength: 16_384 };
+    const session = await startSession();
+    await runCalls(session, userMessage('read a.txt'));
+    const spans = await writtenSpans();
+    const [first, second] = spans.filter(
+      (span) => span.name === 'chat claude-test',
+    );
+    expect(first?.attributes).toMatchObject({
+      'pi.input.messages.scope': 'full',
+      'gen_ai.input.messages': [
+        { role: 'user', parts: [{ type: 'text', content: 'read a.txt' }] },
+      ],
+      'gen_ai.output.messages': [
+        {
+          role: 'assistant',
+          parts: [
+            { type: 'text', content: 'reading' },
+            {
+              type: 'tool_call',
+              id: 'call-1',
+              name: 'read',
+              arguments: { path: 'a.txt' },
+            },
+          ],
+        },
+      ],
+      'gen_ai.system_instructions': [
+        { type: 'text', content: 'You are a test agent.' },
+      ],
+    });
+    expect(second?.attributes).toMatchObject({
+      'pi.input.messages.scope': 'since_previous',
+      'gen_ai.input.messages': [
+        {
+          role: 'tool',
+          parts: [
+            {
+              type: 'tool_call_response',
+              id: 'call-1',
+              response: TOOL_TEXT,
+            },
+          ],
+        },
+      ],
+    });
+    expect(second?.attributes).not.toHaveProperty('gen_ai.system_instructions');
+    expect(
+      spans.find((span) => span.name === 'execute_tool read')?.attributes,
+    ).toMatchObject({
+      'gen_ai.tool.call.arguments': { path: 'a.txt' },
+      'gen_ai.tool.call.result': TOOL_TEXT,
+    });
+  });
+
+  it('records an empty delta for a call with no new messages', async () => {
+    fixture.options.content = { capture: 'SPAN_ONLY', maxLength: 16_384 };
+    const session = await startSession();
+    const user = userMessage('hello');
+    const reply = assistantMessage(2, [{ type: 'text', text: 'hi' }]);
+    await session.fire('agent_start');
+    await session.fire('turn_start', { turnIndex: 0 });
+    await session.fire('context', { messages: [user] });
+    await session.fire('message_end', { message: reply });
+    await session.fire('context', { messages: [user, reply] });
+    await session.fire('message_end', {
+      message: assistantMessage(3, [{ type: 'text', text: 'again' }]),
+    });
+    await session.fire('turn_end', {
+      outcome: 'completed',
+      messageEntryId: 'e-2',
+      toolResults: [],
+      toolResultEntryIds: [],
+    });
+    await session.fire('agent_end', { messages: [] });
+    await session.fire('session_shutdown', { reason: 'quit' });
+    const [, second] = (await writtenSpans()).filter(
+      (span) => span.name === 'chat claude-test',
+    );
+    expect(second?.attributes).toMatchObject({
+      'pi.input.messages.scope': 'since_previous',
+      'gen_ai.input.messages': [],
+    });
+  });
+
+  it('redacts captured content with the configured matcher, else the fallback', async () => {
+    fixture.options.content = { capture: 'SPAN_ONLY', maxLength: 16_384 };
+    const token = `ghp_${'a'.repeat(36)}`;
+    const fallback = await startSession();
+    await runCalls(fallback, userMessage(`token ${token}`));
+    const fallbackPrompt = (await writtenSpans()).find(
+      (span) => span.name === 'chat claude-test',
+    )?.attributes['gen_ai.input.messages'];
+    expect(JSON.stringify(fallbackPrompt)).toContain('[REDACTED:GitHub token]');
+    expect(JSON.stringify(fallbackPrompt)).not.toContain(token);
+
+    const configured = await startSession();
+    configured.emit(MATCHER_EVENT, {
+      redact: configuredRedact(
+        [{ kind: 'ticket', pattern: String.raw`TCK-\d+` }],
+        {},
+      ).redact,
+    });
+    await runCalls(configured, userMessage('read a.txt'), 'TCK-7 done');
+    const result = (await writtenSpans()).find(
+      (span) => span.name === 'execute_tool read',
+    )?.attributes['gen_ai.tool.call.result'];
+    expect(result).toBe('[REDACTED:ticket] done');
+  });
+
+  it('caps long values and replaces images', async () => {
+    fixture.options.content = { capture: 'SPAN_ONLY', maxLength: 10 };
+    const session = await startSession();
+    await runCalls(
+      session,
+      userMessage([
+        { type: 'text', text: 'hi' },
+        { type: 'image', data: 'AAAA', mimeType: 'image/png' },
+      ]),
+      'abcdefghijklmnopqrstuvwxy',
+    );
+    const spans = await writtenSpans();
+    const [first] = spans.filter((span) => span.name === 'chat claude-test');
+    expect(first?.attributes['gen_ai.input.messages']).toEqual([
+      {
+        role: 'user',
+        parts: [
+          { type: 'text', content: 'hi' },
+          { type: 'text', content: '[image image/png]' },
+        ],
+      },
+    ]);
+    expect(
+      spans.find((span) => span.name === 'execute_tool read')?.attributes[
+        'gen_ai.tool.call.result'
+      ],
+    ).toBe('abcdefghij…[truncated 15 chars]');
   });
 });

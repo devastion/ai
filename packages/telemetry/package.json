@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@devastion/config": "workspace:*",
+    "@devastion/redact": "workspace:*",
     "@devastion/ui": "workspace:*"
   },
   "devDependencies": {
