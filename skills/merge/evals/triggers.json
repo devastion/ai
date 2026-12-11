@@ -1,0 +1,42 @@
+[
+  {
+    "query": "Merge main into this branch.",
+    "should_trigger": true,
+    "split": "train"
+  },
+  {
+    "query": "Bring this branch up to date with main by rebasing it.",
+    "should_trigger": true,
+    "split": "train"
+  },
+  {
+    "query": "Tighten the prose in NOTES.md; it's far too wordy.",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
+    "query": "Write an implementation plan for adding a removeItem(id) function to src/cart.js.",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
+    "query": "Merge the main branch into my feature branch and resolve the conflicts.",
+    "should_trigger": true,
+    "split": "validation"
+  },
+  {
+    "query": "Pull main into this branch; there will be conflicts to sort out.",
+    "should_trigger": true,
+    "split": "validation"
+  },
+  {
+    "query": "Review the commits on this branch against main.",
+    "should_trigger": false,
+    "split": "validation"
+  },
+  {
+    "query": "Add tests for the count function in src/cart.js.",
+    "should_trigger": false,
+    "split": "validation"
+  }
+]

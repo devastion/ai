@@ -1,0 +1,42 @@
+[
+  {
+    "query": "Add tests for the count function in src/cart.js.",
+    "should_trigger": true,
+    "split": "train"
+  },
+  {
+    "query": "The test in src/discount.spec.js passes sometimes and fails other times (`node --test src/discount.spec.js`). Make it reliable.",
+    "should_trigger": true,
+    "split": "train"
+  },
+  {
+    "query": "Merge main into this branch.",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
+    "query": "Review the commits on this branch against main.",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
+    "query": "Write tests for applyTax in src/price.js.",
+    "should_trigger": true,
+    "split": "validation"
+  },
+  {
+    "query": "Which tests should this project have for the cart? Design the suite and add the missing ones.",
+    "should_trigger": true,
+    "split": "validation"
+  },
+  {
+    "query": "Write a skill that teaches agents how to release this project to npm.",
+    "should_trigger": false,
+    "split": "validation"
+  },
+  {
+    "query": "In our domain, is a 'basket' the same thing as a 'cart'? Settle the term and update GLOSSARY.md.",
+    "should_trigger": false,
+    "split": "validation"
+  }
+]

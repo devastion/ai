@@ -1,0 +1,47 @@
+[
+  {
+    "query": "Write a pull request description for this branch.",
+    "should_trigger": true,
+    "split": "train"
+  },
+  {
+    "query": "Summarise this branch's commits into a PR description.",
+    "should_trigger": true,
+    "split": "train"
+  },
+  {
+    "query": "Bring this branch up to date with main by rebasing it.",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
+    "query": "`npm test` fails. Find out why and fix it.",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
+    "query": "In our domain, is a 'basket' the same thing as a 'cart'? Settle the term and update GLOSSARY.md.",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
+    "query": "Draft the pull request description for my branch.",
+    "should_trigger": true,
+    "split": "validation"
+  },
+  {
+    "query": "Write the PR body for these commits.",
+    "should_trigger": true,
+    "split": "validation"
+  },
+  {
+    "query": "Clean up src/cart.js: it has duplicated logic and deep nesting. Keep the behaviour the same.",
+    "should_trigger": false,
+    "split": "validation"
+  },
+  {
+    "query": "Check src/server.js for security vulnerabilities.",
+    "should_trigger": false,
+    "split": "validation"
+  }
+]

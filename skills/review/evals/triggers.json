@@ -1,0 +1,47 @@
+[
+  {
+    "query": "Review the commits on this branch against main.",
+    "should_trigger": true,
+    "split": "train"
+  },
+  {
+    "query": "What do you think of the code quality of src/cart.js? Just give me feedback, don't change it.",
+    "should_trigger": true,
+    "split": "train"
+  },
+  {
+    "query": "Review src/server.js for injection and other vulnerabilities.",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
+    "query": "`npm test` fails. Find out why and fix it.",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
+    "query": "In our domain, is a 'basket' the same thing as a 'cart'? Settle the term and update GLOSSARY.md.",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
+    "query": "Look over my changes on this branch and tell me what is wrong with them.",
+    "should_trigger": true,
+    "split": "validation"
+  },
+  {
+    "query": "Do a code review of the last commit.",
+    "should_trigger": true,
+    "split": "validation"
+  },
+  {
+    "query": "Write an implementation plan for adding a removeItem(id) function to src/cart.js.",
+    "should_trigger": false,
+    "split": "validation"
+  },
+  {
+    "query": "Research how Node.js's built-in test runner handles test timeouts and save what you find.",
+    "should_trigger": false,
+    "split": "validation"
+  }
+]

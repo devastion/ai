@@ -1,0 +1,47 @@
+[
+  {
+    "query": "We agreed on discount codes: percentage only, one per cart, each with an expiry date. Write the spec with requirements, edge cases and acceptance criteria.",
+    "should_trigger": true,
+    "split": "train"
+  },
+  {
+    "query": "The design for discount codes is settled: percentage only, one per cart, expiry date. Now pin down exactly what it must do, including the edge cases.",
+    "should_trigger": true,
+    "split": "train"
+  },
+  {
+    "query": "The discount code spec is done: percentage only, one per cart, expiry date. Break it into the steps to build it.",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
+    "query": "Check src/server.js for security vulnerabilities.",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
+    "query": "Commit my staged changes.",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
+    "query": "The save-cart design is agreed. Write down the requirements, failure modes and acceptance criteria for it.",
+    "should_trigger": true,
+    "split": "validation"
+  },
+  {
+    "query": "Specify what the checkout total rounding must do, with edge cases and testable acceptance criteria.",
+    "should_trigger": true,
+    "split": "validation"
+  },
+  {
+    "query": "Merge main into this branch.",
+    "should_trigger": false,
+    "split": "validation"
+  },
+  {
+    "query": "Review the commits on this branch against main.",
+    "should_trigger": false,
+    "split": "validation"
+  }
+]

@@ -49,6 +49,11 @@ const WORKERS: Array<[string, string]> = [
 ];
 const UNPATCHED = join(PI, 'dist/bundle') + sep;
 
+function isSkillEvals(source: string): boolean {
+  const parts = relative(join(ROOT, 'skills'), source).split(sep);
+  return parts.length === 2 && parts[1] === 'evals';
+}
+
 function atLeast(version: string, min: string): boolean {
   const [a = 0, b = 0, c = 0] = version.split('.').map(Number);
   const [x = 0, y = 0, z = 0] = min.split('.').map(Number);
@@ -265,7 +270,10 @@ async function main(): Promise<void> {
     checkInputs(metafile);
     copyAssets(out);
     for (const dir of BUNDLED_RESOURCES) {
-      cpSync(join(ROOT, dir), join(out, dir), { recursive: true });
+      cpSync(join(ROOT, dir), join(out, dir), {
+        recursive: true,
+        filter: (source) => !isSkillEvals(source),
+      });
     }
 
     step(`${name}: branding, defaults and schema`);

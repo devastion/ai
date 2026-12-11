@@ -1,0 +1,42 @@
+[
+  {
+    "query": "Commit my staged changes.",
+    "should_trigger": true,
+    "split": "train"
+  },
+  {
+    "query": "Commit what I have staged.",
+    "should_trigger": true,
+    "split": "train"
+  },
+  {
+    "query": "Summarise this branch's commits into a PR description.",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
+    "query": "In our domain, is a 'basket' the same thing as a 'cart'? Settle the term and update GLOSSARY.md.",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
+    "query": "Clean up src/cart.js: it has duplicated logic and deep nesting. Keep the behaviour the same.",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
+    "query": "Make a commit from my staged changes with a good message.",
+    "should_trigger": true,
+    "split": "validation"
+  },
+  {
+    "query": "Check src/server.js for security vulnerabilities.",
+    "should_trigger": false,
+    "split": "validation"
+  },
+  {
+    "query": "Write a CONTRIBUTING.md guide that explains how to set up and test this project.",
+    "should_trigger": false,
+    "split": "validation"
+  }
+]

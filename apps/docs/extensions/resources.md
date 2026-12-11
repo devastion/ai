@@ -11,7 +11,7 @@ root. Compiled into the agents that list `resources` in `apps/agents/agent.confi
   their scripts with `bash` from the user's repository, so the files need no executable bit.
 - Checks: `vp run check:resources` validates the frontmatter and links; `scripts/verify-bin.ts` checks that every
   bundled skill and prompt template loads and that no template is shadowed by an extension command. Review rules for
-  new skills and templates (one **Trigger** each, a routing eval for a near miss): `CODING_STANDARDS.md`.
+  new skills and templates (one **Trigger** each, a negative trigger query for a near miss): `CODING_STANDARDS.md`.
 - Options: none (`src/config.ts`, key `resources`).
 
 <!--@include: ../.vitepress/options/resources.md-->

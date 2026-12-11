@@ -1,0 +1,37 @@
+[
+  {
+    "query": "Research how Node.js's built-in test runner handles test timeouts and save what you find.",
+    "should_trigger": true,
+    "split": "train"
+  },
+  {
+    "query": "Look up how npm handles the provenance field and write up your findings with sources.",
+    "should_trigger": true,
+    "split": "train"
+  },
+  {
+    "query": "I'm thinking about adding discount codes to the cart. Help me work out how they should behave before we build anything.",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
+    "query": "Should we store carts in SQLite or in Redis? Compare the options and recommend one.",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
+    "query": "Investigate what the Node.js docs say about the fs.cp API and save a summary.",
+    "should_trigger": true,
+    "split": "validation"
+  },
+  {
+    "query": "Write an implementation plan for adding a removeItem(id) function to src/cart.js.",
+    "should_trigger": false,
+    "split": "validation"
+  },
+  {
+    "query": "Review the commits on this branch against main.",
+    "should_trigger": false,
+    "split": "validation"
+  }
+]

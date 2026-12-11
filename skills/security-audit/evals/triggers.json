@@ -1,0 +1,42 @@
+[
+  {
+    "query": "Check src/server.js for security vulnerabilities.",
+    "should_trigger": true,
+    "split": "train"
+  },
+  {
+    "query": "Review src/server.js for injection and other vulnerabilities.",
+    "should_trigger": true,
+    "split": "train"
+  },
+  {
+    "query": "We agreed on discount codes: percentage only, one per cart, each with an expiry date. Write the spec with requirements, edge cases and acceptance criteria.",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
+    "query": "Write a skill that teaches agents how to release this project to npm.",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
+    "query": "Audit this repository for security problems such as injection and unsafe input handling.",
+    "should_trigger": true,
+    "split": "validation"
+  },
+  {
+    "query": "Is there anything exploitable in src/server.js?",
+    "should_trigger": true,
+    "split": "validation"
+  },
+  {
+    "query": "`npm test` fails. Find out why and fix it.",
+    "should_trigger": false,
+    "split": "validation"
+  },
+  {
+    "query": "In our domain, is a 'basket' the same thing as a 'cart'? Settle the term and update GLOSSARY.md.",
+    "should_trigger": false,
+    "split": "validation"
+  }
+]

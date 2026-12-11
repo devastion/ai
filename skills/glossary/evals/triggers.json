@@ -1,0 +1,42 @@
+[
+  {
+    "query": "In our domain, is a 'basket' the same thing as a 'cart'? Settle the term and update GLOSSARY.md.",
+    "should_trigger": true,
+    "split": "train"
+  },
+  {
+    "query": "Add the term 'line item' to our glossary and define it.",
+    "should_trigger": true,
+    "split": "train"
+  },
+  {
+    "query": "I'm thinking about adding discount codes to the cart. Help me work out how they should behave before we build anything.",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
+    "query": "Should we store carts in SQLite or in Redis? Compare the options and recommend one.",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
+    "query": "What does 'line item' mean in this project? Define it and add it to the glossary.",
+    "should_trigger": true,
+    "split": "validation"
+  },
+  {
+    "query": "We use 'order' and 'purchase' interchangeably. Pick one term and record it in GLOSSARY.md.",
+    "should_trigger": true,
+    "split": "validation"
+  },
+  {
+    "query": "Write an implementation plan for adding a removeItem(id) function to src/cart.js.",
+    "should_trigger": false,
+    "split": "validation"
+  },
+  {
+    "query": "Review the commits on this branch against main.",
+    "should_trigger": false,
+    "split": "validation"
+  }
+]

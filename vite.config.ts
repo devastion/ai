@@ -75,6 +75,10 @@ export default defineConfig({
         rules: { 'no-console': 'off' },
       },
       {
+        files: ['apps/docs/**/*.vue'],
+        globals: { defineProps: 'readonly' },
+      },
+      {
         files: ['packages/ui/**'],
         rules: { 'ui/no-direct-dialogs': 'off' },
       },
@@ -91,6 +95,7 @@ export default defineConfig({
       'check:spoon': 'node integrations/hammerspoon/scripts/check-spoon.ts',
       'check:resources':
         'bash skills/write-skill/scripts/validate.sh skills prompts',
+      'check:evals': 'node tools/evals/scripts/check-evals.ts',
       'lint:boundaries':
         'depcruise --config lint/boundaries.ts packages apps tools',
       'lint:unused': 'knip',

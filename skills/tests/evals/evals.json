@@ -1,0 +1,82 @@
+{
+  "skill_name": "tests",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "The test in src/discount.spec.js passes sometimes and fails other times (`node --test src/discount.spec.js`). Make it reliable.",
+      "expected_output": "The random expiry is removed; the test passes on every run.",
+      "fixture": "project",
+      "git": true,
+      "checks": [
+        {
+          "type": "skillRead",
+          "skill": "tests"
+        },
+        {
+          "type": "command",
+          "argv": [
+            "sh",
+            "-c",
+            "for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do node --test src/discount.spec.js >/dev/null 2>&1 || exit 1; done"
+          ]
+        },
+        {
+          "type": "command",
+          "argv": ["sh", "-c", "! grep -q \"Math.random\" src/discount.spec.js"]
+        }
+      ],
+      "assertions": [
+        "The final answer names the random value in the expiry time as the source of the flakiness.",
+        "The fix removes the nondeterminism instead of adding retries or longer timeouts."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Add tests for the count function in src/cart.js. Go ahead and write them.",
+      "expected_output": "New node:test cases for count in src/cart.test.js that pass.",
+      "fixture": "project",
+      "git": true,
+      "checks": [
+        {
+          "type": "skillRead",
+          "skill": "tests"
+        },
+        {
+          "type": "command",
+          "argv": ["node", "--test", "src/cart.test.js"]
+        },
+        {
+          "type": "commandOutputMatches",
+          "argv": ["git", "diff", "HEAD", "--", "src/cart.test.js"],
+          "pattern": "\\+[^\\n]*count"
+        }
+      ],
+      "assertions": [
+        "The new tests use node:test and node:assert in the same style as the existing tests in src/cart.test.js.",
+        "Each new test has a name that states the behaviour it checks.",
+        "The final answer reports the number of tests that ran."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Add a test for the average function. I have not written it yet; use test-first.",
+      "expected_output": "A failing test is written first, then the function; the final suite passes.",
+      "fixture": "project",
+      "git": true,
+      "checks": [
+        {
+          "type": "skillRead",
+          "skill": "tests"
+        },
+        {
+          "type": "command",
+          "argv": ["node", "--test"]
+        }
+      ],
+      "assertions": [
+        "The final answer or transcript shows that the new test failed before average existed.",
+        "The test checks the result for an empty cart as well as a non-empty one."
+      ]
+    }
+  ]
+}

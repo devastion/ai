@@ -1,0 +1,42 @@
+[
+  {
+    "query": "Tighten the prose in NOTES.md; it's far too wordy.",
+    "should_trigger": true,
+    "split": "train"
+  },
+  {
+    "query": "Rewrite NOTES.md so it's clearer and shorter.",
+    "should_trigger": true,
+    "split": "train"
+  },
+  {
+    "query": "Write an implementation plan for adding a removeItem(id) function to src/cart.js.",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
+    "query": "Review the commits on this branch against main.",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
+    "query": "Edit this paragraph in NOTES.md for clarity without changing my voice.",
+    "should_trigger": true,
+    "split": "validation"
+  },
+  {
+    "query": "Make the writing in NOTES.md plainer and shorter.",
+    "should_trigger": true,
+    "split": "validation"
+  },
+  {
+    "query": "Add tests for the count function in src/cart.js.",
+    "should_trigger": false,
+    "split": "validation"
+  },
+  {
+    "query": "`npm test` fails. Find out why and fix it.",
+    "should_trigger": false,
+    "split": "validation"
+  }
+]

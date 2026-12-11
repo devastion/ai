@@ -30,11 +30,12 @@ heading in a finding.
 
 - Tests assert behaviour through the public interface; a test that was edited to pass needs the reason in the diff.
 - Eval checks are deterministic (workspace state, tool calls, exit codes); a check on the model's wording matches a
-  pattern loose enough for any correct answer.
+  pattern loose enough for any correct answer. What a check cannot decide goes in an assertion, which states one
+  observable fact the judge can quote evidence for.
 
 ## Skills and prompt templates
 
-- A new skill or template claims a trigger no existing one claims; a near miss with a neighbour gets a routing eval.
+- A new skill or template claims a trigger no existing one claims; a near miss with a neighbour becomes a negative query in the neighbour's `triggers.json`, and every skill carries its own `evals/`.
 - A description says what the resource does, then when it applies; the body is steps with checkable completion
   criteria, with optional material behind a pointer in `references/`, `templates/` or `scripts/`.
 - Comments and instructions explain constraints and reasons, not what the next line already says.

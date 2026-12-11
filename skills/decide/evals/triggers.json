@@ -1,0 +1,42 @@
+[
+  {
+    "query": "Should we store carts in SQLite or in Redis? Compare the options and recommend one.",
+    "should_trigger": true,
+    "split": "train"
+  },
+  {
+    "query": "We need a job queue. BullMQ or a Postgres-backed queue: which should we use?",
+    "should_trigger": true,
+    "split": "train"
+  },
+  {
+    "query": "Review the commits on this branch against main.",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
+    "query": "Write a skill that teaches agents how to release this project to npm.",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
+    "query": "Jest or the built-in node:test runner for this project? Weigh the options and pick one.",
+    "should_trigger": true,
+    "split": "validation"
+  },
+  {
+    "query": "We can build the price engine in-house or buy a pricing API. Which should we choose?",
+    "should_trigger": true,
+    "split": "validation"
+  },
+  {
+    "query": "In our domain, is a 'basket' the same thing as a 'cart'? Settle the term and update GLOSSARY.md.",
+    "should_trigger": false,
+    "split": "validation"
+  },
+  {
+    "query": "Research how Node.js's built-in test runner handles test timeouts and save what you find.",
+    "should_trigger": false,
+    "split": "validation"
+  }
+]

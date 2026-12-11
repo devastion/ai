@@ -1,0 +1,37 @@
+[
+  {
+    "query": "I've just added clear() to src/cart.js. Before we call it done, go over that change and take out anything it doesn't need.",
+    "should_trigger": true,
+    "split": "train"
+  },
+  {
+    "query": "I just finished a feature; clean up anything unneeded the change left behind.",
+    "should_trigger": true,
+    "split": "train"
+  },
+  {
+    "query": "Check src/server.js for security vulnerabilities.",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
+    "query": "Commit my staged changes.",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
+    "query": "Remove the dead code and leftover comments my last change introduced.",
+    "should_trigger": true,
+    "split": "validation"
+  },
+  {
+    "query": "Merge main into this branch.",
+    "should_trigger": false,
+    "split": "validation"
+  },
+  {
+    "query": "Review the commits on this branch against main.",
+    "should_trigger": false,
+    "split": "validation"
+  }
+]

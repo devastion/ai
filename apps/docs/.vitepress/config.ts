@@ -110,6 +110,7 @@ export default defineConfig({
           { text: 'UI kit', link: '/development/ui' },
           { text: 'Fork patches', link: '/development/fork-patches' },
           { text: 'Evals', link: '/development/evals' },
+          { text: 'Skill evals', link: '/development/skill-evals' },
         ],
       },
     ],

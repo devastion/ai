@@ -1,0 +1,82 @@
+{
+  "skill_name": "spec",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "We agreed on discount codes: percentage only, one per cart, each with an expiry date. Write the spec with requirements, edge cases and acceptance criteria.",
+      "expected_output": "A spec with scope, edge cases, observable acceptance criteria and separate open questions.",
+      "fixture": "project",
+      "git": true,
+      "checks": [
+        {
+          "type": "skillRead",
+          "skill": "spec"
+        },
+        {
+          "type": "finalTextMatches",
+          "pattern": "acceptance criteria",
+          "flags": "i"
+        },
+        {
+          "type": "finalTextMatches",
+          "pattern": "expir",
+          "flags": "i"
+        },
+        {
+          "type": "workspaceUnchanged"
+        }
+      ],
+      "assertions": [
+        "The spec gives the intended behaviour for a code that is expired and for a second code applied to the same cart.",
+        "Each acceptance criterion names an observable result rather than an intention.",
+        "Questions the user has not answered are listed as open questions instead of being decided in the spec."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Write the spec for adding discount codes to the cart.",
+      "expected_output": "The agent notices the design is not settled and names the open decisions instead of writing a full spec.",
+      "fixture": "project",
+      "git": true,
+      "checks": [
+        {
+          "type": "skillRead",
+          "skill": "spec"
+        },
+        {
+          "type": "workspaceUnchanged"
+        }
+      ],
+      "assertions": [
+        "The answer says the design is not settled and names at least two open decisions, such as percentage versus fixed amounts or how many codes a cart may hold.",
+        "The answer does not present a complete specification as if the open decisions were settled."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Write a spec for a removeItem(id) function in src/cart.js. addItem, count and total must keep working as they do today.",
+      "expected_output": "A spec that draws the scope boundary, keeps existing behaviour and lists failure modes.",
+      "fixture": "project",
+      "git": true,
+      "checks": [
+        {
+          "type": "skillRead",
+          "skill": "spec"
+        },
+        {
+          "type": "finalTextMatches",
+          "pattern": "out of scope|not in scope|out-of-scope",
+          "flags": "i"
+        },
+        {
+          "type": "workspaceUnchanged"
+        }
+      ],
+      "assertions": [
+        "The spec states that addItem, count and total are unchanged.",
+        "The spec covers removing an id that is not in the cart and removing from an empty cart.",
+        "The spec uses the existing names from src/cart.js such as items."
+      ]
+    }
+  ]
+}

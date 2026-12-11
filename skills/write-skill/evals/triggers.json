@@ -1,0 +1,42 @@
+[
+  {
+    "query": "Write a skill that teaches agents how to release this project to npm.",
+    "should_trigger": true,
+    "split": "train"
+  },
+  {
+    "query": "Write an AGENTS.md for this repository.",
+    "should_trigger": true,
+    "split": "train"
+  },
+  {
+    "query": "Add tests for the count function in src/cart.js.",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
+    "query": "`npm test` fails. Find out why and fix it.",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
+    "query": "Create a new skill for reviewing database migrations.",
+    "should_trigger": true,
+    "split": "validation"
+  },
+  {
+    "query": "Help me write a SKILL.md that tells agents how to triage bug reports.",
+    "should_trigger": true,
+    "split": "validation"
+  },
+  {
+    "query": "Merge main into this branch.",
+    "should_trigger": false,
+    "split": "validation"
+  },
+  {
+    "query": "Clean up src/cart.js: it has duplicated logic and deep nesting. Keep the behaviour the same.",
+    "should_trigger": false,
+    "split": "validation"
+  }
+]

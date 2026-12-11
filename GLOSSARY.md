@@ -110,16 +110,20 @@ A local, scripted model endpoint that answers an **Agent** with fixed text and t
 _Avoid_: fake provider, stub
 
 **Evals**:
-The **Workspace tooling** that measures an **Agent**'s behaviour on task fixtures with a real model, scored by deterministic checks.
+The **Workspace tooling** that measures an **Agent**'s behaviour on task fixtures with a real model, scored by deterministic checks and by assertions a judge model grades; a **Skill**'s cases also run against a **Baseline**.
 _Avoid_: benchmarks (startup and size measurements), tests
 
 **Fixture**:
 The task project an **Evals** case copies into a fresh workspace for the **Agent** to work on; several cases can share one.
 _Avoid_: test data, sample repo
 
-**Routing eval**:
-An **Evals** case that checks a request makes the model load the **Skill** it should; a near-miss case also checks that the neighbouring **Skill** stays unloaded.
-_Avoid_: trigger test
+**Baseline**:
+The same **Evals** case run with the **Skill** under test removed from the **Agent**, so the gain from the **Skill** is measured, never assumed.
+_Avoid_: control
+
+**Trigger eval**:
+An **Evals** query that checks a request makes the model load the **Skill** it should, or, for a negative query, leave it unloaded; queries are split into train and validation sets and pass at a trigger rate of 0.5.
+_Avoid_: routing eval
 
 **Coding standards**:
 The judgement calls a review applies to a change, beyond what the automated checks enforce.

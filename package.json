@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "vp run @devastion/agents#build:bin",
-    "check": "vp check && vp run lint:boundaries && vp run check:generated && vp run check:spoon && vp run check:resources",
+    "check": "vp check && vp run lint:boundaries && vp run check:generated && vp run check:spoon && vp run check:resources && vp run check:evals",
     "prepare": "vp config",
     "ready": "vp run check && vp run build",
     "setup": "scripts/setup.sh",

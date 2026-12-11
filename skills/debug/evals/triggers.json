@@ -1,0 +1,42 @@
+[
+  {
+    "query": "`npm test` fails. Find out why and fix it.",
+    "should_trigger": true,
+    "split": "train"
+  },
+  {
+    "query": "total() returns NaN when an item has no price. Find the cause.",
+    "should_trigger": true,
+    "split": "train"
+  },
+  {
+    "query": "The test in src/discount.spec.js passes sometimes and fails other times (`node --test src/discount.spec.js`). Make it reliable.",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
+    "query": "Write a skill that teaches agents how to release this project to npm.",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
+    "query": "In our domain, is a 'basket' the same thing as a 'cart'? Settle the term and update GLOSSARY.md.",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
+    "query": "The price test fails and I do not know why. Track down the root cause.",
+    "should_trigger": true,
+    "split": "validation"
+  },
+  {
+    "query": "Research how Node.js's built-in test runner handles test timeouts and save what you find.",
+    "should_trigger": false,
+    "split": "validation"
+  },
+  {
+    "query": "Write a CONTRIBUTING.md guide that explains how to set up and test this project.",
+    "should_trigger": false,
+    "split": "validation"
+  }
+]

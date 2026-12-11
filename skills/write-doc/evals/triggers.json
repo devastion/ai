@@ -1,0 +1,42 @@
+[
+  {
+    "query": "Write a CONTRIBUTING.md guide that explains how to set up and test this project.",
+    "should_trigger": true,
+    "split": "train"
+  },
+  {
+    "query": "Draft a README for this project.",
+    "should_trigger": true,
+    "split": "train"
+  },
+  {
+    "query": "Rewrite NOTES.md so it's clearer and shorter.",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
+    "query": "Write an AGENTS.md for this repository.",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
+    "query": "Add the term 'line item' to our glossary and define it.",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
+    "query": "Write an ADR that records why we chose node:test.",
+    "should_trigger": true,
+    "split": "validation"
+  },
+  {
+    "query": "I'm thinking about adding discount codes to the cart. Help me work out how they should behave before we build anything.",
+    "should_trigger": false,
+    "split": "validation"
+  },
+  {
+    "query": "Should we store carts in SQLite or in Redis? Compare the options and recommend one.",
+    "should_trigger": false,
+    "split": "validation"
+  }
+]

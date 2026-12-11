@@ -11,7 +11,11 @@ const config: KnipConfig = {
       ignoreDependencies: ['@devastion/plugins'],
     },
     'apps/docs': {
-      entry: ['scripts/*.ts'],
+      entry: [
+        'scripts/*.ts',
+        'development/*.data.ts',
+        '.vitepress/theme/trend-chart.ts',
+      ],
     },
     'packages/*': {
       entry: ['tests/**/*.test.ts'],

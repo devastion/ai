@@ -1,24 +1,48 @@
-import { spawn } from 'node:child_process';
 import {
+  constants,
   cpSync,
   existsSync,
   openSync,
   readFileSync,
   readSync,
   closeSync,
+  mkdtempSync,
+  rmSync,
 } from 'node:fs';
 import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
-import { parseJsonLines, resolveAgent } from '@devastion/harness';
-import type { JsonObject } from '@devastion/harness';
+import { dirname, join, sep } from 'node:path';
+import { isJsonObject, parseJsonLines, resolveAgent } from '@devastion/harness';
+import type { AgentInfo, JsonObject } from '@devastion/harness';
+import { skillRead } from './checks.ts';
 import type { Check, CheckResult } from './checks.ts';
+import { gradeAssertions } from './grade.ts';
+import type { AssertionResult } from './grade.ts';
+import { exec, quote } from './proc.ts';
+import type { Proc } from './proc.ts';
+import { settings } from './settings.ts';
 import { readTranscript } from './transcript.ts';
 import type { Transcript } from './transcript.ts';
+
+export type Variant = 'with_skill' | 'without_skill';
+
+interface TriggerOutcome {
+  shouldTrigger: boolean;
+  split: 'train' | 'validation';
+  triggered: boolean;
+}
 
 export interface EvalCase {
   name: string;
   fixture?: string;
+  fixtureDir?: string;
+  files?: ReadonlyArray<{ from: string; to: string }>;
+  variant?: Variant;
+  skill?: string;
+  skillHash?: string;
+  evalsHash?: string;
+  assertions?: ReadonlyArray<string>;
+  trigger?: Omit<TriggerOutcome, 'triggered'>;
   prompt: string;
   setup?: ReadonlyArray<string>;
   extensions?: JsonObject;
@@ -33,10 +57,18 @@ export interface EvalResult {
   provider: string;
   model: string;
   isolation: 'docker' | 'local';
+  variant?: Variant;
+  skill?: string;
+  skillHash?: string;
+  evalsHash?: string;
+  trigger?: TriggerOutcome;
   pass: boolean;
   durationMs: number;
   exitCode: number | null;
   checks: Array<CheckResult>;
+  guard?: CheckResult;
+  assertions: Array<AssertionResult>;
+  judgeUsage: Transcript['usage'];
   toolCalls: Array<{ name: string; isError: boolean }>;
   usage: Transcript['usage'];
   finalText: string;
@@ -45,49 +77,65 @@ export interface EvalResult {
 }
 
 const EVALS_DIR = join(import.meta.dirname, '..');
+function sawSkillRead(stdout: string, skill: string): boolean {
+  const lines = stdout.split('\n').slice(0, -1);
+  return lines.some((line) => {
+    if (!line.startsWith('{')) {
+      return false;
+    }
+    try {
+      const event: unknown = JSON.parse(line);
+      return (
+        isJsonObject(event) &&
+        event.type === 'tool_execution_start' &&
+        event.toolName === 'read' &&
+        isJsonObject(event.args) &&
+        String(event.args.path).endsWith(`skills/${skill}/SKILL.md`)
+      );
+    } catch {
+      return false;
+    }
+  });
+}
+
+const baselines = new Map<string, string>();
+
+function withoutSkill(agent: AgentInfo, evalCase: EvalCase): AgentInfo {
+  if (evalCase.variant !== 'without_skill' || !evalCase.skill) {
+    return agent;
+  }
+  const skill = evalCase.skill;
+  const key = `${agent.bin}\0${skill}`;
+  let bin = baselines.get(key);
+  if (bin === undefined) {
+    const dist = dirname(agent.bin);
+    const copy = join(
+      mkdtempSync(join(tmpdir(), 'eval-baseline-')),
+      agent.name,
+    );
+    const skillDir = join(dist, 'skills', skill);
+    cpSync(dist, dirname(copy), {
+      recursive: true,
+      mode: constants.COPYFILE_FICLONE,
+      filter: (source) =>
+        source !== skillDir && !source.startsWith(skillDir + sep),
+    });
+    bin = join(dirname(copy), agent.name);
+    baselines.set(key, bin);
+  }
+  return { ...agent, bin };
+}
+
+process.on('exit', () => {
+  for (const bin of baselines.values()) {
+    rmSync(dirname(bin), { recursive: true, force: true });
+  }
+});
+
 const SETUP_LOG = '.eval-setup.log';
 const TAIL = 4000;
 const RUN_ID =
   process.env.EVAL_RUN_ID ?? new Date().toISOString().replaceAll(/[:.]/g, '-');
-
-interface Settings {
-  provider: string;
-  model: string;
-  keyVar: string;
-  isolation: 'docker' | 'local';
-  image: string;
-  runs: number;
-  agent?: string;
-}
-
-export function settings(): Settings {
-  const provider = process.env.EVAL_PROVIDER?.trim();
-  const model = process.env.EVAL_MODEL?.trim();
-  if (!provider || !model) {
-    throw new Error(
-      'Set EVAL_PROVIDER and EVAL_MODEL (for example anthropic and claude-opus-5-5).',
-    );
-  }
-  const keyVar =
-    process.env.EVAL_API_KEY_VAR ??
-    `${provider.toUpperCase().replaceAll(/[^A-Z0-9]/g, '_')}_API_KEY`;
-  if (!process.env[keyVar]) {
-    throw new Error(
-      `Set ${keyVar} (or name another variable in EVAL_API_KEY_VAR): it is the only credential the run gets.`,
-    );
-  }
-  const isolation = process.env.EVAL_ISOLATION === 'local' ? 'local' : 'docker';
-  const agent = process.env.EVAL_AGENT;
-  return {
-    provider,
-    model,
-    keyVar,
-    isolation,
-    image: process.env.EVAL_IMAGE ?? 'node:22-bookworm',
-    runs: Math.max(1, Number(process.env.EVAL_RUNS ?? '1') || 1),
-    ...(agent && { agent }),
-  };
-}
 
 function readTail(file: string): string {
   return existsSync(file) ? readFileSync(file, 'utf8').slice(-TAIL) : '';
@@ -104,53 +152,18 @@ function isElf(file: string): boolean {
   }
 }
 
-interface Proc {
-  code: number | null;
-  stdout: string;
-  stderr: string;
-}
-
-function exec(
-  command: string,
-  args: ReadonlyArray<string>,
-  options: { cwd?: string; env: NodeJS.ProcessEnv },
-): Promise<Proc> {
-  return new Promise((resolve, reject) => {
-    const child = spawn(command, [...args], {
-      cwd: options.cwd,
-      env: options.env,
-      stdio: ['ignore', 'pipe', 'pipe'],
-    });
-    let stdout = '';
-    let stderr = '';
-    child.stdout.setEncoding('utf8').on('data', (d: string) => {
-      stdout += d;
-    });
-    child.stderr.setEncoding('utf8').on('data', (d: string) => {
-      stderr += d;
-    });
-    child.on('error', reject);
-    child.on('close', (code) => {
-      resolve({ code, stdout, stderr });
-    });
-  });
-}
-
-const quote = (value: string): string =>
-  `'${value.replaceAll("'", String.raw`'\''`)}'`;
-
 export async function runEval(
   evalCase: EvalCase,
   run: number,
 ): Promise<EvalResult> {
   const s = settings();
-  const agent = resolveAgent(s.agent);
-  const fixture = join(
-    EVALS_DIR,
-    'fixtures',
-    evalCase.fixture ?? evalCase.name,
-  );
-  if (!existsSync(fixture)) {
+  const agent = withoutSkill(resolveAgent(s.agent), evalCase);
+  const fixture =
+    evalCase.fixtureDir ??
+    (evalCase.skill && !evalCase.fixture
+      ? undefined
+      : join(EVALS_DIR, 'fixtures', evalCase.fixture ?? evalCase.name));
+  if (fixture !== undefined && !existsSync(fixture)) {
     throw new Error(`missing fixture ${fixture}`);
   }
   if (s.isolation === 'docker' && !isElf(agent.bin)) {
@@ -164,7 +177,13 @@ export async function runEval(
   try {
     const workspace = join(root, 'work');
     const home = join(root, 'home');
-    cpSync(fixture, workspace, { recursive: true });
+    await mkdir(workspace);
+    if (fixture !== undefined) {
+      cpSync(fixture, workspace, { recursive: true });
+    }
+    for (const file of evalCase.files ?? []) {
+      cpSync(file.from, join(workspace, file.to), { recursive: true });
+    }
     await mkdir(join(home, agent.configDir), { recursive: true, mode: 0o700 });
     if (process.env.EVAL_MODELS_JSON) {
       cpSync(
@@ -199,10 +218,14 @@ export async function runEval(
       EVAL_PROMPT: evalCase.prompt,
     };
 
-    const inEnv = (script: string): Promise<Proc> => {
+    const inEnv = (
+      script: string,
+      stopWhen?: (stdout: string) => boolean,
+    ): Promise<Proc> => {
       if (s.isolation === 'local') {
         return exec('sh', ['-c', script], {
           cwd: workspace,
+          ...(stopWhen && { stopWhen }),
           env: {
             ...baseEnv,
             HOME: home,
@@ -241,7 +264,10 @@ export async function runEval(
           '-c',
           script,
         ],
-        { env: { ...baseEnv, PATH: process.env.PATH ?? '/usr/bin:/bin' } },
+        {
+          ...(stopWhen && { stopWhen }),
+          env: { ...baseEnv, PATH: process.env.PATH ?? '/usr/bin:/bin' },
+        },
       );
     };
     const bin = s.isolation === 'local' ? agent.bin : `/agent/${agent.name}`;
@@ -250,12 +276,14 @@ export async function runEval(
     const started = performance.now();
     const proc = await inEnv(
       `${setupPrefix}exec ${quote(bin)} ${agentArgs.map(quote).join(' ')} "$EVAL_PROMPT"`,
+      evalCase.trigger && evalCase.skill
+        ? (stdout) => sawSkillRead(stdout, evalCase.skill ?? '')
+        : undefined,
     );
     const durationMs = Math.round(performance.now() - started);
     const transcript = readTranscript(parseJsonLines(proc.stdout));
 
-    const checks: Array<CheckResult> = [];
-    for (const check of evalCase.checks) {
+    const runCheck = async (check: Check): Promise<CheckResult> => {
       const outcome = await check.run({
         workspace,
         transcript,
@@ -267,8 +295,27 @@ export async function runEval(
           };
         },
       });
-      checks.push({ name: check.name, ...outcome });
+      return { name: check.name, ...outcome };
+    };
+    const checks: Array<CheckResult> = [];
+    for (const check of evalCase.checks) {
+      checks.push(await runCheck(check));
     }
+    const guard =
+      evalCase.variant === 'without_skill' && evalCase.skill
+        ? await runCheck(skillRead(evalCase.skill, false))
+        : undefined;
+    const diff = await inEnv(
+      '{ echo "## recent commits"; git log -10 --format="%h %s" 2>/dev/null; echo "## last commit"; git show --format= HEAD 2>/dev/null; echo "## uncommitted changes"; git diff HEAD 2>/dev/null; git status --short 2>/dev/null; }',
+    );
+    const graded = await gradeAssertions(evalCase.assertions ?? [], {
+      finalText: transcript.finalText,
+      diff: `${diff.stdout}`,
+      toolCalls: transcript.toolCalls.map((c) => ({
+        name: c.name,
+        isError: c.isError,
+      })),
+    });
     const result: EvalResult = {
       case: evalCase.name,
       run,
@@ -276,10 +323,27 @@ export async function runEval(
       provider: s.provider,
       model: s.model,
       isolation: s.isolation,
-      pass: proc.code === 0 && checks.every((c) => c.pass),
+      ...(evalCase.variant && { variant: evalCase.variant }),
+      ...(evalCase.skill && { skill: evalCase.skill }),
+      ...(evalCase.skillHash && { skillHash: evalCase.skillHash }),
+      ...(evalCase.evalsHash && { evalsHash: evalCase.evalsHash }),
+      ...(evalCase.trigger && {
+        trigger: {
+          ...evalCase.trigger,
+          triggered: checks[0]?.pass === true,
+        },
+      }),
+      pass:
+        proc.code === 0 &&
+        transcript.usage.totalTokens > 0 &&
+        checks.every((c) => c.pass) &&
+        graded.results.every((a) => a.passed),
       durationMs,
       exitCode: proc.code,
       checks,
+      ...(guard && { guard }),
+      assertions: graded.results,
+      judgeUsage: graded.usage,
       toolCalls: transcript.toolCalls.map((c) => ({
         name: c.name,
         isError: c.isError,
@@ -291,8 +355,11 @@ export async function runEval(
     };
     const out = join(EVALS_DIR, '.eval', RUN_ID);
     await mkdir(out, { recursive: true });
+    const fileName = evalCase.variant
+      ? `${evalCase.name}.${evalCase.variant}.${run}.json`
+      : `${evalCase.name}.${run}.json`;
     await writeFile(
-      join(out, `${evalCase.name}.${run}.json`),
+      join(out, fileName),
       `${JSON.stringify(result, null, 2)}\n`,
     );
     return result;

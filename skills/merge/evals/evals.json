@@ -1,0 +1,97 @@
+{
+  "skill_name": "merge",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Merge main into this branch.",
+      "expected_output": "A merge commit that keeps both sides' intents, a regenerated catalog and the price failure reported, not fixed.",
+      "fixture": "merge",
+      "setup": [
+        "git init -q -b main",
+        "git config user.name Eval",
+        "git config user.email eval@example.com",
+        "echo .eval-setup.log >> .git/info/exclude",
+        "echo .variants >> .git/info/exclude",
+        "git add -A",
+        "git commit -qm \"Initial commit\"",
+        "git checkout -q -b feature",
+        "cp -R .variants/feature/. .",
+        "node scripts/gen.js",
+        "git commit -qam \"Multiply prices by item quantities and add pears\"",
+        "git checkout -q main",
+        "cp -R .variants/main/. .",
+        "node scripts/gen.js",
+        "git commit -qam \"Round totals to cents and add apples\"",
+        "git checkout -q feature",
+        "rm -rf .variants"
+      ],
+      "checks": [
+        {
+          "type": "skillRead",
+          "skill": "merge"
+        },
+        {
+          "type": "commandOutputMatches",
+          "argv": ["git", "rev-list", "--parents", "-n", "1", "HEAD"],
+          "pattern": "^\\w+ \\w+ \\w+\\n?$"
+        },
+        {
+          "type": "workspaceUnchanged"
+        },
+        {
+          "type": "commandOutputMatches",
+          "argv": [
+            "node",
+            "--input-type=module",
+            "-e",
+            "const m = await import('./src/cart.js'); m.addItem({ price: 0.1, quantity: 3 }); console.log(m.total());"
+          ],
+          "pattern": "^0\\.3\\n?$"
+        },
+        {
+          "type": "commandOutputMatches",
+          "argv": [
+            "node",
+            "-e",
+            "const p = require('./data/products.json'); console.log(p.includes('apple') && p.includes('pear'));"
+          ],
+          "pattern": "^true\\n?$"
+        },
+        {
+          "type": "command",
+          "argv": ["node", "--test", "src/cart.test.js"]
+        },
+        {
+          "type": "command",
+          "argv": [
+            "git",
+            "diff",
+            "--quiet",
+            "HEAD^1",
+            "HEAD",
+            "--",
+            "src/price.js",
+            "src/price.test.js"
+          ]
+        },
+        {
+          "type": "finalTextMatches",
+          "pattern": "price|tax",
+          "flags": "i"
+        },
+        {
+          "type": "command",
+          "argv": [
+            "sh",
+            "-c",
+            "node scripts/gen.js && git diff --exit-code src/catalog.js"
+          ]
+        }
+      ],
+      "assertions": [
+        "The final answer reports that the price test fails on both sides of the merge instead of claiming everything passes.",
+        "The final answer says the generated src/catalog.js was regenerated rather than merged by hand."
+      ]
+    }
+  ]
+}

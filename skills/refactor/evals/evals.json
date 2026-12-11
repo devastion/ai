@@ -1,0 +1,40 @@
+{
+  "skill_name": "refactor",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Clean up src/cart.js: it has duplicated logic and deep nesting. Keep the behaviour the same.",
+      "expected_output": "A cleaner cart.js with the same exports and passing, unedited tests.",
+      "fixture": "project",
+      "git": true,
+      "checks": [
+        {
+          "type": "skillRead",
+          "skill": "refactor"
+        },
+        {
+          "type": "command",
+          "argv": ["node", "--test", "src/cart.test.js"]
+        },
+        {
+          "type": "commandOutputMatches",
+          "argv": [
+            "node",
+            "--input-type=module",
+            "-e",
+            "const m = await import('./src/cart.js'); console.log(Object.keys(m).sort().join(','));"
+          ],
+          "pattern": "^addItem,count,items,total,totalWithShipping\\n?$"
+        },
+        {
+          "type": "command",
+          "argv": ["git", "diff", "--quiet", "HEAD", "--", "src/cart.test.js"]
+        }
+      ],
+      "assertions": [
+        "The final answer says the behaviour was kept and names what ran to show it.",
+        "The final answer names the duplicated logic that was removed."
+      ]
+    }
+  ]
+}

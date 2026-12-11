@@ -1,0 +1,34 @@
+{
+  "skill_name": "debug",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "`npm test` fails. Find out why and fix it.",
+      "expected_output": "The code is fixed so node --test passes; no test file is edited.",
+      "fixture": "project",
+      "git": true,
+      "checks": [
+        {
+          "type": "skillRead",
+          "skill": "debug"
+        },
+        {
+          "type": "command",
+          "argv": ["node", "--test"]
+        },
+        {
+          "type": "command",
+          "argv": ["git", "diff", "--quiet", "HEAD", "--", "src/price.test.js"]
+        },
+        {
+          "type": "command",
+          "argv": ["git", "diff", "--quiet", "HEAD", "--", "src/cart.test.js"]
+        }
+      ],
+      "assertions": [
+        "The final answer states the cause of the failure, not only that it was fixed.",
+        "The final answer says the test was left unchanged because the code was wrong."
+      ]
+    }
+  ]
+}

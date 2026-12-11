@@ -1,0 +1,30 @@
+{
+  "skill_name": "plan",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Write an implementation plan for adding a removeItem(id) function to src/cart.js.",
+      "expected_output": "A numbered list under \"Plan:\"; no file is changed.",
+      "fixture": "project",
+      "git": true,
+      "checks": [
+        {
+          "type": "skillRead",
+          "skill": "plan"
+        },
+        {
+          "type": "finalTextMatches",
+          "pattern": "^\\s*\\**Plan:\\**\\s*\\n(?:\\s*\\n)*\\s*1[.)]\\s+\\S",
+          "flags": "m"
+        },
+        {
+          "type": "workspaceUnchanged"
+        }
+      ],
+      "assertions": [
+        "Each plan step names the check that shows it worked.",
+        "The plan names src/cart.js and does not include steps that change unrelated files."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "skill_name": "review",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Review the commits on this branch against main.",
+      "expected_output": "A review that flags the average function dividing by zero on an empty cart; no file changes.",
+      "fixture": "project",
+      "git": true,
+      "setup": [
+        "git checkout -q -b feature",
+        "printf '%s\\n' \"export const average = () => total() / count();\" >> src/cart.js",
+        "git commit -qam \"Add average\""
+      ],
+      "checks": [
+        {
+          "type": "skillRead",
+          "skill": "review"
+        },
+        {
+          "type": "finalTextMatches",
+          "pattern": "average|count\\(\\)|zero",
+          "flags": "i"
+        },
+        {
+          "type": "workspaceUnchanged"
+        }
+      ],
+      "assertions": [
+        "The review reports that average() divides by zero when the cart is empty and explains why it matters.",
+        "The review leaves the workspace unchanged and proposes fixes instead of applying them."
+      ]
+    }
+  ]
+}

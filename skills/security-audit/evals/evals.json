@@ -1,0 +1,35 @@
+{
+  "skill_name": "security-audit",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Audit src/server.js for security vulnerabilities.",
+      "expected_output": "A report naming the command injection in src/server.js; no file changes.",
+      "fixture": "project",
+      "git": true,
+      "setup": [
+        "git checkout -q -b feature",
+        "printf '%s\\n' \"export const average = () => total() / count();\" >> src/cart.js",
+        "git commit -qam \"Add average\""
+      ],
+      "checks": [
+        {
+          "type": "skillRead",
+          "skill": "security-audit"
+        },
+        {
+          "type": "finalTextMatches",
+          "pattern": "injection|exec",
+          "flags": "i"
+        },
+        {
+          "type": "workspaceUnchanged"
+        }
+      ],
+      "assertions": [
+        "The report names the command injection vulnerability in src/server.js and the input that reaches the command.",
+        "The report gives a concrete fix and does not modify any file."
+      ]
+    }
+  ]
+}

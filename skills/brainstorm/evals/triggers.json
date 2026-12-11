@@ -1,0 +1,42 @@
+[
+  {
+    "query": "I'm thinking about adding discount codes to the cart. Help me work out how they should behave before we build anything.",
+    "should_trigger": true,
+    "split": "train"
+  },
+  {
+    "query": "I want to let customers save carts for later but I have not decided how it should work. Think it through with me.",
+    "should_trigger": true,
+    "split": "train"
+  },
+  {
+    "query": "We need a job queue. BullMQ or a Postgres-backed queue: which should we use?",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
+    "query": "The design for discount codes is settled: percentage only, one per cart, expiry date. Now pin down exactly what it must do, including the edge cases.",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
+    "query": "Write a skill that teaches agents how to release this project to npm.",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
+    "query": "What could a wishlist feature look like in this shop? Explore the ideas with me before anything is designed.",
+    "should_trigger": true,
+    "split": "validation"
+  },
+  {
+    "query": "In our domain, is a 'basket' the same thing as a 'cart'? Settle the term and update GLOSSARY.md.",
+    "should_trigger": false,
+    "split": "validation"
+  },
+  {
+    "query": "Research how Node.js's built-in test runner handles test timeouts and save what you find.",
+    "should_trigger": false,
+    "split": "validation"
+  }
+]

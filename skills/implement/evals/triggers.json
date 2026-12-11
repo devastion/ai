@@ -1,0 +1,42 @@
+[
+  {
+    "query": "Add a removeItem(id) function to src/cart.js that removes the item with that id.",
+    "should_trigger": true,
+    "split": "train"
+  },
+  {
+    "query": "Go ahead and add a clearAll() function to src/cart.js that empties the cart.",
+    "should_trigger": true,
+    "split": "train"
+  },
+  {
+    "query": "Tighten the prose in NOTES.md; it's far too wordy.",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
+    "query": "Write a pull request description for this branch.",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
+    "query": "Add an isEmpty() function to src/cart.js that returns true when the cart has no items.",
+    "should_trigger": true,
+    "split": "validation"
+  },
+  {
+    "query": "Implement a function in src/price.js that applies a percentage discount to a price.",
+    "should_trigger": true,
+    "split": "validation"
+  },
+  {
+    "query": "Check src/server.js for security vulnerabilities.",
+    "should_trigger": false,
+    "split": "validation"
+  },
+  {
+    "query": "Commit my staged changes.",
+    "should_trigger": false,
+    "split": "validation"
+  }
+]
