@@ -61,6 +61,8 @@ interface Entry {
   /** The last value of this extension's key that passed the schema, per layer. */
   lastValid: Partial<Record<FileLayer, JsonValue>>;
   changed: (next: JsonObject, prev: JsonObject) => void;
+  /** Rewrites the project layer's part before it is merged (see `defineExtensionConfig`). */
+  mergeProject?: (part: JsonValue, below: JsonObject) => JsonValue;
 }
 
 interface LayerFile {
@@ -138,6 +140,34 @@ function readLayer(path: string): LayerFile {
   return { path, data: parsed };
 }
 
+function valueAt(value: JsonValue, key: string): JsonValue | undefined {
+  return isJsonObject(value) ? value[key] : undefined;
+}
+
+function sameValue(
+  a: JsonValue | undefined,
+  b: JsonValue | undefined,
+): boolean {
+  return a === undefined || b === undefined ? a === b : deepEqual(a, b);
+}
+
+/** Whether `result` holds all of `wanted`: its keys recursively, and each of its array items somewhere. */
+function contains(result: JsonValue | undefined, wanted: JsonValue): boolean {
+  if (isJsonObject(wanted)) {
+    return (
+      isJsonObject(result) &&
+      Object.entries(wanted).every(([key, item]) => contains(result[key], item))
+    );
+  }
+  if (Array.isArray(wanted)) {
+    return (
+      Array.isArray(result) &&
+      wanted.every((item) => result.some((kept) => deepEqual(kept, item)))
+    );
+  }
+  return sameValue(result, wanted);
+}
+
 function jsonPath(name: string, instancePath: string): string {
   return [name, ...instancePath.split('/').filter(Boolean)].join('.');
 }
@@ -153,25 +183,62 @@ function compute(
   for (const key of Object.keys(isJsonObject(value) ? value : {})) {
     sources[key] = 'default';
   }
-  const apply = (layer: FileLayer, part: JsonValue): boolean => {
+  // `rewritten`: mergeProject made `part`, which names every key; the layer then sets only the keys whose value changed.
+  const apply = (
+    layer: FileLayer,
+    part: JsonValue,
+    rewritten = false,
+  ): boolean => {
     const candidate = deepMerge(value, part);
     if (!Value.Check(entry.schema, candidate)) {
       return false;
     }
+    const below = value;
     value = candidate;
     for (const key of Object.keys(isJsonObject(part) ? part : {})) {
-      sources[key] = layer;
+      if (
+        !rewritten ||
+        !sameValue(valueAt(below, key), valueAt(candidate, key))
+      ) {
+        sources[key] = layer;
+      }
     }
     return true;
   };
   for (const layer of FILE_LAYERS) {
-    const part = layers[layer]?.data?.[entry.name];
+    const raw = layers[layer]?.data?.[entry.name];
+    const part =
+      raw !== undefined &&
+      layer === 'project' &&
+      entry.mergeProject &&
+      isJsonObject(value)
+        ? entry.mergeProject(raw, structuredClone(value))
+        : raw;
     if (part === undefined) {
       delete entry.lastValid[layer];
       continue;
     }
-    if (apply(layer, part)) {
-      entry.lastValid[layer] = part;
+    const below = value;
+    if (apply(layer, part, part !== raw)) {
+      entry.lastValid[layer] = raw;
+      if (part !== raw && isJsonObject(raw)) {
+        // mergeProject drops what it cannot use; report the values that would not even pass the schema.
+        const invalid = new Set<string>();
+        for (const error of Value.Errors(entry.schema, deepMerge(below, raw))) {
+          invalid.add(error.instancePath.split('/')[1] ?? '');
+          warn(
+            `${layers[layer]?.path}: ${jsonPath(entry.name, error.instancePath)}: ${error.message}; ignoring this value`,
+          );
+        }
+        // And the valid ones it dropped: a project file may only tighten security-sensitive options.
+        for (const [key, wanted] of Object.entries(raw)) {
+          if (!invalid.has(key) && !contains(valueAt(value, key), wanted)) {
+            warn(
+              `${layers[layer]?.path}: ${jsonPath(entry.name, `/${key}`)}: a project file cannot set this value in full; ignoring the parts it would loosen or replace`,
+            );
+          }
+        }
+      }
       continue;
     }
     const previous = entry.lastValid[layer];
@@ -183,7 +250,11 @@ function compute(
       );
     }
     if (previous !== undefined) {
-      apply(layer, previous);
+      const remerged =
+        layer === 'project' && entry.mergeProject && isJsonObject(value)
+          ? entry.mergeProject(previous, structuredClone(value))
+          : previous;
+      apply(layer, remerged, remerged !== previous);
     }
   }
   if (!isJsonObject(value)) {
@@ -394,12 +465,20 @@ function hook(pi: ExtensionAPI): void {
  * The options of one first-party extension, from `extensions.json`. Layers, lowest first: the schema's defaults, the
  * agent's bundled defaults (`<package dir>/defaults/extensions.json`), the user file (`<config dir>/extensions.json`)
  * and, in a trusted project, `<cwd>/<config dir name>/extensions.json`. Every schema property needs a default.
+ *
+ * `mergeProject` rewrites the project layer's part before the usual deep merge. It receives that part as read (not yet
+ * validated) and the merged value of the layers below, and returns the part to merge. Security-sensitive extensions use
+ * it so a project can only tighten their options.
  */
 export function defineExtensionConfig<S extends TObject>(
   pi: ExtensionAPI,
-  options: { name: string; schema: S },
+  options: {
+    name: string;
+    schema: S;
+    mergeProject?: (part: JsonValue, below: Static<S>) => JsonValue;
+  },
 ): ExtensionConfig<Static<S>> {
-  const { name, schema } = options;
+  const { name, schema, mergeProject } = options;
   const initial = toJson(Value.Default(schema, {}));
   if (!Value.Check(schema, initial) || !isJsonObject(initial)) {
     const [error] = Value.Errors(schema, initial);
@@ -415,6 +494,10 @@ export function defineExtensionConfig<S extends TObject>(
     value: initial,
     sources: {},
     lastValid: {},
+    ...(mergeProject && {
+      mergeProject: (part: JsonValue, below: JsonObject) =>
+        Value.Check(schema, below) ? mergeProject(part, below) : part,
+    }),
     changed(next, prev) {
       if (!Value.Check(schema, next) || !Value.Check(schema, prev)) {
         return;
