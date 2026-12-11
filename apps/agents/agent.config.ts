@@ -15,6 +15,7 @@ export default defineConfig({
       'resources',
       'npm:pi-web-access',
       '@ff-labs/pi-fff',
+      'npm:context-mode',
       'tmux',
       'hammerspoon',
       'telemetry',

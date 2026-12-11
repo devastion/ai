@@ -12,6 +12,7 @@ import tmux from '@devastion/tmux';
 import todo from '@devastion/todo';
 import tools from '@devastion/tools';
 import piFff from '@ff-labs/pi-fff/src/index.ts';
+import contextMode from 'context-mode/pi/index.js';
 import piWebAccess from 'pi-web-access/dist/index.js';
 
 const plugins: Array<InlineExtension> = [
@@ -28,6 +29,7 @@ const plugins: Array<InlineExtension> = [
   { name: 'todo', factory: todo },
   { name: 'tools', factory: tools },
   { name: 'pi-fff', factory: piFff },
+  { name: 'context-mode', factory: contextMode },
   { name: 'pi-web-access', factory: piWebAccess },
 ];
 

@@ -20,6 +20,7 @@
     "@devastion/todo": "workspace:*",
     "@devastion/tools": "workspace:*",
     "@ff-labs/pi-fff": "catalog:",
+    "context-mode": "catalog:",
     "pi-web-access": "catalog:"
   },
   "peerDependencies": {

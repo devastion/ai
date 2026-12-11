@@ -88,10 +88,23 @@ function entrySpecifier(packageName: string): string {
       `${packageName}: pi.extensions must list exactly one entry to compile in`,
     );
   }
-  if (typeof pkg === 'object' && pkg !== null && 'exports' in pkg) {
-    throw new ScriptError(
-      `${packageName}: has an exports map, so its pi.extensions entry cannot be imported by path`,
-    );
+  const exports =
+    typeof pkg === 'object' && pkg !== null && !Array.isArray(pkg)
+      ? pkg.exports
+      : undefined;
+  if (exports !== undefined) {
+    const subpath = `./${join(entries[0])}`;
+    if (
+      typeof exports !== 'object' ||
+      exports === null ||
+      Array.isArray(exports) ||
+      exports[subpath] !== subpath
+    ) {
+      throw new ScriptError(
+        `${packageName}: its exports map does not export its pi.extensions entry (${subpath}), so it cannot be imported by path`,
+      );
+    }
+    return `${packageName}/${join(entries[0])}`;
   }
   let entry = join(entries[0]);
   if (statSync(join(dir, entry)).isDirectory()) {

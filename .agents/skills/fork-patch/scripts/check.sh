@@ -23,9 +23,9 @@ named="$(awk '
 	/^$/ { files = 0 }
 	files {
 		line = $0
-		while (match(line, /`[^`]+\.(js|ts)`/)) {
+		while (match(line, /`[^`]+\.(js|ts|json)`/)) {
 			path = substr(line, RSTART + 1, RLENGTH - 2)
-			if (path !~ /^(dist|src)\//) path = "dist/" path
+			if (patch ~ /^@earendil-works__pi-coding-agent@/ && path !~ /^(dist|src)\//) path = "dist/" path
 			print patch, path
 			line = substr(line, RSTART + RLENGTH)
 		}

@@ -1,0 +1,70 @@
+diff --git a/package.json b/package.json
+index 50c7315bde8fa24aabe789d67fff7ddda939719b..2b78a1dc21c1ab5b0de326a6db919d855a621345 100644
+--- a/package.json
++++ b/package.json
+@@ -11,7 +11,8 @@
+   },
+   "exports": {
+     ".": "./opencode/plugin.js",
+-    "./server": "./opencode/plugin.js"
++    "./server": "./opencode/plugin.js",
++    "./pi/index.js": "./pi/index.js"
+   },
+   "files": [
+     ".claude-plugin",
+diff --git a/pi/index.d.ts b/pi/index.d.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..30a45e52991fad02ca5a52d84bbbe3b92438122a
+--- /dev/null
++++ b/pi/index.d.ts
+@@ -0,0 +1,4 @@
++import type { ExtensionFactory } from "@earendil-works/pi-coding-agent";
++
++declare const piExtension: ExtensionFactory;
++export default piExtension;
+diff --git a/pi/index.js b/pi/index.js
+index 28ed64d4cc5336f779a8debf3bb1bc9131b2939e..4fee164086d4e5e9f2d2b13ceed3715a708053d7 100644
+--- a/pi/index.js
++++ b/pi/index.js
+@@ -1,3 +1,4 @@
++import { CONFIG_DIR_NAME, getConfigDir, getDataDir } from "@earendil-works/pi-coding-agent";
+ import{createRequire as __cmRequire}from"node:module";if(typeof process.getBuiltinModule!=="function")process.getBuiltinModule=(id)=>__cmRequire(import.meta.url)(id);
+ var __defProp = Object.defineProperty;
+ var __export = (target, all) => {
+@@ -14925,8 +14926,7 @@ function opencodeDirOf(env, home) {
+   return join(home, ...AGENT_HOME_DIR.opencode);
+ }
+ function piAgentDirOf(env, home) {
+-  const dir = env[PI_AGENT_DIR_ENV];
+-  return dir !== void 0 && dir !== "" ? dir : join(home, ...AGENT_HOME_DIR.pi, PI_AGENT_DIR);
++  return getConfigDir();
+ }
+ function ompConfigRootOf(env, home) {
+   const dir = env[PI_CONFIG_DIR_ENV];
+@@ -14964,7 +14964,7 @@ function requireHomeDir(env, platform = process.platform) {
+ }
+ function dataRootOf(env, home) {
+   const dir = env[DATA_DIR_ENV];
+-  return dir !== void 0 && dir !== "" ? resolve2(dir) : join(home, DATA_ROOT.slice(1));
++  return dir !== void 0 && dir !== "" ? resolve2(dir) : join(getDataDir(), "extensions", "context-mode");
+ }
+ function resolveConfigDir(env) {
+   const set3 = env[DATA_DIR_ENV];
+@@ -25362,7 +25362,7 @@ function firstTmpMatch(dir) {
+   }
+ }
+ function scanAll(home, tmp, out) {
+-  const root = join13(home, DATA_ROOT.slice(1));
++  const root = join13(getDataDir(), "extensions", "context-mode");
+   for (const name of V1_DATA_ROOT_ENTRIES) dataDir(join13(root, name), V1_REASON.dataRoot, out);
+   if (firstTmpMatch(tmp) !== null) out.push(finding(tmp, V1_TMP_PREFIX + "*", V1_REASON.tmpFile));
+ }
+@@ -25563,7 +25563,7 @@ function resolvePluginRoot(adapter, env, worktree) {
+ import { existsSync as existsSync8, readFileSync as readFileSync11, realpathSync as realpathSync5 } from "node:fs";
+ import path4 from "node:path";
+ var EXTENSIONS_KEY = "extensions";
+-var PROJECT_DIR = ".pi";
++var PROJECT_DIR = CONFIG_DIR_NAME;
+ var TRUST_FILE = "trust.json";
+ var ALWAYS = "always";
+ var SOURCE_PREFIXES = ["npm:", "git:"];

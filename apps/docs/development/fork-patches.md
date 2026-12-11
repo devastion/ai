@@ -102,3 +102,22 @@ an existing fff.nvim database (upstream behaviour) is unchanged.
 **Files:** `src/paths.ts` (`resolveDbPaths()`, `piDataDir()`)
 
 **Verify:** `scripts/verify-bin.ts` (the XDG matrix: no files outside the resolved directories).
+
+## context-mode-dirs
+
+**Patch:** `context-mode@<version>.patch`
+
+**Why:** context-mode kept its databases in `~/.context-mode` (`dataRootOf()`, and `scanAll()` for v1 leftovers), read
+stock Pi's settings from `PI_CODING_AGENT_DIR` or `~/.pi/agent` (`piAgentDirOf()`), and a project's from `.pi/`
+(`PROJECT_DIR`). Now: data `<getDataDir()>/extensions/context-mode` (`CONTEXT_MODE_DATA_DIR` still overrides), settings
+from `getConfigDir()` and the project's `CONFIG_DIR_NAME`. Its exports map also gains `./pi/index.js`, so the build can
+import the extension entry (`apps/agents/scripts/gen-plugins.ts` accepts an exports map only when it exports that entry),
+and `pi/index.d.ts` types it.
+
+Not carried over: the package's skills (`ctx-stats`, `ctx-doctor`, `ctx-upgrade`) are not bundled; the `ctx_stats` and
+`ctx_doctor` tools stay. The `ctx_upgrade` tool cannot upgrade a compiled-in extension: move the catalog pin instead.
+
+**Files:** `package.json` (`exports`), `pi/index.js` (`dataRootOf()`, `scanAll()`, `piAgentDirOf()`, `PROJECT_DIR`), `pi/index.d.ts`
+(new: the extension's type, for the type checks)
+
+**Verify:** `scripts/verify-bin.ts` (the XDG matrix: no files outside the resolved directories).
