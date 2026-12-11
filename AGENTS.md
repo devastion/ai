@@ -121,6 +121,10 @@ Extension options: `.agents/skills/add-extension/references/extension-config.md`
   exports `PI_*` variables (`PI_PACKAGE_DIR`, `PI_CODING_AGENT_DIR`) that change what it loads and where it writes.
   Point manual runs at the mock model (`tools/harness/scripts/mock.ts`): `PI_OFFLINE` does not stop model requests, and
   a real provider receives the prompt.
+- Code has no comments, except directives (lint and type-check suppressions, `@ts-*`, shebangs, `/// <reference`,
+  and `# v<release>` tags after pinned action SHAs). Names and small functions carry the meaning. When something is
+  complex, explain it in `apps/docs/` (the page that owns that area) and leave the code bare. Markdown, fixtures and
+  generated output are out of this rule. Generated files get no header.
 - Do not push, fork or publish without the user's approval.
 
 ## Verification

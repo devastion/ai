@@ -1,5 +1,3 @@
-# Builds the docs site (apps/docs) and deploys it to GitHub Pages. Run by hand only, from main.
-# Needs the repository's Pages source set to "GitHub Actions". Actions are pinned to release commits.
 name: Docs
 
 on:
@@ -22,7 +20,6 @@ jobs:
           echo "::error::Docs deploy only from main, not ${GITHUB_REF}"
           exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # Installs Vite+, Node.js from devEngines and the dependencies (which applies the fork patches).
       - uses: voidzero-dev/setup-vp@12ac3887d08942687c0a9b09c59b320aacd7bf11 # v1.22.1
         with:
           run-install: |

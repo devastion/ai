@@ -1,5 +1,3 @@
-// Shows a kit component through `ctx.ui.custom()`, and tells the caller when custom UI is unavailable so it can fall
-// back to Pi's built-in dialogs.
 import type {
   ExtensionUIContext,
   Theme,
@@ -10,7 +8,6 @@ import type {
   TUI,
 } from '@earendil-works/pi-tui';
 
-/** The component's result, boxed so that a cancel (undefined) differs from no custom UI at all. */
 export interface Shown<T> {
   result: T | undefined;
 }
@@ -24,11 +21,9 @@ export type Build<T> = (
 
 export interface ShowOptions {
   signal?: AbortSignal | undefined;
-  /** Reported as blocked on a question (OSC 7501) while the component waits; leave out for views. */
   blocked?: string;
 }
 
-/** The component's result, or undefined when this mode has no custom UI (RPC answers `custom()` with undefined). */
 export async function show<T>(
   ui: ExtensionUIContext,
   options: ShowOptions,

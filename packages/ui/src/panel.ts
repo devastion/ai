@@ -1,5 +1,3 @@
-// The frame every kit dialog shares: borders, a title, an optional body that scrolls when long, the dialog's content
-// and its key hints. Every line is cut to the terminal width.
 import {
   matchesKey,
   truncateToWidth,
@@ -8,16 +6,12 @@ import {
 import type { Component, Focusable } from '@earendil-works/pi-tui';
 import type { UiTheme } from './display.ts';
 
-/** Body lines shown at once; a longer body scrolls with shift+up and shift+down. */
 const BODY_LINES = 12;
 
-/** What a dialog shows inside the frame, and how it reacts to keys. */
 export interface View {
   focused: boolean;
   handleInput(data: string): void;
-  /** The content lines for `width` columns. */
   render(width: number): Array<string>;
-  /** The key hints line. */
   hints(): string;
 }
 
@@ -38,7 +32,6 @@ export class Panel {
     this.#body = body;
   }
 
-  /** Scrolls a long body for shift+up and shift+down; reports whether it used the key. */
   scroll(data: string): boolean {
     const step = matchesKey(data, 'shift+up')
       ? -1
@@ -100,7 +93,6 @@ export class Panel {
   }
 }
 
-/** A View in a Panel, as the component `ctx.ui.custom()` shows; it re-renders after every key. */
 export class DialogComponent implements Component, Focusable {
   readonly #panel: Panel;
   readonly #view: View;

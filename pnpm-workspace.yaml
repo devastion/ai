@@ -7,9 +7,7 @@ packages:
 catalogMode: prefer
 
 catalog:
-  # The Pi release the agents are built from; scripts/bump-pi-version.ts moves it with the peer pins.
   '@earendil-works/pi-coding-agent': 1.9.1
-  # The pi-tui release that Pi release depends on; scripts/bump-pi-version.ts moves it too.
   '@earendil-works/pi-tui': 1.9.1
   '@ff-labs/pi-fff': 0.11.0
   '@types/node': ^26.6.5
@@ -24,30 +22,17 @@ catalog:
 overrides:
   vite@*: 'catalog:'
 
-# Workspace dependencies are copied, not symlinked: `pnpm deploy` of
-# @devastion/plugins needs it.
 injectWorkspacePackages: true
-# Extensions peer-depend on @earendil-works/pi-coding-agent; the catalog dev
-# dependency satisfies it in development, and the build provides Pi's own copy
-# in the binary, so the deploy must not carry a second one.
 autoInstallPeers: false
-# Keeps the injected extensions' peer unresolved, so the deploy leaves Pi out.
 resolvePeersFromWorkspaceRoot: false
 
-# Supply chain: refuse a version with weaker publish provenance than its
-# predecessors, and refuse git or tarball URLs in transitive dependencies.
 trustPolicy: no-downgrade
-# No release-age gate (pnpm's default is a day).
 minimumReleaseAge: 0
 blockExoticSubdeps: true
-# Fail the install on a build script nobody approved instead of skipping it.
 strictDepBuilds: true
 allowBuilds:
-  # Its postinstall only prints version-scheme warnings.
   protobufjs: false
-# Fail the install on a Node.js version outside `engines.node`.
 engineStrict: true
-# Vite+ selects Node.js from `devEngines.runtime`; pnpm must not download its own.
 runtimeOnFail: ignore
 patchedDependencies:
   '@earendil-works/pi-coding-agent@1.9.1': patches/@earendil-works__pi-coding-agent@1.9.1.patch

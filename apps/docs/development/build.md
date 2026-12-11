@@ -67,6 +67,37 @@ Moves the workspace to another Pi release. It sets:
 It drops the old release's `patchedDependencies` entry but keeps its patch file. The sync-upstream skill re-applies that
 patch to the new release, then `vp install` runs. Running it twice is harmless.
 
+## Plugin manifests
+
+`apps/agents/scripts/gen-plugins.ts` writes the manifest that `build-bin.ts` compiles for each agent: the default export is
+the extension factories to compile in.
+
+```
+node apps/agents/scripts/gen-plugins.ts --agent <name> --out <file>   one agent's extensions
+node apps/agents/scripts/gen-plugins.ts --all [--check]             every @devastion/plugins dependency, into
+                                                                    packages/plugins/plugins.ts (type checks)
+```
+
+`packages/plugins/plugins.ts` lists every dependency of `@devastion/plugins`, so `vp run check` type-checks them all. It is
+generated and carries no header; `--check` fails when it is stale.
+
+## Workspace settings
+
+`pnpm-workspace.yaml` sets these, and each has a reason:
+
+- `injectWorkspacePackages`: workspace packages are copied, not symlinked, because `pnpm deploy` of `@devastion/plugins`
+  needs it.
+- `autoInstallPeers: false` and `resolvePeersFromWorkspaceRoot: false`: extensions peer-depend on Pi. The catalog dev
+  dependency satisfies that peer in development, and the build provides Pi's own copy in the binary, so the deploy must
+  not carry a second one. Keeping the peer unresolved leaves Pi out of the deploy.
+- `trustPolicy: no-downgrade`: refuse a version with weaker publish provenance than its predecessors.
+- `blockExoticSubdeps: true`: refuse git or tarball URLs in transitive dependencies.
+- `minimumReleaseAge: 0`: no release-age gate (pnpm's default is a day).
+- `strictDepBuilds: true`: fail the install on a build script nobody approved instead of skipping it. `allowBuilds`
+  approves `protobufjs` with its build script off, because its postinstall only prints version-scheme warnings.
+- `engineStrict: true`: fail the install on a Node.js version outside `engines.node`.
+- `runtimeOnFail: ignore`: Vite+ selects Node.js from `devEngines.runtime`, so pnpm must not download its own.
+
 ## Extension schemas
 
 `gen-extensions-schema.ts` writes an agent's `extensions.schema.json` for editors. It imports only each extension's
@@ -92,3 +123,9 @@ by hand and exits 3.
   usage and exit 0.
 - `scripts/` and `.agents/skills/*/scripts/` cannot resolve `@devastion/config` themselves, so they import the helpers
   from `apps/agents/scripts/cli.ts`.
+
+## Docs deploy
+
+`.github/workflows/docs.yml` builds the docs site (`apps/docs`) and deploys it to GitHub Pages. It runs by hand only, from
+main. The repository's Pages source must be set to "GitHub Actions". Actions are pinned to release commits, with the release
+in a trailing comment.

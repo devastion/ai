@@ -1,4 +1,3 @@
-// Several questions in one dialog: a tab per question and a last tab to review the answers and submit them.
 import { matchesKey } from '@earendil-works/pi-tui';
 import type { KeybindingsManager } from '@earendil-works/pi-tui';
 import { keyHints } from './display.ts';
@@ -31,7 +30,6 @@ export interface WizardViewOptions {
   steps: ReadonlyArray<WizardStepSpec>;
   theme: UiTheme;
   keybindings: KeybindingsManager;
-  /** Called once with an answer per step, or undefined when the user cancels. */
   onDone(answers: Array<StepAnswer> | undefined): void;
 }
 
@@ -78,7 +76,6 @@ export class WizardView implements View {
     });
   }
 
-  /** The review tab comes after the last question. */
   get #reviewing(): boolean {
     return this.#tab === this.#views.length;
   }
@@ -182,7 +179,6 @@ export class WizardView implements View {
   }
 }
 
-/** An answer as one line, for the review. */
 export function summary(step: WizardStepSpec, answer: StepAnswer): string {
   if ('text' in answer) {
     return answer.text;

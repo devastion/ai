@@ -15,7 +15,6 @@ import { scrollView } from '../src/views.ts';
 const ENTER = '\r';
 const ESCAPE = '\u001B';
 
-/** A theme that leaves text unstyled, so any escape sequence in the output came from somewhere else. */
 const plain = {
   fg: (_color: string, text: string) => text,
   bg: (_color: string, text: string) => text,
@@ -28,7 +27,6 @@ function asTheme(fake: typeof plain): Theme {
   return fake as unknown as Theme;
 }
 
-/** The ui methods the kit calls; Pi's ExtensionUIContext has many more. */
 type FakeUi = Partial<
   Pick<
     ExtensionUIContext,
@@ -41,7 +39,6 @@ function context(ui: FakeUi): DialogContext {
   return { ui: ui as unknown as ExtensionUIContext };
 }
 
-/** A terminal user: shows the kit's component and presses `keys` in order. */
 function pressing(keys: ReadonlyArray<string>): FakeUi {
   return {
     custom: (factory) =>
@@ -61,12 +58,10 @@ function pressing(keys: ReadonlyArray<string>): FakeUi {
   };
 }
 
-/** A mode without custom UI (RPC), with the built-in dialogs answered by `answers`. */
 function withoutCustom(answers: FakeUi): FakeUi {
   return { custom: noCustomUi, ...answers };
 }
 
-/** RPC mode resolves custom() with undefined, although its type promises a result. */
 function noCustomUi<T>(): Promise<T> {
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- what RPC mode does
   return Promise.resolve(undefined as T);
@@ -99,7 +94,6 @@ function selectPressing(keys: Array<string>) {
   });
 }
 
-/** A multi-select dialog with an over-wide label, a wide-character label and a long body, rendered at `width`. */
 function dialogLines(width: number): Array<string> {
   const theme = asTheme(plain);
   const view = new ListView({
@@ -177,7 +171,6 @@ describe('rendering', () => {
   });
 
   it('styles only through the theme', () => {
-    // truncateToWidth resets styles around its ellipsis; a reset sets no colour.
     for (const line of dialogLines(40)) {
       expect(line.replaceAll('\u001B[0m', '')).not.toContain('\u001B[');
     }

@@ -1,5 +1,3 @@
-// A numbered list to pick one item from, or to check several; an optional last "other" row opens a text field in
-// place for the user's own answer.
 import { Input } from '@earendil-works/pi-tui';
 import type { KeybindingsManager } from '@earendil-works/pi-tui';
 import { keyHints } from './display.ts';
@@ -7,7 +5,6 @@ import type { KeyHint, UiTheme } from './display.ts';
 import { digit, navigate, typed } from './keys.ts';
 import type { View } from './panel.ts';
 
-/** Rows shown at once; the window follows the cursor. */
 const VISIBLE_ROWS = 10;
 
 export interface ListItem {
@@ -15,7 +12,6 @@ export interface ListItem {
   description?: string | undefined;
 }
 
-/** The picked rows by index, in list order, and the user's own answer if they wrote one. */
 export interface ListResult {
   indices: Array<number>;
   other?: string;
@@ -27,7 +23,6 @@ export interface ListViewOptions {
   other?: { label: string; prompt: string } | undefined;
   theme: UiTheme;
   keybindings: KeybindingsManager;
-  /** Called once with the result, or undefined when the user cancels. */
   onDone(result: ListResult | undefined): void;
 }
 
@@ -54,7 +49,6 @@ export class ListView implements View {
     }
   }
 
-  /** Whether the text field for the user's own answer has the keys. */
   get editing(): boolean {
     return this.#input !== undefined;
   }
@@ -110,7 +104,6 @@ export class ListView implements View {
     }
   }
 
-  /** Picks the row (one-choice list) or toggles it (several); the other row opens its text field. */
   #activate(row: number): void {
     if (this.#isOther(row)) {
       if (this.#options.multiple && this.#other !== undefined) {

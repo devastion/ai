@@ -1,5 +1,3 @@
-// The dialogs again with Pi's built-in select and input only, for modes without custom UI (RPC). They return what the
-// kit's own components return.
 import type { ExtensionUIContext } from '@earendil-works/pi-coding-agent';
 import type { ListItem, ListResult } from './list-view.ts';
 
@@ -12,19 +10,16 @@ export interface FallbackList {
   signal?: AbortSignal | undefined;
 }
 
-/** The title with the body under it: the built-in dialogs have no body. */
 export function withBody(title: string, body: string | undefined): string {
   return body === undefined || body === '' ? title : `${title}\n${body}`;
 }
 
-/** A menu entry: the label, and the description after a dash. */
 function entry(item: ListItem): string {
   return item.description === undefined || item.description === ''
     ? item.label
     : `${item.label} — ${item.description}`;
 }
 
-/** The user's own answer, trimmed; '' when they wrote nothing, undefined when they cancelled. */
 async function written(
   ui: ExtensionUIContext,
   prompt: string,
@@ -59,7 +54,6 @@ export async function selectFallback(
   }
 }
 
-/** A menu of checkboxes the user toggles one at a time, ended by "Done". */
 export async function multiSelectFallback(
   ui: ExtensionUIContext,
   list: FallbackList,

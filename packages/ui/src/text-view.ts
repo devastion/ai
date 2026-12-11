@@ -1,4 +1,3 @@
-// A one-line text field: enter submits what the user typed, escape cancels.
 import { Input } from '@earendil-works/pi-tui';
 import { keyHints } from './display.ts';
 import type { UiTheme } from './display.ts';
@@ -7,7 +6,6 @@ import type { View } from './panel.ts';
 export interface TextViewOptions {
   theme: UiTheme;
   placeholder?: string | undefined;
-  /** Called once with the text, or undefined when the user cancels. */
   onDone(text: string | undefined): void;
 }
 
@@ -41,7 +39,6 @@ export class TextView implements View {
     this.#input.focused = value;
   }
 
-  /** Letters always go to the text field. */
   get editing(): boolean {
     return true;
   }

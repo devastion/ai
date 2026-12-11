@@ -1,6 +1,3 @@
-// The kit's dialogs: every Extension asks the user through these, so menus look and behave the same everywhere. Each
-// dialog announces the User wait before it waits, shows a kit component through `ctx.ui.custom()`, and falls back to
-// Pi's built-in dialogs where custom UI is unavailable (RPC). Without a UI at all (`!ctx.hasUI`), the caller decides.
 import type {
   ExtensionAPI,
   ExtensionContext,
@@ -16,13 +13,10 @@ import { TextView } from './text-view.ts';
 import { summary, WizardView } from './wizard-view.ts';
 import type { StepAnswer, WizardStepSpec } from './wizard-view.ts';
 
-/** The event a dialog emits before it waits for the user, with a UserWait payload (notify listens for it). */
 export const USER_WAIT_EVENT = 'user:blocked';
 
 export interface UserWait {
-  /** The extension that waits. */
   source: string;
-  /** What it waits for: the dialog's summary, else its title. */
   summary: string;
 }
 
@@ -30,16 +24,12 @@ const OTHER_LABEL = 'Other (write your own answer)';
 const OTHER_PROMPT = 'Your answer:';
 const SUBMIT_TITLE = 'Submit these answers?';
 
-/** The part of the extension context a dialog needs. */
 export type DialogContext = Pick<ExtensionContext, 'ui'>;
 
 export interface DialogOptions {
   title: string;
-  /** What the User wait announcement says; defaults to the title. */
   summary?: string | undefined;
-  /** Longer text under the title; it scrolls when long. */
   body?: string | undefined;
-  /** Closes the dialog as a cancel when aborted. */
   signal?: AbortSignal | undefined;
 }
 
@@ -49,10 +39,8 @@ export interface Choice<V extends string> {
   description?: string | undefined;
 }
 
-/** A last menu entry that lets the user write their own answer. */
 export interface OtherOption {
   label?: string | undefined;
-  /** The text field's prompt. */
   prompt?: string | undefined;
 }
 
@@ -61,10 +49,8 @@ export interface SelectOptions<V extends string> extends DialogOptions {
   other?: OtherOption | undefined;
 }
 
-/** A picked option, or the user's own answer. */
 export type Picked<V extends string> = { value: V } | { other: string };
 
-/** The checked options, in menu order, and the user's own answer if they wrote one. */
 export interface MultiPicked<V extends string> {
   values: Array<V>;
   other?: string;
@@ -84,7 +70,6 @@ export interface EditorOptions {
 export type WizardStep =
   | {
       kind: 'select' | 'multiSelect';
-      /** The tab's label. */
       title: string;
       prompt: string;
       options: ReadonlyArray<Choice<string>>;
@@ -97,7 +82,6 @@ export type WizardStep =
       placeholder?: string | undefined;
     };
 
-/** A step's answer: Picked for select, MultiPicked for multiSelect, the text for input. */
 export type WizardAnswer =
   | Picked<string>
   | MultiPicked<string>
@@ -108,26 +92,20 @@ export interface WizardOptions extends DialogOptions {
 }
 
 export interface Dialogs {
-  /** The picked option or the user's own answer; undefined when cancelled. */
   select<V extends string>(
     ctx: DialogContext,
     options: SelectOptions<V>,
   ): Promise<Picked<V> | undefined>;
-  /** The checked options; undefined when cancelled. */
   multiSelect<V extends string>(
     ctx: DialogContext,
     options: SelectOptions<V>,
   ): Promise<MultiPicked<V> | undefined>;
-  /** Whether the user said yes; false when cancelled. */
   confirm(ctx: DialogContext, options: DialogOptions): Promise<boolean>;
-  /** The line the user typed; undefined when cancelled. */
   input(ctx: DialogContext, options: InputOptions): Promise<string | undefined>;
-  /** The text from Pi's multi-line editor; undefined when cancelled. */
   editor(
     ctx: DialogContext,
     options: EditorOptions,
   ): Promise<string | undefined>;
-  /** An answer per step, in step order; undefined when cancelled. */
   wizard(
     ctx: DialogContext,
     options: WizardOptions,
@@ -222,11 +200,9 @@ function wizardAnswer(step: WizardStep, answer: StepAnswer): WizardAnswer {
   if (step.kind === 'multiSelect') {
     return multiPicked(step.options, answer.list);
   }
-  // A one-choice list always ends with a picked row or the user's own answer.
   return picked(step.options, answer.list) ?? { other: '' };
 }
 
-/** The wizard with built-in dialogs: one step after another, then a confirmation of the answers. */
 async function wizardFallback(
   ui: ExtensionUIContext,
   options: WizardOptions,
@@ -271,7 +247,6 @@ async function wizardFallback(
   return submit ? answers : undefined;
 }
 
-/** The dialogs of one extension; `source` names it in each User wait announcement. */
 export function createDialogs(
   pi: Pick<ExtensionAPI, 'events'>,
   source: string,

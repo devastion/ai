@@ -1,5 +1,3 @@
-// Read-only views: long text the user scrolls through and closes. They wait for no answer, so they announce no
-// User wait.
 import { wrapTextWithAnsi } from '@earendil-works/pi-tui';
 import type { KeybindingsManager } from '@earendil-works/pi-tui';
 import type { ExtensionContext } from '@earendil-works/pi-coding-agent';
@@ -10,15 +8,12 @@ import { DialogComponent, Panel } from './panel.ts';
 import type { View } from './panel.ts';
 import { show } from './show.ts';
 
-/** Lines shown at once. */
 const VISIBLE_LINES = 20;
-/** Lines a notification keeps when the mode has no custom UI. */
 const NOTIFY_LINES = 20;
 
 export interface ScrollViewOptions {
   title: string;
   text: string;
-  /** Closes the view when aborted. */
   signal?: AbortSignal | undefined;
 }
 
@@ -90,7 +85,6 @@ class ScrollPane implements View {
   }
 }
 
-/** Shows `text` to scroll through until the user closes it; a truncated notification where custom UI is unavailable. */
 export async function scrollView(
   ctx: Pick<ExtensionContext, 'ui'>,
   options: ScrollViewOptions,
