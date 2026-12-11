@@ -19,6 +19,8 @@ apps/agents/         @devastion/agents: the agents and their build
 packages/config/     @devastion/config: defineConfig, resolveAgents, defineExtensionConfig (library, knows no agents)
 packages/plugins/    @devastion/plugins: every extension as a dependency; plugins.ts is generated (do not edit)
 packages/<name>/     one extension per package, TypeScript source, options in src/config.ts
+tools/harness/       @devastion/harness: mock model and clean-env sandbox; binary end-to-end suites (test/*.e2e.ts)
+tools/evals/         @devastion/evals: behavioural evals against a real model (fixtures/, evals/*.eval.ts)
 scripts/             repo scripts (bash or TypeScript, see Hard rules); not a workspace package
 lint/                Oxlint JS plugins (paths.ts: the user-directory and extensions.json rules for packages/)
 docs/                fork-patches.md (every change on the brand branch), configuration.md (extensions.json, for users), adr/
@@ -43,6 +45,8 @@ Use `vp` (Vite+) for every workspace operation; never call `pnpm`, `npm` or `npx
 | Run a local binary / a one-off binary                 | `vp exec <bin>` / `vp dlx <pkg>`                                   |
 | Full check (formatting, lint, types, generated files) | `vp run check` (plain `vp check` skips the generated-file check)   |
 | Unit tests (`packages/*/tests/`, not part of `check`) | `vp test`                                                          |
+| Binary end-to-end suites (after `vp run build`)       | `vp run @devastion/harness#test:e2e`                               |
+| Evals (real model; see `tools/evals/README.md`)       | `vp run @devastion/evals#eval`                                     |
 | Build agents (all, or `-- --agent <name>`)            | `vp run build`                                                     |
 | Verify built agents (same arguments)                  | `vp run verify`                                                    |
 | Other package-manager commands                        | `vp pm <cmd>`                                                      |
@@ -85,6 +89,11 @@ Extension options: `docs/configuration.md` (users), `.agents/skills/add-extensio
 - Extensions read their options only with `defineExtensionConfig` (`@devastion/config/extension`); never read
   `extensions.json` directly (Oxlint `paths/no-extensions-json`). Every option in `src/config.ts` has a `default` and a
   `description`, and `src/config.ts` imports nothing from Pi.
+- Options that could weaken the safety gate or run commands outside it are tighten-only: pass `mergeProject` to
+  `defineExtensionConfig` so a project file can only make them stricter (`packages/safety-gate/src/merge.ts`,
+  `packages/tools/src/index.ts`).
+- Packages are deep modules: import one only through the files its `exports` names (`packages/README.md`; enforced by
+  `vp run lint:boundaries`, part of `vp run check`).
 - Extensions keep the package shape `add.ts` scaffolds (add-extension skill). Pi and `typebox` are exact peer
   dependencies: never list `@earendil-works/pi-*` or `typebox` in `dependencies`.
 - Generated files are never edited: `packages/plugins/plugins.ts` (`vp run check` fails when it is stale) and everything
@@ -106,6 +115,8 @@ A change is done when:
 
 - `vp run check` passes.
 - For changes to a package with `tests/`: `vp test` passes.
+- For changes to an extension with a suite in `tools/harness/test/`: `vp run @devastion/harness#test:e2e` passes after
+  `vp run build`.
 - For changes under the paths the build-and-verify skill's description lists: `.agents/skills/build-and-verify/scripts/run.sh` passes.
 - For fork changes: `.agents/skills/fork-patch/scripts/check.sh` passes.
 

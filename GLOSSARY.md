@@ -7,7 +7,7 @@ Several branded coding agents built from one fork of Pi, each a native binary wi
 ### Agents
 
 **Agent**:
-A branded coding-agent product this repo builds, with its own name, **Config directory**, **Runtime**, **Extensions** and **Settings**.
+A branded coding-agent product this repo builds, with its own name, **Config directory**, **Extensions** and **Settings**.
 _Avoid_: CLI, brand, binary (for the product)
 
 **Agent config**:
@@ -15,7 +15,7 @@ The single definition of every **Agent** and of the **Shared defaults** they inh
 _Avoid_: brand config
 
 **Shared defaults**:
-The **Runtime**, **Extensions**, **Settings** and bundled **Options** every **Agent** inherits unless it overrides them.
+The **Extensions**, **Settings** and bundled **Options** every **Agent** inherits unless it overrides them.
 _Avoid_: defaults (alone)
 
 **Config directory**:
@@ -25,26 +25,17 @@ _Avoid_: agent dir
 **XDG name**:
 The **Config directory** without its dot, used under each XDG base directory.
 
-**Runtime**:
-How an **Agent**'s binary is compiled: `pi-bolt` (Pi-Bolt's ahead-of-time build) or `pi` (stock Bun).
-_Avoid_: engine, target
-
 ### The fork
 
 **Fork**:
-This repo's copy of Pi: Pi-Bolt's tree plus the **Fork patches**, on the **Brand branch**. It carries no **Branding**.
+This repo's Pi: the upstream Pi packages of one pinned release, installed from npm, plus the **Fork patches**. It carries no **Branding**.
 _Avoid_: vendor, upstream
 
-**Brand branch**:
-The branch of the **Fork** that holds the **Fork patches**; always written in full ("the brand branch").
-_Avoid_: brand (alone)
-
 **Fork patch**:
-A change on the **Brand branch** that an **Extension** cannot make, named by a stable id that survives every **Sync**.
-_Avoid_: patch SHA
+A change to an installed Pi package that an **Extension** cannot make, applied when dependencies are installed.
 
 **Sync**:
-Moving the **Brand branch** onto a newer Pi-Bolt release, and the repo with it.
+Moving the pinned Pi release forward and updating the **Fork patches** to match.
 _Avoid_: upgrade, rebase (for the whole operation)
 
 **Branding**:
@@ -58,7 +49,7 @@ A package that adds commands, tools or event handlers to an **Agent**, compiled 
 _Avoid_: plugin, add-on
 
 **Plugin**:
-Pi-Bolt's word for the compiled-in **Extensions**; here only the build input that lists them (the plugins package and its manifest).
+The build input that lists an **Agent**'s compiled-in **Extensions** (the plugins package and its manifest).
 _Avoid_: plugin (for a single **Extension**)
 
 **Scope**:
@@ -83,3 +74,98 @@ _Avoid_: defaults (alone)
 
 **Project trust**:
 A user's decision that a project's own **Settings** and **Options** files may be read.
+
+**Tighten-only**:
+Said of an **Option** that the project **Layer** may make stricter but never loosen or replace.
+_Avoid_: locked, read-only (for options)
+
+### Workspace
+
+**Workspace tooling**:
+A repo-internal developer package under `tools/` that is never compiled into an **Agent**, such as the **Harness** and **Evals**.
+_Avoid_: tools (that word means model-callable **Tools**)
+
+**Harness**:
+The **Workspace tooling** that runs a built **Agent** in a clean environment against a **Mock model** and checks what it did.
+_Avoid_: ext-harness, test runner
+
+**Mock model**:
+A local, scripted model endpoint that answers an **Agent** with fixed text and tool calls, so runs are deterministic and need no credentials.
+_Avoid_: fake provider, stub
+
+**Evals**:
+The **Workspace tooling** that measures an **Agent**'s behaviour on task fixtures with a real model, scored by deterministic checks.
+_Avoid_: benchmarks (startup and size measurements), tests
+
+### Inside a running agent
+
+**Tool**:
+A model-callable function an **Agent** offers the model, built into Pi or registered by an **Extension**.
+_Avoid_: command (a **Command** is user-invoked)
+
+**Command**:
+A user-invoked `/name` action registered by an **Extension**.
+_Avoid_: tool
+
+**Background process**:
+A long-running shell command, such as a dev server or watcher, that the `process` **Tool** keeps running outside the turn until it is stopped or the session ends.
+_Avoid_: job, daemon
+
+**User wait**:
+A point where the **Agent** cannot go on until the user answers, such as an `ask` **Action** or a question; it is announced so notifications can reach the user.
+_Avoid_: blocked (a `block` is an **Action**)
+
+### Plan mode
+
+**Plan mode**:
+A read-only state of a session in which the model may only explore and must answer with a **Plan**.
+_Avoid_: read-only mode, dry run
+
+**Plan**:
+The numbered steps the model proposes in **Plan mode**; once the user approves it, its steps become the open items of the todo list.
+_Avoid_: proposal, spec
+
+### Safety gate
+
+**Safety gate**:
+The **Extension** that decides, before a **Tool** call runs, whether it is allowed, needs the user's confirmation, or is blocked.
+_Avoid_: permission system, guard
+
+**Rule**:
+A matcher of one class, command or path, paired with an **Action**; built-in rules have stable ids.
+
+**Action**:
+What the **Safety gate** does with a matching **Tool** call: `allow`, `ask` or `block`; the strictest matching action wins.
+_Avoid_: mode, verdict, decision
+
+**Protected path**:
+A path whose reads or writes a path **Rule** restricts, such as a **Secret file**, `.git/` or an **Agent**'s **Config directory**.
+
+**Secret file**:
+A **Protected path** that holds credentials (`.env*`, private keys, credential files), recognised by its path, never by its content.
+
+### Diagnostics
+
+**Diagnostic**:
+One type or lint finding, as file, line, rule and message.
+
+**Checker**:
+A project command that produces **Diagnostics**, such as `tsc`, `oxlint`, `ruff` or `pyright`.
+_Avoid_: linter (too narrow)
+
+**Test runner**:
+A project command that runs tests and reports results per test, such as `vitest`, `vp test` or `pytest`.
+_Avoid_: test framework
+
+**Target files**:
+The files a diagnostics call reports on: the model's paths, else the files changed by `write`/`edit` in the session plus the files git reports as changed.
+
+### Subagents
+
+**Subagent**:
+A separate run of the same **Agent** binary with its own context, started by the `subagent` **Tool** to do one scoped task and return only its final result.
+_Avoid_: agent (an **Agent** is the branded product), child agent
+
+**Subagent definition**:
+A Markdown file (name, description, tools, model, prompt) that says what a named **Subagent** is; bundled ones can be overridden by name from the user's and a trusted project's `subagents/` directory.
+_Avoid_: agent definition, persona
