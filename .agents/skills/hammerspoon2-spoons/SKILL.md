@@ -6,7 +6,8 @@ description: 'Change or review the Spoons for Hammerspoon 2 in integrations/hamm
 # Hammerspoon 2 Spoons
 
 The Spoons run in Hammerspoon 2, a macOS app that runs JavaScript in JavaScriptCore. Their sources are
-`integrations/hammerspoon/<Name>.spoon2/*.ts`; each module's `.js` and `.d.ts` are built from it. What they do and how
+`integrations/hammerspoon/<Name>.spoon2/*.ts`; each module's `.js` and `.d.ts` are built from it, except
+`Pi.spoon2/payload.d.ts`, a handwritten type module the hammerspoon extension imports (edit it directly). What they do and how
 users load them: `apps/docs/extensions/hammerspoon.md` (Pi) and `apps/docs/integrations/pipilot.md` (PiPilot).
 
 ## The authorities
@@ -17,7 +18,7 @@ users load them: `apps/docs/extensions/hammerspoon.md` (Pi) and `apps/docs/integ
 - `integrations/hammerspoon/types/hammerspoon.d.ts` decides which `hs.*` APIs exist. It is copied from the installed
   app, so it matches the version the user runs; the online guide follows `main` and can describe APIs not released
   yet. Look up every `hs.*` call there: Hammerspoon 2's API is not Hammerspoon 1's, and plausible names often do not
-  exist.
+  exist. Refresh it with `node integrations/hammerspoon/scripts/update-types.ts [--app <path>]`.
 
 ## Rules
 
@@ -28,11 +29,11 @@ users load them: `apps/docs/extensions/hammerspoon.md` (Pi) and `apps/docs/integ
 3. **Hotkeys are the user's.** Actions go in `bindings`; Hammerspoon's generic `bindHotkeys()` binds them. Never bind a
    key, and never export a custom `bindHotkeys()` beside `bindings`.
 4. **One export object.** Every setting, action and method is a property of the object `init.ts` ends with
-   (`export = pi`), so `init.d.ts` declares it. A new setting also needs a row in the docs' settings table.
+   (`export = pi` in Pi, `export = pilot` in PiPilot), so `init.d.ts` declares it. A new setting also needs a row in the docs' settings table.
 5. **Loader properties are known.** `hs.spoons.load()` adds `name`, `author`, `version`, `description` and, with
    `bindings`, `bindHotkeys` and `unbindHotkeys`; `warnUnsupported()` must not report them.
-6. **Modules.** A Spoon may split into sibling files: `init.ts` imports them as `./rpc.js` (the emitted `require('./rpc.js')`
-   resolves beside the Spoon). Every `.ts` in a Spoon's directory must be in `integrations/hammerspoon/tsconfig.json`
+6. **Modules.** A Spoon may split into sibling files: `init.ts` imports them by relative path (`./agents` in Pi, `./rpc.js`
+   in PiPilot); the emitted `require()` resolves beside the Spoon. Every `.ts` in a Spoon's directory must be in `integrations/hammerspoon/tsconfig.json`
    `include`, or oxlint types it without the Hammerspoon globals.
 7. **`spoon.json`** follows `integrations/hammerspoon/schema/spoon.schema.json`. Raise `minimumHSVersion` when the
    Spoon starts using an API from a newer release.

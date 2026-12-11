@@ -5,7 +5,8 @@
 Several rebranded agents built from one fork of the Pi coding agent, each compiled into a native binary with stock Bun,
 with extensions from `packages/` compiled in. Every agent's identity (name, config dir, extensions, default settings)
 comes only from `apps/agents/agent.config.ts`. The fork is Pi's npm packages at one pinned release
-(`@earendil-works/pi-coding-agent` in the `pnpm-workspace.yaml` catalog) plus the patches in `patches/`, which pnpm
+(`@earendil-works/pi-coding-agent` and `@earendil-works/pi-tui` in the `pnpm-workspace.yaml` catalog) plus the patches
+in `patches/` (Pi's, and those of the compiled-in third-party extensions), which pnpm
 applies at install time (`apps/docs/development/fork-patches.md`); it carries no branding (the build brands each agent's output). Terms:
 `GLOSSARY.md`.
 
@@ -18,28 +19,33 @@ apps/agents/         @devastion/agents: the agents and their build
   scripts/           TypeScript helpers (cli, resolve-config, gen-plugins, gen-extensions-schema, edit-config)
   dist/<name>/       each agent's binary and assets (gitignored)
 apps/docs/           @devastion/docs: the VitePress docs site, home of all docs (no READMEs in packages/, patches/, tools/)
-  extensions/        one page per extension; scripts/gen-pages.ts appends its options table
-  development/       setup, packages, config library, fork patches (one entry per patch id), evals
+  guide/             getting started and configuration, for users
+  extensions/        one page per extension; scripts/gen-pages.ts writes the options table each page includes
+  integrations/      host programs (PiPilot)
+  development/       setup (index), build, packages, config library, UI kit, internals,
+                     fork patches (one entry per patch id), evals, skill evals
+  glossary.md        includes GLOSSARY.md
 packages/config/     @devastion/config: defineConfig, resolveAgents, defineExtensionConfig (library, knows no agents)
 packages/plugins/    @devastion/plugins: every extension as a dependency; plugins.ts is generated (do not edit)
 packages/ui/         @devastion/ui: the UI kit extensions ask the user and show state through (library, not an extension)
 packages/<name>/     one extension per package, TypeScript source, options in src/config.ts
 integrations/        code that runs in another host program, never compiled into an agent
-  hammerspoon/       @devastion/hammerspoon-spoon: the Pi Spoon (Pi.spoon2/) and PiPilot (PiPilot.spoon2/); each init.ts and
-                     module's init.js and .d.ts are generated and committed
+  hammerspoon/       @devastion/hammerspoon-spoon: the Pi Spoon (Pi.spoon2/) and PiPilot (PiPilot.spoon2/); each module's
+                     .ts compiles to a .js and .d.ts that are generated and committed (scripts/build.ts)
 tools/harness/       @devastion/harness: mock model and clean-env sandbox; binary end-to-end suites (test/*.e2e.ts);
                      scripts/mock.ts: run a built agent by hand against the mock model
 tools/evals/         @devastion/evals: behavioural evals against a real model (fixtures/, evals/*.eval.ts, history/);
                      each skill's own cases live in skills/<name>/evals/ (evals.json, triggers.json),
                      each prompt template's in prompts/evals/<template>.json
 scripts/             repo scripts (bash or TypeScript, see Hard rules); not a workspace package
-skills/ prompts/     Bundled resources: shipped beside every agent that lists resources (apps/docs/extensions/resources.md);
+skills/ prompts/     Bundled resources: copied beside every agent's binary, loaded by agents that list resources
+                     (apps/docs/extensions/resources.md);
                      vp run check:resources validates skills/ and prompts/
 lint/                custom lint rules (paths.ts: Oxlint plugin for packages/ user directories and extensions.json;
                      ui.ts: Oxlint plugin, packages/ ask the user only through the UI kit;
                      boundaries.ts: dependency-cruiser package boundaries)
-patches/             the fork patches (pnpm patchedDependencies); fork-patch skill
-.github/workflows/   CI: check.yml (check and unit tests, on push and pull request), docs.yml (docs deploy, by hand)
+patches/             the fork patches: Pi's and the third-party extensions' (pnpm patchedDependencies); fork-patch skill
+.github/workflows/   CI, both run by hand: check.yml (check and unit tests), docs.yml (docs deploy, from main)
 .stage/              build staging (gitignored)
 CODING_STANDARDS.md  judgement calls for review; the reviewer subagent and the review skill apply it
 ```
@@ -59,6 +65,8 @@ Use `vp` (Vite+) for every workspace operation; never call `pnpm`, `npm` or `npx
 | Run a script or task                                          | `vp run <script>`, `vp run <pkg>#<script>`, `vp run -r <script>`   |
 | Run a local binary / a one-off binary                         | `vp exec <bin>` / `vp dlx <pkg>`                                   |
 | Full check (format, lint, types, then every repository check) | `vp run check` (plain `vp check` runs only the first three)        |
+| Check, then build every agent                                 | `vp run ready`                                                     |
+| Unused files, exports and dependencies (knip, not in `check`) | `vp run lint:unused`                                               |
 | Format and fix only your files                                | `vp check --fix <paths>` (bare `--fix` rewrites every file)        |
 | Unit tests (`packages/*/tests/`, not part of `check`)         | `vp test`                                                          |
 | Binary end-to-end suites (after `vp run build`)               | `vp run @devastion/harness#test:e2e [<file filter>]` (no `--`)     |
@@ -79,7 +87,8 @@ Exceptions:
 
 ## Change an agent
 
-1. Edit `apps/agents/agent.config.ts`. Its fields are documented in `packages/config/src/types.ts`.
+1. Edit `apps/agents/agent.config.ts`. Its fields are declared in `packages/config/src/types.ts` and validated by
+   `resolveAgents` (`packages/config/src/resolve.ts`); rules: `apps/docs/development/index.md` (Agent config).
 2. Run `node apps/agents/scripts/resolve-config.ts --agent <name>`: it prints the resolved agent, or an error naming the
    field.
 3. Build and verify that agent (build-and-verify skill, `--agent <name>`). The build needs stock Bun ≥ 1.4.2.
@@ -111,7 +120,7 @@ Extension options: `.agents/skills/add-extension/references/extension-config.md`
 - Extensions keep the package shape `add.ts` scaffolds (add-extension skill). Pi and `typebox` are exact peer
   dependencies: never list `@earendil-works/pi-*` or `typebox` in `dependencies`.
 - Generated files are never edited: `packages/plugins/plugins.ts` (`vp run check` fails when it is stale) and everything
-  under `apps/agents/dist/` and `.stage/`. The Spoon's `init.js` and `init.d.ts` come from `init.ts`
+  under `apps/agents/dist/` and `.stage/`. Each Spoon module's `.js` and `.d.ts` come from its `.ts`
   (`node integrations/hammerspoon/scripts/build.ts`; `vp run check` fails when they are stale), and
   `integrations/hammerspoon/types/hammerspoon.d.ts` is copied from the installed app (`scripts/update-types.ts`).
 - Import Pi only by its original package names (`@earendil-works/pi-*`). Never rename the fork's packages or alias
@@ -119,7 +128,7 @@ Extension options: `.agents/skills/add-extension/references/extension-config.md`
 - Type checks read the patched `.d.ts` of the installed Pi: run `scripts/setup.sh` before `vp run check` in a fresh clone.
 - The build compiles Pi's patched `dist/`, never its unpatched `dist/bundle/` (`scripts/build-bin.ts` checks), and the
   fork carries no branding.
-- Change Pi only through its patch file, with `vp pm patch` / `vp pm patch-commit`, and an entry per patch id in
+- Change Pi (and a compiled-in third-party extension) only through its patch file, with `vp pm patch` / `vp pm patch-commit`, and an entry per patch id in
   `apps/docs/development/fork-patches.md` (fork-patch skill). Never edit the patch file by hand.
 - Run the binary in tests with a clean environment (`env -i`, or an explicit `env` when spawning): a running pi session
   exports `PI_*` variables (`PI_PACKAGE_DIR`, `PI_CODING_AGENT_DIR`) that change what it loads and where it writes.
@@ -148,7 +157,7 @@ A change is done when:
 
 - Each agent session works in its own **worktree**, so sessions never share files, staging or check failures: before
   the first edit, `git worktree add .worktrees/<feature> -b <feature>`, then `scripts/setup.sh --frozen-lockfile`
-  inside it (using-git-worktrees skill). The main checkout belongs to the user.
+  inside it. The main checkout belongs to the user.
 - Paths outside the repo that load from the main checkout (the Hammerspoon `init.js` loads `Pi.spoon2` from it) see a
   worktree's changes only after its branch is merged.
 

@@ -56,6 +56,10 @@ export default function extension(pi: ExtensionAPI): void {
 }
 ```
 
+Options that could weaken the safety gate or run commands outside it are tighten-only: pass
+`mergeProject: (part, below) => …` to `defineExtensionConfig`, which receives the project file's part and the merged value
+below it and returns what to merge, so a project file can only make them stricter (`packages/safety-gate/src/merge.ts`).
+
 Layers, lowest first, deep-merged per extension key (arrays replace):
 
 | Layer     | File                                      | Notes                                                         |

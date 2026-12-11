@@ -23,7 +23,7 @@ DOC="$ROOT/apps/docs/development/fork-patches.md"
 TEMPLATE="$ROOT/.agents/skills/fork-patch/templates/patch-entry.md"
 PKG="@earendil-works/pi-coding-agent"
 VERSION="$(node -p "require('$ROOT/node_modules/$PKG/package.json').version")"
-PATCH="${PKG/\//__}@$VERSION.patch"
+PATCH="${PKG/\//__}@<version>.patch"
 
 if grep -qx "## $ID" "$DOC"; then
   echo "==> editing $ID (apps/docs/development/fork-patches.md has its entry)"

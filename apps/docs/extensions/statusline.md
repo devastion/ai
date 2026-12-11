@@ -5,7 +5,7 @@ The **Statusline**: replaces Pi's footer under the prompt in interactive session
 
 - Entry: `src/index.ts` installs the footer and refreshes it on Pi's events.
 - Logic: `src/render.ts` (rows and how they shrink), `src/git.ts` (repo root and dirty counts), `src/usage.ts` (token
-  and cost totals).
+  and cost totals), `src/glyphs.ts` (the Unicode and ASCII symbol sets).
 - Options: `src/config.ts`, key `statusline`. To get Pi's footer back, remove `statusline` from the agent's
   extensions.
 

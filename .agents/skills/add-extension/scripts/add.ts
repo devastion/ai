@@ -49,7 +49,7 @@ runMain(async () => {
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(name)) {
     throw new ScriptError(`name must be kebab-case: ${name}`, 2);
   }
-  if (name === 'plugins' || name === 'config') {
+  if (name === 'plugins' || name === 'config' || name === 'ui') {
     throw new ScriptError(`${name} is a reserved package name`, 2);
   }
   const target = join(ROOT, 'packages', name);

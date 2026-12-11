@@ -32,7 +32,10 @@ This repo's Pi: the upstream Pi packages of one pinned release, installed from n
 _Avoid_: vendor, upstream
 
 **Fork patch**:
-A change to an installed Pi package that an **Extension** cannot make, applied when dependencies are installed.
+A change to an installed Pi package that an **Extension** cannot make, or to a compiled-in third-party **Extension**, applied when dependencies are installed.
+
+**Patch id**:
+The stable name of one **Fork patch** change; a patch file holds every id for its package, and each id has its own entry in the fork patches page.
 
 **Sync**:
 Moving the pinned Pi release forward and updating the **Fork patches** to match.
@@ -124,6 +127,10 @@ _Avoid_: control
 **Trigger eval**:
 An **Evals** query that checks a request makes the model load the **Skill** it should, or, for a negative query, leave it unloaded; queries are split into train and validation sets and pass at a trigger rate of 0.5.
 _Avoid_: routing eval
+
+**Verify**:
+The checks run on built **Agents**: branding, the settings **Layers**, the interactive UI, the extensions schema and the **Bundled resources**.
+_Avoid_: settle check, test
 
 **Coding standards**:
 The judgement calls a review applies to a change, beyond what the automated checks enforce.
@@ -248,8 +255,12 @@ A **Protected path** that holds credentials (`.env*`, private keys, credential f
 One type or lint finding, as file, line, rule and message.
 
 **Checker**:
-A project command that produces **Diagnostics**, such as `tsc`, `oxlint`, `ruff` or `pyright`.
+A project command that produces **Diagnostics**, such as `tsc`, `oxlint`, `ruff` or `pyright`, or a **Language server**, reported as `lsp:<language>`.
 _Avoid_: linter (too narrow)
+
+**Language server**:
+A per-language program the `tools` **Extension** starts to look up code (hover, definition, references, symbols) and to report **Diagnostics**.
+_Avoid_: LSP (the protocol), indexer
 
 **Test runner**:
 A project command that runs tests and reports results per test, such as `vitest`, `vp test` or `pytest`.
@@ -263,6 +274,10 @@ The **Checkers** run on the files a run changed, just before the **Agent** settl
 _Avoid_: verify (that is the check on built **Agents**)
 
 ### Worktrees
+
+**Session worktree**:
+The git worktree under `.worktrees/<feature>` that one coding session in this repo works in, so sessions never share files; the main checkout belongs to the user.
+_Avoid_: Task worktree (created by the `worktree` **Tool**)
 
 **Task worktree**:
 A git worktree and branch for one task, created by the `worktree` **Tool** under the repo's worktree directory.

@@ -1,7 +1,7 @@
 # @devastion/checkpoint
 
 Snapshots the project's working tree at the start of every turn and when the agent settles, and offers to restore the
-matching snapshot after `/fork`, `/clone` and `/tree`. Compiled into the agents that list `checkpoint` in
+matching snapshot on `/fork`, `/clone` and `/tree`. Compiled into the agents that list `checkpoint` in
 `apps/agents/agent.config.ts`.
 
 - Entry: `src/index.ts`; git plumbing: `src/git.ts`; restore-point lookup: `src/points.ts`.
@@ -25,7 +25,8 @@ travel with forks and clones and are visible to `/tree`.
 
 ## Offering a restore
 
-After `/fork`, `/clone` and `/tree`, the extension finds the restore point of the new leaf: the checkpoint of the nearest
+When `/fork` or `/clone` is about to create the new session, and after `/tree` moves the leaf, the extension finds the
+restore point of the new leaf: the checkpoint of the nearest
 entry on its path (the leaf itself included) that has one. When the work tree differs from that checkpoint, a dialog asks
 "Restore files to this point?". No restore point, or identical files, means no question.
 

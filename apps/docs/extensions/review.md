@@ -54,8 +54,8 @@ In a review that started in an empty session there is nothing to navigate to. Th
 Return only marks it finished, the summary choice sends the summary prompt as a message, and the fix choice sends the fix
 prompt.
 
-After a pull request review, when the work tree is clean and the branch differs from the one the review started on, a
-confirm offers `git switch <branch>` to return to it.
+After any review ends with `/end-review`, when the work tree is clean (untracked files included) and the branch differs
+from the one the review started on, a confirm offers `git switch <branch>` to return to it.
 
 ## Git and gh
 

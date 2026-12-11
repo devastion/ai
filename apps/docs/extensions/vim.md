@@ -15,15 +15,15 @@ The prompt starts in Insert mode, where Pi's own keys apply. The mode shows in t
 
 ## Modes and Pi's keys
 
-| Key                                  | Insert            | Normal                                      | Visual and V-Line                |
-| ------------------------------------ | ----------------- | ------------------------------------------- | -------------------------------- |
-| `Esc`                                | Go to Normal      | Pass to Pi (interrupt) when nothing pending | Leave Visual                     |
-| `Enter`                              | Pi submits        | Pi submits, then back to Insert             | Ignored                          |
-| Pi app shortcuts (`Ctrl+P`, …)       | Pi                | Pi, cancelling a pending command            | Pi, cancelling a pending command |
-| `Ctrl+D` on an empty prompt          | Pi exits          | Pi exits                                    | Pi exits                         |
-| `Up` / `Down` on the first/last line | Pi prompt history | Pi prompt history                           | Move the cursor                  |
-| Other keys Vim does not handle       | Pi                | Ignored                                     | Ignored                          |
-| Bracketed paste                      | Pi                | Inserted at the cursor, stays in Normal     | Leaves Visual, then inserted     |
+| Key                                  | Insert                                       | Normal                                      | Visual and V-Line                |
+| ------------------------------------ | -------------------------------------------- | ------------------------------------------- | -------------------------------- |
+| `Esc`                                | Go to Normal (Pi's while autocomplete shows) | Pass to Pi (interrupt) when nothing pending | Leave Visual                     |
+| `Enter`                              | Pi submits                                   | Pi submits, then back to Insert             | Ignored                          |
+| Pi app shortcuts (`Ctrl+P`, …)       | Pi                                           | Pi, cancelling a pending command            | Pi, cancelling a pending command |
+| `Ctrl+D` on an empty prompt          | Pi exits                                     | Pi exits                                    | Pi exits                         |
+| `Up` / `Down` on the first/last line | Pi prompt history                            | Pi prompt history                           | Move the cursor                  |
+| Other keys Vim does not handle       | Pi                                           | Ignored                                     | Ignored                          |
+| Bracketed paste                      | Pi                                           | Inserted at the cursor, stays in Normal     | Leaves Visual, then inserted     |
 
 ## Keys
 

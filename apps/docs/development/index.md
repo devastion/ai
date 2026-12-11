@@ -1,6 +1,6 @@
 # Development
 
-Needs Node.js 22.19 or newer, Git, Bash 4 or newer, [Bun](https://bun.sh) 1.4.2 or newer and
+Needs Node.js 22.19 or newer, Git, Bash 4.4 or newer, [Bun](https://bun.sh) 1.4.2 or newer and
 [Vite+](https://viteplus.dev/guide/) (`vp`).
 
 - Set up a fresh clone (dependencies, Pi from npm with the fork patches), and again after pulling:
@@ -9,7 +9,9 @@ Needs Node.js 22.19 or newer, Git, Bash 4 or newer, [Bun](https://bun.sh) 1.4.2 
 scripts/setup.sh
 ```
 
-- Check everything is ready:
+`--frozen-lockfile` installs without touching the lockfile (CI, verification, a new worktree).
+
+- Check, then build every agent:
 
 ```bash
 vp run ready
@@ -22,15 +24,18 @@ vp run build
 vp run verify
 ```
 
-Binaries land in `apps/agents/dist/<name>/<name>`. Repo rules: `AGENTS.md`.
+`--all` (the default) and `--agent` exclude each other. The build needs stock Bun; `BUN_BIN` points it at a Bun other
+than the one on `PATH`. Binaries land in `apps/agents/dist/<name>/<name>`. Repo rules: `AGENTS.md`.
 
 ## Agent config
 
-`apps/agents/agent.config.ts` is the only place the agents are defined. Its fields are documented in
-`packages/config/src/types.ts`.
+`apps/agents/agent.config.ts` is the only place the agents are defined. Its fields are declared in
+`packages/config/src/types.ts` (`Config`, `AgentOptions`, `AgentDefinition`) and validated by `resolveAgents`
+(`packages/config/src/resolve.ts`).
 
-- **Extension names.** A bare name is a first-party package `<scope>/<name>`, where `scope` is set in the config. A
-  scoped npm name (`@scope/name`) or `npm:<name>` is a third-party extension.
+- **Extension names.** A bare name is a first-party package `<scope>/<name>`, where `scope` is set in the config;
+  `<scope>/<name>` written out is the same package. A scoped name in another scope (`@other/name`) or `npm:<name>` is a
+  third-party extension.
 - **Plugins.** Every extension must be a dependency of `@devastion/plugins`.
 - **Pi settings** shipped with the binary sit below the user's and the project's `settings.json`. `tool_search` loads the
   tools of MCP servers with `"exposure": "deferred"`.
@@ -39,24 +44,28 @@ Binaries land in `apps/agents/dist/<name>/<name>`. Repo rules: `AGENTS.md`.
 ## Checks and lint
 
 - **Dependency boundaries** (`lint/boundaries.ts`, dependency-cruiser). Each package's own files import each other
-  freely. Other code imports a package only through the files its `exports` names. See [Packages](./packages).
+  freely. Code in `packages/`, `apps/` and `tools/` imports a package only through the files its `exports` names. See [Packages](./packages).
 - **User directories** (`lint/paths.ts`, Oxlint). Code under `packages/` reads user directories only through Pi's exported
   resolvers, and only `@devastion/config` reads `extensions.json`.
+- **UI kit** (`lint/ui.ts`, Oxlint `ui/no-direct-dialogs`). Code under `packages/` asks the user only through
+  `@devastion/ui`. See [UI kit](./ui).
 - **Unused code** (`knip.config.ts`, `vp run lint:unused`). The entry points knip cannot infer are listed per workspace:
   - the scripts that run by path, and the test files, which Vite+ runs without knip's Vitest plugin seeing them;
   - the catalog pin that satisfies the extensions' Pi peer in development and carries the fork patch;
   - `@devastion/plugins`, which `scripts/build-bin.ts` deploys and nothing imports;
   - test input files, which tests read as data rather than modules;
   - the task projects the evals copy for the model to work on.
-- **Generated files** (`vp run check:generated`). `packages/plugins/plugins.ts` and the Spoon's compiled `init.js` and
-  `init.d.ts` must match a fresh generation; the check names the command that regenerates a stale file.
+- **Generated files** (`vp run check:generated`). `packages/plugins/plugins.ts` and each Spoon module's compiled `.js` and
+  `.d.ts` must match a fresh generation; the check names the command that regenerates a stale file.
+- **Spoon metadata** (`vp run check:spoon`, `integrations/hammerspoon/scripts/check-spoon.ts`). Each `spoon.json`
+  matches `integrations/hammerspoon/schema/spoon.schema.json`.
 - **Bundled resources** (`vp run check:resources`). Every skill in `skills/` and prompt template in `prompts/` has
   frontmatter Pi can load (Pi skips a malformed skill without a warning) and relative links that resolve. It runs the
   bundled write-skill skill's `scripts/validate.sh`. Collisions with extension commands need the binary, so
   `verify-bin.ts` checks those.
 - **Skill eval files** (`vp run check:evals`). Every `skills/<name>/evals/evals.json` and `triggers.json` has the shape
   the evals read; errors name the file and field. See [Evals](./evals#skill-cases).
-- **CI** (`.github/workflows/check.yml`). `vp run check` and `vp test` on every push and pull request. The binary
+- **CI** (`.github/workflows/check.yml`). `vp run check` and `vp test`, run by hand (`workflow_dispatch`). The binary
   build, the harness suites and the evals stay local.
 - **Review.** `CODING_STANDARDS.md` holds the judgement calls no check can decide; the bundled reviewer subagent and
   review skill apply a repository's `CODING_STANDARDS.md` when it has one.

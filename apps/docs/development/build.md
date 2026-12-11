@@ -34,8 +34,8 @@ Notes on the parts that are not obvious:
 - **The native platform helpers** of the build machine's platform are copied (pi-tui's `native-platform.ts`).
 - **Binaries ignore the user's directory.** As Pi's `build-binaries.sh` does, no `bunfig.toml` or `.env` is read from
   the user's directory. The `package.json` beside the binary supplies the extension dependencies.
-- **Generated workers carry a header.** The worker source written by the build starts with a comment that names the
-  build script. It is output, not source.
+- **Worker stubs are one import.** Each worker source the build writes is a single `import` of Pi's compiled worker
+  (`dist/utils/image-resize-worker.js`, `dist/extensions/codemode/worker.js`). It is output, not source.
 
 ## What `verify-bin.ts` checks
 
@@ -64,13 +64,14 @@ Moves the workspace to another Pi release. It sets:
 - the `typebox` and `@earendil-works/pi-tui` versions, taken from that release's npm metadata, in the catalog and in every
   peer dependency on them.
 
-It drops the old release's `patchedDependencies` entry but keeps its patch file. The sync-upstream skill re-applies that
-patch to the new release, then `vp install` runs. Running it twice is harmless.
+It drops the old release's `@earendil-works/pi-coding-agent` `patchedDependencies` entry (not pi-tui's) but keeps its
+patch file, then runs `vp install`. The sync-upstream skill re-applies the patches to the new release afterwards. Running
+it twice is harmless.
 
 ## Plugin manifests
 
 `apps/agents/scripts/gen-plugins.ts` writes the manifest that `build-bin.ts` compiles for each agent: the default export is
-the extension factories to compile in.
+an `InlineExtension[]` of `{ name, factory }` to compile in, which the entry marks `builtin`.
 
 ```
 node apps/agents/scripts/gen-plugins.ts --agent <name> --out <file>   one agent's extensions

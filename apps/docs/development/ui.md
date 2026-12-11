@@ -35,13 +35,13 @@ if (picked !== undefined && 'value' in picked && picked.value === 'once') {
 
 - Every dialog emits `user:blocked` (`USER_WAIT_EVENT`, payload `{ source, summary }`) before it waits, so
   notifications reach the user. Do not emit it yourself.
-- A dialog has a short `title` and an optional `body`, which scrolls with shift+↑↓ when long; `signal` closes it as a
-  cancel.
+- A dialog has a short `title` and an optional `body`, which scrolls with shift+↑↓ when long; `signal` (on every dialog but
+  `editor`) closes it as a cancel.
 - `select` resolves to `{ value }`, `{ other }` (the user's own answer, with `other: {}`) or `undefined` on cancel.
   `multiSelect` resolves to `{ values, other? }` or `undefined`; `confirm` to a boolean; `input` and `editor` to the
   text or `undefined`.
 - `wizard` asks several questions (`select`, `multiSelect` or `input` steps) in one dialog, a tab each, and a last tab
-  to review and submit. It resolves to an answer per step, in step order.
+  to review and submit. It resolves to an answer per step, in step order, or `undefined` when cancelled.
 
 Extensions never call `ctx.ui.select`, `confirm`, `input`, `editor` or `custom` themselves: the Oxlint rule
 `ui/no-direct-dialogs` (`lint/ui.ts`) rejects it everywhere in `packages/` except the kit. `notify`, `setStatus` and

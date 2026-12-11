@@ -24,7 +24,7 @@ Pitfalls found in this repo:
   pnpm copy it instead of linking it, which breaks `pnpm deploy` and Node's type stripping).
 - Ask the user and show state only through the UI kit, `@devastion/ui` (`apps/docs/development/ui.md`): its dialogs
   instead of `ctx.ui.select`/`confirm`/`input`/`editor`/`custom`, its display helpers for status and widget text. It
-  is a `workspace:*` dependency with the same exact Pi peers as an extension; its dialogs announce the User wait.
+  is a `workspace:*` dependency with exact `@earendil-works/pi-coding-agent` and `pi-tui` peers (no `typebox`); its dialogs announce the User wait.
 - To show the session's Agent state outside the terminal (a status line, a menu bar), use `watchAgentState` from
   `@devastion/ui/agent-state` rather than listening to Pi's events yourself, so every host shows the same state.
 - Options: `references/extension-config.md` (`defineExtensionConfig`, never read `extensions.json` yourself).

@@ -48,17 +48,17 @@ hs.spoons.use('Pi', {
 });
 ```
 
-| Setting             | Default                     | Meaning                                                                      |
-| ------------------- | --------------------------- | ---------------------------------------------------------------------------- |
-| `features.focus`    | `true`                      | The menu bar item and the `focusWaiting` and `chooseSession` actions         |
-| `features.notify`   | `true`                      | A notification when an agent waits or finishes while you are not looking     |
-| `features.awake`    | `true`                      | Prevent system idle sleep (`hs.power.preventSleep("systemIdle")`)            |
-| `features.clip`     | `true`                      | The `sendClipboard` action                                                   |
-| `features.ocr`      | `true`                      | The `captureText` action                                                     |
-| `terminals`         | `["com.mitchellh.ghostty"]` | Bundle ids tried when an agent sends none; the first one running is focused  |
-| `notifyMinSeconds`  | `0`                         | A finished turn notifies only when it took at least this long                |
-| `awakeCapMinutes`   | `120`                       | The longest one awake period lasts; it renews once no agent is active        |
-| `staleAfterMinutes` | `30`                        | An agent not heard from for this long is dropped (a crashed Pi, for example) |
+| Setting             | Default                     | Meaning                                                                                                           |
+| ------------------- | --------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `features.focus`    | `true`                      | The menu bar item and the `focusWaiting` and `chooseSession` actions                                              |
+| `features.notify`   | `true`                      | A notification when an agent waits or finishes while you are not looking                                          |
+| `features.awake`    | `true`                      | Prevent system idle sleep (`hs.power.preventSleep("systemIdle")`)                                                 |
+| `features.clip`     | `true`                      | The `sendClipboard` action                                                                                        |
+| `features.ocr`      | `true`                      | The `captureText` action                                                                                          |
+| `terminals`         | `["com.mitchellh.ghostty"]` | Bundle ids searched for an agent's window, after its own `bundleId`; the first is launched when none has a window |
+| `notifyMinSeconds`  | `0`                         | A finished turn notifies only when it took at least this long                                                     |
+| `awakeCapMinutes`   | `120`                       | The longest one awake period lasts; it renews once no agent is active                                             |
+| `staleAfterMinutes` | `30`                        | An agent not heard from for this long is dropped (a crashed Pi, for example)                                      |
 
 - **Menu bar**: an SF Symbol for the most urgent state (waiting, working, done, idle; the number of waiting agents as
   its title), hidden when no agent runs. The menu lists each agent (folder, state and how long), waiting first, then
@@ -80,17 +80,18 @@ hs.spoons.use('Pi', {
   usual. `hs.power` keeps one assertion per sleep type for the whole Hammerspoon config: if your config already holds it,
   the Spoon leaves it alone (the menu says _held elsewhere_), and it releases only its own.
 - **Sending text** (`sendClipboard`, `captureText`): the target is the agent in view, else the one heard from last. It
-  is refused while that agent is _working_ or _waiting_. In tmux the text goes in with `load-buffer` and
-  `paste-buffer -p` (a bracketed paste); elsewhere the Spoon focuses the window, pastes with ⌘V and puts your clipboard
-  back. The text lands in the agent's input; you press Enter. `sendClipboard` copies the current selection with ⌘C (after
+  is refused while that agent is _working_ or _waiting_. The Spoon first focuses the agent (as **Focus** does). In tmux
+  the text then goes in with `load-buffer` and `paste-buffer -p` (a bracketed paste); elsewhere it pastes with ⌘V and
+  puts your clipboard back. The text lands in the agent's input; you press Enter. `sendClipboard` copies the current selection with ⌘C (after
   you release the hotkey's modifiers) and sends the clipboard when nothing is selected. `captureText` runs
-  `screencapture -i` (drag a region, Esc cancels), recognises its text with `hs.ocr` and sends it; both need Screen
+  `screencapture -i` (drag a region, Esc cancels), recognises its text with `hs.ocr` and sends it; that needs Screen
   Recording permission for Hammerspoon.
 - **Hotkeys**: four actions, `focusWaiting` (the agent waiting longest, else the one done last), `chooseSession` (a
   chooser of every agent), `sendClipboard` and `captureText`, exported as `bindings`, so Hammerspoon's generic
   `bindHotkeys()` binds them: `hotkeys: { focusWaiting: [['cmd', 'alt'], 'p'] }` in `use()`. An action whose feature is
   off shows an alert. The Spoon suggests no `defaultHotkeys`. An action name the Spoon does not have throws.
-  `hs.spoons.Pi.focus(id)` stays a method.
+  `focus(id)`, `focusWaiting()`, `chooseSession()` and `sendClipboard()` stay methods of `hs.spoons.Pi`; the
+  `sendClipboard()` method sends the clipboard as it is, with no ⌘C and no feature check.
 - Settings it does not know (such as an older config's `inboxDir`) are ignored, with one warning in the Hammerspoon
   console. A malformed message is ignored and logged once per kind of problem.
 - `done` and `idle` agents send no heartbeat, so they leave the menu after `staleAfterMinutes`.

@@ -9,6 +9,11 @@ Pi comes from npm (`@earendil-works/pi-coding-agent`, a catalog dependency); pnp
 `patches/@earendil-works__pi-coding-agent@<version>.patch` at install time. The patch edits the published `dist/`, so a
 change is to compiled JavaScript and its `.d.ts`.
 
+Other packages have their own patch file: Pi's TUI (`patches/@earendil-works__pi-tui@<version>.patch`) and the
+compiled-in third-party extensions (`pi-web-access`, `@ff-labs/pi-fff`, `context-mode`). `scripts/start.sh` handles only
+`pi-coding-agent`: for another package, add the entry from `templates/patch-entry.md` by hand and run
+`vp pm patch <pkg>@<version>` (the version pinned in `pnpm-workspace.yaml`), then continue from step 4.
+
 1. Run `../primitive-check/SKILL.md`, then decide: read `references/extension-or-patch.md`. If an extension can do it,
    use `../add-extension/SKILL.md`.
 2. Check upstream first: Pi issues (`https://github.com/earendil-works/pi/issues`) and newer Pi releases. Prefer syncing

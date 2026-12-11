@@ -8,7 +8,7 @@ description: Scaffold a new compiled-in Pi extension package under packages/, wi
 1. Run `../primitive-check/SKILL.md`: build only what Pi and this repo lack. Then decide extension or fork patch: read
    `../fork-patch/references/extension-or-patch.md`. Default to an extension.
 2. Pick the name: kebab-case, no prefix. The package becomes `<scope>/<name>` (`scope` in `apps/agents/agent.config.ts`), in
-   `packages/<name>/`. `plugins` and `config` are reserved.
+   `packages/<name>/`. `plugins`, `config` and `ui` are reserved.
 3. Scaffold and wire it:
 
    ```bash
@@ -21,7 +21,9 @@ description: Scaffold a new compiled-in Pi extension package under packages/, wi
    `"<scope>/<name>": "workspace:*"` to `packages/plugins/package.json`, runs `vp install`, adds `<name>` to
    `defaults.extensions` (or to the given agents' `extensions`) in `apps/agents/agent.config.ts` with
    `apps/agents/scripts/edit-config.ts`, regenerates `packages/plugins/plugins.ts`, formats the rendered files and runs `vp run check`. When the
-   config is a shape `edit-config.ts` cannot edit safely, it changes nothing, prints the edit to make by hand and exits 3.
+   config is a shape `edit-config.ts` cannot edit safely, only `agent.config.ts` stays unchanged (the package, docs page,
+   plugins dependency and `plugins.ts` are already written): it prints the edit to make by hand and exits 3. Make that
+   edit, then run `vp fmt` on the rendered files and `vp run check`.
 
 4. Define the options in `packages/<name>/src/config.ts`: read `references/extension-config.md`. Every option has a
    `default` and a `description`; the file imports TypeBox and `@devastion/config` types only, never Pi.

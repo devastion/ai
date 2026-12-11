@@ -22,6 +22,9 @@ Metadata only, unless content capture is on (see [Content capture](#content-capt
 | `chat <model>`         | the assistant message's `message_start` → `message_end` | `gen_ai.provider.name`, `gen_ai.request.model`, `gen_ai.response.model`, `gen_ai.response.finish_reasons`, `gen_ai.usage.*` (input includes cache tokens), `pi.cost.total`, `pi.cost.from_provider`, `error.type` |
 | `execute_tool <tool>`  | `tool_execution_start` → `tool_execution_end`           | `gen_ai.tool.name`, `gen_ai.tool.call.id`, `pi.tool.duration_ms`, `pi.tool.is_error`, `error.type`                                                                                                                |
 
+The `invoke_agent`, `chat` and `execute_tool` spans also carry `gen_ai.conversation.id`, and `chat` and `execute_tool`
+carry `gen_ai.operation.name`.
+
 Each `chat` span also carries `pi.session.entry_id` (the transcript entry of its message) and each `turn` span the
 entry of its message and tool results, so a trace can be matched to the session transcript. Spans nest session → run →
 turn → model and tool calls; a tool called by another tool nests under it. Names follow

@@ -120,10 +120,11 @@ or a qualifier with no such member, is refused with what would work.
 
 Language servers for code files: four lookup tools, `/lsp`, and their diagnostics in the `diagnostics` tool and
 settle checks. Code in `src/lsp/`: `client.ts` (JSON-RPC over stdio), `servers.ts` (which server for which file),
-`manager.ts` (one server per language and workspace), `check.ts` (diagnostics), `format.ts`, `index.ts` (tools and
-command).
+`manager.ts` (one server per language and workspace), `env.ts` (the environment a server gets), `protocol.ts` (LSP
+types), `check.ts` (diagnostics), `format.ts`, `index.ts` (tools and command). Each request times out after 30 s.
 
-- Tools: `lsp_hover`, `lsp_definition`, `lsp_document_symbols`, `lsp_find_symbol` (`query`, `kinds`, `exact`, `topLevelOnly`, `maxResults`). Lines and columns
+- Tools: `lsp_hover` and `lsp_definition` (`file`, `line`, `column`), `lsp_document_symbols` (`file`),
+  `lsp_find_symbol` (`file`, `query`, `kinds`, `exact`, `topLevelOnly`, `maxResults`). Lines and columns
   are 1-based, in arguments and results alike. The tools are `deferred` in the `lsp` namespace: the model does not see
   them until `tool_search` finds them, so they cost no prompt space until used. They are read-only and annotated so.
 - Languages and servers, by file extension: TypeScript and JavaScript, Python, Rust (`rust-analyzer`), Go (`gopls`),

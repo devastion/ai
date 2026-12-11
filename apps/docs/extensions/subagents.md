@@ -27,8 +27,9 @@ name, status and last activity.
 
 - **Tools**: the definition's `tools` that the Agent has, minus `subagent` and `question`, passed to the child as an
   explicit `--tools` allowlist (`--no-tools` when none is left). A definition without `tools` gets every tool of the
-  Agent but those two. The child keeps MCP tools only when its tool set contains `tool_search` or an `mcp__` tool.
-  Tools that do not exist yet (`outline` and `references` without a TS runtime, `run_tests`) drop out of the list.
+  Agent but those two. The child keeps MCP tools when the definition has no `tools`, or when its tool set contains
+  `tool_search` or an `mcp__` tool. Tools the Agent does not have drop out of the list (such as `outline` without a
+  TS or Python runtime, `references` with `lsp` off, or any disabled tool).
 - **Safety gate**: it is compiled into the child, so every **Rule** applies. The child has no UI, so an `ask` is a block:
   the block reason comes back in the child's result and the parent can run the step itself.
 - **Model**: a definition's `model` is `fast`, `strong` or a literal `provider/model`. An alias without an entry in
