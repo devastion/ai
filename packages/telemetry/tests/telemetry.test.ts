@@ -30,8 +30,11 @@ const fixture = vi.hoisted(() => ({
   options: {
     enabled: true,
     retentionDays: 0,
+    content: { capture: '', maxLength: 16_384 },
     otlp: {
       enabled: false,
+      metrics: true,
+      logs: true,
       endpoint: '',
       headers: {},
     },
@@ -425,8 +428,11 @@ describe('project files', () => {
   const below: TelemetryOptions = {
     enabled: true,
     retentionDays: 7,
+    content: { capture: 'SPAN_ONLY', maxLength: 100 },
     otlp: {
       enabled: true,
+      metrics: true,
+      logs: true,
       endpoint: 'https://user.example',
       headers: { authorization: 'user' },
     },
@@ -628,7 +634,13 @@ describe('/telemetry', () => {
     vi.unstubAllGlobals();
     await rm(fixture.stateDir, { recursive: true, force: true });
     fixture.options.enabled = true;
-    fixture.options.otlp = { enabled: false, endpoint: '', headers: {} };
+    fixture.options.otlp = {
+      enabled: false,
+      metrics: true,
+      logs: true,
+      endpoint: '',
+      headers: {},
+    };
     fixture.sources = {};
   });
 
@@ -689,6 +701,8 @@ describe('/telemetry', () => {
     vi.stubEnv('OTEL_EXPORTER_OTLP_HEADERS', 'x-env-token=env-secret');
     fixture.options.otlp = {
       enabled: true,
+      metrics: true,
+      logs: true,
       endpoint: 'https://collector.example?api_key=query-secret',
       headers: { authorization: 'Bearer header-secret' },
     };
@@ -707,6 +721,8 @@ describe('/telemetry', () => {
     vi.stubGlobal('fetch', async () => new Response(null, { status: 200 }));
     fixture.options.otlp = {
       enabled: false,
+      metrics: true,
+      logs: true,
       endpoint: 'https://collector.example',
       headers: {},
     };
