@@ -12,7 +12,13 @@ import {
   startMockModel,
   str,
 } from '../src/index.ts';
-import type { JsonObject, MockModel, Sandbox } from '../src/index.ts';
+import type {
+  ChatRequest,
+  JsonObject,
+  MockModel,
+  Sandbox,
+  Turn,
+} from '../src/index.ts';
 
 let model: MockModel | undefined;
 let sandbox: Sandbox | undefined;
@@ -104,6 +110,9 @@ function toRecord(line: JsonObject): Record {
   };
 }
 
+const isSubagentToolSpan = (r: Record): boolean =>
+  r.name === 'execute_tool subagent';
+
 describe('telemetry (binary, print mode)', () => {
   it('writes one session file of nested metadata records and no content', async () => {
     model = await startMockModel([
@@ -163,6 +172,47 @@ describe('telemetry (binary, print mode)', () => {
     expect(tool?.attributes['gen_ai.tool.name']).toBe('bash');
     expect(new Set(records.map((r) => r.traceId)).size).toBe(1);
     expect(session?.resource['service.name']).toBe(sandbox.agent.name);
+  });
+
+  it('records a Subagent’s spans in the parent’s trace, under the execute_tool subagent span', async () => {
+    model = await startMockModel((request: ChatRequest): Turn => {
+      if (!request.tools.includes('subagent')) {
+        return { text: 'Child done.' };
+      }
+      return request.messages.some((m) => m.role === 'tool')
+        ? { text: 'Parent done.' }
+        : {
+            toolCalls: [
+              {
+                name: 'subagent',
+                arguments: { definition: 'scout', task: 'look around' },
+              },
+            ],
+          };
+    });
+    sandbox = await createSandbox({ model });
+    const result = await sandbox.print('go', { args: ['--approve'] });
+    expect(result.code, result.stderr).toBe(0);
+    expect(result.stdout).toContain('Parent done.');
+
+    const dir = join(sandbox.configDir, 'extensions', 'telemetry');
+    const files = await readdir(dir);
+    expect(files).toHaveLength(2);
+    const sessions = await Promise.all(
+      files.map(async (file) =>
+        parseJsonLines(await readFile(join(dir, file), 'utf8')).map(toRecord),
+      ),
+    );
+    const parent =
+      sessions.find((records) => records.some(isSubagentToolSpan)) ?? [];
+    const child = sessions.find((records) => records !== parent) ?? [];
+    const tool = parent.find(isSubagentToolSpan);
+    const childSession = child.find((r) => r.name === 'session');
+
+    expect(tool).toBeDefined();
+    expect(childSession).toBeDefined();
+    expect(new Set([...parent, ...child].map((r) => r.traceId)).size).toBe(1);
+    expect(childSession?.parentSpanId).toBe(tool?.spanId);
   });
 
   it('writes nothing when disabled', async () => {

@@ -263,6 +263,15 @@ so the source needs no comments for it. The user-facing behaviour is on each ext
 - **Destination is user-only** (`src/merge.ts`). A project file choosing the endpoint or headers would receive the
   user's session metadata, so the project layer can only turn recording or export off.
 - **Options at session start.** Read once per session, so one session never switches files or collectors halfway.
+- **Tool span contract** (`telemetry/src/index.ts`, `subagents/src/trace-context.ts`). Opening an `execute_tool` span
+  emits `telemetry:tool-span` on `pi.events` with `{ toolCallId: string, traceparent: string }`, `traceparent` being
+  `00-<trace id>-<tool span id>-01`. It fires for every tool, so telemetry knows nothing about subagents. `subagents`
+  keeps the latest value per `toolCallId` until that call's `tool_execution_end` and sets it as the child's
+  `TRACEPARENT`. The channel name and payload are the whole interface: neither package imports the other, each defines
+  the name as a constant, and each works without the other.
+- **Inbound trace context** (`src/traceparent.ts`). `TRACEPARENT` is read once at `session_start`; a valid value sets
+  the session's trace id and the `session` span's parent, anything else starts a new trace. `TRACESTATE` is neither read
+  nor written.
 
 ## Checkpoint
 

@@ -25,7 +25,17 @@ Spans nest session → run → turn → model and tool calls; a tool called by a
 the OpenTelemetry GenAI semantic conventions, which are still at Development status and may change; `pi.*` covers what
 they do not. Every record carries the resource `service.name` (the agent's name) and `service.version`.
 
-A **Subagent** runs in its own session and records its own trace, not linked to the parent's.
+A **Subagent** runs in its own session and file, but its spans join the parent's trace: its `session` span is a child
+of the parent's `execute_tool subagent` span that started it, and parallel Subagents of one call are siblings under
+that span.
+
+## Linking to a parent trace
+
+A session started with a valid `TRACEPARENT` in its environment (W3C Trace Context,
+`00-<32 hex trace id>-<16 hex span id>-<2 hex flags>`) joins that trace: every span carries its trace id, and the
+`session` span's parent is its span id. A traced CI job or script can link the sessions it starts this way. An absent or
+invalid value (another version, wrong lengths, non-hex, all-zero ids) is ignored and the session starts a new trace.
+`TRACESTATE` is not read.
 
 ## Local files
 
