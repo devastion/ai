@@ -10,7 +10,9 @@ declare const pi: {
     handle: typeof handle;
     focus: typeof focus;
     focusWaiting: typeof focusWaiting;
-    bindHotkeys: typeof bindHotkeys;
+    bindings: {
+        focusWaiting: typeof focusWaiting;
+    };
     start: typeof start;
     stop: typeof stop;
     shutdown: typeof shutdown;
@@ -18,7 +20,6 @@ declare const pi: {
 declare function handle(payload: unknown): void;
 declare function focus(id: string): void;
 declare function focusWaiting(): void;
-declare function bindHotkeys(mapping: unknown): typeof pi;
 declare function start(): typeof pi;
 declare function stop(): typeof pi;
 declare function shutdown(): void;

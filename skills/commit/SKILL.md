@@ -6,21 +6,31 @@ description: Create a local Git commit or draft a commit message for selected ch
 # commit
 
 Follow the user's and the project's instructions on when a commit needs approval. Keep hooks enabled and leave
-history as it is: no amend, rebase or force unless the user asks for that operation.
+history as it is: no amend, rebase or force unless the user asks for that operation. Run the scripts with `bash` from
+the repository root; `<skill>` below is this skill's directory.
 
-1. Read `git status --short` and `git diff --cached`. Use the staged changes by default. For a named scope, also
-   inspect matching unstaged changes and untracked files.
+1. Run `bash <skill>/scripts/context.sh`. It prints the branch, any merge, rebase or cherry-pick in progress, the
+   staged, unstaged and untracked files, the recent subjects with a summary of their style, and where the repository
+   writes down its commit conventions. Use the staged changes by default. For a named scope, also inspect matching
+   unstaged changes and untracked files. If an operation is in progress, ask whether this commit should conclude it.
 2. If the scope holds no changes, report that and stop. If the selection is ambiguous, ask which changes to include
    before staging anything.
-3. Inspect the selected diff for secrets, credentials and stray debug artifacts. From the repository root, run
-   `bash <this skill's directory>/scripts/scan-secrets.sh` (it scans the staged diff; pass `git diff` arguments such
-   as `HEAD -- <paths>` for another selection) and read the diff yourself as well: the script only knows common
-   patterns. If you find a secret, stop before staging or committing and report the file and line, never the value.
-4. Write the message in the repository's style: read its written conventions and `git log --oneline -n 20`. Without
-   either, use a short imperative subject.
+3. Read the selected diff and run both scanners. They scan the staged diff; pass `git diff` arguments such as
+   `HEAD -- <paths>` for another selection. Both only know common patterns, so your own reading counts as much as
+   theirs.
+   - `bash <skill>/scripts/scan-secrets.sh` finds credentials. If you find a secret, stop before staging or committing
+     and report the file and line, never the value.
+   - `bash <skill>/scripts/scan-artifacts.sh` finds conflict markers, whitespace errors, debug statements, focused
+     tests, binaries, large files and files usually kept out of version control. List each finding and ask whether to
+     commit it as it is before going on.
+4. Write the message in the repository's style: read the convention files `context.sh` named and follow the style
+   summary and recent subjects. Without either, fill in [the message template](templates/message.txt). Write the
+   message to a file from `mktemp` and run `bash <skill>/scripts/check-message.sh <file>`, adding `--conventional`
+   when the repository uses Conventional Commits. Fix every error; a warning is a judgement call. Where the
+   repository's written conventions differ from the script's defaults, the repository wins.
 5. For a message-only request, return the draft and stop, with the index, working files and history untouched.
-6. If the staging area matches the request, commit it as prepared. Run `git commit` without path arguments so
-   unstaged edits stay out.
+6. If the staging area matches the request, commit it as prepared with `git commit -F <file>`, without path
+   arguments, so unstaged edits stay out.
 7. Otherwise stage only the requested changes, preserving unrelated staged and unstaged edits (use `git add -p` for
    part of a file). Review `git diff --cached` before committing.
 8. If a hook fails, read its output and the diff, fix the cause, and commit again.

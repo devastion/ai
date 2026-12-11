@@ -1,6 +1,6 @@
 ---
 name: build-and-verify
-description: Build the agents and run the binary checks; use after any change to scripts/, packages/, apps/agents/, tools/harness/src/, patches/, skills/, prompts/, themes/ or pnpm-workspace.yaml.
+description: Build the agents and run the binary checks; use after any change to scripts/, packages/, apps/agents/, tools/harness/src/, patches/, skills/, prompts/ or pnpm-workspace.yaml.
 ---
 
 # Build and verify

@@ -142,18 +142,3 @@ Not carried over: the package's skills (`ctx-stats`, `ctx-doctor`, `ctx-upgrade`
 
 **Verify:** manual, no automated check: run the agent with every `XDG_*` variable set and confirm it writes no
 files outside the resolved directories.
-
-## bundled-themes
-
-**Patch:** `@earendil-works__pi-coding-agent@1.9.1.patch`
-
-**Why:** The interactive mode applies the configured theme in `init()`, before extensions bind. Extension themes are
-registered on `resources_discover`, so a bundled theme such as `tokyonight-night` is missing from the theme registry
-and startup fails with "Theme not found" before falling back to the system theme. The resource loader now always loads
-`<getPackageDir()>/themes` as an additional theme path, so the theme exists before the first theme is applied.
-
-**Files:** `dist/core/resource-loader.js` (the `DefaultResourceLoader` constructor sets `additionalThemePaths`; the
-`getPackageDir` import).
-
-**Verify:** `scripts/verify-bin.ts` ("interactive startup reaches the editor with no errors"), which
-`build-and-verify` runs; `.agents/skills/fork-patch/scripts/check.sh`.

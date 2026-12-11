@@ -18,7 +18,7 @@ Spence).
 3. Search this repo:
    - first-party extensions: `packages/*/` and their pages in `apps/docs/extensions/`, including their options;
    - third-party extensions listed in `apps/agents/agent.config.ts`;
-   - bundled `skills/`, `prompts/`, `themes/` and `packages/subagents/agents/`;
+   - bundled `skills/`, `prompts/` and `packages/subagents/agents/`;
    - fork patches: `apps/docs/development/fork-patches.md`;
    - work in progress: other branches under `.worktrees/` (`git worktree list`, then `git -C <path> status --short`).
 

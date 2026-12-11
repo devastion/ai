@@ -90,8 +90,8 @@ Match: `ERR_PNPM_PATCH_FAILED|Could not apply patch|patch.*failed`
 Match: `FAIL interactive startup`
 
 - Cause: something the interactive UI loads at startup failed; print and RPC mode never load it, so only this check sees
-  it. `Failed to load theme "<name>"`: the bundled `settings.json` names a theme Pi applies before the `resources`
-  extension registers `themes/` (in `resources_discover`). `the editor never showed`: a dialog (project trust, a
+  it. `Failed to load theme "<name>"`: the bundled `settings.json` names a theme Pi applies before an extension
+  registers it (in `resources_discover`). `the editor never showed`: a dialog (project trust, a
   sign-in, a first-run intro) covers the screen; the detail prints it.
 - Fix: for a theme, make it resolvable when settings load (not only through `resources_discover`); for a dialog, start
   from settings that answer it (`TUI_SETTINGS` in `tools/harness/src/sandbox.ts`) or a directory that is not a project.

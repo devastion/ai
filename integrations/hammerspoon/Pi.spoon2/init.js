@@ -31,12 +31,20 @@ const pi = {
     handle,
     focus,
     focusWaiting,
-    bindHotkeys,
+    bindings: { focusWaiting },
     start,
     stop,
     shutdown,
 };
-const KNOWN_SETTINGS = new Set(Object.keys(pi));
+const LOADER_PROPERTIES = [
+    'name',
+    'author',
+    'version',
+    'description',
+    'bindHotkeys',
+    'unbindHotkeys',
+];
+const KNOWN_SETTINGS = new Set([...Object.keys(pi), ...LOADER_PROPERTIES]);
 const KNOWN_FEATURES = new Set(Object.keys(pi.features));
 function basename(path) {
     return path.replace(/\/+$/, '').split('/').pop() ?? path;
@@ -128,14 +136,6 @@ function focusWaiting() {
         return;
     }
     focus(target.id);
-}
-function bindHotkeys(mapping) {
-    if (typeof mapping === 'object' &&
-        mapping !== null &&
-        Object.keys(mapping).length > 0) {
-        console.warn(`${LOG} binds no hotkeys; ignored: ${Object.keys(mapping).join(', ')}. Bind focusWaiting() yourself.`);
-    }
-    return pi;
 }
 function warnUnsupported() {
     if (warned) {

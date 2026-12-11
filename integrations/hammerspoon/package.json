@@ -8,6 +8,7 @@
   },
   "scripts": {
     "build": "node scripts/build.ts",
+    "check-spoon": "node scripts/check-spoon.ts",
     "update-types": "node scripts/update-types.ts"
   }
 }

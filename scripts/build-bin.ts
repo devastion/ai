@@ -42,7 +42,7 @@ const DIST = join(ROOT, 'apps/agents/dist');
 const RESOLVED = join(STAGE, 'resolved.json');
 const MIN_BUN = '1.4.2';
 const HOST_PACKAGES = ['@earendil-works', 'typebox', '@sinclair/typebox'];
-const BUNDLED_RESOURCES = ['skills', 'prompts', 'themes'];
+const BUNDLED_RESOURCES = ['skills', 'prompts'];
 const WORKERS: Array<[string, string]> = [
   ['src/utils/image-resize-worker.ts', 'dist/utils/image-resize-worker.js'],
   ['src/extensions/codemode/worker.ts', 'dist/extensions/codemode/worker.js'],

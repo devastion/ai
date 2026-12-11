@@ -59,14 +59,17 @@ hs.spoons.use('Pi', {
   runs. The menu lists each agent (folder and state), waiting first. Choosing one activates the terminal and, in tmux,
   runs `tmux -S <socket> switch-client -t <pane>`; a _done_ agent becomes _idle_ (seen).
 - **Awake**: while any agent is _working_ or _waiting_, until the cap. The display still sleeps and locks as usual.
-- **No hotkeys**: `bindHotkeys()` binds nothing (it accepts an older config's `hotkeys` with one warning). Bind the
-  methods yourself: `hs.spoons.Pi.focusWaiting()` (the agent waiting longest, else the one done last) and
-  `hs.spoons.Pi.focus(id)`.
+- **Hotkeys**: one action, `focusWaiting` (the agent waiting longest, else the one done last), exported as `bindings`,
+  so Hammerspoon's generic `bindHotkeys()` binds it: `hotkeys: { focusWaiting: [['cmd', 'alt'], 'p'] }` in `use()`.
+  The Spoon suggests no `defaultHotkeys`. An action name the Spoon does not have throws
+  (an older config's `clip` or `ocr`, for example). `hs.spoons.Pi.focus(id)` stays a method.
 - Settings it does not know (such as an older config's `clip`, `ocr` or `inboxDir`) are ignored, with one warning in
   the Hammerspoon console.
 - `done` and `idle` agents send no heartbeat, so they leave the menu after `staleAfterMinutes`.
 
 ### Changing the Spoon
+
+Before changing it, read the `hammerspoon2-spoons` skill (`.agents/skills/hammerspoon2-spoons/SKILL.md`).
 
 1. Edit `Pi.spoon2/init.ts`, then `node integrations/hammerspoon/scripts/build.ts` and reload Hammerspoon.
 2. After updating Hammerspoon 2, refresh the vendored types with `node integrations/hammerspoon/scripts/update-types.ts`

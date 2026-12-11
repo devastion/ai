@@ -44,7 +44,7 @@ export default defineConfig({
         'anthropic/claude-opus-5-5': 'medium',
         'anthropic/claude-sonnet-5-5': 'medium',
       },
-      theme: 'tokyonight-night',
+      theme: 'system',
       codemode: { inlineBudget: 3000 },
       warnings: { anthropicExtraUsage: false },
       showHardwareCursor: true,

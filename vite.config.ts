@@ -88,6 +88,7 @@ export default defineConfig({
     tasks: {
       'check:generated':
         'node apps/agents/scripts/gen-plugins.ts --all --check && node integrations/hammerspoon/scripts/build.ts --check',
+      'check:spoon': 'node integrations/hammerspoon/scripts/check-spoon.ts',
       'check:resources':
         'bash skills/write-skill/scripts/validate.sh skills prompts',
       'lint:boundaries':

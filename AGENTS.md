@@ -30,7 +30,7 @@ tools/harness/       @devastion/harness: mock model and clean-env sandbox; binar
 tools/evals/         @devastion/evals: behavioural evals against a real model (fixtures/, evals/*.eval.ts)
 scripts/             repo scripts (bash or TypeScript, see Hard rules); not a workspace package
 skills/ prompts/     Bundled resources: shipped beside every agent that lists resources (apps/docs/extensions/resources.md);
-themes/              vp run check:resources validates skills/ and prompts/
+                     vp run check:resources validates skills/ and prompts/
 lint/                custom lint rules (paths.ts: Oxlint plugin for packages/ user directories and extensions.json;
                      ui.ts: Oxlint plugin, packages/ ask the user only through the UI kit;
                      boundaries.ts: dependency-cruiser package boundaries)
@@ -47,22 +47,22 @@ Use `vp` (Vite+) for every workspace operation; never call `pnpm`, `npm` or `npx
 `vp run <name>` a `package.json` script or `vite.config.ts` task. When the toolchain misbehaves, include
 `vp env doctor` output.
 
-| Task                                                     | Command                                                            |
-| -------------------------------------------------------- | ------------------------------------------------------------------ |
-| Set up a clone (install, which applies the patches)      | `scripts/setup.sh` (or `vp run setup`); rerun after pulling        |
-| Install dependencies                                     | `vp install` (CI and verification: `vp install --frozen-lockfile`) |
-| Add or remove a dependency                               | `vp add [-D] <pkg> --filter <workspace>`, `vp remove ...`          |
-| Run a script or task                                     | `vp run <script>`, `vp run <pkg>#<script>`, `vp run -r <script>`   |
-| Run a local binary / a one-off binary                    | `vp exec <bin>` / `vp dlx <pkg>`                                   |
-| Full check (format, lint, types, generated, resources)   | `vp run check` (plain `vp check` skips the last two)               |
-| Format and fix only your files                           | `vp check --fix <paths>` (bare `--fix` rewrites every file)        |
-| Unit tests (`packages/*/tests/`, not part of `check`)    | `vp test`                                                          |
-| Binary end-to-end suites (after `vp run build`)          | `vp run @devastion/harness#test:e2e [<file filter>]` (no `--`)     |
-| Run a built agent by hand, against the mock model        | `node tools/harness/scripts/mock.ts` (prints the command)          |
-| Evals (real model; see `apps/docs/development/evals.md`) | `vp run @devastion/evals#eval`                                     |
-| Build agents (all, or `-- --agent <name>`)               | `vp run build`                                                     |
-| Verify built agents (same arguments)                     | `vp run verify`                                                    |
-| Other package-manager commands                           | `vp pm <cmd>`                                                      |
+| Task                                                          | Command                                                            |
+| ------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Set up a clone (install, which applies the patches)           | `scripts/setup.sh` (or `vp run setup`); rerun after pulling        |
+| Install dependencies                                          | `vp install` (CI and verification: `vp install --frozen-lockfile`) |
+| Add or remove a dependency                                    | `vp add [-D] <pkg> --filter <workspace>`, `vp remove ...`          |
+| Run a script or task                                          | `vp run <script>`, `vp run <pkg>#<script>`, `vp run -r <script>`   |
+| Run a local binary / a one-off binary                         | `vp exec <bin>` / `vp dlx <pkg>`                                   |
+| Full check (format, lint, types, generated, spoon, resources) | `vp run check` (plain `vp check` skips the last three)             |
+| Format and fix only your files                                | `vp check --fix <paths>` (bare `--fix` rewrites every file)        |
+| Unit tests (`packages/*/tests/`, not part of `check`)         | `vp test`                                                          |
+| Binary end-to-end suites (after `vp run build`)               | `vp run @devastion/harness#test:e2e [<file filter>]` (no `--`)     |
+| Run a built agent by hand, against the mock model             | `node tools/harness/scripts/mock.ts` (prints the command)          |
+| Evals (real model; see `apps/docs/development/evals.md`)      | `vp run @devastion/evals#eval`                                     |
+| Build agents (all, or `-- --agent <name>`)                    | `vp run build`                                                     |
+| Verify built agents (same arguments)                          | `vp run verify`                                                    |
+| Other package-manager commands                                | `vp pm <cmd>`                                                      |
 
 Exceptions:
 
@@ -164,6 +164,7 @@ A change is done when:
 - `build-and-verify`: after changes to the build inputs listed in its description.
 - `sync-upstream`: moving to a newer Pi release.
 - `fork-patch`: changing the installed Pi for what an extension cannot do.
+- `hammerspoon2-spoons`: changing or reviewing the Pi Spoon (`integrations/hammerspoon/`).
 
 ## Workflow skills
 

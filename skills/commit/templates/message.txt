@@ -1,0 +1,5 @@
+<Subject: imperative mood, capitalised, no trailing period, aim for 50 characters, never over 72>
+
+<Body, when the subject alone does not explain the change: why it was needed and what it changes in behaviour, wrapped at 72 columns. Omit the body and this blank line for a self-explanatory change.>
+
+<Trailers, one per line, only when they apply: Refs: #123, Co-authored-by: Name <email>, BREAKING CHANGE: what breaks>
