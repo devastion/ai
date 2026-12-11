@@ -31,3 +31,6 @@ dist-ssr
 
 # Eval results (prompts, model output, tool output)
 tools/evals/.eval/
+
+# Build staging (scripts/build-bin.ts)
+.stage/

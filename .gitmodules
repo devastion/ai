@@ -1,9 +1,0 @@
-[submodule "vendor/pi"]
-  path = vendor/pi
-  url = https://github.com/devastion/pi
-  branch = brand
-  ignore = untracked
-[submodule "vendor/pi-bolt"]
-  path = vendor/pi-bolt
-  url = https://github.com/opensec-git/Pi-Bolt
-  ignore = untracked

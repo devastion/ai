@@ -1,4 +1,4 @@
-import type { JsonObject, JsonValue } from './merge.ts';
+import type { JsonObject } from './merge.ts';
 
 /**
  * The configuration options of every first-party extension, keyed by its config name. Empty here: each extension adds
@@ -14,15 +14,6 @@ import type { JsonObject, JsonValue } from './merge.ts';
  */
 // oxlint-disable-next-line typescript/no-empty-object-type -- filled in by module augmentation
 export interface ExtensionConfigs {}
-
-/** `pi-bolt`: Pi-Bolt's ahead-of-time build. `pi`: a stock Bun build (`build-pi.sh --stable`). */
-export type Runtime = 'pi' | 'pi-bolt';
-
-export const RUNTIMES: ReadonlyArray<Runtime> = ['pi', 'pi-bolt'];
-
-export function isRuntime(value: JsonValue | undefined): value is Runtime {
-  return value === 'pi' || value === 'pi-bolt';
-}
 
 /** A first-party extension: the short name of `<scope>/<name>`. */
 export type FirstPartyExtension = keyof ExtensionConfigs & string;
@@ -47,7 +38,6 @@ export type ExtensionSettings = {
 export type PiSettings = JsonObject;
 
 export interface AgentOptions {
-  runtime?: Runtime;
   /** Replaces the default list: no merging. */
   extensions?: Array<ExtensionRef>;
   /** Deep-merged over the defaults; arrays replace. */
@@ -67,7 +57,6 @@ export interface Config {
   /** npm scope of first-party extensions, such as `@devastion`. */
   scope: `@${string}`;
   defaults: AgentOptions & {
-    runtime: Runtime;
     extensions: Array<ExtensionRef>;
   };
   agents: Array<AgentDefinition>;
@@ -88,7 +77,6 @@ export interface ResolvedAgent {
   xdgName: string;
   /** `<NAME>_CODING_AGENT_DIR`, as Pi derives it from the name. */
   envAgentDir: string;
-  runtime: Runtime;
   extensions: Array<ResolvedExtension>;
   settings: PiSettings;
   /** Complete, validated settings of each shipped first-party extension (schema defaults included). */

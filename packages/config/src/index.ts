@@ -13,10 +13,8 @@ export type {
   PiSettings,
   ResolvedAgent,
   ResolvedExtension,
-  Runtime,
   ThirdPartyExtension,
 } from './types.ts';
-export { isRuntime, RUNTIMES } from './types.ts';
 export {
   deepEqual,
   deepMerge,

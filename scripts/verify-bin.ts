@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Checks the built agents (apps/agents/dist/<name>/<name>) against apps/agents/agent.config.ts. Per agent: the runtime
-// (pi-bolt: the AOT image is registered; pi: stock Bun runs), the branding read from the output package.json, the bundled
+// Checks the built agents (apps/agents/dist/<name>/<name>) against apps/agents/agent.config.ts. Per agent: that it runs,
+// the branding read from the output package.json, the bundled
 // settings layer, extensions.schema.json, and with hello-world: the XDG directory matrix, /hello, config file
 // permissions, the extensions.json layers (bundled, user, XDG user, trusted and untrusted project, invalid values, invalid
 // JSON, unknown keys, /hello config sources) and live reload in an RPC session (create, write, atomic replace).
@@ -603,23 +603,12 @@ function executable(path: string): boolean {
 async function verifyAgent(resolved: ResolvedAgent): Promise<void> {
   const agent = describe(resolved);
   const { name, configDir, xdgName, bin } = agent;
-  process.stdout.write(`\n== ${name} (${agent.runtime})\n`);
+  process.stdout.write(`\n== ${name}\n`);
   if (!executable(bin)) {
     fail(`${bin} exists (run: vp run build -- --agent ${name})`);
     return;
   }
 
-  const verbose = exec(bin, ['--version'], tmp, {
-    HOME: tmp,
-    PATH,
-    BUN_STATIC_HEAP_VERBOSE: '1',
-  }).out;
-  const registered = verbose.includes('image registered: true');
-  if (agent.runtime === 'pi-bolt') {
-    check(registered, 'image registered', verbose);
-  } else {
-    check(!registered, 'stock Bun build (no AOT image)', verbose);
-  }
   const version = exec(bin, ['--version'], tmp, { HOME: tmp, PATH });
   check(
     version.ok,

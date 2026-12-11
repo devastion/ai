@@ -13,5 +13,5 @@
   },
   // The default include skips dot-directories; the skills' scripts live in .agents/.
   "include": ["**/*", ".agents/**/*"],
-  "exclude": ["node_modules", "vendor", ".stage", "**/dist"]
+  "exclude": ["node_modules", ".stage", "**/dist"]
 }

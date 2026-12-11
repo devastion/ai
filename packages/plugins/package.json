@@ -17,6 +17,6 @@
     "@devastion/tools": "workspace:*"
   },
   "peerDependencies": {
-    "@earendil-works/pi-coding-agent": "1.9.0"
+    "@earendil-works/pi-coding-agent": "1.9.1"
   }
 }

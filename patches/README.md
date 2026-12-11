@@ -1,0 +1,68 @@
+# Fork patches
+
+Changes to the installed Pi that an extension cannot make. pnpm applies them at install time (`patchedDependencies` in
+`pnpm-workspace.yaml`): one patch file per package and release, on its published `dist/` (`.js` and `.d.ts`). Pi's
+`dist/bundle/` is a second copy of Pi that stays unpatched; `scripts/build-bin.ts` fails if anything compiles it in.
+Change a patch with the fork-patch skill (`.agents/skills/fork-patch/SKILL.md`); move to a newer Pi with the
+sync-upstream skill.
+
+Each patch has a stable id, one section below. A patch file holds every id for its package; the files and functions a
+section names are the hunks that belong to it.
+
+**Not patched, on purpose:** branding. `scripts/build-bin.ts` writes each agent's `piConfig.name`, `piConfig.configDir`
+and `bin` into its output `package.json`, which Pi reads at startup. `~/.agents/skills/` (the Agent Skills standard
+location, shared with other tools) and project-local `<cwd>/<configDir>/` stay where upstream reads them.
+
+## xdg-dirs
+
+**Patch:** `@earendil-works__pi-coding-agent@<version>.patch`
+
+**Why:** Replace `~/.pi/agent` with XDG base directories (`$XDG_CONFIG_HOME/<name>`, `$XDG_DATA_HOME/<name>`,
+`$XDG_STATE_HOME/<name>`, `$XDG_CACHE_HOME/<name>`), falling back to `~/<configDir>` (cache: `~/<configDir>/cache`).
+`<NAME>_CODING_AGENT_DIR` / `--agent-dir` still holds everything. Adds and exports `getConfigDir()`, `getDataDir()`,
+`getStateDir()`, `getCacheDir()` (and `APP_NAME`) for extensions; `getAgentDir()` is an alias of `getConfigDir()`.
+`getUserDirFor(agentDir, category)` keeps code handed an explicit agentDir (SDK, tests) in that directory. Mapping:
+data = sessions, tools, bin, installed npm/git packages; state = debug log, crashes.json, TUI log, mcp.log, trust.json;
+cache = models-store.json, tmp/extensions. The config and state directories are created with mode 0700. Help text and
+the config screen print the resolved paths.
+
+**Files:** under `dist/`, `config.js` and `config.d.ts` (the "User Directories" block), `index.js` and `index.d.ts`
+(exports), `cli/args.js`, `cli/auth-command.js`, `cli/startup-ui.js`, `core/crash-log.js`, `core/models-store.js`,
+`core/package-manager.js`, `core/session-manager.js`, `core/settings-manager.js` (the 0700 `mkdirSync`),
+`core/trust-manager.js` (path and `mkdirSync`), `extensions/mcp/cli.js`, `extensions/mcp/index.js`, `migrations.js`,
+`modes/interactive/components/config-selector.js`, `modes/interactive/interactive-mode.js`, `package-manager-cli.js`.
+
+**On sync:** new upstream code that joins paths onto `getAgentDir()` or an `agentDir` parameter needs classifying:
+`grep -rnE 'join\((this\.|options\.)?agentDir|getAgentDir\(\)' dist --include='*.js' --exclude-dir=bundle`.
+
+**Verify:** `scripts/verify-bin.ts` (the XDG matrix and permissions).
+
+## bundled-defaults
+
+**Patch:** `@earendil-works__pi-coding-agent@<version>.patch`
+
+**Why:** Each agent ships default Pi settings (`settings` in `apps/agents/agent.config.ts`, written to
+`apps/agents/dist/<name>/defaults/settings.json`). Pi has no layer below the user's settings, and an extension loads too
+late to change startup settings. `SettingsManager.create()` reads `<getPackageDir()>/defaults/settings.json`, if it
+exists, as the lowest layer: bundled < user (`<config dir>/settings.json`) < project. Bundled values are never written
+back. Settings Pi reads from the global layer only (`defaultProjectTrust`, `cacheWarming`, `packages`) ignore it. A
+parse error is reported like a global settings error, with the file's path.
+
+**Files:** `dist/core/settings-manager.js` (`create()`, `loadBundledSettings()`, `mergeSettings()`, the
+`bundledSettings` field, every merge of global and project settings) and `dist/core/settings-manager.d.ts`.
+
+**Verify:** `scripts/verify-bin.ts` ("bundled settings.json is a settings layer", "user settings.json overrides the
+bundled one").
+
+## project-extensions-trust
+
+**Patch:** `@earendil-works__pi-coding-agent@<version>.patch`
+
+**Why:** First-party extensions read `<cwd>/<configDir>/extensions.json` only in trusted projects
+(`ctx.isProjectTrusted()`). A project whose only project-local file was `extensions.json` counted as having no
+trust-requiring resources, so Pi trusted it without asking, and a cloned repository could configure the extensions.
+Adds `extensions.json` to `TRUST_REQUIRING_PROJECT_CONFIG_RESOURCES`.
+
+**Files:** `dist/core/trust-manager.js` (the `TRUST_REQUIRING_PROJECT_CONFIG_RESOURCES` list).
+
+**Verify:** `scripts/verify-bin.ts` ("project file ignored without a trust decision").

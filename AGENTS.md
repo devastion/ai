@@ -2,11 +2,12 @@
 
 ## What this repo is
 
-Several rebranded agents built from one fork of the Pi coding agent, each compiled into a native binary with Pi-Bolt
-(ahead of time) or stock Bun, with extensions from `packages/` compiled in. Every agent's identity (name, config dir,
-runtime, extensions, default settings) comes only from `apps/agents/agent.config.ts`. The fork (`vendor/pi`, the brand
-branch) is Pi-Bolt's Pi tree plus the patches in `docs/fork-patches.md`; it carries no branding (the build brands each
-agent's output). Terms: `GLOSSARY.md`. Decisions: `docs/adr/`.
+Several rebranded agents built from one fork of the Pi coding agent, each compiled into a native binary with stock Bun,
+with extensions from `packages/` compiled in. Every agent's identity (name, config dir, extensions, default settings)
+comes only from `apps/agents/agent.config.ts`. The fork is Pi's npm packages at one pinned release
+(`@earendil-works/pi-coding-agent` in the `pnpm-workspace.yaml` catalog) plus the patches in `patches/`, which pnpm
+applies at install time (`patches/README.md`); it carries no branding (the build brands each agent's output). Terms:
+`GLOSSARY.md`.
 
 ## Layout
 
@@ -23,9 +24,7 @@ tools/harness/       @devastion/harness: mock model and clean-env sandbox; binar
 tools/evals/         @devastion/evals: behavioural evals against a real model (fixtures/, evals/*.eval.ts)
 scripts/             repo scripts (bash or TypeScript, see Hard rules); not a workspace package
 lint/                Oxlint JS plugins (paths.ts: the user-directory and extensions.json rules for packages/)
-docs/                fork-patches.md (every change on the brand branch), configuration.md (extensions.json, for users), adr/
-vendor/pi/           git submodule: the fork (devastion/pi, brand branch); change only through the fork-patch skill
-vendor/pi-bolt/      git submodule: Pi-Bolt at a release tag; never edit
+patches/             the fork patches (pnpm patchedDependencies) and README.md (one entry per patch id); fork-patch skill
 .stage/              build staging (gitignored)
 ```
 
@@ -38,7 +37,7 @@ Use `vp` (Vite+) for every workspace operation; never call `pnpm`, `npm` or `npx
 
 | Task                                                  | Command                                                            |
 | ----------------------------------------------------- | ------------------------------------------------------------------ |
-| Set up a clone (submodules, install, fork build)      | `scripts/setup.sh` (or `vp run setup`); rerun after pulling        |
+| Set up a clone (install, which applies the patches)   | `scripts/setup.sh` (or `vp run setup`); rerun after pulling        |
 | Install dependencies                                  | `vp install` (CI and verification: `vp install --frozen-lockfile`) |
 | Add or remove a dependency                            | `vp add [-D] <pkg> --filter <workspace>`, `vp remove ...`          |
 | Run a script or task                                  | `vp run <script>`, `vp run <pkg>#<script>`, `vp run -r <script>`   |
@@ -53,12 +52,10 @@ Use `vp` (Vite+) for every workspace operation; never call `pnpm`, `npm` or `npx
 
 Exceptions:
 
-1. `vendor/pi` is an npm workspace outside the Vite+ workspace. Build it only through
-   `scripts/build-fork.sh` (Pi-Bolt's `prepare-pi.sh`, npm inside). Never run `vp install` there.
-2. `vp pm` does not forward `deploy`: `scripts/build-bin.ts` calls `pnpm deploy` for that one step.
-3. Workspace dependencies (`workspace:*`): `vp add` turns them into broken `catalog:` entries (`catalogMode: prefer`).
+1. `vp pm` does not forward `deploy`: `scripts/build-bin.ts` calls `pnpm deploy` for that one step.
+2. Workspace dependencies (`workspace:*`): `vp add` turns them into broken `catalog:` entries (`catalogMode: prefer`).
    Write them into `package.json` and run `vp install`, as `.agents/skills/add-extension/scripts/add.ts` does.
-4. TypeScript scripts run with plain `node` (native type stripping, Node ≥ 22.19, the fork's minimum): directly
+3. TypeScript scripts run with plain `node` (native type stripping, Node ≥ 22.19, the fork's minimum): directly
    (`#!/usr/bin/env node`, executable) or as `node <file>`, never through `vpx`. This needs workspace packages linked,
    not injected: `@devastion/config` has no peer dependencies for that reason.
 
@@ -67,10 +64,9 @@ Exceptions:
 1. Edit `apps/agents/agent.config.ts`. Its fields are documented in `packages/config/src/types.ts`.
 2. Run `node apps/agents/scripts/resolve-config.ts --agent <name>`: it prints the resolved agent, or an error naming the
    field.
-3. Build and verify that agent (build-and-verify skill, `--agent <name>`). `runtime: "pi"` needs stock Bun ≥ 1.4.2.
+3. Build and verify that agent (build-and-verify skill, `--agent <name>`). The build needs stock Bun ≥ 1.4.2.
 
-Extension options: `docs/configuration.md` (users), `.agents/skills/add-extension/references/extension-config.md`
-(extension authors).
+Extension options: `.agents/skills/add-extension/references/extension-config.md`.
 
 ## Hard rules
 
@@ -100,11 +96,11 @@ Extension options: `docs/configuration.md` (users), `.agents/skills/add-extensio
   under `apps/agents/dist/` and `.stage/`.
 - Import Pi only by its original package names (`@earendil-works/pi-*`). Never rename the fork's packages or alias
   them to the extension scope.
-- Type checks need the fork's `dist/*.d.ts`: run `scripts/setup.sh` before `vp run check` in a fresh clone.
-- The build never writes to `vendor/pi`, and the fork carries no branding (`scripts/build-bin.ts` checks its status).
-- Every change to `vendor/pi` is a separate commit on the brand branch with a `Fork-Patch: <id>` trailer and an entry in
-  `docs/fork-patches.md` (fork-patch skill). Commit order with submodules:
-  `.agents/skills/fork-patch/references/submodule-commits.md`.
+- Type checks read the patched `.d.ts` of the installed Pi: run `scripts/setup.sh` before `vp run check` in a fresh clone.
+- The build compiles Pi's patched `dist/`, never its unpatched `dist/bundle/` (`scripts/build-bin.ts` checks), and the
+  fork carries no branding.
+- Change Pi only through its patch file, with `vp pm patch` / `vp pm patch-commit`, and an entry per patch id in
+  `patches/README.md` (fork-patch skill). Never edit the patch file by hand.
 - Run the binary in tests with a clean environment (`env -i`, or an explicit `env` when spawning): a running pi session
   exports `PI_*` variables (`PI_PACKAGE_DIR`, `PI_CODING_AGENT_DIR`) that change what it loads and where it writes.
 - Do not push, fork or publish without the user's approval.
@@ -120,14 +116,23 @@ A change is done when:
 - For changes under the paths the build-and-verify skill's description lists: `.agents/skills/build-and-verify/scripts/run.sh` passes.
 - For fork changes: `.agents/skills/fork-patch/scripts/check.sh` passes.
 
+## Commits
+
+- Commit only when the user explicitly approves that commit. Approval covers one commit; amending, rebasing or any
+  other history rewrite needs its own approval. Without approval, leave the changes uncommitted and offer a message.
+- Commit after the Verification checks pass, staging only the files the change touched.
+- Subject: imperative, sentence case, no type prefix or trailing period, at most 72 characters
+  (`Remove the agent runtime option`).
+- Body: a blank line, then `- ` bullets wrapped at 72 columns, one per change, naming the file or area and why.
+
 ## Skills
 
 - `add-extension`: adding a command, tool or event handler as a compiled-in extension (with its `extensions.json` options).
 - `build-and-verify`: after changes to the build inputs listed in its description.
-- `sync-upstream`: moving to a newer Pi / Pi-Bolt release.
-- `fork-patch`: changing `vendor/pi` for what an extension cannot do.
+- `sync-upstream`: moving to a newer Pi release.
+- `fork-patch`: changing the installed Pi for what an extension cannot do.
 
 ## Workflow skills
 
-- Issue tracker: local markdown files under `.temp/<feature>/`. See `docs/agents/issue-tracker.md`.
-- Domain docs: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+- Issue tracker: local markdown files under `.temp/<feature>/`.
+- Domain docs: `GLOSSARY.md` at the repo root.

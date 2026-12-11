@@ -9,5 +9,4 @@ Typed configuration for this repo's agents and extensions. TypeScript source, no
 
 The library knows nothing about the agents: they are defined in `apps/agents/agent.config.ts`. Each first-party
 extension adds its options type to `ExtensionConfigs` from its `src/config.ts`, so `defineConfig` rejects unknown
-extension names and wrong option types. See `docs/configuration.md` and
-`.agents/skills/add-extension/references/extension-config.md`.
+extension names and wrong option types. See `.agents/skills/add-extension/references/extension-config.md`.

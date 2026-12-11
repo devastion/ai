@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# Prepares a clone for development: initialises the submodules that are not yet checked out (it never moves one that
-# is), installs the workspace dependencies, then builds the Pi fork, whose dist/*.d.ts files `vp run check` needs.
-# Rerun it after pulling.
+# Prepares a clone for development: installs the workspace dependencies, which brings in Pi from npm with the fork
+# patches applied (patches/). Rerun it after pulling.
 # Usage: scripts/setup.sh [--frozen-lockfile]
 set -euo pipefail
 
@@ -26,19 +25,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 step() { printf '\n==> %s\n' "$*"; }
 
-step "initialising submodules"
-# `git submodule status` marks a submodule that is not checked out with a leading "-".
-mapfile -t MISSING < <(git submodule status | sed -n 's/^-[^ ]* \([^ ]*\).*/\1/p')
-if [[ ${#MISSING[@]} -eq 0 ]]; then
-  echo "    all checked out"
-else
-  git submodule update --init -- "${MISSING[@]}"
-fi
-
 step "installing dependencies"
 vp install "${INSTALL_ARGS[@]}"
-
-step "building the Pi fork"
-scripts/build-fork.sh
 
 step "ready: run \`vp run check\`"

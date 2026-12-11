@@ -61,8 +61,9 @@ runMain(async () => {
   }
 
   const { scope } = await loadAgents();
+  // The Pi release the workspace installs (the root's catalog dev dependency).
   const forkPackage = readJsonObject(
-    join(ROOT, 'vendor/pi/packages/coding-agent/package.json'),
+    join(ROOT, 'node_modules/@earendil-works/pi-coding-agent/package.json'),
   );
   const forkDeps = isJsonObject(forkPackage.dependencies)
     ? forkPackage.dependencies

@@ -4,9 +4,10 @@ My AI skills, prompts and coding agent.
 
 ## Development
 
-Needs Node.js 22.19 or newer, npm, Git, Bash 4 or newer and [Vite+](https://viteplus.dev/guide/) (`vp`).
+Needs Node.js 22.19 or newer, Git, Bash 4 or newer, [Bun](https://bun.sh) 1.4.2 or newer and
+[Vite+](https://viteplus.dev/guide/) (`vp`).
 
-- Set up a fresh clone (submodules, dependencies, Pi fork build), and again after pulling:
+- Set up a fresh clone (dependencies, Pi from npm with the fork patches), and again after pulling:
 
 ```bash
 scripts/setup.sh
@@ -25,4 +26,4 @@ vp run build
 vp run verify
 ```
 
-Binaries land in `apps/agents/dist/<name>/<name>`. Extension options: `docs/configuration.md`. Repo rules: `AGENTS.md`.
+Binaries land in `apps/agents/dist/<name>/<name>`. Repo rules: `AGENTS.md`.

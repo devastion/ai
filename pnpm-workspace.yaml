@@ -6,6 +6,8 @@ packages:
 catalogMode: prefer
 
 catalog:
+  # The Pi release the agents are built from; scripts/bump-pi-version.ts moves it with the peer pins.
+  '@earendil-works/pi-coding-agent': 1.9.1
   '@types/node': ^26.6.5
   dependency-cruiser: ^18.9.1
   typebox: 1.3.27
@@ -15,29 +17,30 @@ catalog:
 overrides:
   vite@*: 'catalog:'
 
-# Workspace dependencies are copied, not symlinked, so `pnpm deploy` of
-# @devastion/plugins produces real folders that Pi-Bolt's rsync can copy.
+# Workspace dependencies are copied, not symlinked: `pnpm deploy` of
+# @devastion/plugins needs it.
 injectWorkspacePackages: true
-# Extensions peer-depend on @earendil-works/pi-coding-agent; the link: dev
-# dependency satisfies it in development, and Pi-Bolt provides it in the binary.
+# Extensions peer-depend on @earendil-works/pi-coding-agent; the catalog dev
+# dependency satisfies it in development, and the build provides Pi's own copy
+# in the binary, so the deploy must not carry a second one.
 autoInstallPeers: false
-# Keeps the injected extensions' peer unresolved in the lockfile, so `pnpm deploy`
-# does not look for the link: target (a file: entry the lockfile does not have).
+# Keeps the injected extensions' peer unresolved, so the deploy leaves Pi out.
 resolvePeersFromWorkspaceRoot: false
 
-# Supply chain: install only versions published at least a day ago (an explicit
-# value makes pnpm fail instead of silently excluding newer ones), refuse a
-# version with weaker publish provenance than its predecessors, and refuse git
-# or tarball URLs in transitive dependencies.
-minimumReleaseAge: 1440
-minimumReleaseAgeExclude:
-  - vite-plus
-  - '@voidzero-dev/*'
+# Supply chain: refuse a version with weaker publish provenance than its
+# predecessors, and refuse git or tarball URLs in transitive dependencies.
 trustPolicy: no-downgrade
+# No release-age gate (pnpm's default is a day).
+minimumReleaseAge: 0
 blockExoticSubdeps: true
 # Fail the install on a build script nobody approved instead of skipping it.
 strictDepBuilds: true
+allowBuilds:
+  # Its postinstall only prints version-scheme warnings.
+  protobufjs: false
 # Fail the install on a Node.js version outside `engines.node`.
 engineStrict: true
 # Vite+ selects Node.js from `devEngines.runtime`; pnpm must not download its own.
 runtimeOnFail: ignore
+patchedDependencies:
+  '@earendil-works/pi-coding-agent@1.9.1': patches/@earendil-works__pi-coding-agent@1.9.1.patch

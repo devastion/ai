@@ -1,44 +1,40 @@
 ---
 name: sync-upstream
-description: Move the fork to a newer Pi release by rebasing the brand branch onto the Pi-Bolt release that pins it; use when upgrading Pi or Pi-Bolt.
+description: Move the workspace to a newer Pi release from npm and carry the fork patches onto it; use when upgrading Pi.
 ---
 
 # Sync with a new Pi release
 
-The brand branch (vendor/pi) is based on Pi-Bolt's tree (`docs/adr/0001-brand-branch-on-pi-bolt-tree.md`), so a sync
-moves to a Pi-Bolt release tag. Never push without approval.
+Pi comes from npm, and pnpm applies the fork patches (`patches/`) at install time. A patch fits one release only, so a
+sync installs the new release unpatched, re-applies the old patch to it, and commits the result as the new release's
+patch.
 
-1. Choose the Pi tag (`https://github.com/earendil-works/pi/releases`). It needs a Pi-Bolt release that pins it.
-2. Preflight:
-
-   ```bash
-   .agents/skills/sync-upstream/scripts/preflight.sh v<X.Y.Z>
-   ```
-
-   `scripts/preflight.sh` checks the tag upstream, finds the newest Pi-Bolt tag whose `vendor/pi-bolt/sources.json` pins it, checks
-   `profiles/pi-<X.Y.Z>` at that tag and that both submodules are clean. It prints the Pi-Bolt tag.
-
-3. Rebase:
+1. Choose the version: `vp pm view @earendil-works/pi-coding-agent version` (latest), and read the new entries of its
+   `CHANGELOG.md` for changes to the patched files (`patches/README.md`).
+2. Bump: `scripts/bump-pi-version.ts <X.Y.Z>`. It sets the catalog entry, the peer pins and `typebox` (that release's
+   own), drops the old release's `patchedDependencies` entry (the old patch file stays), and installs.
+3. Re-apply the old patch:
 
    ```bash
-   scripts/sync-upstream.sh bolt-v<A.B.C>
+   .agents/skills/sync-upstream/scripts/reapply-patch.sh <X.Y.Z>
    ```
 
-   On a conflict, resolve with the "Expected conflicts on rebase" notes in `docs/fork-patches.md`, then
-   `git -C vendor/pi add <files> && git -C vendor/pi rebase --continue`. Classify any new upstream code that joins paths
-   onto `getAgentDir()` (see the `xdg-dirs` entry).
+   `scripts/reapply-patch.sh` runs `vp pm patch` for the new release, applies the one old patch in `patches/` with
+   `patch -p1` into `node_modules/.pnpm_patches/@earendil-works/pi-coding-agent@<X.Y.Z>`, and lists each hunk that no
+   longer fits (`<file>.rej`, exit 1): make that change by hand in `<file>`, then delete the `.rej` (and any `.orig`).
+   Classify new upstream code that joins paths onto `getAgentDir()` (the `xdg-dirs` entry's "On sync" command), and
+   `node --check` each changed `.js`.
 
-4. Finish: `.agents/skills/sync-upstream/scripts/finish.sh bolt-v<A.B.C>`. `scripts/finish.sh` checks out vendor/pi-bolt
-   at the tag, runs `scripts/bump-pi-version.ts` and `../build-and-verify/scripts/run.sh`, refreshes the SHAs in
-   `docs/fork-patches.md` (`scripts/refresh-shas.sh`), runs `../fork-patch/scripts/check.sh` and adds the row to
-   `references/version-matrix.md`. It ends with `==> sync finished`; if it lists unmapped SHAs, edit those by hand.
-5. Commit in the monorepo (submodule pointers, docs, peer versions) as `../fork-patch/references/submodule-commits.md`
-   describes. Ask before `git -C vendor/pi push --force-with-lease origin brand`.
+4. From the repo root: `vp pm patch-commit 'node_modules/.pnpm_patches/@earendil-works/pi-coding-agent@<X.Y.Z>'`, then
+   `git rm patches/@earendil-works__pi-coding-agent@<old>.patch`.
+5. Check: `../fork-patch/scripts/check.sh`, `vp run check`, `vp test`, then `../build-and-verify/scripts/run.sh`.
+6. Add the row to `references/version-matrix.md`, and commit the bump, the new patch, the removed one and the matrix as
+   one change.
 
 ## Checklist
 
-- [ ] `scripts/preflight.sh` passed and named the Pi-Bolt tag
-- [ ] Rebase done, conflicts resolved per `docs/fork-patches.md`
-- [ ] `scripts/finish.sh` ended with `==> sync finished` (unmapped SHAs edited by hand)
-- [ ] Pointers and docs committed in the monorepo
-- [ ] Push approved by the user (or not pushed)
+- [ ] `scripts/bump-pi-version.ts` ran for the new version
+- [ ] No `.rej` left; new `getAgentDir()` joins classified
+- [ ] New patch committed with `vp pm patch-commit`; old patch removed
+- [ ] `../fork-patch/scripts/check.sh`, `vp run check`, `vp test` and build-and-verify pass
+- [ ] Version matrix row added; committed as one change

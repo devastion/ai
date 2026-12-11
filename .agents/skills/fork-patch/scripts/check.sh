@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Checks the fork's `brand` branch against its base (the Pi-Bolt tag vendor/pi-bolt is at): whitespace errors, the diff
-# stat, a Fork-Patch trailer on every commit, and trailer ids matching the docs/fork-patches.md headings both ways.
+# Checks the fork patches: the install applies them (`vp install --frozen-lockfile`), and the patched files match the
+# patches/README.md entries both ways (every file an entry names is in its patch, every patched file is named by an entry).
 # Usage: .agents/skills/fork-patch/scripts/check.sh
 set -euo pipefail
 
@@ -12,22 +12,36 @@ case "${1:-}" in
 esac
 
 ROOT="$(git rev-parse --show-toplevel)"
-PI="$ROOT/vendor/pi"
-DOC="$ROOT/docs/fork-patches.md"
-BASE="$(git -C "$ROOT/vendor/pi-bolt" describe --tags --exact-match)"
+DOC="$ROOT/patches/README.md"
+cd "$ROOT"
 FAILED=0
 
-echo "==> base $BASE..brand"
-if git -C "$PI" diff --check "$BASE" brand; then echo "ok   no whitespace errors"; else echo "FAIL whitespace errors above"; FAILED=1; fi
-git -C "$PI" diff --stat "$BASE" brand | tail -n 1
+echo "==> vp install --frozen-lockfile"
+if vp install --frozen-lockfile >/dev/null; then echo "ok   the patches apply"; else echo "FAIL the install (run it to see why)"; FAILED=1; fi
 
-missing="$(git -C "$PI" log --format='%h%x09%s%x09%(trailers:key=Fork-Patch,valueonly,separator=%x2C)' "$BASE..brand" | awk -F'\t' '$3 == ""')"
-if [[ -z "$missing" ]]; then echo "ok   every commit has a Fork-Patch trailer"; else printf 'FAIL commits without a Fork-Patch trailer:\n%s\n' "$missing"; FAILED=1; fi
+# "<patch file> <path>" for every file an entry's **Files:** paragraph names (paths without dist/ are under it).
+named="$(awk '
+	/^## / { patch = "" }
+	/^\*\*Patch:\*\*/ { match($0, /`[^`]+`/); patch = substr($0, RSTART + 1, RLENGTH - 2) }
+	/^\*\*Files:\*\*/ { files = 1 }
+	/^$/ { files = 0 }
+	files {
+		line = $0
+		while (match(line, /`[^`]+\.(js|d\.ts)`/)) {
+			path = substr(line, RSTART + 1, RLENGTH - 2)
+			if (path !~ /^dist\//) path = "dist/" path
+			print patch, path
+			line = substr(line, RSTART + RLENGTH)
+		}
+	}' "$DOC" | sort -u)"
+# The same for every file each patch changes.
+patched="$(for file in patches/*.patch; do
+	sed -n 's|^diff --git a/\([^ ]*\) .*|\1|p' "$file" | sed "s|^|${file#patches/} |"
+done | sed "s|@[0-9][0-9.]*\.patch |@<version>.patch |" | sort -u)"
+named="$(echo "$named" | sed "s|@[0-9][0-9.]*\.patch |@<version>.patch |" | sort -u)"
 
-trailers="$(git -C "$PI" log --format='%(trailers:key=Fork-Patch,valueonly)' "$BASE..brand" | sed '/^$/d' | sort -u)"
-headings="$(sed -n 's/^## \([a-z0-9-]*\)$/\1/p' "$DOC" | sort -u)"
-no_heading="$(comm -23 <(echo "$trailers") <(echo "$headings"))"
-no_commit="$(comm -13 <(echo "$trailers") <(echo "$headings"))"
-if [[ -z "$no_heading" ]]; then echo "ok   every trailer id has a heading"; else printf 'FAIL ids without a heading in docs/fork-patches.md:\n%s\n' "$no_heading"; FAILED=1; fi
-if [[ -z "$no_commit" ]]; then echo "ok   every heading has a commit"; else printf 'FAIL headings without a commit:\n%s\n' "$no_commit"; FAILED=1; fi
+unpatched="$(comm -23 <(echo "$named") <(echo "$patched"))"
+unnamed="$(comm -13 <(echo "$named") <(echo "$patched"))"
+if [[ -z "$unpatched" ]]; then echo "ok   every file an entry names is patched"; else printf 'FAIL named in patches/README.md, not in the patch:\n%s\n' "$unpatched"; FAILED=1; fi
+if [[ -z "$unnamed" ]]; then echo "ok   every patched file is named by an entry"; else printf 'FAIL patched, named by no entry in patches/README.md:\n%s\n' "$unnamed"; FAILED=1; fi
 exit "$FAILED"

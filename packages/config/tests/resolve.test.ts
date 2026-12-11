@@ -29,7 +29,7 @@ const context: ResolveContext = {
 function config(overrides: JsonObject = {}): JsonObject {
   return {
     scope: '@acme',
-    defaults: { runtime: 'pi-bolt', extensions: ['greeter'] },
+    defaults: { extensions: ['greeter'] },
     agents: [{ name: 'alpha', configDir: '.alpha' }],
     ...overrides,
   };
@@ -41,7 +41,7 @@ function withAgents(...agents: Array<JsonValue>): JsonObject {
 
 function withDefaults(defaults: JsonObject): JsonObject {
   return config({
-    defaults: { runtime: 'pi-bolt', extensions: ['greeter'], ...defaults },
+    defaults: { extensions: ['greeter'], ...defaults },
   });
 }
 
@@ -59,23 +59,20 @@ function errorField(value: JsonValue): string {
 }
 
 describe('merging agents over the defaults', () => {
-  it('replaces runtime and extensions instead of merging them', () => {
+  it('replaces extensions instead of merging them', () => {
     const [agent] = resolveAgents(
       withAgents({
         name: 'alpha',
         configDir: '.alpha',
-        runtime: 'pi',
         extensions: ['npm:leftpad'],
       }),
       context,
     );
-    expect(agent.runtime).toBe('pi');
     expect(agent.extensions.map((e) => e.packageName)).toEqual(['leftpad']);
   });
 
-  it('uses the defaults when an agent sets neither', () => {
+  it('uses the defaults when an agent sets none', () => {
     const [agent] = resolveAgents(config(), context);
-    expect(agent.runtime).toBe('pi-bolt');
     expect(agent.extensions.map((e) => e.packageName)).toEqual([
       '@acme/greeter',
     ]);
@@ -85,7 +82,6 @@ describe('merging agents over the defaults', () => {
     const [agent] = resolveAgents(
       config({
         defaults: {
-          runtime: 'pi-bolt',
           extensions: [],
           settings: { theme: 'dark', ui: { a: 1, b: 2 }, list: [1, 2] },
         },
@@ -110,7 +106,6 @@ describe('merging agents over the defaults', () => {
     const [agent] = resolveAgents(
       config({
         defaults: {
-          runtime: 'pi-bolt',
           extensions: ['greeter'],
           extensionSettings: { greeter: { greeting: 'Hi', loud: true } },
         },
@@ -331,17 +326,6 @@ describe('errors name the field', () => {
       expect(errorField(config({ scope }))).toBe('scope');
     },
   );
-
-  it('rejects an unknown runtime', () => {
-    expect(errorField(withDefaults({ runtime: 'node' }))).toBe(
-      'defaults.runtime',
-    );
-    expect(
-      errorField(
-        withAgents({ name: 'alpha', configDir: '.alpha', runtime: 'node' }),
-      ),
-    ).toBe('agents[0].runtime');
-  });
 
   it('prefixes the message with the field', () => {
     expect(() => resolveAgents(config({ agents: [] }), context)).toThrow(

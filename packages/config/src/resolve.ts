@@ -2,8 +2,7 @@ import { Value } from 'typebox/value';
 import type { TSchema } from 'typebox';
 import { deepMerge, isJsonObject, toJson } from './merge.ts';
 import type { JsonObject, JsonValue } from './merge.ts';
-import { isRuntime, RUNTIMES } from './types.ts';
-import type { ResolvedAgent, ResolvedExtension, Runtime } from './types.ts';
+import type { ResolvedAgent, ResolvedExtension } from './types.ts';
 
 /** A config error; `field` is the path of the offending value, such as `agents[1].configDir`. */
 export class ConfigError extends Error {
@@ -28,7 +27,7 @@ const SCOPE = /^@[a-z0-9][a-z0-9._-]*$/;
 const SCOPED = /^@[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._-]*$/;
 const UNSCOPED = /^[a-z0-9][a-z0-9._-]*$/;
 const ROOT_KEYS = ['scope', 'defaults', 'agents'];
-const OPTION_KEYS = ['runtime', 'extensions', 'settings', 'extensionSettings'];
+const OPTION_KEYS = ['extensions', 'settings', 'extensionSettings'];
 const AGENT_KEYS = ['name', 'configDir', ...OPTION_KEYS];
 
 function show(value: JsonValue | undefined): string {
@@ -65,16 +64,6 @@ function checkKeys(
       );
     }
   }
-}
-
-function runtime(value: JsonValue | undefined, field: string): Runtime {
-  if (!isRuntime(value)) {
-    throw new ConfigError(
-      field,
-      `must be one of ${RUNTIMES.map((r) => `"${r}"`).join(', ')}, got ${show(value)}`,
-    );
-  }
-  return value;
 }
 
 function resolveExtension(
@@ -205,7 +194,7 @@ function identity(agent: JsonObject, at: string, seen: Seen): AgentIdentity {
 }
 
 /**
- * Validates a config (as JSON) and merges each agent over the defaults: `runtime` and `extensions` replace, `settings`
+ * Validates a config (as JSON) and merges each agent over the defaults: `extensions` replaces, `settings`
  * and `extensionSettings` deep-merge (arrays replace). Throws a {@link ConfigError} naming the field on the first problem.
  */
 export function resolveAgents(
@@ -223,7 +212,6 @@ export function resolveAgents(
   }
   const defaults = object(root.defaults, 'defaults');
   checkKeys(defaults, OPTION_KEYS, 'defaults');
-  const defaultRuntime = runtime(defaults.runtime, 'defaults.runtime');
   const defaultRefs = array(defaults.extensions, 'defaults.extensions');
   defaultRefs.forEach((ref, i) =>
     resolveExtension(ref, scope, context, `defaults.extensions[${i}]`),
@@ -322,10 +310,6 @@ export function resolveAgents(
       configDir,
       xdgName,
       envAgentDir: `${name.toUpperCase()}_CODING_AGENT_DIR`,
-      runtime:
-        agent.runtime === undefined
-          ? defaultRuntime
-          : runtime(agent.runtime, `${at}.runtime`),
       extensions,
       settings: isJsonObject(settings) ? settings : {},
       extensionSettings,

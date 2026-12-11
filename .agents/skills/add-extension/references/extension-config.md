@@ -1,7 +1,7 @@
 # Extension options (`extensions.json`)
 
 Every first-party extension exposes its user options through `extensions.json`, under a key equal to its short package
-name. Users' view: `docs/configuration.md`. The helper: `packages/config/src/extension.ts`.
+name. The helper: `packages/config/src/extension.ts`.
 
 ## `src/config.ts`
 

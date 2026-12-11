@@ -2,7 +2,6 @@ import cloudflare from '@cloudflare/oxlint-config/vite-plus';
 import { defineConfig } from 'vite-plus';
 
 const ignoredPaths = [
-  'vendor/**',
   '.stage/**',
   '.temp/**',
   '**/dist/**',
@@ -70,7 +69,6 @@ export default defineConfig({
     ],
   },
   test: {
-    // vendor/pi has its own test suites; only the workspace's packages run here.
     include: ['packages/*/tests/**/*.test.ts'],
   },
   run: {

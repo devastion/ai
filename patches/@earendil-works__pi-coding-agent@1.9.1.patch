@@ -1,0 +1,743 @@
+diff --git a/dist/cli/args.js b/dist/cli/args.js
+index bfd9e8948b495ccb30c10fbc5dc30f8a36676174..4e6ffe95cf4836313d7a3e425ff5f8cf2b18f005 100644
+--- a/dist/cli/args.js
++++ b/dist/cli/args.js
+@@ -2,7 +2,7 @@
+  * CLI argument parsing and help display
+  */
+ import chalk from "chalk";
+-import { APP_NAME, CONFIG_DIR_NAME, ENV_AGENT_DIR, ENV_SESSION_DIR } from "../config.js";
++import { APP_NAME, ENV_AGENT_DIR, ENV_SESSION_DIR, getConfigDir, getSessionsDir } from "../config.js";
+ import { getToolListError } from "../core/settings-manager.js";
+ const VALID_THINKING_LEVELS = ["off", "minimal", "low", "medium", "high", "xhigh", "max"];
+ export function isValidThinkingLevel(level) {
+@@ -448,7 +448,7 @@ ${chalk.bold("Examples:")}
+   ${APP_NAME} --exclude-tools ask_question
+ 
+   # Export a session file to HTML
+-  ${APP_NAME} --export ~/${CONFIG_DIR_NAME}/agent/sessions/--path--/session.jsonl
++  ${APP_NAME} --export ${getSessionsDir()}/--path--/session.jsonl
+   ${APP_NAME} --export session.jsonl output.html
+ 
+ ${chalk.bold("Environment Variables:")}
+@@ -497,7 +497,7 @@ ${chalk.bold("Environment Variables:")}
+   AWS_SECRET_ACCESS_KEY            - AWS secret key for Amazon Bedrock
+   AWS_BEARER_TOKEN_BEDROCK         - Bedrock API key (bearer token)
+   AWS_REGION                       - AWS region for Amazon Bedrock (e.g., us-east-1)
+-  ${ENV_AGENT_DIR.padEnd(32)} - Config directory (default: ~/${CONFIG_DIR_NAME}/agent, overridden by --agent-dir)
++  ${ENV_AGENT_DIR.padEnd(32)} - Config directory (now: ${getConfigDir()}, overridden by --agent-dir)
+   ${ENV_SESSION_DIR.padEnd(32)} - Session storage directory (overridden by --session-dir)
+   PI_PACKAGE_DIR                   - Override package directory (for Nix/Guix store paths)
+   PI_OFFLINE                       - Disable startup network operations when set to 1/true/yes
+diff --git a/dist/cli/auth-command.js b/dist/cli/auth-command.js
+index 916521f7eb219a3310096ad78a0de00e6bc947c1..7b908598408a6536a8b64e60a4391c2daf7be72e 100644
+--- a/dist/cli/auth-command.js
++++ b/dist/cli/auth-command.js
+@@ -1,4 +1,4 @@
+-import { APP_NAME } from "../config.js";
++import { APP_NAME, getAuthPath } from "../config.js";
+ export class AuthCommandError extends Error {
+ }
+ const AUTH_COMMAND_USAGE = {
+@@ -25,7 +25,7 @@ export function printAuthCommandHelp() {
+   pi auth check [--provider <provider>] [--model <model>] [--json] [--credentials] [--no-refresh]
+ 
+ Log in to and out of model providers, print their credentials for external clients, or check that they are ready.
+-Credentials are stored in ~/.pi/agent/auth.json.
++Credentials are stored in ${getAuthPath()}.
+ 
+ Commands:
+   login <provider>        Sign in with an account in the browser, or save an API key, then exit
+diff --git a/dist/cli/startup-ui.js b/dist/cli/startup-ui.js
+index 1686007f8683437e142c80dd35d96758b27df4b6..4ac9e5c8d04108c3e992cdd4438a7b30f5800ac5 100644
+--- a/dist/cli/startup-ui.js
++++ b/dist/cli/startup-ui.js
+@@ -1,6 +1,6 @@
+ import { ProcessTerminal, setCapabilityOverrides, setKeybindings, TuiMainScreen, } from "@earendil-works/pi-tui";
+ import { existsSync } from "fs";
+-import { APP_NAME, CONFIG_DIR_NAME, ENV_AGENT_DIR, getAgentDir, getSettingsPath, PACKAGE_NAME } from "../config.js";
++import { APP_NAME, CONFIG_DIR_NAME, ENV_AGENT_DIR, getAgentDir, getSettingsPath, getStateDir, PACKAGE_NAME } from "../config.js";
+ import { areExperimentalFeaturesEnabled } from "../core/experimental.js";
+ import { KeybindingsManager } from "../core/keybindings.js";
+ import { DefaultPackageManager } from "../core/package-manager.js";
+@@ -62,7 +62,7 @@ export async function createStartupTui(settingsManager) {
+     markTerminalColorsPending();
+     initTheme(resolveThemeSetting(settingsManager.getThemeSetting(), getTerminalTheme()) ?? SYSTEM_THEME_NAME);
+     setKeybindings(KeybindingsManager.create());
+-    const ui = new TuiMainScreen(new ProcessTerminal(), settingsManager.getShowHardwareCursor(), getAgentDir());
++    const ui = new TuiMainScreen(new ProcessTerminal(), settingsManager.getShowHardwareCursor(), getStateDir());
+     ui.setClearOnShrink(settingsManager.getClearOnShrink());
+     return ui;
+ }
+diff --git a/dist/config.d.ts b/dist/config.d.ts
+index 30f0d69d21aa6d2d1cd232c7f46b5364ba8191b9..14942ac4c29fcfb1e2dc22fc7d80f5e60e2dbcc9 100644
+--- a/dist/config.d.ts
++++ b/dist/config.d.ts
+@@ -112,12 +112,26 @@ export declare const ENV_SESSION_DIR: string;
+ export declare function expandTildePath(path: string): string;
+ /** Get the share viewer URL for a gist ID. */
+ export declare function getShareViewerUrl(gistId: string): string;
++/** Settings, credentials and resources (themes, prompts, skills, extensions). Do not cache the result at module load. */
++export declare function getConfigDir(): string;
++/** Sessions, installed packages and managed binaries. Do not cache the result at module load. */
++export declare function getDataDir(): string;
++/** Logs, crash records and trust decisions. Do not cache the result at module load. */
++export declare function getStateDir(): string;
++/** Files that are safe to delete. Do not cache the result at module load. */
++export declare function getCacheDir(): string;
+ /**
+- * Get the agent config directory (e.g., ~/.pi/agent/). `--agent-dir` sets PI_CODING_AGENT_DIR at startup, so this
++ * The agent config directory: an alias of getConfigDir(). `--agent-dir` sets PI_CODING_AGENT_DIR at startup, so this
+  * reads both. Do not cache the result at module load (see above).
+  */
+ export declare function getAgentDir(): string;
+-/** True unless `--agent-dir` or PI_CODING_AGENT_DIR moved the agent config directory away from ~/.pi/agent/ */
++/**
++ * For code handed an agentDir: the XDG directory of `category` when agentDir is the resolved config directory,
++ * otherwise agentDir itself (cache in <agentDir>/cache), so an SDK caller or test that chose its own directory keeps
++ * everything there, as --agent-dir does.
++ */
++export declare function getUserDirFor(agentDir: string, category: "data" | "state" | "cache"): string;
++/** True unless `--agent-dir` or PI_CODING_AGENT_DIR moved the config directory away from its default */
+ export declare function usesDefaultAgentDir(): boolean;
+ /** Get path to user's custom themes directory */
+ export declare function getCustomThemesDir(): string;
+diff --git a/dist/config.js b/dist/config.js
+index fc548074dee9e81dad38d8078493a975875cddfb..265329ba4a247a493cc0f59f1b87848f9a9973e3 100644
+--- a/dist/config.js
++++ b/dist/config.js
+@@ -1,7 +1,7 @@
+ import { accessSync, constants, existsSync, readFileSync, realpathSync } from "fs";
+ import { createRequire } from "module";
+ import { homedir } from "os";
+-import { basename, dirname, join, resolve, sep, win32 } from "path";
++import { basename, dirname, isAbsolute, join, resolve, sep, win32 } from "path";
+ import { fileURLToPath } from "url";
+ import { spawnProcessSync } from "./utils/child-process.js";
+ import { normalizePath, pathsEqual } from "./utils/paths.js";
+@@ -504,29 +504,73 @@ export function getShareViewerUrl(gistId) {
+     return `${baseUrl}#${gistId}`;
+ }
+ // =============================================================================
+-// User Config Paths (~/.pi/agent/*)
++// User Directories (XDG base directories, falling back to ~/.pi/)
++// config: settings, credentials, resources   $XDG_CONFIG_HOME/pi  or ~/.pi
++// data:   sessions, installed packages, bin  $XDG_DATA_HOME/pi    or ~/.pi
++// state:  logs, crash records, trust         $XDG_STATE_HOME/pi   or ~/.pi
++// cache:  anything safe to delete            $XDG_CACHE_HOME/pi   or ~/.pi/cache
++// PI_CODING_AGENT_DIR (--agent-dir) holds all four (cache in <dir>/cache), even with XDG variables set.
+ // Read these when needed, never into a module-level constant. main() applies --agent-dir by setting
+-// PI_CODING_AGENT_DIR after every module has loaded, so a value cached at load silently keeps ~/.pi/agent with the
++// PI_CODING_AGENT_DIR after every module has loaded, so a value cached at load silently keeps the default with the
+ // flag, and pi mixes two profiles (for example credentials from the wrong auth.json). With the variable set before
+ // pi starts it works, so tests that only set the variable do not catch it.
+ // =============================================================================
++function getAgentDirOverride() {
++    const envDir = process.env[ENV_AGENT_DIR];
++    return envDir ? expandTildePath(envDir) : undefined;
++}
++/** `$<variable>/<config dir without its dot>`, or undefined: the XDG spec ignores unset, empty and relative values. */
++function getXdgDir(variable) {
++    const base = process.env[variable];
++    return base && isAbsolute(base) ? join(base, CONFIG_DIR_NAME.replace(/^\./, "")) : undefined;
++}
++function getHomeConfigRoot() {
++    return join(homedir(), CONFIG_DIR_NAME);
++}
++function getDefaultConfigDir() {
++    return getXdgDir("XDG_CONFIG_HOME") ?? getHomeConfigRoot();
++}
++/** Settings, credentials and resources (themes, prompts, skills, extensions). Do not cache the result at module load. */
++export function getConfigDir() {
++    return getAgentDirOverride() ?? getDefaultConfigDir();
++}
++/** Sessions, installed packages and managed binaries. Do not cache the result at module load. */
++export function getDataDir() {
++    return getAgentDirOverride() ?? getXdgDir("XDG_DATA_HOME") ?? getHomeConfigRoot();
++}
++/** Logs, crash records and trust decisions. Do not cache the result at module load. */
++export function getStateDir() {
++    return getAgentDirOverride() ?? getXdgDir("XDG_STATE_HOME") ?? getHomeConfigRoot();
++}
++/** Files that are safe to delete. Do not cache the result at module load. */
++export function getCacheDir() {
++    const override = getAgentDirOverride();
++    if (override) {
++        return join(override, "cache");
++    }
++    return getXdgDir("XDG_CACHE_HOME") ?? join(getHomeConfigRoot(), "cache");
++}
+ /**
+- * Get the agent config directory (e.g., ~/.pi/agent/). `--agent-dir` sets PI_CODING_AGENT_DIR at startup, so this
++ * The agent config directory: an alias of getConfigDir(). `--agent-dir` sets PI_CODING_AGENT_DIR at startup, so this
+  * reads both. Do not cache the result at module load (see above).
+  */
+ export function getAgentDir() {
+-    const envDir = process.env[ENV_AGENT_DIR];
+-    if (envDir) {
+-        return expandTildePath(envDir);
++    return getConfigDir();
++}
++/**
++ * For code handed an agentDir: the XDG directory of `category` when agentDir is the resolved config directory,
++ * otherwise agentDir itself (cache in <agentDir>/cache), so an SDK caller or test that chose its own directory keeps
++ * everything there, as --agent-dir does.
++ */
++export function getUserDirFor(agentDir, category) {
++    if (!pathsEqual(agentDir, getConfigDir())) {
++        return category === "cache" ? join(agentDir, "cache") : agentDir;
+     }
+-    return getHomeAgentDir();
++    return category === "data" ? getDataDir() : category === "state" ? getStateDir() : getCacheDir();
+ }
+-/** True unless `--agent-dir` or PI_CODING_AGENT_DIR moved the agent config directory away from ~/.pi/agent/ */
++/** True unless `--agent-dir` or PI_CODING_AGENT_DIR moved the config directory away from its default */
+ export function usesDefaultAgentDir() {
+-    return pathsEqual(getAgentDir(), getHomeAgentDir());
+-}
+-function getHomeAgentDir() {
+-    return join(homedir(), CONFIG_DIR_NAME, "agent");
++    return pathsEqual(getAgentDir(), getDefaultConfigDir());
+ }
+ /** Get path to user's custom themes directory */
+ export function getCustomThemesDir() {
+@@ -546,11 +590,11 @@ export function getSettingsPath() {
+ }
+ /** Get path to tools directory */
+ export function getToolsDir() {
+-    return join(getAgentDir(), "tools");
++    return join(getDataDir(), "tools");
+ }
+ /** Get path to managed binaries directory (fd, rg) */
+ export function getBinDir() {
+-    return join(getAgentDir(), "bin");
++    return join(getDataDir(), "bin");
+ }
+ /** Get path to prompt templates directory */
+ export function getPromptsDir() {
+@@ -558,10 +602,10 @@ export function getPromptsDir() {
+ }
+ /** Get path to sessions directory */
+ export function getSessionsDir() {
+-    return join(getAgentDir(), "sessions");
++    return join(getDataDir(), "sessions");
+ }
+ /** Get path to debug log file */
+ export function getDebugLogPath() {
+-    return join(getAgentDir(), `${APP_NAME}-debug.log`);
++    return join(getStateDir(), `${APP_NAME}-debug.log`);
+ }
+ //# sourceMappingURL=config.js.map
+\ No newline at end of file
+diff --git a/dist/core/crash-log.js b/dist/core/crash-log.js
+index 98f9bc089231aff159998988faa7dd51acde5f75..dcd32be7e4a5bffb42931fb51296a9f8ba31fe82 100644
+--- a/dist/core/crash-log.js
++++ b/dist/core/crash-log.js
+@@ -1,11 +1,11 @@
+ import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+ import { dirname, join } from "node:path";
+-import { getAgentDir, VERSION } from "../config.js";
++import { getAgentDir, getUserDirFor, VERSION } from "../config.js";
+ import { isSyntheticPath } from "./source-info.js";
+ const MAX_CRASH_RECORDS = 5;
+ const MAX_AGE = 7 * 24 * 60 * 60 * 1000;
+ function crashLogPath(agentDir = getAgentDir()) {
+-    return join(agentDir, "crashes.json");
++    return join(getUserDirFor(agentDir, "state"), "crashes.json");
+ }
+ export function readCrashLog(path = crashLogPath()) {
+     try {
+@@ -22,7 +22,7 @@ export function readCrashLog(path = crashLogPath()) {
+     }
+ }
+ function writeCrashLog(records, path) {
+-    mkdirSync(dirname(path), { recursive: true });
++    mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
+     writeFileSync(path, `${JSON.stringify(records, null, 2)}\n`);
+ }
+ function normalizeStackPath(value) {
+diff --git a/dist/core/models-store.js b/dist/core/models-store.js
+index 9cc01b8fd5e95a94e0ff025d92f8ab622fbe6d8d..13d458d90fb34a90195ac4bc585eb66a85396b27 100644
+--- a/dist/core/models-store.js
++++ b/dist/core/models-store.js
+@@ -1,5 +1,5 @@
+ import { join } from "node:path";
+-import { getAgentDir } from "../config.js";
++import { getCacheDir } from "../config.js";
+ import { raceWithAbortSignal } from "../utils/abort.js";
+ import { getFileRevision, normalizePath } from "../utils/paths.js";
+ import { stripBom } from "../utils/text.js";
+@@ -27,7 +27,7 @@ export class FileModelsStore {
+     storage;
+     path;
+     readState;
+-    constructor(path = join(getAgentDir(), "models-store.json")) {
++    constructor(path = join(getCacheDir(), "models-store.json")) {
+         this.path = normalizePath(path);
+         this.storage = new FileAuthStorageBackend(this.path);
+         this.readState =
+diff --git a/dist/core/package-manager.js b/dist/core/package-manager.js
+index d4099b880acc9a3ece23963998fcb26c97bdb740..7cff9edf6e6ac6d3a0005176cb046901ad7cc813 100644
+--- a/dist/core/package-manager.js
++++ b/dist/core/package-manager.js
+@@ -24,7 +24,7 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "nod
+ import ignore from "ignore";
+ import { minimatch } from "minimatch";
+ import { gt, maxSatisfying, rcompare, satisfies, valid, validRange } from "semver";
+-import { CONFIG_DIR_NAME } from "../config.js";
++import { CONFIG_DIR_NAME, getUserDirFor } from "../config.js";
+ import { spawnProcess, spawnProcessSync, waitForChildProcess } from "../utils/child-process.js";
+ import { parseGitUrl } from "../utils/git.js";
+ import { canonicalizePath, getPathComparisonKey, isLocalPath, markPathIgnoredByCloudSync, normalizePath, pathsEqual, resolvePath, } from "../utils/paths.js";
+@@ -98,7 +98,7 @@ function getHomeDir() {
+     return process.env.HOME || homedir();
+ }
+ export function getExtensionTempFolder(agentDir) {
+-    const tempFolder = join(agentDir, "tmp", "extensions");
++    const tempFolder = join(getUserDirFor(agentDir, "cache"), "tmp", "extensions");
+     mkdirSync(tempFolder, { recursive: true, mode: 0o700 });
+     chmodSync(tempFolder, 0o700);
+     return tempFolder;
+@@ -1907,7 +1907,7 @@ export class DefaultPackageManager {
+             this.assertProjectTrustedForScope(scope);
+             return join(this.cwd, CONFIG_DIR_NAME, "npm");
+         }
+-        return join(this.agentDir, "npm");
++        return join(getUserDirFor(this.agentDir, "data"), "npm");
+     }
+     getGlobalNpmRoot() {
+         const npmCommand = this.getNpmCommand();
+@@ -1946,7 +1946,7 @@ export class DefaultPackageManager {
+             this.assertProjectTrustedForScope(scope);
+             return join(this.cwd, CONFIG_DIR_NAME, "npm", "node_modules", source.name);
+         }
+-        return join(this.agentDir, "npm", "node_modules", source.name);
++        return join(getUserDirFor(this.agentDir, "data"), "npm", "node_modules", source.name);
+     }
+     getLegacyGlobalNpmInstallPath(source) {
+         try {
+@@ -1983,7 +1983,7 @@ export class DefaultPackageManager {
+             this.assertProjectTrustedForScope(scope);
+             return join(this.cwd, CONFIG_DIR_NAME, "git");
+         }
+-        return join(this.agentDir, "git");
++        return join(getUserDirFor(this.agentDir, "data"), "git");
+     }
+     getTemporaryDir(prefix, suffix, ref) {
+         const root = this.resolveManagedPath(getExtensionTempFolder(this.agentDir), prefix);
+diff --git a/dist/core/session-manager.js b/dist/core/session-manager.js
+index af9485d5f5c231c3e685695e58bfbef852b8bb66..68388aaa905585e6fe1e433109db3b253ca7074e 100644
+--- a/dist/core/session-manager.js
++++ b/dist/core/session-manager.js
+@@ -5,7 +5,7 @@ import { readdir, stat } from "fs/promises";
+ import { basename, dirname, join } from "path";
+ import { createInterface } from "readline";
+ import { StringDecoder } from "string_decoder";
+-import { APP_NAME, getAgentDir as getDefaultAgentDir, getSessionsDir } from "../config.js";
++import { APP_NAME, getAgentDir as getDefaultAgentDir, getSessionsDir, getUserDirFor } from "../config.js";
+ import { normalizePath, pathsEqual, resolvePath } from "../utils/paths.js";
+ import { createBranchSummaryMessage, createCompactionSummaryMessage, createCustomMessage, } from "./messages.js";
+ export const CURRENT_SESSION_VERSION = 3;
+@@ -292,7 +292,7 @@ export function buildSessionContext(entries, leafId, byId) {
+  */
+ function getDefaultSessionDirPath(cwd, agentDir = getDefaultAgentDir()) {
+     const resolvedCwd = resolvePath(cwd);
+-    const resolvedAgentDir = resolvePath(agentDir);
++    const resolvedAgentDir = resolvePath(getUserDirFor(agentDir, "data"));
+     const safePath = `--${resolvedCwd.replace(/^[/\\]/, "").replace(/[/\\:]/g, "-")}--`;
+     return join(resolvedAgentDir, "sessions", safePath);
+ }
+diff --git a/dist/core/settings-manager.d.ts b/dist/core/settings-manager.d.ts
+index 20f327c2c4a01dc05377dd535e3ba1bc67744d17..4a60a81de52cf2c5ff73913382dd1bb4b6110a09 100644
+--- a/dist/core/settings-manager.d.ts
++++ b/dist/core/settings-manager.d.ts
+@@ -49,6 +49,8 @@ export declare class SettingsManager {
+     private globalSettings;
+     private projectSettings;
+     private settings;
++    /** Defaults shipped beside the executable (<packageDir>/defaults/settings.json), below every other layer. */
++    private bundledSettings;
+     private projectTrusted;
+     private modifiedFields;
+     private modifiedNestedFields;
+@@ -66,6 +68,10 @@ export declare class SettingsManager {
+     static fromStorage(storage: SettingsStorage, options?: SettingsManagerCreateOptions): SettingsManager;
+     /** Create a manager while retaining optional file paths for reported storage errors. */
+     private static fromStorageWithPaths;
++    /** A distribution's bundled defaults, if it ships any. A missing file is normal. */
++    private loadBundledSettings;
++    /** Bundled defaults, then global, then project settings. */
++    private mergeSettings;
+     /** Create an in-memory SettingsManager (no file I/O) */
+     static inMemory(settings?: Partial<Settings>, options?: SettingsManagerCreateOptions): SettingsManager;
+     private static loadFromStorage;
+diff --git a/dist/core/settings-manager.js b/dist/core/settings-manager.js
+index bc8bc320179ad49ebfe6d973c892597994312141..2c51978a2c246f136bb2cbd6c8ce7c67a2533fe6 100644
+--- a/dist/core/settings-manager.js
++++ b/dist/core/settings-manager.js
+@@ -2,7 +2,7 @@ import { randomUUID } from "crypto";
+ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "fs";
+ import { dirname, join } from "path";
+ import lockfile from "proper-lockfile";
+-import { CONFIG_DIR_NAME, getAgentDir } from "../config.js";
++import { CONFIG_DIR_NAME, getAgentDir, getPackageDir } from "../config.js";
+ import { normalizePath, resolvePath } from "../utils/paths.js";
+ import { stripBom } from "../utils/text.js";
+ import { DEFAULT_HTTP_IDLE_TIMEOUT_MS, parseHttpIdleTimeoutMs } from "./http-dispatcher.js";
+@@ -162,7 +162,8 @@ export class FileSettingsStorage {
+             if (next !== undefined) {
+                 // Only create directory when we actually need to write
+                 if (!existsSync(dir)) {
+-                    mkdirSync(dir, { recursive: true });
++                    // 0700: the config directory also holds auth.json
++                    mkdirSync(dir, { recursive: true, mode: 0o700 });
+                 }
+                 if (!release) {
+                     release = this.acquireLockSyncWithRetry(path);
+@@ -198,6 +199,8 @@ export class SettingsManager {
+     globalSettings;
+     projectSettings;
+     settings;
++    /** Defaults shipped beside the executable (<packageDir>/defaults/settings.json), below every other layer. */
++    bundledSettings = {};
+     projectTrusted;
+     modifiedFields = new Set(); // Track global fields modified during session
+     modifiedNestedFields = new Map(); // Track global nested field modifications
+@@ -217,17 +220,36 @@ export class SettingsManager {
+         this.projectSettingsLoadError = projectLoadError;
+         this.errors = [...initialErrors];
+         this.settingsPaths = settingsPaths;
+-        this.settings = deepMergeSettings(this.globalSettings, this.projectSettings);
++        this.settings = this.mergeSettings();
+     }
+     /** Create a SettingsManager that loads from files */
+     static create(cwd, agentDir = getAgentDir(), options = {}) {
+         const resolvedCwd = resolvePath(cwd);
+         const resolvedAgentDir = resolvePath(agentDir);
+         const storage = new FileSettingsStorage(resolvedCwd, resolvedAgentDir);
+-        return SettingsManager.fromStorageWithPaths(storage, options, {
++        const manager = SettingsManager.fromStorageWithPaths(storage, options, {
+             global: join(resolvedAgentDir, "settings.json"),
+             project: join(resolvedCwd, CONFIG_DIR_NAME, "settings.json"),
+         });
++        manager.loadBundledSettings(join(getPackageDir(), "defaults", "settings.json"));
++        return manager;
++    }
++    /** A distribution's bundled defaults, if it ships any. A missing file is normal. */
++    loadBundledSettings(path) {
++        if (!existsSync(path))
++            return;
++        try {
++            this.bundledSettings = SettingsManager.migrateSettings(JSON.parse(stripBom(readFileSync(path, "utf-8"))));
++        }
++        catch (error) {
++            this.errors.push(toSettingsError("global", error, path));
++            return;
++        }
++        this.settings = this.mergeSettings();
++    }
++    /** Bundled defaults, then global, then project settings. */
++    mergeSettings() {
++        return deepMergeSettings(deepMergeSettings(this.bundledSettings, this.globalSettings), this.projectSettings);
+     }
+     /** Create a SettingsManager from an arbitrary storage backend */
+     static fromStorage(storage, options = {}) {
+@@ -361,7 +383,7 @@ export class SettingsManager {
+         if (!trusted) {
+             this.projectSettings = {};
+             this.projectSettingsLoadError = null;
+-            this.settings = deepMergeSettings(this.globalSettings, this.projectSettings);
++            this.settings = this.mergeSettings();
+             return;
+         }
+         const projectLoad = SettingsManager.tryLoadFromStorage(this.storage, "project", trusted);
+@@ -370,7 +392,7 @@ export class SettingsManager {
+         if (projectLoad.error) {
+             this.recordError("project", projectLoad.error);
+         }
+-        this.settings = deepMergeSettings(this.globalSettings, this.projectSettings);
++        this.settings = this.mergeSettings();
+     }
+     async reload() {
+         await this.writeQueue;
+@@ -396,7 +418,7 @@ export class SettingsManager {
+             this.projectSettingsLoadError = projectLoad.error;
+             this.recordError("project", projectLoad.error);
+         }
+-        this.settings = deepMergeSettings(this.globalSettings, this.projectSettings);
++        this.settings = this.mergeSettings();
+     }
+     /** Apply additional overrides on top of current settings */
+     applyOverrides(overrides) {
+@@ -485,7 +507,7 @@ export class SettingsManager {
+         });
+     }
+     save() {
+-        this.settings = deepMergeSettings(this.globalSettings, this.projectSettings);
++        this.settings = this.mergeSettings();
+         if (this.globalSettingsLoadError) {
+             return;
+         }
+@@ -499,7 +521,7 @@ export class SettingsManager {
+     saveProjectSettings(settings) {
+         this.assertProjectTrustedForWrite();
+         this.projectSettings = structuredClone(settings);
+-        this.settings = deepMergeSettings(this.globalSettings, this.projectSettings);
++        this.settings = this.mergeSettings();
+         if (this.projectSettingsLoadError) {
+             return;
+         }
+diff --git a/dist/core/trust-manager.js b/dist/core/trust-manager.js
+index 3aef414c45801134350fbd83dfdd5dec537a2edf..c8277bfbdb9df3fc5f6e893e2c40686e0c9d7522 100644
+--- a/dist/core/trust-manager.js
++++ b/dist/core/trust-manager.js
+@@ -2,11 +2,12 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+ import { homedir } from "node:os";
+ import { dirname, join } from "node:path";
+ import lockfile from "proper-lockfile";
+-import { CONFIG_DIR_NAME } from "../config.js";
++import { CONFIG_DIR_NAME, getUserDirFor } from "../config.js";
+ import { canonicalizePath, pathsEqual, resolvePath } from "../utils/paths.js";
+ import { stripBom } from "../utils/text.js";
+ const TRUST_REQUIRING_PROJECT_CONFIG_RESOURCES = [
+     "settings.json",
++    "extensions.json",
+     "mcp.json",
+     "extensions",
+     "skills",
+@@ -106,12 +107,12 @@ function writeTrustFile(path, data) {
+             sorted[key] = value;
+         }
+     }
+-    mkdirSync(dirname(path), { recursive: true });
++    mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
+     writeFileSync(path, `${JSON.stringify(sorted, null, 2)}\n`, "utf-8");
+ }
+ function acquireTrustLockSync(path) {
+     const trustDir = dirname(path);
+-    mkdirSync(trustDir, { recursive: true });
++    mkdirSync(trustDir, { recursive: true, mode: 0o700 });
+     const maxAttempts = 10;
+     const delayMs = 20;
+     let lastError;
+@@ -177,7 +178,7 @@ export function hasTrustRequiringProjectResources(cwd) {
+ export class ProjectTrustStore {
+     trustPath;
+     constructor(agentDir) {
+-        this.trustPath = join(resolvePath(agentDir), "trust.json");
++        this.trustPath = join(resolvePath(getUserDirFor(agentDir, "state")), "trust.json");
+     }
+     get(cwd) {
+         return this.getEntry(cwd)?.decision ?? null;
+diff --git a/dist/extensions/mcp/cli.js b/dist/extensions/mcp/cli.js
+index 85964cbcabc5d256e33b99c2424e44546072ffcb..66e75e514dfd33e4a67d5d47fb4c0d3a650e69ce 100644
+--- a/dist/extensions/mcp/cli.js
++++ b/dist/extensions/mcp/cli.js
+@@ -7,7 +7,7 @@
+ import { existsSync } from "node:fs";
+ import { join } from "node:path";
+ import chalk from "chalk";
+-import { APP_NAME, CONFIG_DIR_NAME } from "../../config.js";
++import { APP_NAME, CONFIG_DIR_NAME, getConfigDir, getUserDirFor } from "../../config.js";
+ import { validateMcpServerConfig } from "../../core/mcp-servers.js";
+ import { ModelRuntime } from "../../core/model-runtime.js";
+ import { ProjectTrustStore } from "../../core/trust-manager.js";
+@@ -15,7 +15,8 @@ import { openBrowser } from "../../utils/open-browser.js";
+ import { questionTerminal } from "../../utils/terminal-question.js";
+ import { addMcpServerConfig, getMcpToolExposure, loadMcpConfig, removeMcpServerConfig, } from "./config.js";
+ import { createDefaultTransport, McpOAuthCredentialStore, McpServerConnection, McpServerLog, McpSignInCancelledError, signInMcpServer, } from "./runtime.js";
+-const HELP = `${chalk.bold("Usage:")}
++// A function, not a constant: the config directory must be read when help is printed (see config.ts).
++const getHelp = () => `${chalk.bold("Usage:")}
+   ${APP_NAME} mcp add <server> [options] -- <command> [args...]
+   ${APP_NAME} mcp add <server> [options] --url <url>
+   ${APP_NAME} mcp remove <server> [-l]
+@@ -24,7 +25,7 @@ const HELP = `${chalk.bold("Usage:")}
+   ${APP_NAME} mcp logout <server> [-l]
+ 
+ Configure and check MCP servers and sign in to OAuth servers without starting a session.
+-Reads ~/${CONFIG_DIR_NAME}/agent/mcp.json and, in trusted projects, ${CONFIG_DIR_NAME}/mcp.json.
++Reads ${join(getConfigDir(), "mcp.json")} and, in trusted projects, ${CONFIG_DIR_NAME}/mcp.json.
+ 
+ Commands:
+   add <server>            Add or replace a server in mcp.json
+@@ -77,7 +78,7 @@ function createConnection(entry, options, credentials, providerToken) {
+         createTransport: createDefaultTransport,
+         credentials,
+         providerToken,
+-        log: new McpServerLog(join(options.agentDir, "mcp.log")),
++        log: new McpServerLog(join(getUserDirFor(options.agentDir, "state"), "mcp.log")),
+         onTools: () => { },
+     });
+ }
+@@ -153,7 +154,7 @@ export async function runMcpCommand(args, options) {
+     const error = options.error ?? ((line) => console.error(line));
+     const [command, ...rest] = args;
+     if (command === undefined || command === "help" || args.includes("--help") || args.includes("-h")) {
+-        log(HELP);
++        log(getHelp());
+         return 0;
+     }
+     const projectConfig = join(options.cwd, CONFIG_DIR_NAME, "mcp.json");
+diff --git a/dist/extensions/mcp/index.js b/dist/extensions/mcp/index.js
+index cd923250debc6ceb433653822a4a575eca418515..dbe67c3a7b4d910ffdabb3a946f246aa4c73dc54 100644
+--- a/dist/extensions/mcp/index.js
++++ b/dist/extensions/mcp/index.js
+@@ -27,7 +27,7 @@
+  */
+ import { join, resolve } from "node:path";
+ import { createMcpToolName, isMcpInputSchemaDeclarable, mcpNamespace, mcpServerSummary, } from "@earendil-works/pi-mcp";
+-import { getAgentDir } from "../../config.js";
++import { getAgentDir, getStateDir } from "../../config.js";
+ import { sliceHead } from "../../core/tools/truncate.js";
+ import { openBrowser } from "../../utils/open-browser.js";
+ import { CODEMODE_TOOL_NAME } from "../codemode/tool.js";
+@@ -276,7 +276,7 @@ export function createMcpExtension(options = {}) {
+             return credentials;
+         };
+         const getServerLog = (runtime) => {
+-            serverLog ??= new runtime.McpServerLog(options.logPath ?? join(getAgentDir(), "mcp.log"));
++            serverLog ??= new runtime.McpServerLog(options.logPath ?? join(getStateDir(), "mcp.log"));
+             return serverLog;
+         };
+         /** pi tool name to the `<server>\0<tool>` it was assigned to, so names stay unique and stable. */
+diff --git a/dist/index.d.ts b/dist/index.d.ts
+index 5ebd8f9a2372bddbc5aadd3a34c2f6901e4977d5..65f296d7c4ccbb4018e743357179e0c7526dbd49 100644
+--- a/dist/index.d.ts
++++ b/dist/index.d.ts
+@@ -1,5 +1,5 @@
+ export { type Args, parseArgs } from "./cli/args.ts";
+-export { CONFIG_DIR_NAME, getAgentDir, getDocsPath, getExamplesPath, getPackageDir, getReadmePath, VERSION, } from "./config.ts";
++export { APP_NAME, CONFIG_DIR_NAME, getAgentDir, getCacheDir, getConfigDir, getDataDir, getDocsPath, getExamplesPath, getPackageDir, getReadmePath, getStateDir, VERSION, } from "./config.ts";
+ export { AgentSession, type AgentSessionConfig, type AgentSessionEvent, type AgentSessionEventListener, type ModelCycleResult, type ParsedSkillBlock, type PromptOptions, parseSkillBlock, type SessionStats, } from "./core/agent-session.ts";
+ export { readStoredCredential } from "./core/auth-storage.ts";
+ export type { CacheWarmingDecision, CacheWarmingStatus } from "./core/cache-warmer.ts";
+diff --git a/dist/index.js b/dist/index.js
+index 592c645290d721f2d9ac5b854a1c2b4e9db069eb..b7862d58f8ffca2511448512fec2751f5e116bdb 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -1,7 +1,7 @@
+ // Core session management
+ export { parseArgs } from "./cli/args.js";
+ // Config paths
+-export { CONFIG_DIR_NAME, getAgentDir, getDocsPath, getExamplesPath, getPackageDir, getReadmePath, VERSION, } from "./config.js";
++export { APP_NAME, CONFIG_DIR_NAME, getAgentDir, getCacheDir, getConfigDir, getDataDir, getDocsPath, getExamplesPath, getPackageDir, getReadmePath, getStateDir, VERSION, } from "./config.js";
+ export { AgentSession, parseSkillBlock, } from "./core/agent-session.js";
+ export { readStoredCredential } from "./core/auth-storage.js";
+ // Compaction
+diff --git a/dist/migrations.js b/dist/migrations.js
+index c30d6b8aeeaa009509378c3f9b30c8a75b72e9f4..fd1dc37f2b92000388071e1b142f5d65e3fa874c 100644
+--- a/dist/migrations.js
++++ b/dist/migrations.js
+@@ -4,7 +4,7 @@
+ import chalk from "chalk";
+ import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "fs";
+ import { dirname, join } from "path";
+-import { CONFIG_DIR_NAME, getAgentDir, getBinDir } from "./config.js";
++import { CONFIG_DIR_NAME, getAgentDir, getBinDir, getSessionsDir, getToolsDir } from "./config.js";
+ import { migrateKeybindingsConfig } from "./core/keybindings.js";
+ import { stripBom } from "./utils/text.js";
+ const MIGRATION_GUIDE_URL = "https://github.com/earendil-works/pi/blob/main/packages/coding-agent/CHANGELOG.md#extensions-migration";
+@@ -100,7 +100,7 @@ export function migrateSessionsFromAgentRoot() {
+             const cwd = header.cwd;
+             // Compute the correct session directory (same encoding as session-manager.ts)
+             const safePath = `--${cwd.replace(/^[/\\]/, "").replace(/[/\\:]/g, "-")}--`;
+-            const correctDir = join(agentDir, "sessions", safePath);
++            const correctDir = join(getSessionsDir(), safePath);
+             // Create directory if needed
+             if (!existsSync(correctDir)) {
+                 mkdirSync(correctDir, { recursive: true });
+@@ -158,8 +158,7 @@ function migrateKeybindingsConfigFile() {
+  * Move fd/rg binaries from tools/ to bin/ if they exist.
+  */
+ function migrateToolsToBin() {
+-    const agentDir = getAgentDir();
+-    const toolsDir = join(agentDir, "tools");
++    const toolsDir = getToolsDir();
+     const binDir = getBinDir();
+     if (!existsSync(toolsDir))
+         return;
+diff --git a/dist/modes/interactive/components/config-selector.js b/dist/modes/interactive/components/config-selector.js
+index bf033c77a8a257636fe4203e54a0f30daa6f5e80..6306c72cceadeb3824f45c9d8330ececba66e09c 100644
+--- a/dist/modes/interactive/components/config-selector.js
++++ b/dist/modes/interactive/components/config-selector.js
+@@ -3,7 +3,7 @@
+  */
+ import { basename, dirname, join, relative } from "node:path";
+ import { Container, getKeybindings, Input, matchesKey, Spacer, truncateToWidth, visibleWidth, } from "@earendil-works/pi-tui";
+-import { CONFIG_DIR_NAME } from "../../../config.js";
++import { CONFIG_DIR_NAME, getSettingsPath } from "../../../config.js";
+ import { BUILTIN_PATH_PREFIX, getResourcePathKey } from "../../../core/source-info.js";
+ import { isLocalPath, resolvePath, shortenHomePath } from "../../../utils/paths.js";
+ import { theme } from "../theme/theme.js";
+@@ -136,7 +136,7 @@ class ConfigSelectorHeader {
+         const spacing = Math.max(1, width - visibleWidth(title) - visibleWidth(hint));
+         const scopeHint = this.writeScope === "project"
+             ? theme.fg("muted", `${CONFIG_DIR_NAME}/settings.json · inherited global resources are dimmed`)
+-            : theme.fg("muted", `~/${CONFIG_DIR_NAME}/agent/settings.json`);
++            : theme.fg("muted", getSettingsPath());
+         return [
+             truncateToWidth(`${title}${" ".repeat(spacing)}${hint}`, width, ""),
+             truncateToWidth(scopeHint, width, ""),
+diff --git a/dist/modes/interactive/interactive-mode.js b/dist/modes/interactive/interactive-mode.js
+index 1e50b39989968b9ed1b017dcbd107141bb7cf0ec..468a6f36aeb58414689f47fc5e8454e1a8329962 100644
+--- a/dist/modes/interactive/interactive-mode.js
++++ b/dist/modes/interactive/interactive-mode.js
+@@ -11,7 +11,7 @@ import * as TuiLayouts from "@earendil-works/pi-tui";
+ import { CombinedAutocompleteProvider, Container, fuzzyFilter, getCapabilities, hyperlink, Markdown, matchesKey, Spacer, setCapabilityOverrides, setKeybindings, Text, TruncatedText, TuiAltScreen, TuiMainScreen, visibleWidth, } from "@earendil-works/pi-tui";
+ import chalk from "chalk";
+ import { spawn } from "child_process";
+-import { APP_NAME, APP_TITLE, CONFIG_DIR_NAME, detectInstallChange, getAgentDir, getAuthPath, getDebugLogPath, getDocsPath, usesDefaultAgentDir, VERSION, } from "../../config.js";
++import { APP_NAME, APP_TITLE, CONFIG_DIR_NAME, detectInstallChange, getAgentDir, getAuthPath, getDebugLogPath, getDocsPath, getStateDir, usesDefaultAgentDir, VERSION, } from "../../config.js";
+ import { parseSkillBlock, resolveTreeNavigationTarget, } from "../../core/agent-session.js";
+ import { SessionImportFileNotFoundError } from "../../core/agent-session-runtime.js";
+ import { CACHE_TTL_MS, collectCacheMisses, computeCacheWaste, detectCacheMiss, } from "../../core/cache-stats.js";
+@@ -468,7 +468,7 @@ export class InteractiveMode {
+         this.renderer = createInteractiveTui({
+             tuiMode,
+             showHardwareCursor: this.settingsManager.getShowHardwareCursor(),
+-            logDirectory: getAgentDir(),
++            logDirectory: getStateDir(),
+             terminal: options.terminal,
+             onRightClickPaste: this.onRightClickPaste,
+             fullscreenCopyOnSelect: this.settingsManager.getFullscreenCopyOnSelect(),
+@@ -730,7 +730,7 @@ export class InteractiveMode {
+         const nextUi = createInteractiveTui({
+             tuiMode: mode,
+             showHardwareCursor,
+-            logDirectory: getAgentDir(),
++            logDirectory: getStateDir(),
+             terminal,
+             onRightClickPaste: this.onRightClickPaste,
+             fullscreenCopyOnSelect: this.settingsManager.getFullscreenCopyOnSelect(),
+@@ -6111,7 +6111,7 @@ export class InteractiveMode {
+             ...this.session.messages.map((msg) => JSON.stringify(msg)),
+             "",
+         ].join("\n");
+-        fs.mkdirSync(path.dirname(debugLogPath), { recursive: true });
++        fs.mkdirSync(path.dirname(debugLogPath), { recursive: true, mode: 0o700 });
+         fs.writeFileSync(debugLogPath, debugData);
+         this.chatContainer.addChild(new Spacer(1));
+         this.chatContainer.addChild(new ThemedText(() => `${theme.fg("accent", "✓ Debug log written")}\n${theme.fg("muted", debugLogPath)}`, 1, 1));
+diff --git a/dist/package-manager-cli.js b/dist/package-manager-cli.js
+index 7436e8452dc6ccb26088c6c17750abf14db9d261..76037053ac365138b6bc60e975df6fdeda39db38 100644
+--- a/dist/package-manager-cli.js
++++ b/dist/package-manager-cli.js
+@@ -6,7 +6,7 @@ import chalk from "chalk";
+ import lockfile from "proper-lockfile";
+ import { selectConfig } from "./cli/config-selector.js";
+ import { createProjectTrustContext } from "./cli/project-trust.js";
+-import { APP_NAME, CONFIG_DIR_NAME, detectInstallChange, detectInstallMethod, getAgentDir, getConfiguredSelfUpdateArgv, getPackageDir, getSelfUpdateCommand, getSelfUpdateUnavailableInstruction, makeConfiguredSelfUpdateCommand, PACKAGE_NAME, VERSION, } from "./config.js";
++import { APP_NAME, CONFIG_DIR_NAME, detectInstallChange, detectInstallMethod, getAgentDir, getConfiguredSelfUpdateArgv, getPackageDir, getSelfUpdateCommand, getSelfUpdateUnavailableInstruction, getSettingsPath, makeConfiguredSelfUpdateCommand, PACKAGE_NAME, VERSION, } from "./config.js";
+ import { ModelRuntime } from "./core/model-runtime.js";
+ import { DefaultPackageManager, isOfflineModeEnabled } from "./core/package-manager.js";
+ import { resolveProjectTrusted } from "./core/project-trust.js";
+@@ -266,7 +266,7 @@ function printConfigCommandHelp() {
+   ${CONFIG_COMMAND_USAGE}
+ 
+ Open the resource configuration TUI to enable or disable package resources.
+-Without -l, starts in global settings (~/${CONFIG_DIR_NAME}/agent/settings.json).
++Without -l, starts in global settings (${getSettingsPath()}).
+ Press Tab in the TUI to switch between global and project-local modes.
+ 
+ Options:

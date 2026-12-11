@@ -1,4 +1,4 @@
-// Generates a Pi-Bolt plugin manifest (default export: the extension factories to compile in).
+// Generates a plugin manifest (default export: the extension factories to compile in).
 // Usage: node apps/agents/scripts/gen-plugins.ts --agent <name> --out <file>   one agent's extensions (build-bin.ts)
 //        node apps/agents/scripts/gen-plugins.ts --all [--check]             every @devastion/plugins dependency, into
 //                                                                          packages/plugins/plugins.ts (type checks)
