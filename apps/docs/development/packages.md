@@ -13,7 +13,9 @@ packages/<name>/
   tests/            the package's own tests: may import its private files too
 ```
 
-New extensions get this shape from the add-extension skill (`.agents/skills/add-extension/`).
+New extensions get this shape from the add-extension skill (`.agents/skills/add-extension/`). Two packages are libraries
+rather than extensions: `@devastion/config` ([Config library](./config)) and `@devastion/ui` ([UI kit](./ui)), which
+every extension uses to ask the user and show state.
 
 **Import a package only through its entry points.** Use its package name (`@devastion/config/extension`), never a
 relative path into another package (`../../config/src/merge.ts`). Code in `apps/` and `tools/` follows the same rule.

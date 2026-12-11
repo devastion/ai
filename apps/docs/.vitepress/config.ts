@@ -107,6 +107,7 @@ export default defineConfig({
           { text: 'Extension internals', link: '/development/internals' },
           { text: 'Packages', link: '/development/packages' },
           { text: 'Config library', link: '/development/config' },
+          { text: 'UI kit', link: '/development/ui' },
           { text: 'Fork patches', link: '/development/fork-patches' },
           { text: 'Evals', link: '/development/evals' },
         ],

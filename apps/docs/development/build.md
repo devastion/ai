@@ -60,8 +60,8 @@ Moves the workspace to another Pi release. It sets:
 
 - the `@earendil-works/pi-coding-agent` catalog entry in `pnpm-workspace.yaml`;
 - the exact peer dependency in every `packages/*/package.json` that has one;
-- the `typebox` version, taken from that release's npm metadata, in the catalog and in every peer dependency on
-  it.
+- the `typebox` and `@earendil-works/pi-tui` versions, taken from that release's npm metadata, in the catalog and in every
+  peer dependency on them.
 
 It drops the old release's `patchedDependencies` entry but keeps its patch file. The sync-upstream skill re-applies that
 patch to the new release, then `vp install` runs. Running it twice is harmless.

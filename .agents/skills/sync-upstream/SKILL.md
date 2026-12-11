@@ -11,8 +11,8 @@ patch.
 
 1. Choose the version: `vp pm view @earendil-works/pi-coding-agent version` (latest), and read the new entries of its
    `CHANGELOG.md` for changes to the patched files (`apps/docs/development/fork-patches.md`).
-2. Bump: `scripts/bump-pi-version.ts <X.Y.Z>`. It sets the catalog entry, the peer pins and `typebox` (that release's
-   own), drops the old release's `patchedDependencies` entry (the old patch file stays), and installs.
+2. Bump: `scripts/bump-pi-version.ts <X.Y.Z>`. It sets the catalog entry, the peer pins, and `typebox` and `pi-tui`
+   (that release's own), drops the old release's `patchedDependencies` entry (the old patch file stays), and installs.
 3. Re-apply the old patch:
 
    ```bash

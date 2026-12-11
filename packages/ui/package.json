@@ -1,0 +1,20 @@
+{
+  "name": "@devastion/ui",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./dialogs": "./src/dialogs.ts",
+    "./display": "./src/display.ts",
+    "./views": "./src/views.ts"
+  },
+  "devDependencies": {
+    "@earendil-works/pi-coding-agent": "catalog:",
+    "@earendil-works/pi-tui": "catalog:",
+    "@types/node": "catalog:"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "1.9.1",
+    "@earendil-works/pi-tui": "1.9.1"
+  }
+}

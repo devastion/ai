@@ -8,6 +8,8 @@ catalogMode: prefer
 catalog:
   # The Pi release the agents are built from; scripts/bump-pi-version.ts moves it with the peer pins.
   '@earendil-works/pi-coding-agent': 1.9.1
+  # The pi-tui release that Pi release depends on; scripts/bump-pi-version.ts moves it too.
+  '@earendil-works/pi-tui': 1.9.1
   '@ff-labs/pi-fff': 0.11.0
   '@types/node': ^26.6.5
   dependency-cruiser: ^18.9.1

@@ -16,10 +16,13 @@ import {
 const USAGE = 'usage: scripts/bump-pi-version.ts <version>';
 const EXACT = /^\d+\.\d+\.\d+$/;
 const PI = '@earendil-works/pi-coding-agent';
+const TUI = '@earendil-works/pi-tui';
 const REGISTRY = 'https://registry.npmjs.org';
 
-/** The exact typebox version a Pi release depends on, from its registry metadata. */
-async function piTypebox(version: string): Promise<string> {
+async function piDependencies(
+  version: string,
+  names: ReadonlyArray<string>,
+): Promise<Array<string>> {
   const url = `${REGISTRY}/${PI}/${version}`;
   const response = await fetch(url);
   if (!response.ok) {
@@ -27,11 +30,13 @@ async function piTypebox(version: string): Promise<string> {
   }
   const manifest = parseJson(await response.text());
   const deps = isJsonObject(manifest) ? manifest.dependencies : undefined;
-  const typebox = isJsonObject(deps) ? deps.typebox : undefined;
-  if (typeof typebox !== 'string' || !EXACT.test(typebox)) {
-    throw new ScriptError(`${url}: no exact typebox version`);
-  }
-  return typebox;
+  return names.map((name) => {
+    const pin = isJsonObject(deps) ? deps[name] : undefined;
+    if (typeof pin !== 'string' || !EXACT.test(pin)) {
+      throw new ScriptError(`${url}: no exact ${name} version`);
+    }
+    return pin;
+  });
 }
 
 function setLine(lines: Array<string>, prefix: string, line: string): boolean {
@@ -61,10 +66,14 @@ runMain(async () => {
     );
   }
 
-  const typebox = await piTypebox(version);
+  const [typebox = '', tui = ''] = await piDependencies(version, [
+    'typebox',
+    TUI,
+  ]);
   const pins: Array<[string, string]> = [
     [PI, version],
     ['typebox', typebox],
+    [TUI, tui],
   ];
 
   const packages = join(ROOT, 'packages');
@@ -103,7 +112,10 @@ runMain(async () => {
     changed = true;
     process.stdout.write(`${workspace}: catalog typebox ${typebox}\n`);
   }
-  // A patch applies to one release only: the old entry would fail the install.
+  if (setLine(lines, `  '${TUI}': `, `  '${TUI}': ${tui}`)) {
+    changed = true;
+    process.stdout.write(`${workspace}: catalog ${TUI} ${tui}\n`);
+  }
   const stale = lines.findIndex(
     (line) =>
       line.startsWith(`  '${PI}@`) && !line.startsWith(`  '${PI}@${version}'`),

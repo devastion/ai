@@ -55,6 +55,10 @@ _Avoid_: plugin (for a single **Extension**)
 **Scope**:
 The npm scope that names first-party **Extensions**.
 
+**UI kit**:
+The shared library **Extensions** use to ask the user and show state, so every **Extension**'s menus, dialogs and displays look and behave the same. It is not itself an **Extension**.
+_Avoid_: TUI, pi-tui (Pi's own terminal library), widgets (alone)
+
 ### Configuration
 
 **Settings**:
