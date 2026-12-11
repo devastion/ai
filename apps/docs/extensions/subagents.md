@@ -33,11 +33,11 @@ name, status and last activity.
   the block reason comes back in the child's result and the parent can run the step itself.
 - **Model**: a definition's `model` is `fast`, `strong` or a literal `provider/model`. An alias without an entry in
   `models` (and a definition without `model`) uses the session's current model.
-- **Environment**: the parent's without `PI_*` variables (except the one `--agent-dir` sets). When Telemetry recorded
-  the `subagent` call, `TRACEPARENT` names that call's `execute_tool` span, so the child's spans join the parent's trace
-  ([Telemetry](./telemetry.md)); otherwise `TRACEPARENT` and `TRACESTATE` are removed, so the child does not attach to
-  the parent's own parent. The child runs with `--no-session --offline`, and `--approve` or `--no-approve` as the
-  parent's **Project trust**.
+- **Environment**: the parent's without `PI_*` variables (except the one `--agent-dir` sets), `TRACEPARENT` and
+  `TRACESTATE`. When Telemetry recorded the `subagent` call, `TRACEPARENT` is set to that call's `execute_tool` span, so
+  the child's spans join the parent's trace ([Telemetry](./telemetry.md)); otherwise the child has no `TRACEPARENT` and
+  does not attach to the parent's own parent. The child runs with `--no-session --offline`, and `--approve` or
+  `--no-approve` as the parent's **Project trust**.
 
 ## Definitions
 

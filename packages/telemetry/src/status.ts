@@ -1,16 +1,17 @@
 import type { Layer } from '@devastion/config/extension';
 import type { ExportCounts } from './otlp.ts';
 import type { SessionTotals } from './recorder.ts';
+import type { TraceContext } from './traceparent.ts';
 
-export type ExportStatus =
-  | { url: string; counts: ExportCounts }
-  | { url?: undefined; turnedOffIn: Layer | undefined };
+export interface ExportStatus {
+  url: string;
+  counts: ExportCounts;
+}
 
 export interface RecordingStatus {
-  traceId: string;
-  parentSpanId: string | undefined;
+  trace: TraceContext;
   file: string;
-  export: ExportStatus;
+  export: ExportStatus | undefined;
   totals: SessionTotals;
 }
 
@@ -30,31 +31,37 @@ function count(value: number): string {
   return value.toLocaleString('en-US');
 }
 
-export function withoutQuery(url: string): string {
-  try {
-    const parsed = new URL(url);
-    return `${parsed.origin}${parsed.pathname}`;
-  } catch {
-    return url.replace(/[?#].*$/, '');
-  }
+function counted(value: number, singular: string, plural: string): string {
+  return `${count(value)} ${value === 1 ? singular : plural}`;
 }
 
-function exportValue(status: ExportStatus): string {
-  if (status.url === undefined) {
-    return off(status.turnedOffIn);
+export function withoutQuery(url: string): string {
+  const parsed = URL.parse(url);
+  return parsed === null || parsed.host === ''
+    ? url.replace(/[?#].*$/, '')
+    : `${parsed.protocol}//${parsed.host}${parsed.pathname}`;
+}
+
+function exportValue(status: ExportStatus | undefined): string {
+  if (status === undefined) {
+    return 'off';
   }
   const { sent, dropped, failedBatches } = status.counts;
-  return `${status.url} · ${count(sent)} spans sent, ${count(dropped)} dropped, ${count(failedBatches)} failed batches`;
+  return [
+    `${status.url} · ${counted(sent, 'span sent', 'spans sent')}`,
+    `${count(dropped)} dropped`,
+    counted(failedBatches, 'failed batch', 'failed batches'),
+  ].join(', ');
 }
 
 function totalsValue(totals: SessionTotals): string {
   return [
-    `${count(totals.runs)} runs`,
-    `${count(totals.modelCalls)} model calls`,
-    `${count(totals.inputTokens)} tokens in`,
+    counted(totals.runs, 'run', 'runs'),
+    counted(totals.modelCalls, 'model call', 'model calls'),
+    counted(totals.inputTokens, 'token in', 'tokens in'),
     `${count(totals.outputTokens)} out`,
     `$${totals.cost.toFixed(4)}`,
-    `${count(totals.toolCalls)} tool calls`,
+    counted(totals.toolCalls, 'tool call', 'tool calls'),
   ].join(' · ');
 }
 
@@ -63,13 +70,14 @@ export function offLines(turnedOffIn: Layer | undefined): Array<string> {
 }
 
 export function recordingLines(status: RecordingStatus): Array<string> {
+  const { traceId, parentSpanId } = status.trace;
   const linked =
-    status.parentSpanId === undefined
+    parentSpanId === undefined
       ? ''
-      : ` (linked to parent span ${status.parentSpanId})`;
+      : ` (linked to parent span ${parentSpanId})`;
   return [
     'Telemetry: on',
-    row('Trace', `${status.traceId}${linked}`),
+    row('Trace', `${traceId}${linked}`),
     row('File', status.file),
     row('Export', exportValue(status.export)),
     row('Session', totalsValue(status.totals)),

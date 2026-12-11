@@ -99,8 +99,17 @@ export function parseHeaders(value: string | undefined) {
   ) satisfies HttpHeaders;
 }
 
+function withTracesPath(path: string): string {
+  return `${path.replace(/\/+$/, '')}/v1/traces`;
+}
+
 export function tracesUrl(endpoint: string): string {
-  return `${endpoint.replace(/\/+$/, '')}/v1/traces`;
+  const url = URL.parse(endpoint);
+  if (url === null || url.host === '') {
+    return withTracesPath(endpoint);
+  }
+  url.pathname = withTracesPath(url.pathname);
+  return url.href;
 }
 
 const BATCH_INTERVAL_MS = 5000;

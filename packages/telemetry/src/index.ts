@@ -18,7 +18,7 @@ import { OtlpExporter, parseHeaders, tracesUrl } from './otlp.ts';
 import type { Resource } from './otlp.ts';
 import { Recorder } from './recorder.ts';
 import { offLines, recordingLines, withoutQuery } from './status.ts';
-import { parseTraceparent } from './traceparent.ts';
+import { formatTraceparent, parseTraceparent } from './traceparent.ts';
 
 const TOOL_SPAN = 'telemetry:tool-span';
 
@@ -47,14 +47,12 @@ async function showStatus(
   ctx: ExtensionCommandContext,
   lines: Array<string>,
 ): Promise<void> {
-  const [title = '', ...rest] = lines;
   if (!ctx.hasUI) {
     process.stdout.write(`${lines.join('\n')}\n`);
-  } else if (rest.length === 0) {
-    ctx.ui.notify(title, 'info');
-  } else {
-    await scrollView(ctx, { title, text: rest.join('\n') });
+    return;
   }
+  const [title = '', ...rest] = lines;
+  await scrollView(ctx, { title, text: rest.join('\n') });
 }
 
 export default function telemetry(pi: ExtensionAPI): void {
@@ -88,20 +86,25 @@ export default function telemetry(pi: ExtensionAPI): void {
 
     const endpoint =
       options.otlp.endpoint || process.env.OTEL_EXPORTER_OTLP_ENDPOINT || '';
-    exporter =
-      options.otlp.enabled && endpoint !== ''
-        ? new OtlpExporter({
-            url: tracesUrl(endpoint),
-            headers: {
-              ...parseHeaders(process.env.OTEL_EXPORTER_OTLP_HEADERS),
-              ...options.otlp.headers,
-            },
-            resource,
-            scopeName: `${APP_NAME}/${name}`,
-            onError: once(ctx, `Telemetry export to ${endpoint} failed`),
-          })
-        : undefined;
-    const sink = exporter;
+    let exporting: { exporter: OtlpExporter; shownUrl: string } | undefined;
+    if (options.otlp.enabled && endpoint !== '') {
+      const url = tracesUrl(endpoint);
+      exporting = {
+        exporter: new OtlpExporter({
+          url,
+          headers: {
+            ...parseHeaders(process.env.OTEL_EXPORTER_OTLP_HEADERS),
+            ...options.otlp.headers,
+          },
+          resource,
+          scopeName: `${APP_NAME}/${name}`,
+          onError: once(ctx, `Telemetry export to ${endpoint} failed`),
+        }),
+        shownUrl: withoutQuery(url),
+      };
+    }
+    const sink = exporting?.exporter;
+    exporter = sink;
     const sessionRecorder = new Recorder(
       sessionId,
       (span) => {
@@ -116,18 +119,14 @@ export default function telemetry(pi: ExtensionAPI): void {
     );
     recorder = sessionRecorder;
     recorder.sessionStart(event.reason);
-    const shownUrl = tracesUrl(withoutQuery(endpoint));
-    const exportTurnedOffIn = options.otlp.enabled
-      ? undefined
-      : config.sources().otlp;
     statusLines = () =>
       recordingLines({
-        traceId: sessionRecorder.traceId,
-        parentSpanId: sessionRecorder.parentSpanId,
+        trace: sessionRecorder.trace,
         file,
-        export: sink
-          ? { url: shownUrl, counts: sink.counts() }
-          : { turnedOffIn: exportTurnedOffIn },
+        export: exporting && {
+          url: exporting.shownUrl,
+          counts: exporting.exporter.counts(),
+        },
         totals: sessionRecorder.totals(),
       });
   });
@@ -175,12 +174,15 @@ export default function telemetry(pi: ExtensionAPI): void {
     if (!recorder) {
       return;
     }
-    const traceparent = recorder.toolStart(
+    const spanId = recorder.toolStart(
       event.toolCallId,
       event.toolName,
       event.parentToolCallId,
     );
-    pi.events.emit(TOOL_SPAN, { toolCallId: event.toolCallId, traceparent });
+    pi.events.emit(TOOL_SPAN, {
+      toolCallId: event.toolCallId,
+      traceparent: formatTraceparent(recorder.trace.traceId, spanId),
+    });
   });
 
   pi.on('tool_execution_end', (event) => {

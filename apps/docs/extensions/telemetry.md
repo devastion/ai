@@ -50,8 +50,10 @@ jq -s 'map(select(.name | startswith("chat"))) | map(.attributes["pi.cost.total"
 ## OTLP export
 
 Off until an endpoint is set: `otlp.endpoint` in the user `extensions.json`, else `OTEL_EXPORTER_OTLP_ENDPOINT`.
-Traces are POSTed as OTLP/JSON to `<endpoint>/v1/traces`. Headers come from `OTEL_EXPORTER_OTLP_HEADERS`
-(`key=value,key2=value2`, values URL-encoded) and `otlp.headers`, which wins; keep tokens in the environment variable.
+Traces are POSTed as OTLP/JSON to the endpoint with `/v1/traces` added to its path, keeping any query string
+(`https://collector.example?key=x` posts to `https://collector.example/v1/traces?key=x`). Headers come from
+`OTEL_EXPORTER_OTLP_HEADERS` (`key=value,key2=value2`, values URL-encoded) and `otlp.headers`, which wins; keep tokens
+in the environment variable.
 
 Spans are sent in batches every 5 s or at 512 spans. A failed batch is retried once after 1 s, then dropped; at most
 2048 spans wait, and later ones are dropped. The first failure in a session shows one warning. Export never delays the
@@ -71,15 +73,16 @@ Session   3 runs · 11 model calls · 48,210 tokens in · 3,904 out · $0.1832 �
 ```
 
 - **Trace**: `linked to parent span` appears only when the session joined a parent trace through `TRACEPARENT`.
-- **Export**: `off` without an endpoint, or `off (turned off in the <layer> config)` when `otlp.enabled` is false. The
-  URL is shown without its query string, and headers are never shown. Dropped counts spans dropped because the queue
+- **Export**: `off` without an endpoint or when `otlp.enabled` is false. The URL is the one traces are posted to, shown
+  without its query string or credentials, and headers are never shown. Dropped counts spans dropped because the queue
   was full or their batch failed after the retry; failed batches counts those batches.
 - **Session**: totals of the spans written so far in this session: input tokens include cache tokens, as
   `gen_ai.usage.input_tokens` counts them, and the cost sums `pi.cost.total`. Older files are not read.
 - With `enabled: false` it shows one line, `Telemetry: off (turned off in the <layer> config)`, naming the config
   layer (bundled, user or project) that turned it off.
 
-It opens in a scrollable view; without one it is a notification, and in print mode it goes to stdout.
+It opens in a scrollable view, the one-line off state included; without one it is a notification, and in print mode it
+goes to stdout.
 
 ## Project files
 

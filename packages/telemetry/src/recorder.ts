@@ -1,5 +1,4 @@
 import { randomBytes } from 'node:crypto';
-import { formatTraceparent } from './traceparent.ts';
 import type { TraceContext } from './traceparent.ts';
 
 export type AttributeValue = string | number | boolean | Array<string>;
@@ -53,9 +52,13 @@ export interface SessionTotals {
   toolCalls: number;
 }
 
+function numberAttribute(attributes: Attributes, key: string): number {
+  const value = attributes[key];
+  return typeof value === 'number' ? value : 0;
+}
+
 export class Recorder {
-  readonly traceId: string;
-  readonly parentSpanId: string | undefined;
+  readonly trace: TraceContext;
   private readonly closedTotals: SessionTotals = {
     runs: 0,
     modelCalls: 0,
@@ -81,8 +84,7 @@ export class Recorder {
   ) {
     this.sessionId = sessionId;
     this.sink = sink;
-    this.traceId = parent?.traceId ?? randomBytes(16).toString('hex');
-    this.parentSpanId = parent?.parentSpanId;
+    this.trace = parent ?? { traceId: randomBytes(16).toString('hex') };
     this.now = now;
   }
 
@@ -93,8 +95,8 @@ export class Recorder {
         'pi.session.id': this.sessionId,
         'pi.session.start_reason': reason,
       }),
-      ...(this.parentSpanId !== undefined && {
-        parentSpanId: this.parentSpanId,
+      ...(this.trace.parentSpanId !== undefined && {
+        parentSpanId: this.trace.parentSpanId,
       }),
     };
   }
@@ -118,9 +120,6 @@ export class Recorder {
     this.turn = undefined;
     if (this.run && stopReason !== undefined) {
       this.run.attributes['pi.run.stop_reason'] = stopReason;
-    }
-    if (this.run) {
-      this.closedTotals.runs++;
     }
     this.close(this.run, stopReason === 'error');
     this.run = undefined;
@@ -186,10 +185,6 @@ export class Recorder {
       this.modelStartTime ?? this.turn?.startTime,
     );
     this.modelStartTime = undefined;
-    this.closedTotals.modelCalls++;
-    this.closedTotals.inputTokens += attributes['gen_ai.usage.input_tokens'];
-    this.closedTotals.outputTokens += usage.output;
-    this.closedTotals.cost += usage.cost.total;
     this.close(span, failed);
   }
 
@@ -210,7 +205,7 @@ export class Recorder {
       'gen_ai.conversation.id': this.sessionId,
     });
     this.tools.set(toolCallId, span);
-    return formatTraceparent(this.traceId, span.spanId);
+    return span.spanId;
   }
 
   toolEnd(toolCallId: string, isError: boolean, durationMs?: number): void {
@@ -226,7 +221,6 @@ export class Recorder {
     if (isError) {
       span.attributes['error.type'] = 'tool_error';
     }
-    this.closedTotals.toolCalls++;
     this.close(span, isError);
   }
 
@@ -270,11 +264,41 @@ export class Recorder {
     if (!span) {
       return;
     }
-    this.sink({
+    const closed = {
       ...span,
-      traceId: this.traceId,
+      traceId: this.trace.traceId,
       endTime: this.now(),
       error,
-    });
+    };
+    this.addToTotals(closed);
+    this.sink(closed);
+  }
+
+  private addToTotals({ attributes }: Span): void {
+    const totals = this.closedTotals;
+    switch (attributes['gen_ai.operation.name']) {
+      case 'invoke_agent': {
+        totals.runs++;
+        break;
+      }
+      case 'chat': {
+        totals.modelCalls++;
+        totals.inputTokens += numberAttribute(
+          attributes,
+          'gen_ai.usage.input_tokens',
+        );
+        totals.outputTokens += numberAttribute(
+          attributes,
+          'gen_ai.usage.output_tokens',
+        );
+        totals.cost += numberAttribute(attributes, 'pi.cost.total');
+        break;
+      }
+      case 'execute_tool': {
+        totals.toolCalls++;
+        break;
+      }
+      default:
+    }
   }
 }

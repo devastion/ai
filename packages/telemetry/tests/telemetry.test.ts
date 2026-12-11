@@ -641,7 +641,7 @@ describe('/telemetry', () => {
         'Trace     4bf92f3577b34da6a3ce929d0e0e4736 (linked to parent span 00f067aa0ba902b7)',
         `File      ${file}`,
         'Export    off',
-        'Session   1 runs · 1 model calls · 40 tokens in · 20 out · $0.5000 · 1 tool calls',
+        'Session   1 run · 1 model call · 40 tokens in · 20 out · $0.5000 · 1 tool call',
         '',
       ].join('\n'),
     );

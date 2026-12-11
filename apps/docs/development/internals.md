@@ -248,7 +248,8 @@ so the source needs no comments for it. The user-facing behaviour is on each ext
 ## Telemetry
 
 - **Spans end, then are written** (`src/recorder.ts`). A span goes to the sinks when it ends, so a record is complete
-  and never rewritten. The cost: a crashed session has no `session` line.
+  and never rewritten. The cost: a crashed session has no `session` line. The `/telemetry` totals are counted from the
+  same closed spans, in one place.
 - **Synchronous file writes** (`src/files.ts`). A few lines per turn, appended with `appendFileSync`, so a span is on
   disk when its event returns and the order of lines is the order of events.
 - **Model call timing.** A turn holds one model response, so the `chat` span starts at the turn's start: it includes
