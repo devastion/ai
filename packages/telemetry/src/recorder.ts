@@ -77,7 +77,7 @@ function entryIdFor(span: Span, entryIds?: TurnEntryIds): string | undefined {
   return typeof callId === 'string' ? entryIds.toolResults[callId] : undefined;
 }
 
-function numberAttribute(attributes: Attributes, key: string): number {
+export function numberAttribute(attributes: Attributes, key: string): number {
   const value = attributes[key];
   return typeof value === 'number' ? value : 0;
 }
@@ -101,17 +101,20 @@ export class Recorder {
   private readonly sessionId: string;
   private readonly sink: SpanSink;
   private readonly now: () => number;
+  private readonly onClose: SpanSink;
 
   constructor(
     sessionId: string,
     sink: SpanSink,
     parent?: TraceContext,
     now = Date.now,
+    onClose: SpanSink = () => {},
   ) {
     this.sessionId = sessionId;
     this.sink = sink;
     this.trace = parent ?? { traceId: randomBytes(16).toString('hex') };
     this.now = now;
+    this.onClose = onClose;
   }
 
   sessionStart(reason: string, sessionFile?: string): void {
@@ -309,6 +312,7 @@ export class Recorder {
       error,
     };
     this.addToTotals(closed);
+    this.onClose(closed);
     if (this.isHeld(closed)) {
       this.held.push(closed);
       return;

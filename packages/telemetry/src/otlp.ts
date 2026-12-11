@@ -4,6 +4,7 @@ import type { AttributeValue, Span } from './recorder.ts';
 export interface Resource {
   'service.name': string;
   'service.version': string;
+  'service.instance.id'?: string;
 }
 
 const SPAN_KIND = { internal: 1, client: 3 } as const;
@@ -86,7 +87,7 @@ export function encodeTraces(
   };
 }
 
-type HttpHeaders = Record<string, string>;
+export type HttpHeaders = Record<string, string>;
 
 function decode(value: string): string {
   try {
@@ -131,7 +132,7 @@ const BATCH_INTERVAL_MS = 5000;
 const BATCH_SIZE = 512;
 const MAX_QUEUE = 2048;
 const RETRY_DELAY_MS = 1000;
-const SHUTDOWN_FLUSH_MS = 2000;
+export const SHUTDOWN_FLUSH_MS = 2000;
 
 export interface ExporterOptions<T> {
   url: string;

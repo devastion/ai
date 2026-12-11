@@ -29,6 +29,13 @@ import {
   tracesUrl,
 } from '../src/otlp.ts';
 import { encodeLogs, inferenceEvent } from '../src/logs.ts';
+import {
+  encodeMetrics,
+  MetricsAggregator,
+  MetricsReader,
+  metricsPoster,
+} from '../src/metrics.ts';
+import type { MetricData } from '../src/metrics.ts';
 import type { LogRecord } from '../src/logs.ts';
 import { Recorder } from '../src/recorder.ts';
 import type { ModelResponse, Span } from '../src/recorder.ts';
@@ -1157,5 +1164,146 @@ describe('content capture', () => {
         'gen_ai.tool.call.result'
       ],
     ).toBe('abcdefghij…[truncated 15 chars]');
+  });
+});
+
+function span(
+  name: string,
+  attributes: Span['attributes'],
+  endTime: number,
+): Span {
+  return {
+    traceId: 't',
+    spanId: name,
+    name,
+    kind: 'client',
+    startTime: 0,
+    endTime,
+    error: false,
+    attributes,
+  };
+}
+
+function metric(
+  data: ReadonlyArray<MetricData> | undefined,
+  name: string,
+): MetricData {
+  const found = data?.find((candidate) => candidate.name === name);
+  if (found === undefined) {
+    throw new Error(`no metric ${name}`);
+  }
+  return found;
+}
+
+describe('metrics', () => {
+  const chat = (input: number, cost: number): Span =>
+    span(
+      'chat claude-test',
+      {
+        'gen_ai.operation.name': 'chat',
+        'gen_ai.provider.name': 'anthropic',
+        'gen_ai.request.model': 'claude-test',
+        'gen_ai.conversation.id': 'session-1',
+        'gen_ai.usage.input_tokens': input,
+        'pi.cost.total': cost,
+      },
+      12,
+    );
+
+  const tool = span(
+    'execute_tool read',
+    {
+      'gen_ai.operation.name': 'execute_tool',
+      'gen_ai.tool.name': 'read',
+      'gen_ai.conversation.id': 'session-1',
+    },
+    3,
+  );
+
+  it('aggregates spans into delta counters and histograms', () => {
+    const aggregator = new MetricsAggregator(0);
+    aggregator.record(chat(40, 0.5));
+    aggregator.record(chat(60, 0.25));
+    aggregator.record(tool);
+    const data = aggregator.collect(1000);
+    const input = metric(data, 'gen_ai.client.inference.usage.input_tokens');
+    expect(input).toMatchObject({
+      kind: 'sum',
+      integer: true,
+      points: [{ value: 100 }],
+    });
+    expect(metric(data, 'pi.client.inference.cost')).toMatchObject({
+      kind: 'sum',
+      unit: '{USD}',
+      points: [{ value: 0.75 }],
+    });
+    expect(metric(data, 'gen_ai.execute_tool.duration')).toMatchObject({
+      kind: 'histogram',
+      points: [{ count: 1, counts: [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }],
+    });
+    for (const candidate of data ?? []) {
+      for (const point of candidate.points) {
+        expect(point.attributes).not.toHaveProperty('gen_ai.conversation.id');
+      }
+    }
+    expect(aggregator.collect(2000)).toBeUndefined();
+  });
+
+  it('exports metrics at shutdown for a session shorter than the interval', async () => {
+    const posts: Array<{ url: string; body: unknown }> = [];
+    const aggregator = new MetricsAggregator(0);
+    aggregator.record(chat(40, 0.5));
+    const reader = new MetricsReader({
+      aggregator,
+      encode: (data) =>
+        encodeMetrics(
+          data,
+          {
+            'service.name': 'agent',
+            'service.version': '1.0.0',
+            'service.instance.id': 'instance-1',
+          },
+          's',
+        ),
+      post: metricsPoster(
+        signalUrl('http://c', 'metrics'),
+        {},
+        async (url, init) => {
+          posts.push({
+            url: String(url),
+            body: JSON.parse(String(init?.body)),
+          });
+          return new Response(null, { status: 200 });
+        },
+      ),
+      onError: () => {},
+    });
+    await reader.shutdown(AbortSignal.timeout(2000));
+    expect(posts).toHaveLength(1);
+    expect(posts[0]?.url).toBe('http://c/v1/metrics');
+    expect(posts[0]?.body).toMatchObject({
+      resourceMetrics: [
+        {
+          resource: {
+            attributes: expect.arrayContaining([
+              {
+                key: 'service.instance.id',
+                value: { stringValue: 'instance-1' },
+              },
+            ]),
+          },
+          scopeMetrics: [
+            {
+              metrics: expect.arrayContaining([
+                expect.objectContaining({
+                  name: 'gen_ai.client.inference.usage.input_tokens',
+                  sum: expect.objectContaining({ aggregationTemporality: 1 }),
+                }),
+              ]),
+            },
+          ],
+        },
+      ],
+    });
   });
 });

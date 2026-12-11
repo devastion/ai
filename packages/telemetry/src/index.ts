@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import { defineExtensionConfig } from '@devastion/config/extension';
 import { scrollView } from '@devastion/ui/views';
@@ -36,8 +37,20 @@ import {
 } from './files.ts';
 import { encodeLogs, inferenceEvent } from './logs.ts';
 import type { LogRecord } from './logs.ts';
+import {
+  encodeMetrics,
+  MetricsAggregator,
+  MetricsReader,
+  metricsPoster,
+} from './metrics.ts';
 import { tightenProject } from './merge.ts';
-import { encodeTraces, OtlpExporter, parseHeaders, signalUrl } from './otlp.ts';
+import {
+  encodeTraces,
+  OtlpExporter,
+  parseHeaders,
+  SHUTDOWN_FLUSH_MS,
+  signalUrl,
+} from './otlp.ts';
 import type { Resource } from './otlp.ts';
 import { Recorder } from './recorder.ts';
 import type { Attributes, Span } from './recorder.ts';
@@ -46,6 +59,7 @@ import { formatTraceparent, parseTraceparent } from './traceparent.ts';
 
 const TOOL_SPAN = 'telemetry:tool-span';
 const CAPTURE_ENV = 'OTEL_INSTRUMENTATION_GENAI_CAPTURE_CONTENT';
+const INSTANCE_ID = randomUUID();
 
 interface PendingInput {
   messages: Array<JsonObject>;
@@ -105,6 +119,7 @@ export default function telemetry(pi: ExtensionAPI): void {
   let recorder: Recorder | undefined;
   let exporter: OtlpExporter | undefined;
   let logExporter: OtlpExporter<LogRecord> | undefined;
+  let metricsReader: MetricsReader | undefined;
   let eventContent = new Map<string, Attributes>();
   let statusLines: (() => Array<string>) | undefined;
   let redact: Redact = defaultRedact(process.env);
@@ -140,6 +155,7 @@ export default function telemetry(pi: ExtensionAPI): void {
     const resource: Resource = {
       'service.name': APP_NAME,
       'service.version': VERSION,
+      'service.instance.id': INSTANCE_ID,
     };
     const logsPath = logsFile(dir, sessionId);
     const fileError = once(ctx, `Telemetry could not write ${file}`);
@@ -181,6 +197,18 @@ export default function telemetry(pi: ExtensionAPI): void {
             onError: once(ctx, `Telemetry log export to ${endpoint} failed`),
           })
         : undefined;
+    const aggregator =
+      options.otlp.enabled && options.otlp.metrics && endpoint !== ''
+        ? new MetricsAggregator(Date.now())
+        : undefined;
+    metricsReader =
+      aggregator &&
+      new MetricsReader({
+        aggregator,
+        encode: (data) => encodeMetrics(data, resource, scopeName),
+        post: metricsPoster(signalUrl(endpoint, 'metrics'), headers, fetch),
+        onError: once(ctx, `Telemetry metrics export to ${endpoint} failed`),
+      });
     eventContent = new Map();
     const emitEvent = (span: Span): void => {
       const content = eventContent.get(span.spanId);
@@ -208,6 +236,10 @@ export default function telemetry(pi: ExtensionAPI): void {
         emitEvent(span);
       },
       parseTraceparent(process.env.TRACEPARENT),
+      Date.now,
+      (span) => {
+        aggregator?.record(span);
+      },
     );
     recorder = sessionRecorder;
     capture = resolveCapture(options.content.capture, process.env[CAPTURE_ENV]);
@@ -371,6 +403,12 @@ export default function telemetry(pi: ExtensionAPI): void {
     exporter = undefined;
     const pendingLogs = logExporter;
     logExporter = undefined;
-    await Promise.all([pending?.shutdown(), pendingLogs?.shutdown()]);
+    const pendingMetrics = metricsReader;
+    metricsReader = undefined;
+    await Promise.all([
+      pending?.shutdown(),
+      pendingLogs?.shutdown(),
+      pendingMetrics?.shutdown(AbortSignal.timeout(SHUTDOWN_FLUSH_MS)),
+    ]);
   });
 }
