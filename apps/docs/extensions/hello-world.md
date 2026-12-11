@@ -7,3 +7,5 @@ A Pi extension compiled into the agents of this repo that list `hello-world` in 
 - Options: `src/config.ts` (TypeBox schema), key `hello-world` in `extensions.json`.
 - Commands: `/hello`, `/hello paths`, `/hello config`.
 - Files: only under `<data>/extensions/hello-world/`, from the exported directory resolvers.
+
+<!--@include: ../.vitepress/options/hello-world.md-->

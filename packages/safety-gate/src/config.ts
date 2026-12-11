@@ -29,7 +29,7 @@ export const schema = Type.Object(
     disabledRules: Type.Array(Type.String(), {
       default: [],
       description:
-        'Ids of built-in rules to turn off (see the safety-gate README). Ignored in a project file.',
+        'Ids of built-in rules to turn off (see the safety-gate docs page). Ignored in a project file.',
     }),
     actions: Type.Record(Type.String(), action, {
       default: {},

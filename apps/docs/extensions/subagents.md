@@ -59,3 +59,5 @@ description (the list the model sees) is rebuilt on `session_start`, so `/reload
 Bundled: `scout` (read, grep, find, ls, outline; `fast`), `researcher` (tool_search, read; `fast`) and `reviewer` (read,
 grep, find, diagnostics, run_tests; `strong`: findings ordered blocking, should-fix, nit) and `committer` (bash, read;
 `fast`: one local commit by the commit skill, or a question back when the selection is unclear).
+
+<!--@include: ../.vitepress/options/subagents.md-->

@@ -12,7 +12,7 @@ case "${1:-}" in
 esac
 
 ROOT="$(git rev-parse --show-toplevel)"
-DOC="$ROOT/patches/README.md"
+DOC="$ROOT/apps/docs/development/fork-patches.md"
 cd "$ROOT"
 FAILED=0
 
@@ -43,6 +43,6 @@ named="$(echo "$named" | sed "s|@[0-9][0-9.]*\.patch |@<version>.patch |" | sort
 
 unpatched="$(comm -23 <(echo "$named") <(echo "$patched"))"
 unnamed="$(comm -13 <(echo "$named") <(echo "$patched"))"
-if [[ -z "$unpatched" ]]; then echo "ok   every file an entry names is patched"; else printf 'FAIL named in patches/README.md, not in the patch:\n%s\n' "$unpatched"; FAILED=1; fi
-if [[ -z "$unnamed" ]]; then echo "ok   every patched file is named by an entry"; else printf 'FAIL patched, named by no entry in patches/README.md:\n%s\n' "$unnamed"; FAILED=1; fi
+if [[ -z "$unpatched" ]]; then echo "ok   every file an entry names is patched"; else printf 'FAIL named in apps/docs/development/fork-patches.md, not in the patch:\n%s\n' "$unpatched"; FAILED=1; fi
+if [[ -z "$unnamed" ]]; then echo "ok   every patched file is named by an entry"; else printf 'FAIL patched, named by no entry in apps/docs/development/fork-patches.md:\n%s\n' "$unnamed"; FAILED=1; fi
 exit "$FAILED"

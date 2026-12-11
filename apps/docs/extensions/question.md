@@ -31,3 +31,5 @@ Plan mode (`@devastion/plan-mode`) keeps `question` available while it limits th
 
 When a user is available, the tool emits `user:blocked` on `pi.events` with `{ source: "question", summary }` (the prompt)
 before it shows the dialog; `@devastion/notify` turns it into a notification.
+
+<!--@include: ../.vitepress/options/question.md-->

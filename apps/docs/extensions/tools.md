@@ -66,3 +66,5 @@ skipped).
   `typescript` in a `node_modules` at or above it, or `uv` on `PATH` and a `pyproject.toml`. A later session start in a
   directory without one hides it again.
 - Options: `enabled`, `maxItems` (default 200 symbols or files), `timeoutSeconds` (default 60).
+
+<!--@include: ../.vitepress/options/tools.md-->

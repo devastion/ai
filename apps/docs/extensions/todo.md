@@ -38,3 +38,5 @@ A public contract with `@devastion/plan-mode`, which emits it on `pi.events` whe
 `{ steps: string[] }`. This extension replaces the open items with those steps (done items stay, the steps get new ids) and
 saves the list in a `todo-state` entry. Neither package imports the other; without this extension the steps only show in
 the chat.
+
+<!--@include: ../.vitepress/options/todo.md-->

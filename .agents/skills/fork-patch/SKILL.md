@@ -1,6 +1,6 @@
 ---
 name: fork-patch
-description: Change the installed Pi through its pnpm patch (patches/) with a patches/README.md entry per id; use only for what an extension cannot do.
+description: Change the installed Pi through its pnpm patch (patches/) with a apps/docs/development/fork-patches.md entry per id; use only for what an extension cannot do.
 ---
 
 # Make a fork patch
@@ -18,7 +18,7 @@ change is to compiled JavaScript and its `.d.ts`.
    .agents/skills/fork-patch/scripts/start.sh <id>
    ```
 
-   `scripts/start.sh` appends `templates/patch-entry.md` to `patches/README.md` for a new id (an existing id edits it),
+   `scripts/start.sh` appends `templates/patch-entry.md` to `apps/docs/development/fork-patches.md` for a new id (an existing id edits it),
    then runs `vp pm patch`, which copies Pi with the current patch applied into a folder it prints.
 
 4. Edit in that folder:
@@ -28,7 +28,7 @@ change is to compiled JavaScript and its `.d.ts`.
    - Read user directories through the resolvers in `dist/config.js`.
    - `node --check <file>` each changed `.js`.
 5. Commit the patch: `vp pm patch-commit '<folder>'`. It rewrites the patch file and reinstalls.
-6. Fill in the `patches/README.md` entry: why, the files (with the functions this id changes), how to verify.
+6. Fill in the `apps/docs/development/fork-patches.md` entry: why, the files (with the functions this id changes), how to verify.
 7. Run `.agents/skills/fork-patch/scripts/check.sh`: the install applies the patch, and the entries and the patched files
    match both ways.
 8. `vp run check` (type checks read the patched `.d.ts`), then build and verify: `../build-and-verify/SKILL.md`.
@@ -36,6 +36,6 @@ change is to compiled JavaScript and its `.d.ts`.
 ## Checklist
 
 - [ ] An extension cannot do it; upstream has not fixed it
-- [ ] `vp pm patch-commit` ran; `patches/README.md` entry filled in
+- [ ] `vp pm patch-commit` ran; `apps/docs/development/fork-patches.md` entry filled in
 - [ ] `scripts/check.sh` passes
 - [ ] `vp run check` and build-and-verify pass

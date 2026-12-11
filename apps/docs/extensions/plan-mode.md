@@ -28,3 +28,5 @@ tools return and the agent starts on the steps. Compiled into the agents that li
 A public contract with `@devastion/todo`. On approval, plan mode emits `plan:approved` on `pi.events` with the payload
 `{ steps: string[] }` (the plan's steps, in order). `@devastion/todo` replaces the open items on its list with them.
 Neither package imports the other; with `todo` off the steps stay in the chat.
+
+<!--@include: ../.vitepress/options/plan-mode.md-->

@@ -13,20 +13,20 @@ ID="$1"
 [[ "$ID" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]] || { echo "error: id must be kebab-case: $ID" >&2; exit 2; }
 
 ROOT="$(git rev-parse --show-toplevel)"
-DOC="$ROOT/patches/README.md"
+DOC="$ROOT/apps/docs/development/fork-patches.md"
 TEMPLATE="$ROOT/.agents/skills/fork-patch/templates/patch-entry.md"
 PKG="@earendil-works/pi-coding-agent"
 VERSION="$(node -p "require('$ROOT/node_modules/$PKG/package.json').version")"
 PATCH="${PKG/\//__}@$VERSION.patch"
 
 if grep -qx "## $ID" "$DOC"; then
-	echo "==> editing $ID (patches/README.md has its entry)"
+	echo "==> editing $ID (apps/docs/development/fork-patches.md has its entry)"
 else
 	{
 		echo
 		sed -e "s|{{id}}|$ID|g" -e "s|{{patch}}|$PATCH|g" "$TEMPLATE"
 	} >>"$DOC"
-	echo "==> added '## $ID' to patches/README.md: fill in the TODOs"
+	echo "==> added '## $ID' to apps/docs/development/fork-patches.md: fill in the TODOs"
 fi
 
 cd "$ROOT"

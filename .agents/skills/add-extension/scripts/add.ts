@@ -28,6 +28,10 @@ import { loadAgents } from '../../../../apps/agents/scripts/resolve-config.ts';
 const USAGE =
   'usage: .agents/skills/add-extension/scripts/add.ts <name> [--agent <agent>]...';
 const TEMPLATES = join(import.meta.dirname, '../templates/extension');
+const DOCS_TEMPLATE = join(
+  import.meta.dirname,
+  '../templates/docs/extension.md.tmpl',
+);
 const HELPERS = join(ROOT, 'apps/agents/scripts');
 const PLUGINS = join(ROOT, 'packages/plugins/package.json');
 /** edit-config.ts's exit code when the config needs a hand edit. */
@@ -56,8 +60,11 @@ runMain(async () => {
     throw new ScriptError(`${name} is a reserved package name`, 2);
   }
   const target = join(ROOT, 'packages', name);
-  if (existsSync(target)) {
-    throw new ScriptError(`${target} already exists`);
+  const docsPage = join(ROOT, 'apps/docs/extensions', `${name}.md`);
+  for (const path of [target, docsPage]) {
+    if (existsSync(path)) {
+      throw new ScriptError(`${path} already exists`);
+    }
   }
 
   const { scope } = await loadAgents();
@@ -77,12 +84,17 @@ runMain(async () => {
     ['{{typeboxVersion}}', String(forkDeps.typebox)],
   ];
 
-  process.stdout.write(`==> rendering ${packageName} into packages/${name}\n`);
-  for (const template of templates(TEMPLATES)) {
-    const out = join(
-      target,
-      relative(TEMPLATES, template).replace(/\.tmpl$/, ''),
-    );
+  process.stdout.write(
+    `==> rendering ${packageName} into packages/${name} and apps/docs/extensions/${name}.md\n`,
+  );
+  const outputs: Array<[string, string]> = [
+    ...templates(TEMPLATES).map((template): [string, string] => [
+      template,
+      join(target, relative(TEMPLATES, template).replace(/\.tmpl$/, '')),
+    ]),
+    [DOCS_TEMPLATE, docsPage],
+  ];
+  for (const [template, out] of outputs) {
     mkdirSync(dirname(out), { recursive: true });
     writeFileSync(
       out,
@@ -128,6 +140,6 @@ runMain(async () => {
   }
   run('vp', ['run', 'check']);
   process.stdout.write(
-    `==> ${packageName} added. Fill in packages/${name}/src/{config,index}.ts, then run .agents/skills/build-and-verify/scripts/run.sh\n`,
+    `==> ${packageName} added. Fill in packages/${name}/src/{config,index}.ts and apps/docs/extensions/${name}.md, then run .agents/skills/build-and-verify/scripts/run.sh\n`,
   );
 });

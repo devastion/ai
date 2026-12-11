@@ -108,6 +108,7 @@ export default defineConfig({
         items: [
           { text: 'Setup and build', link: '/development/' },
           { text: 'Packages', link: '/development/packages' },
+          { text: 'Config library', link: '/development/config' },
           { text: 'Fork patches', link: '/development/fork-patches' },
           { text: 'Evals', link: '/development/evals' },
         ],

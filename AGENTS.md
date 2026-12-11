@@ -6,7 +6,7 @@ Several rebranded agents built from one fork of the Pi coding agent, each compil
 with extensions from `packages/` compiled in. Every agent's identity (name, config dir, extensions, default settings)
 comes only from `apps/agents/agent.config.ts`. The fork is Pi's npm packages at one pinned release
 (`@earendil-works/pi-coding-agent` in the `pnpm-workspace.yaml` catalog) plus the patches in `patches/`, which pnpm
-applies at install time (`patches/README.md`); it carries no branding (the build brands each agent's output). Terms:
+applies at install time (`apps/docs/development/fork-patches.md`); it carries no branding (the build brands each agent's output). Terms:
 `GLOSSARY.md`.
 
 ## Layout
@@ -17,6 +17,9 @@ apps/agents/         @devastion/agents: the agents and their build
   agent.config.ts    the agents (defineConfig): the only place identities live
   scripts/           TypeScript helpers (cli, resolve-config, gen-plugins, gen-extensions-schema, edit-config)
   dist/<name>/       each agent's binary and assets (gitignored)
+apps/docs/           @devastion/docs: the VitePress docs site, home of all docs (no READMEs in packages/, patches/, tools/)
+  extensions/        one page per extension; scripts/gen-pages.ts appends its options table
+  development/       setup, packages, config library, fork patches (one entry per patch id), evals
 packages/config/     @devastion/config: defineConfig, resolveAgents, defineExtensionConfig (library, knows no agents)
 packages/plugins/    @devastion/plugins: every extension as a dependency; plugins.ts is generated (do not edit)
 packages/<name>/     one extension per package, TypeScript source, options in src/config.ts
@@ -25,7 +28,7 @@ tools/evals/         @devastion/evals: behavioural evals against a real model (f
 scripts/             repo scripts (bash or TypeScript, see Hard rules); not a workspace package
 lint/                custom lint rules (paths.ts: Oxlint plugin for packages/ user directories and extensions.json;
                      boundaries.ts: dependency-cruiser package boundaries)
-patches/             the fork patches (pnpm patchedDependencies) and README.md (one entry per patch id); fork-patch skill
+patches/             the fork patches (pnpm patchedDependencies); fork-patch skill
 .stage/              build staging (gitignored)
 ```
 
@@ -36,20 +39,20 @@ Use `vp` (Vite+) for every workspace operation; never call `pnpm`, `npm` or `npx
 `vp run <name>` a `package.json` script or `vite.config.ts` task. When the toolchain misbehaves, include
 `vp env doctor` output.
 
-| Task                                                  | Command                                                            |
-| ----------------------------------------------------- | ------------------------------------------------------------------ |
-| Set up a clone (install, which applies the patches)   | `scripts/setup.sh` (or `vp run setup`); rerun after pulling        |
-| Install dependencies                                  | `vp install` (CI and verification: `vp install --frozen-lockfile`) |
-| Add or remove a dependency                            | `vp add [-D] <pkg> --filter <workspace>`, `vp remove ...`          |
-| Run a script or task                                  | `vp run <script>`, `vp run <pkg>#<script>`, `vp run -r <script>`   |
-| Run a local binary / a one-off binary                 | `vp exec <bin>` / `vp dlx <pkg>`                                   |
-| Full check (formatting, lint, types, generated files) | `vp run check` (plain `vp check` skips the generated-file check)   |
-| Unit tests (`packages/*/tests/`, not part of `check`) | `vp test`                                                          |
-| Binary end-to-end suites (after `vp run build`)       | `vp run @devastion/harness#test:e2e`                               |
-| Evals (real model; see `tools/evals/README.md`)       | `vp run @devastion/evals#eval`                                     |
-| Build agents (all, or `-- --agent <name>`)            | `vp run build`                                                     |
-| Verify built agents (same arguments)                  | `vp run verify`                                                    |
-| Other package-manager commands                        | `vp pm <cmd>`                                                      |
+| Task                                                     | Command                                                            |
+| -------------------------------------------------------- | ------------------------------------------------------------------ |
+| Set up a clone (install, which applies the patches)      | `scripts/setup.sh` (or `vp run setup`); rerun after pulling        |
+| Install dependencies                                     | `vp install` (CI and verification: `vp install --frozen-lockfile`) |
+| Add or remove a dependency                               | `vp add [-D] <pkg> --filter <workspace>`, `vp remove ...`          |
+| Run a script or task                                     | `vp run <script>`, `vp run <pkg>#<script>`, `vp run -r <script>`   |
+| Run a local binary / a one-off binary                    | `vp exec <bin>` / `vp dlx <pkg>`                                   |
+| Full check (formatting, lint, types, generated files)    | `vp run check` (plain `vp check` skips the generated-file check)   |
+| Unit tests (`packages/*/tests/`, not part of `check`)    | `vp test`                                                          |
+| Binary end-to-end suites (after `vp run build`)          | `vp run @devastion/harness#test:e2e`                               |
+| Evals (real model; see `apps/docs/development/evals.md`) | `vp run @devastion/evals#eval`                                     |
+| Build agents (all, or `-- --agent <name>`)               | `vp run build`                                                     |
+| Verify built agents (same arguments)                     | `vp run verify`                                                    |
+| Other package-manager commands                           | `vp pm <cmd>`                                                      |
 
 Exceptions:
 
@@ -89,7 +92,7 @@ Extension options: `.agents/skills/add-extension/references/extension-config.md`
 - Options that could weaken the safety gate or run commands outside it are tighten-only: pass `mergeProject` to
   `defineExtensionConfig` so a project file can only make them stricter (`packages/safety-gate/src/merge.ts`,
   `packages/tools/src/index.ts`).
-- Packages are deep modules: import one only through the files its `exports` names (`packages/README.md`; enforced by
+- Packages are deep modules: import one only through the files its `exports` names (`apps/docs/development/packages.md`; enforced by
   `vp run lint:boundaries`, part of `vp run check`).
 - Extensions keep the package shape `add.ts` scaffolds (add-extension skill). Pi and `typebox` are exact peer
   dependencies: never list `@earendil-works/pi-*` or `typebox` in `dependencies`.
@@ -101,7 +104,7 @@ Extension options: `.agents/skills/add-extension/references/extension-config.md`
 - The build compiles Pi's patched `dist/`, never its unpatched `dist/bundle/` (`scripts/build-bin.ts` checks), and the
   fork carries no branding.
 - Change Pi only through its patch file, with `vp pm patch` / `vp pm patch-commit`, and an entry per patch id in
-  `patches/README.md` (fork-patch skill). Never edit the patch file by hand.
+  `apps/docs/development/fork-patches.md` (fork-patch skill). Never edit the patch file by hand.
 - Run the binary in tests with a clean environment (`env -i`, or an explicit `env` when spawning): a running pi session
   exports `PI_*` variables (`PI_PACKAGE_DIR`, `PI_CODING_AGENT_DIR`) that change what it loads and where it writes.
 - Do not push, fork or publish without the user's approval.

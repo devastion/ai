@@ -29,3 +29,5 @@ the payload `{ source: string, summary: string }` when they start waiting for th
 | `question`    | `@devastion/question`        | the question's prompt            | `question: <summary>`       |
 
 `notify` imports neither package. With `notify` off, the event has no listener. Other sources show their `summary` as is.
+
+<!--@include: ../.vitepress/options/notify.md-->

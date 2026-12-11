@@ -1,9 +1,5 @@
-// Generates the docs pages that come from the agent config: one page per shipped first-party extension (its README
-// plus an options table from its src/config.ts schema) and site.json, which .vitepress/config.ts reads for the agent's
-// names and the sidebar. The docs describe the first agent in apps/agents/agent.config.ts.
-// Usage: node apps/docs/scripts/gen-pages.ts
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join, relative } from 'node:path';
+import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
 import {
   isJsonObject,
   parseJson,
@@ -19,6 +15,7 @@ import {
 const DOCS_DIR = join(import.meta.dirname, '..');
 /** Generated, gitignored: the extension pages and the data .vitepress/config.ts reads. */
 const EXTENSIONS_DIR = join(DOCS_DIR, 'extensions');
+const OPTIONS_DIR = join(DOCS_DIR, '.vitepress/options');
 const SITE_FILE = join(DOCS_DIR, '.vitepress/site.json');
 
 /** A schema's type in TypeScript-like notation, for the options table. */
@@ -97,8 +94,8 @@ runMain(async () => {
   }
   const modules = await loadExtensionModules(scope);
 
-  rmSync(EXTENSIONS_DIR, { recursive: true, force: true });
-  mkdirSync(EXTENSIONS_DIR, { recursive: true });
+  rmSync(OPTIONS_DIR, { recursive: true, force: true });
+  mkdirSync(OPTIONS_DIR, { recursive: true });
   const extensions: Array<string> = [];
   for (const extension of agent.extensions) {
     const mod =
@@ -109,14 +106,15 @@ runMain(async () => {
       continue;
     }
     const page = join(EXTENSIONS_DIR, `${mod.name}.md`);
-    const readme = join(dirname(mod.configPath), '../README.md');
-    // The schema as plain JSON: TypeBox schemas carry symbol keys.
+    if (!existsSync(page)) {
+      throw new ScriptError(
+        `${relative(process.cwd(), page)} is missing: every shipped extension has a docs page`,
+      );
+    }
     const schema = parseJson(JSON.stringify(mod.schema));
     writeFileSync(
-      page,
+      join(OPTIONS_DIR, `${mod.name}.md`),
       [
-        `<!--@include: ${relative(dirname(page), readme)}-->`,
-        '',
         '## Options',
         '',
         `Key \`${mod.name}\` in \`extensions.json\`. Defaults include the values ${agent.name} ships.`,

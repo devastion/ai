@@ -43,3 +43,5 @@ Command rules see each simple command after the shell reader splits `;`, `&&`, `
 expansion, no analysis of `python -c`/`node -e` code; the gate is a guard against mistakes, not a sandbox.
 
 Rule ideas follow [cc-safety-net](https://github.com/kenryu42/cc-safety-net) (MIT, © J Liew); no code is copied.
+
+<!--@include: ../.vitepress/options/safety-gate.md-->

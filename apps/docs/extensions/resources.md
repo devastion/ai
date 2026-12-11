@@ -8,3 +8,5 @@ repo root. Compiled into the agents that list `resources` in `apps/agents/agent.
 - Precedence: Pi appends these directories after the user's and the project's, so a skill or prompt template of the same
   name there replaces the bundled one (Pi reports the collision).
 - Options: none (`src/config.ts`, key `resources`).
+
+<!--@include: ../.vitepress/options/resources.md-->
