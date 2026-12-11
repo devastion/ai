@@ -22,6 +22,12 @@ A project's files are read only after you trust the project. Some safety-related
 file can make them stricter but never loosen or replace them. The [safety gate](../extensions/safety-gate),
 [tools](../extensions/tools) and [telemetry](../extensions/telemetry) pages say which.
 
+## Skills and prompt templates
+
+`%agent%` ships skills (listed as `/skill:<name>` in command completion) and prompt templates (`/<name>`). A skill or
+prompt template of the same name in your config dir, or in a trusted project, replaces the shipped one; Pi reports the
+collision at startup.
+
 ## Editing `extensions.json`
 
 ```json

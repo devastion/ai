@@ -4,6 +4,7 @@ import { defineConfig } from 'vite-plus';
 const ignoredPaths = [
   '.stage/**',
   '.temp/**',
+  '.worktrees/**',
   '**/dist/**',
   'tools/evals/fixtures/**',
   // Generated: the compiled Spoon and the vendored Hammerspoon 2 types.
@@ -90,6 +91,9 @@ export default defineConfig({
     tasks: {
       'check:generated':
         'node apps/agents/scripts/gen-plugins.ts --all --check && node integrations/hammerspoon/scripts/build.ts --check',
+      // Bundled skills and prompt templates: frontmatter Pi can load, links that resolve.
+      'check:resources':
+        'bash skills/write-skill/scripts/validate.sh skills prompts',
       'lint:boundaries':
         'depcruise --config lint/boundaries.ts packages apps tools',
       'lint:unused': 'knip',

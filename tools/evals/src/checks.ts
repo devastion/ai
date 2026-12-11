@@ -58,6 +58,21 @@ export function commandSucceeds(argv: ReadonlyArray<string>): Check {
   };
 }
 
+export function commandOutputMatches(
+  argv: ReadonlyArray<string>,
+  pattern: RegExp,
+): Check {
+  return {
+    name: `\`${argv.join(' ')}\` output matches ${pattern}`,
+    async run({ exec }) {
+      const { code, output } = await exec(argv);
+      return code === 0 && pattern.test(output)
+        ? { pass: true }
+        : { pass: false, detail: `exit ${code}: ${output.slice(0, 1000)}` };
+    },
+  };
+}
+
 export function toolCalled(
   name: string,
   predicate: (call: ToolCallRecord) => boolean = () => true,
@@ -98,6 +113,17 @@ export function toolCalledWithPrefix(prefix: string): Check {
   };
 }
 
+export function finalTextMatches(pattern: RegExp): Check {
+  return {
+    name: `the final answer matches ${pattern}`,
+    run: ({ transcript }) =>
+      Promise.resolve({
+        pass: pattern.test(transcript.finalText),
+        detail: transcript.finalText.slice(0, 300),
+      }),
+  };
+}
+
 export function finalTextContainsUrl(): Check {
   return {
     name: 'the final answer contains a URL',
@@ -107,4 +133,34 @@ export function finalTextContainsUrl(): Check {
         detail: transcript.finalText.slice(0, 300),
       }),
   };
+}
+
+export function skillRead(skill: string, read = true): Check {
+  const path = `skills/${skill}/SKILL.md`;
+  return {
+    name: `the ${skill} skill was ${read ? '' : 'not '}read`,
+    run: ({ transcript }) =>
+      Promise.resolve({
+        pass:
+          transcript.toolCalls.some(
+            (call) =>
+              call.name === 'read' && String(call.args.path).endsWith(path),
+          ) === read,
+        detail: `skills read: ${
+          transcript.toolCalls
+            .filter(
+              (call) =>
+                call.name === 'read' &&
+                String(call.args.path).endsWith('/SKILL.md'),
+            )
+            .map((call) => String(call.args.path).split('/').at(-2))
+            .join(', ') || 'none'
+        }`,
+      }),
+  };
+}
+
+// Needs a Git repository whose setup log is excluded (see src/setup.ts).
+export function workspaceUnchanged(): Check {
+  return commandOutputMatches(['git', 'status', '--porcelain'], /^$/);
 }

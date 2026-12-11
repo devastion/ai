@@ -14,7 +14,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import {
   isJsonObject,
   parseArgs,
@@ -32,6 +32,11 @@ import type {
 } from '../apps/agents/scripts/cli.ts';
 import { schemaAccepts } from '../apps/agents/scripts/gen-extensions-schema.ts';
 import { loadAgents } from '../apps/agents/scripts/resolve-config.ts';
+import {
+  findTmux,
+  startTui,
+  TUI_SETTINGS,
+} from '../tools/harness/src/index.ts';
 
 const USAGE = 'usage: scripts/verify-bin.ts [--agent <name>]... [--all]';
 const DIST = join(ROOT, 'apps/agents/dist');
@@ -243,13 +248,36 @@ async function verifyBundledResources(agent: Agent): Promise<void> {
   const data = answer?.data;
   const commands =
     isJsonObject(data) && Array.isArray(data.commands) ? data.commands : [];
-  const loaded = commands
-    .filter(isJsonObject)
-    .map((command) => `${String(command.source)}:${String(command.name)}`);
+  const loaded = new Set(
+    commands
+      .filter(isJsonObject)
+      .map((command) => `${String(command.source)}:${String(command.name)}`),
+  );
+  // `scripts/build-bin.ts` copies skills/ and prompts/ beside the binary.
+  const dir = dirname(agent.bin);
+  const expected = [
+    ...readdirSync(join(dir, 'skills')).map((name) => `skill:skill:${name}`),
+    ...readdirSync(join(dir, 'prompts'))
+      .filter((file) => file.endsWith('.md'))
+      .map((file) => `prompt:${file.slice(0, -'.md'.length)}`),
+  ];
+  const missing = expected.filter((command) => !loaded.has(command));
   check(
-    loaded.includes('prompt:commit') && loaded.includes('skill:skill:commit'),
-    'bundled resources: commit skill and /commit prompt load',
-    answer ? loaded.join('\n') : 'rpc session did not start',
+    expected.length > 0 && missing.length === 0,
+    `bundled resources: all ${expected.length} skills and prompt templates load`,
+    answer ? `missing: ${missing.join(', ')}` : 'rpc session did not start',
+  );
+  // An extension command runs instead of a prompt template of the same name.
+  const shadowed = expected.flatMap((command) => {
+    const name = command.slice('prompt:'.length);
+    return command.startsWith('prompt:') && loaded.has(`extension:${name}`)
+      ? [name]
+      : [];
+  });
+  check(
+    answer !== undefined && shadowed.length === 0,
+    'bundled resources: no prompt template shares a name with an extension command',
+    answer ? `shadowed: ${shadowed.join(', ')}` : 'rpc session did not start',
   );
 }
 
@@ -552,6 +580,47 @@ async function verifyBundledSettings(agent: Agent): Promise<void> {
   rmSync(copy, { recursive: true, force: true });
 }
 
+// Print and RPC mode never load the theme or show startup messages: only the interactive UI does.
+async function verifyInteractiveStartup(agent: Agent): Promise<void> {
+  if (findTmux() === undefined) {
+    skip('interactive startup needs tmux, which is not on PATH');
+    return;
+  }
+  const h = newHome();
+  mkdirSync(join(h, agent.configDir), { recursive: true });
+  writeFileSync(
+    join(h, agent.configDir, 'settings.json'),
+    `${JSON.stringify(TUI_SETTINGS)}\n`,
+  );
+  // A directory of its own: the home holds the config dir, which would make it a project to trust first.
+  const project = join(h, 'project');
+  mkdirSync(project);
+  const tui = startTui({
+    bin: agent.bin,
+    cwd: project,
+    env: {
+      HOME: h,
+      PATH,
+      TERM: 'xterm-256color',
+      ANTHROPIC_API_KEY: 'dummy-not-a-credential',
+      PI_OFFLINE: '1',
+    },
+  });
+  try {
+    // The footer's context usage (`0.0%/128k`) shows once the editor is up, past any dialog.
+    const ready = await tui.waitFor((screen) => /\d%\/\d/.test(screen));
+    const screen = await tui.settle();
+    const errors = screen.split('\n').filter((line) => /^\s*Error:/.test(line));
+    check(
+      ready && errors.length === 0,
+      'interactive startup reaches the editor with no errors',
+      ready ? errors.join('\n') : `the editor never showed:\n${screen}`,
+    );
+  } finally {
+    tui.close();
+  }
+}
+
 function verifyToolSearchEnabled(agent: Agent): void {
   const file = join(DIST, agent.name, 'defaults/settings.json');
   const settings = existsSync(file) ? readJsonObject(file) : {};
@@ -642,6 +711,7 @@ async function verifyAgent(resolved: ResolvedAgent): Promise<void> {
   );
 
   await verifyBundledSettings(agent);
+  await verifyInteractiveStartup(agent);
   verifyToolSearchEnabled(agent);
   verifySchema(agent);
   await verifyBundledResources(agent);

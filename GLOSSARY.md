@@ -105,6 +105,18 @@ _Avoid_: fake provider, stub
 The **Workspace tooling** that measures an **Agent**'s behaviour on task fixtures with a real model, scored by deterministic checks.
 _Avoid_: benchmarks (startup and size measurements), tests
 
+**Fixture**:
+The task project an **Evals** case copies into a fresh workspace for the **Agent** to work on; several cases can share one.
+_Avoid_: test data, sample repo
+
+**Routing eval**:
+An **Evals** case that checks a request makes the model load the **Skill** it should; a near-miss case also checks that the neighbouring **Skill** stays unloaded.
+_Avoid_: trigger test
+
+**Coding standards**:
+The judgement calls a review applies to a change, beyond what the automated checks enforce.
+_Avoid_: style guide, lint rules
+
 ### Inside a running agent
 
 **Tool**:
@@ -118,6 +130,10 @@ _Avoid_: tool
 **Skill**:
 Instructions the model loads when a task matches the skill's description.
 _Avoid_: workflow, playbook
+
+**Trigger**:
+A kind of request a **Skill**'s description claims, which makes the model load it; no two **Bundled resources** claim the same one.
+_Avoid_: keyword
 
 **Prompt template**:
 A user-invoked `/name` message that takes arguments.
@@ -150,7 +166,7 @@ A read-only state of a session in which the model may only explore and must answ
 _Avoid_: read-only mode, dry run
 
 **Plan**:
-The numbered steps the model proposes in **Plan mode**; once the user approves it, its steps become the open items of the todo list.
+The numbered steps the model proposes, in **Plan mode** or through the `plan` **Skill**; once the user approves one in **Plan mode**, its steps become the open items of the todo list.
 _Avoid_: proposal, spec
 
 ### Safety gate

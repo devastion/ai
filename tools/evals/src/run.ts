@@ -18,6 +18,8 @@ import type { Transcript } from './transcript.ts';
 
 export interface EvalCase {
   name: string;
+  /** The directory under `fixtures/`; defaults to `name`. */
+  fixture?: string;
   prompt: string;
   setup?: ReadonlyArray<string>;
   extensions?: JsonObject;
@@ -144,7 +146,11 @@ export async function runEval(
 ): Promise<EvalResult> {
   const s = settings();
   const agent = resolveAgent(s.agent);
-  const fixture = join(EVALS_DIR, 'fixtures', evalCase.name);
+  const fixture = join(
+    EVALS_DIR,
+    'fixtures',
+    evalCase.fixture ?? evalCase.name,
+  );
   if (!existsSync(fixture)) {
     throw new Error(`missing fixture ${fixture}`);
   }

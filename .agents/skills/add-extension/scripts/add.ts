@@ -129,6 +129,9 @@ runMain(async () => {
   if (edit.status !== 0) {
     process.exit(edit.status ?? 1);
   }
+  // The templates cannot match the formatter for every name (it unquotes a
+  // one-word key in config.ts), so format the rendered files before checking.
+  run('vp', ['fmt', target, docsPage]);
   run('vp', ['run', 'check']);
   process.stdout.write(
     `==> ${packageName} added. Fill in packages/${name}/src/{config,index}.ts and apps/docs/extensions/${name}.md, then run .agents/skills/build-and-verify/scripts/run.sh\n`,

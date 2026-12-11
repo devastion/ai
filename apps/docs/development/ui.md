@@ -4,11 +4,12 @@ The UI kit: the library extensions use to ask the user and show state, so every 
 displays look and behave the same. It is not an extension (it is not in the plugins package or `agent.config.ts`), has
 no options, and peer-depends on `@earendil-works/pi-coding-agent` and `@earendil-works/pi-tui` at the pinned release.
 
-| Entry                   | Contents                                                                                         |
-| ----------------------- | ------------------------------------------------------------------------------------------------ |
-| `@devastion/ui/dialogs` | `createDialogs(pi, source)` → `select`, `multiSelect`, `confirm`, `input`, `editor`, `wizard`    |
-| `@devastion/ui/views`   | `scrollView`: long read-only text the user scrolls and closes                                    |
-| `@devastion/ui/display` | `statusText`, `widgetLines`, `keyHints`, `truncate`: text for `setStatus`, `setWidget` and hints |
+| Entry                       | Contents                                                                                                |
+| --------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `@devastion/ui/dialogs`     | `createDialogs(pi, source)` → `select`, `multiSelect`, `confirm`, `input`, `editor`, `wizard`           |
+| `@devastion/ui/views`       | `scrollView`: long read-only text the user scrolls and closes                                           |
+| `@devastion/ui/display`     | `statusText`, `widgetLines`, `keyHints`, `truncate`: text for `setStatus`, `setWidget` and hints        |
+| `@devastion/ui/agent-state` | `watchAgentState(pi, listener)`, `nextAgentState`: the Agent state, for showing it outside the terminal |
 
 ## Dialogs
 
@@ -47,6 +48,23 @@ Extensions never call `ctx.ui.select`, `confirm`, `input`, `editor` or `custom` 
 
 The dialogs check nothing about `ctx.hasUI`: without a UI, the caller decides what to do (the question tool tells the
 model to proceed on its best assumption).
+
+## Agent state
+
+`watchAgentState(pi, { start, change, stop })` derives the session's Agent state from Pi's events, for extensions
+that show it outside the terminal (`tmux`, `hammerspoon`), so every host shows the same state:
+
+| Event                                 | State                                                    |
+| ------------------------------------- | -------------------------------------------------------- |
+| `session_start`                       | `idle` (`start(ctx)` is called)                          |
+| `agent_start`                         | `working`                                                |
+| `user:blocked` (a dialog's User wait) | `waiting`                                                |
+| `ui_prompt_end` while `waiting`       | `working` if a run is in progress, else the state before |
+| `agent_settled`                       | `done`, or `idle` when the run was aborted (Escape)      |
+| `session_shutdown`, or a new session  | `stop()` is called                                       |
+
+`change(state)` is called only when the state changes. Only interactive sessions (`ctx.mode === "tui"`) report:
+print, JSON and RPC runs, a Subagent among them, call nothing. `nextAgentState` is the pure step the watcher uses.
 
 ## Keys
 

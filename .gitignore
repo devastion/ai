@@ -33,3 +33,5 @@ tools/evals/.eval/
 apps/docs/.vitepress/options/
 apps/docs/.vitepress/site.json
 apps/docs/.vitepress/cache/
+
+.worktrees/

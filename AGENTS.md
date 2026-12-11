@@ -29,11 +29,15 @@ tools/harness/       @devastion/harness: mock model and clean-env sandbox; binar
                      scripts/mock.ts: run a built agent by hand against the mock model
 tools/evals/         @devastion/evals: behavioural evals against a real model (fixtures/, evals/*.eval.ts)
 scripts/             repo scripts (bash or TypeScript, see Hard rules); not a workspace package
+skills/ prompts/     Bundled resources: shipped beside every agent that lists resources (apps/docs/extensions/resources.md);
+themes/              vp run check:resources validates skills/ and prompts/
 lint/                custom lint rules (paths.ts: Oxlint plugin for packages/ user directories and extensions.json;
                      ui.ts: Oxlint plugin, packages/ ask the user only through the UI kit;
                      boundaries.ts: dependency-cruiser package boundaries)
 patches/             the fork patches (pnpm patchedDependencies); fork-patch skill
+.github/workflows/   CI: check.yml (check and unit tests, on push and pull request), docs.yml (docs deploy, by hand)
 .stage/              build staging (gitignored)
+CODING_STANDARDS.md  judgement calls for review; the reviewer subagent and the review skill apply it
 ```
 
 ## Commands
@@ -50,7 +54,8 @@ Use `vp` (Vite+) for every workspace operation; never call `pnpm`, `npm` or `npx
 | Add or remove a dependency                               | `vp add [-D] <pkg> --filter <workspace>`, `vp remove ...`          |
 | Run a script or task                                     | `vp run <script>`, `vp run <pkg>#<script>`, `vp run -r <script>`   |
 | Run a local binary / a one-off binary                    | `vp exec <bin>` / `vp dlx <pkg>`                                   |
-| Full check (formatting, lint, types, generated files)    | `vp run check` (plain `vp check` skips the generated-file check)   |
+| Full check (format, lint, types, generated, resources)   | `vp run check` (plain `vp check` skips the last two)               |
+| Format and fix only your files                           | `vp check --fix <paths>` (bare `--fix` rewrites every file)        |
 | Unit tests (`packages/*/tests/`, not part of `check`)    | `vp test`                                                          |
 | Binary end-to-end suites (after `vp run build`)          | `vp run @devastion/harness#test:e2e [<file filter>]` (no `--`)     |
 | Run a built agent by hand, against the mock model        | `node tools/harness/scripts/mock.ts` (prints the command)          |
@@ -128,6 +133,16 @@ A change is done when:
   `vp run build`.
 - For changes under the paths the build-and-verify skill's description lists: `.agents/skills/build-and-verify/scripts/run.sh` passes.
 - For fork changes: `.agents/skills/fork-patch/scripts/check.sh` passes.
+- For changes to a bundled skill's `description`: offer the user the routing evals (`apps/docs/development/evals.md`);
+  they cost money, so the user runs them.
+
+## Worktrees
+
+- Each agent session works in its own **worktree**, so sessions never share files, staging or check failures: before
+  the first edit, `git worktree add .worktrees/<feature> -b <feature>`, then `scripts/setup.sh --frozen-lockfile`
+  inside it (using-git-worktrees skill). The main checkout belongs to the user.
+- Paths outside the repo that load from the main checkout (the Hammerspoon `init.js` loads `Pi.spoon2` from it) see a
+  worktree's changes only after its branch is merged.
 
 ## Commits
 

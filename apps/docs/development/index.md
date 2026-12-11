@@ -50,6 +50,14 @@ Binaries land in `apps/agents/dist/<name>/<name>`. Repo rules: `AGENTS.md`.
   - the task projects the evals copy for the model to work on.
 - **Generated files** (`vp run check:generated`). `packages/plugins/plugins.ts` and the Spoon's compiled `init.js` and
   `init.d.ts` must match a fresh generation; the check names the command that regenerates a stale file.
+- **Bundled resources** (`vp run check:resources`). Every skill in `skills/` and prompt template in `prompts/` has
+  frontmatter Pi can load (Pi skips a malformed skill without a warning) and relative links that resolve. It runs the
+  bundled write-skill skill's `scripts/validate.sh`. Collisions with extension commands need the binary, so
+  `verify-bin.ts` checks those.
+- **CI** (`.github/workflows/check.yml`). `vp run check` and `vp test` on every push and pull request. The binary
+  build, the harness suites and the evals stay local.
+- **Review.** `CODING_STANDARDS.md` holds the judgement calls no check can decide; the bundled reviewer subagent and
+  review skill apply a repository's `CODING_STANDARDS.md` when it has one.
 - **Caching.** Scripts are never cached: `build:bin` and `verify:bin` have side effects, and a cache hit would replay
   their output instead of running them. Tasks without side effects are cached on the files they read.
 - **Test suites.** The harness's end-to-end suites run the built agents (`vp run build` first), so they are not part of

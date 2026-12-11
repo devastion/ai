@@ -43,7 +43,8 @@ Per agent, it checks that the binary runs and that:
 
 - the branding in the output `package.json` and `--help` is the agent's;
 - the bundled settings layer and `extensions.schema.json` are present;
-- with `resources`: the bundled `commit` skill and `/commit` prompt are found;
+- with `resources`: every skill and prompt template beside the binary loads, and no prompt template shares a name with
+  an extension command (the command would run instead);
 - with `hello-world`: the XDG directory matrix, `/hello`, file permissions, the `extensions.json` layers (bundled, user,
   XDG user, trusted and untrusted project, invalid values, invalid JSON, unknown keys), `/hello config` sources, and live
   reload in an RPC session (create, write, atomic replace).

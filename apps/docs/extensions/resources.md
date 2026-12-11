@@ -7,6 +7,11 @@ theme in `themes/` at the repo root. Compiled into the agents that list `resourc
   on `resources_discover` the extension adds those three directories (under `getPackageDir()`) to Pi's own.
 - Precedence: Pi appends these directories after the user's and the project's, so a skill, prompt template or theme of the
   same name there replaces the bundled one (Pi reports the collision).
+- A skill ships with its whole directory: `scripts/`, `templates/` and `references/` beside `SKILL.md`. Skills run
+  their scripts with `bash` from the user's repository, so the files need no executable bit.
+- Checks: `vp run check:resources` validates the frontmatter and links; `scripts/verify-bin.ts` checks that every
+  bundled skill and prompt template loads and that no template is shadowed by an extension command. Review rules for
+  new skills and templates (one **Trigger** each, a routing eval for a near miss): `CODING_STANDARDS.md`.
 - Options: none (`src/config.ts`, key `resources`).
 
 <!--@include: ../.vitepress/options/resources.md-->
