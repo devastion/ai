@@ -43,6 +43,13 @@ export interface ModelResponse {
 
 export type SpanSink = (span: Span) => void;
 
+export interface TurnEntryIds {
+  message: string;
+  toolResults: Record<string, string>;
+}
+
+const HELD_OPERATIONS = new Set(['chat', 'execute_tool']);
+
 export interface SessionTotals {
   runs: number;
   modelCalls: number;
@@ -50,6 +57,17 @@ export interface SessionTotals {
   outputTokens: number;
   cost: number;
   toolCalls: number;
+}
+
+function entryIdFor(span: Span, entryIds?: TurnEntryIds): string | undefined {
+  if (entryIds === undefined) {
+    return undefined;
+  }
+  if (span.attributes['gen_ai.operation.name'] === 'chat') {
+    return entryIds.message;
+  }
+  const callId = span.attributes['gen_ai.tool.call.id'];
+  return typeof callId === 'string' ? entryIds.toolResults[callId] : undefined;
 }
 
 function numberAttribute(attributes: Attributes, key: string): number {
@@ -72,6 +90,7 @@ export class Recorder {
   private turn: OpenSpan | undefined;
   private modelStartTime: number | undefined;
   private readonly tools = new Map<string, OpenSpan>();
+  private held: Array<Span> = [];
   private readonly sessionId: string;
   private readonly sink: SpanSink;
   private readonly now: () => number;
@@ -88,12 +107,13 @@ export class Recorder {
     this.now = now;
   }
 
-  sessionStart(reason: string): void {
+  sessionStart(reason: string, sessionFile?: string): void {
     this.session = {
       ...this.open('session', 'internal', undefined, {
         'gen_ai.conversation.id': this.sessionId,
         'pi.session.id': this.sessionId,
         'pi.session.start_reason': reason,
+        ...(sessionFile !== undefined && { 'pi.session.file': sessionFile }),
       }),
       ...(this.trace.parentSpanId !== undefined && {
         parentSpanId: this.trace.parentSpanId,
@@ -116,6 +136,7 @@ export class Recorder {
 
   agentEnd(stopReason: string | undefined): void {
     this.endTools();
+    this.flushHeld();
     this.close(this.turn);
     this.turn = undefined;
     if (this.run && stopReason !== undefined) {
@@ -135,8 +156,9 @@ export class Recorder {
     );
   }
 
-  turnEnd(outcome: string): void {
+  turnEnd(outcome: string, entryIds?: TurnEntryIds): void {
     this.endTools();
+    this.flushHeld(entryIds);
     if (this.turn) {
       this.turn.attributes['pi.turn.outcome'] = outcome;
     }
@@ -271,7 +293,29 @@ export class Recorder {
       error,
     };
     this.addToTotals(closed);
+    if (this.isHeld(closed)) {
+      this.held.push(closed);
+      return;
+    }
     this.sink(closed);
+  }
+
+  private isHeld(span: Span): boolean {
+    return (
+      this.turn !== undefined &&
+      span.parentSpanId === this.turn.spanId &&
+      HELD_OPERATIONS.has(String(span.attributes['gen_ai.operation.name']))
+    );
+  }
+
+  private flushHeld(entryIds?: TurnEntryIds): void {
+    for (const span of this.held.splice(0)) {
+      const entryId = entryIdFor(span, entryIds);
+      if (entryId !== undefined) {
+        span.attributes['pi.session.entry_id'] = entryId;
+      }
+      this.sink(span);
+    }
   }
 
   private addToTotals({ attributes }: Span): void {

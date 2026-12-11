@@ -477,11 +477,14 @@ interface HookEvent {
   outcome?: string;
   message?: { role: string } & Partial<ModelResponse>;
   messages?: Array<unknown>;
+  messageEntryId?: string;
+  toolResults?: Array<unknown>;
+  toolResultEntryIds?: Array<string>;
 }
 
 interface FakeCtx {
   hasUI: boolean;
-  sessionManager: { getSessionId(): string };
+  sessionManager: { getSessionId(): string; getSessionFile(): string };
 }
 
 type Handler = (
@@ -546,7 +549,10 @@ async function startSession(): Promise<Session> {
   );
   const ctx: FakeCtx = {
     hasUI: false,
-    sessionManager: { getSessionId: () => 'session-1' },
+    sessionManager: {
+      getSessionId: () => 'session-1',
+      getSessionFile: () => '/sessions/session-1.jsonl',
+    },
   };
   const fire = async (type: string, payload: HookEvent = {}) =>
     handlers.get(type)?.({ type, ...payload }, ctx);
@@ -624,7 +630,12 @@ async function runOneTurn(session: Session): Promise<void> {
     toolName: 'bash',
     isError: false,
   });
-  await fire('turn_end', { outcome: 'completed' });
+  await fire('turn_end', {
+    outcome: 'completed',
+    messageEntryId: 'e-1',
+    toolResults: [],
+    toolResultEntryIds: [],
+  });
   await fire('agent_end', { messages: [] });
 }
 

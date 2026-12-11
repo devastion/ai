@@ -118,7 +118,7 @@ export default function telemetry(pi: ExtensionAPI): void {
       parseTraceparent(process.env.TRACEPARENT),
     );
     recorder = sessionRecorder;
-    recorder.sessionStart(event.reason);
+    recorder.sessionStart(event.reason, ctx.sessionManager.getSessionFile());
     statusLines = () =>
       recordingLines({
         trace: sessionRecorder.trace,
@@ -155,7 +155,15 @@ export default function telemetry(pi: ExtensionAPI): void {
   });
 
   pi.on('turn_end', (event) => {
-    recorder?.turnEnd(event.outcome);
+    recorder?.turnEnd(event.outcome, {
+      message: event.messageEntryId,
+      toolResults: Object.fromEntries(
+        event.toolResults.map((result, index) => [
+          result.toolCallId,
+          event.toolResultEntryIds[index],
+        ]),
+      ),
+    });
   });
 
   pi.on('message_start', (event) => {
