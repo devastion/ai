@@ -5,7 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./config": "./src/config.ts"
+    "./config": "./src/config.ts",
+    "./matcher": "./src/matcher.ts"
   },
   "dependencies": {
     "@devastion/config": "workspace:*"

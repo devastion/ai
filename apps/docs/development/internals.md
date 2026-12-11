@@ -62,6 +62,9 @@ so the source needs no comments for it. The user-facing behaviour is on each ext
 - **Order.** Environment values are replaced first, longest first, so a value that contains another is masked whole.
 - **No reversible placeholders.** oh-my-pi restores secrets in tool arguments; that needs hooks across Pi's core.
   One-way redaction plus the write-back block works from an extension.
+- **Matcher event.** Redact sends `redact:matcher` on `pi.events` as `{ redact }` on `session_start` and on every option
+  change, built from its configured patterns whether or not `enabled` is on. Telemetry keeps the latest one and falls
+  back to `defaultRedact` (`@devastion/redact/matcher`) until it arrives.
 
 ## Plan mode
 

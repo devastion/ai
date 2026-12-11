@@ -31,6 +31,12 @@ Matched secrets:
 Not redacted: the system prompt, the model's thinking and the arguments of its tool calls (it only knows secrets it was
 shown, and those are redacted), and tool result `details`, which only renderers see.
 
+## Other extensions
+
+Redact publishes its configured matcher on the `redact:matcher` event (`{ redact }`), and `@devastion/redact/matcher`
+exports the same secret matching for code that cannot wait for it. Telemetry uses both, so its captured content is
+redacted with your own `patterns` too. Details are in [Internals](../development/internals.md#redact).
+
 ## Writing the marker back
 
 A `write` or `edit` whose input contains a marker is blocked: the marker stands for a value the model never saw, so

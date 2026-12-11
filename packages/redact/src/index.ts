@@ -3,7 +3,6 @@ import { createLocalBashOperations } from '@earendil-works/pi-coding-agent';
 import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
 import { redactingOperations } from './bash.ts';
 import { name, schema } from './config.ts';
-import type { RedactOptions } from './config.ts';
 import { tightenProject } from './merge.ts';
 import {
   redactEntry,
@@ -13,31 +12,9 @@ import {
   redactParts,
   replaceInPlace,
 } from './messages.ts';
-import {
-  BUILTIN_SECRETS,
-  MARKER_PATTERN,
-  compilePatterns,
-  createRedact,
-  envSecrets,
-} from './secrets.ts';
-import type { Redact } from './secrets.ts';
-
-interface Redactor {
-  redact: Redact;
-  invalid: Array<string>;
-}
-
-function buildRedactor(patterns: RedactOptions['patterns']): Redactor {
-  const { secrets, invalid } = compilePatterns(patterns);
-  return {
-    redact: createRedact([
-      ...envSecrets(process.env),
-      ...BUILTIN_SECRETS,
-      ...secrets,
-    ]),
-    invalid,
-  };
-}
+import { MARKER_PATTERN } from './secrets.ts';
+import { MATCHER_EVENT, configuredRedact } from './matcher.ts';
+import type { Redact } from './matcher.ts';
 
 const WRITE_TOOLS = new Set(['write', 'edit']);
 
@@ -47,14 +24,16 @@ export default function redactExtension(pi: ExtensionAPI): void {
     schema,
     mergeProject: tightenProject,
   });
-  let redactor = buildRedactor(config.get().patterns);
+  let redactor = configuredRedact(config.get().patterns, process.env);
   config.onChange((next) => {
-    redactor = buildRedactor(next.patterns);
+    redactor = configuredRedact(next.patterns, process.env);
+    pi.events.emit(MATCHER_EVENT, { redact: redactor.redact });
   });
   const active = (): Redact | undefined =>
     config.get().enabled ? redactor.redact : undefined;
 
   pi.on('session_start', (_event, ctx) => {
+    pi.events.emit(MATCHER_EVENT, { redact: redactor.redact });
     if (redactor.invalid.length > 0) {
       ctx.ui.notify(
         `${name}: invalid patterns ignored: ${redactor.invalid.join(', ')}`,
