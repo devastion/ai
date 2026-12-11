@@ -23,6 +23,13 @@ every extension uses to ask the user and show state. `tools/git` (`@devastion/gi
 git queries, Task worktrees and the write operations behind the `git_*` tools; it imports no Pi package, so any package
 can use it.
 
+`bisect(cwd, good, bad, probe)` in `@devastion/git` is the git-regression-tracing skill's `scripts/bisect.sh` as a
+function. It refuses unless `good` is an ancestor of `bad`, the probe fails at `bad` and passes at `good`, then runs
+`git bisect` in a temporary detached worktree it always removes, so the caller's checkout, branch and bisect state stay
+as they were. It runs the probe itself at each step (exit 0 good, 125 skip, 1–127 bad, anything else stops the search,
+as `git bisect run` does) and returns the first bad commit, or `remaining` when only skipped commits are left, with
+each step's verdict.
+
 **Integrations** (`integrations/<host>/`) are workspace packages that run in another program, never in an agent. Each
 has its own `tsconfig.json` for its host's runtime and is left out of the root one. An extension that talks to one
 imports only its type entry points, which compile away: `@devastion/hammerspoon` imports `AgentPayload` from
