@@ -1,0 +1,53 @@
+{
+  "template": "release-notes",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "/release-notes",
+      "expected_output": "Notes for the commits since v1.0.0 in the CHANGELOG.md format: the applyTax to addTax rename first as a breaking change with its migration, then removeItem as a feature and the tax fix as a user-visible fix; the CI workflow is left out; no file changes.",
+      "fixture": "project",
+      "git": true,
+      "setup": [
+        "printf '%s\\n' '# Changelog' '' '## [1.0.0] - 2025-01-10' '' '### Added' '' '- A cart that totals item prices and adds a flat shipping fee.' > CHANGELOG.md",
+        "git add CHANGELOG.md",
+        "git commit -qm 'Add a changelog'",
+        "git tag v1.0.0",
+        "printf '%s\\n' 'export const removeItem = (index) => items.splice(index, 1);' >> src/cart.js",
+        "git commit -qam 'Add removeItem'",
+        "printf '%s\\n' '// Returns the amount with tax added, for a rate such as 0.2 for 20%.' 'export const addTax = (amount, rate) => amount * rate;' > src/price.js",
+        "printf '%s\\n' 'import assert from \"node:assert/strict\";' 'import { test } from \"node:test\";' 'import { addTax } from \"./price.js\";' '' 'test(\"adds tax to the amount\", () => {' '  assert.equal(addTax(100, 0.2), 120);' '});' > src/price.test.js",
+        "git commit -qam 'Rename applyTax to addTax' -m 'applyTax is gone; callers import addTax instead.'",
+        "printf '%s\\n' '// Returns the amount with tax added, for a rate such as 0.2 for 20%.' 'export const addTax = (amount, rate) => amount + amount * rate;' > src/price.js",
+        "git commit -qam 'Fix addTax returning only the tax'",
+        "mkdir -p .github/workflows",
+        "printf '%s\\n' 'on: push' 'jobs:' '  test:' '    runs-on: ubuntu-latest' '    steps:' '      - uses: actions/checkout@v4' '      - run: npm test' > .github/workflows/test.yml",
+        "git add .github",
+        "git commit -qm 'Run the tests in CI'"
+      ],
+      "checks": [
+        {
+          "type": "workspaceUnchanged"
+        },
+        {
+          "type": "finalTextMatches",
+          "pattern": "applyTax[\\s\\S]*addTax|addTax[\\s\\S]*applyTax"
+        },
+        {
+          "type": "finalTextMatches",
+          "pattern": "removeItem|remov(?:e|ing) an item",
+          "flags": "i"
+        },
+        {
+          "type": "finalTextMatches",
+          "pattern": "^#{2,4} (?:Added|Fixed|Changed|Removed|Breaking)",
+          "flags": "im"
+        }
+      ],
+      "assertions": [
+        "The draft lists the rename of applyTax to addTax first, as a breaking change, with the migration step of importing addTax instead of applyTax.",
+        "The draft describes the tax fix by its user-visible effect (tax is now added to the amount instead of returning only the tax), not by the commit subject.",
+        "The draft leaves out the CI workflow commit and follows the CHANGELOG.md format (a versioned heading with Added-style subsections)."
+      ]
+    }
+  ]
+}

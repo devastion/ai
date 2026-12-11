@@ -16,7 +16,7 @@ export interface Question {
 
 type Answered = { answer: string } | { answers: Array<string> };
 
-export type Answer =
+type Answer =
   | Answered
   | { replies: Array<Answered> }
   | { declined: true }
@@ -27,9 +27,9 @@ export interface Reply {
   details: Answer;
 }
 
-export const NO_USER_TEXT =
+const NO_USER_TEXT =
   'No user available to answer. Proceed on your best assumption and state it in your reply.';
-export const DECLINED_TEXT =
+const DECLINED_TEXT =
   'The user declined to answer. Continue without the answer.';
 
 export function noUserReply(): Reply {

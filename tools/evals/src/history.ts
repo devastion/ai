@@ -42,6 +42,7 @@ export interface HistoryEntry {
   evalsHash: string;
   variants: Record<Variant, VariantSummary>;
   triggers?: { train: number; validation: number };
+  errored?: number;
 }
 
 export interface SkillHistory {
@@ -59,6 +60,10 @@ function spread(values: ReadonlyArray<number>): Spread {
   const mean = sum(values) / values.length;
   const variance = sum(values.map((v) => (v - mean) ** 2)) / values.length;
   return { mean, stddev: Math.sqrt(variance) };
+}
+
+export function isErrored(result: EvalResult): boolean {
+  return result.errored === true || result.usage.totalTokens === 0;
 }
 
 function caseId(result: EvalResult): string {
@@ -158,10 +163,12 @@ export function summarise(
 ): Map<string, HistoryEntry> {
   const entries = new Map<string, HistoryEntry>();
   const bySkill = Map.groupBy(
-    results.filter((r) => r.skill !== undefined && r.usage.totalTokens > 0),
+    results.filter((r) => r.skill !== undefined),
     (r) => r.skill ?? '',
   );
-  for (const [skill, group] of bySkill) {
+  for (const [skill, all] of bySkill) {
+    const group = all.filter((r) => !isErrored(r));
+    const errored = all.length - group.length;
     const first = group[0];
     if (!first) {
       continue;
@@ -187,6 +194,7 @@ export function summarise(
       ...(summariseTriggers(group.filter((r) => r.trigger)) && {
         triggers: summariseTriggers(group.filter((r) => r.trigger)),
       }),
+      ...(errored > 0 && { errored }),
     });
   }
   return entries;

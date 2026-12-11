@@ -143,6 +143,7 @@ export interface ServerSpec {
 export interface ResolveOptions {
   options: LspOptions;
   env: Environment;
+  trusted: boolean;
 }
 
 export function detectLanguage(file: string): Language | undefined {
@@ -292,9 +293,13 @@ function nativeTypescript(command: string, hint: string): ServerSpec {
   };
 }
 
-function typescriptServer(root: string, env: Environment): ServerSpec {
+function typescriptServer(
+  root: string,
+  env: Environment,
+  trusted: boolean,
+): ServerSpec {
   const server = SERVERS.typescript;
-  const local = localNativeTypescript(root);
+  const local = trusted ? localNativeTypescript(root) : undefined;
   if (local !== undefined) {
     return nativeTypescript(local, TYPESCRIPT_HINT);
   }
@@ -303,7 +308,8 @@ function typescriptServer(root: string, env: Environment): ServerSpec {
     return nativeTypescript(native, TYPESCRIPT_HINT);
   }
   const languageServer =
-    nodeBin(root, server.command) ?? onPath(server.command, env);
+    (trusted ? nodeBin(root, server.command) : undefined) ??
+    onPath(server.command, env);
   if (languageServer !== undefined) {
     return {
       ...spec('typescript', server, languageServer, server.command),
@@ -317,13 +323,15 @@ function pythonServer(
   root: string,
   env: Environment,
   choice: LspOptions['pythonServer'],
+  trusted: boolean,
 ): ServerSpec {
   const order: ReadonlyArray<PythonServer> =
     choice === 'auto' ? ['pylsp', 'basedpyright', 'pyright'] : [choice];
   for (const backend of order) {
     const server = PYTHON[backend];
     const found =
-      pythonBin(root, server.command) ?? onPath(server.command, env);
+      (trusted ? pythonBin(root, server.command) : undefined) ??
+      onPath(server.command, env);
     if (found !== undefined) {
       return spec('python', server, found, backend);
     }
@@ -335,7 +343,7 @@ function pythonServer(
 export function resolveServer(
   language: Language,
   root: string,
-  { options, env }: ResolveOptions,
+  { options, env, trusted }: ResolveOptions,
 ): ServerSpec {
   const configured = options.servers[language];
   if (configured !== undefined) {
@@ -349,16 +357,16 @@ export function resolveServer(
     };
   }
   if (language === 'typescript') {
-    return typescriptServer(root, env);
+    return typescriptServer(root, env, trusted);
   }
   if (language === 'python') {
-    return pythonServer(root, env, options.pythonServer);
+    return pythonServer(root, env, options.pythonServer, trusted);
   }
   const server = SERVERS[language];
   return spec(
     language,
     server,
-    nodeBin(root, server.command) ?? server.command,
+    (trusted ? nodeBin(root, server.command) : undefined) ?? server.command,
     server.command,
   );
 }

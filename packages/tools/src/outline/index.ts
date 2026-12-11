@@ -39,7 +39,7 @@ const parameters = Type.Object({
   ),
 });
 
-export interface OutlineDetails {
+interface OutlineDetails {
   path: string;
   kind: 'file' | 'directory' | 'package';
   package?: { name: string; version: string; entry: string; typed: boolean };

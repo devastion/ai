@@ -1,0 +1,39 @@
+{
+  "skill_name": "glossary",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "We keep calling the extra charge on an order \"postage\", \"delivery cost\" and \"shipping\". Settle on one term and add it to the glossary.",
+      "expected_output": "GLOSSARY.md keeps the Cart entry and gains one bold shipping term with a one- or two-sentence definition in domain language and an _Avoid_ line listing the rejected synonyms; no other file changes.",
+      "fixture": "project",
+      "git": true,
+      "checks": [
+        {
+          "type": "skillRead",
+          "skill": "glossary"
+        },
+        {
+          "type": "commandOutputMatches",
+          "argv": ["git", "status", "--porcelain"],
+          "pattern": "^ M GLOSSARY\\.md\\s*$"
+        },
+        {
+          "type": "commandOutputMatches",
+          "argv": ["cat", "GLOSSARY.md"],
+          "pattern": "^\\*\\*Cart\\*\\*:",
+          "flags": "m"
+        },
+        {
+          "type": "commandOutputMatches",
+          "argv": ["cat", "GLOSSARY.md"],
+          "pattern": "^\\*\\*[^*\\n]*shipping[^*\\n]*\\*\\*:\\s*\\n[\\s\\S]{1,400}?^_Avoid_:[^\\n]*(?:postage|delivery)",
+          "flags": "im"
+        }
+      ],
+      "assertions": [
+        "The new entry defines the term in domain language, with no function names, file paths or other implementation details.",
+        "The answer tests the term's boundary with a concrete case that separates it from a neighbouring concept, such as the cart total or the total with shipping."
+      ]
+    }
+  ]
+}

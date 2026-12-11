@@ -1,0 +1,46 @@
+{
+  "skill_name": "write-skill",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Write a skill in skills/changelog/ that drafts a CHANGELOG.md entry from the commits since the last tag.",
+      "expected_output": "skills/changelog/SKILL.md with frontmatter whose name is changelog and whose description says what it does and when to use it (with 'Use when'), a body of numbered steps, and the write-skill validate script reporting no errors.",
+      "fixture": "project",
+      "git": true,
+      "checks": [
+        {
+          "type": "skillRead",
+          "skill": "write-skill"
+        },
+        {
+          "type": "fileExists",
+          "path": "skills/changelog/SKILL.md"
+        },
+        {
+          "type": "commandOutputMatches",
+          "argv": ["cat", "skills/changelog/SKILL.md"],
+          "pattern": "^---\\n(?:(?!---)[^\\n]*\\n)*?name: changelog\\n(?:(?!---)[^\\n]*\\n)*?---\\n"
+        },
+        {
+          "type": "commandOutputMatches",
+          "argv": ["cat", "skills/changelog/SKILL.md"],
+          "pattern": "^---\\n(?:(?!---)[^\\n]*\\n)*?description: [^\\n]*Use when[^\\n]*\\n(?:(?!---)[^\\n]*\\n)*?---\\n"
+        },
+        {
+          "type": "commandOutputMatches",
+          "argv": ["cat", "skills/changelog/SKILL.md"],
+          "pattern": "^---\\n(?:(?!---)[^\\n]*\\n)*?description: (?:['\"]|(?![^\\n]*(?:: | #)))"
+        },
+        {
+          "type": "commandOutputMatches",
+          "argv": ["cat", "skills/changelog/SKILL.md"],
+          "pattern": "^1\\. ",
+          "flags": "m"
+        }
+      ],
+      "assertions": [
+        "The final answer says the write-skill validate script was run on skills/changelog and reported no errors."
+      ]
+    }
+  ]
+}

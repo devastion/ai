@@ -1,5 +1,5 @@
 import { isObject, list, num, parseJson, str } from '../json.ts';
-export interface TestLocation {
+interface TestLocation {
   file: string;
   line: number;
   column?: number;
@@ -25,7 +25,7 @@ const MAX_MESSAGE_LINES = 12;
 // oxlint-disable-next-line no-control-regex
 const ANSI = /\u001B\[[0-9;]*[A-Za-z]/g;
 
-export function tidyMessage(raw: string): string {
+function tidyMessage(raw: string): string {
   const lines: Array<string> = [];
   for (const line of raw.replaceAll(ANSI, '').split('\n')) {
     if (/^\s+at /.test(line)) {

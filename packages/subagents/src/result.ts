@@ -1,10 +1,10 @@
 import type { RunRecord, Usage } from './run.ts';
 
 export const MAX_OUTPUT_LINES = 2000;
-export const MAX_OUTPUT_BYTES = 50 * 1024;
+const MAX_OUTPUT_BYTES = 50 * 1024;
 const LABEL_TASK_LENGTH = 80;
 
-export function truncateOutput(text: string): string {
+function truncateOutput(text: string): string {
   const lines = text.split('\n');
   const totalBytes = Buffer.byteLength(text, 'utf8');
   if (lines.length <= MAX_OUTPUT_LINES && totalBytes <= MAX_OUTPUT_BYTES) {
@@ -22,7 +22,7 @@ export function truncateOutput(text: string): string {
   return `${kept}\n\n[Output truncated: kept the first ${keptLines} of ${lines.length} lines and ${keptBytes} of ${totalBytes} bytes.]`;
 }
 
-export function label(record: RunRecord): string {
+function label(record: RunRecord): string {
   const task = record.task.replaceAll(/\s+/g, ' ').trim();
   const shown =
     task.length > LABEL_TASK_LENGTH

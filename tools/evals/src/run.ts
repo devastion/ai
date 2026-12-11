@@ -63,6 +63,7 @@ export interface EvalResult {
   evalsHash?: string;
   trigger?: TriggerOutcome;
   pass: boolean;
+  errored: boolean;
   durationMs: number;
   exitCode: number | null;
   checks: Array<CheckResult>;
@@ -301,11 +302,24 @@ export async function runEval(
     for (const check of evalCase.checks) {
       checks.push(await runCheck(check));
     }
+    const stoppedOnSkillRead =
+      evalCase.trigger !== undefined &&
+      evalCase.skill !== undefined &&
+      sawSkillRead(proc.stdout, evalCase.skill);
+    const noOutput =
+      transcript.usage.totalTokens === 0 ||
+      (proc.code !== 0 && !stoppedOnSkillRead);
     if (transcript.providerError !== undefined) {
       checks.push({
         name: 'the provider answered',
         pass: false,
         detail: transcript.providerError,
+      });
+    } else if (noOutput) {
+      checks.push({
+        name: 'the model produced output',
+        pass: false,
+        detail: `exit code ${proc.code}, ${transcript.usage.totalTokens} tokens; stderr: ${proc.stderr.slice(-TAIL) || '(empty)'}`,
       });
     }
     const guard =
@@ -345,6 +359,7 @@ export async function runEval(
         transcript.usage.totalTokens > 0 &&
         checks.every((c) => c.pass) &&
         graded.results.every((a) => a.passed),
+      errored: transcript.providerError !== undefined || noOutput,
       durationMs,
       exitCode: proc.code,
       checks,

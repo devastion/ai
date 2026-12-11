@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { ToolCallRecord, Transcript } from './transcript.ts';
 
-export interface CheckContext {
+interface CheckContext {
   workspace: string;
   transcript: Transcript;
   exec: (

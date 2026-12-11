@@ -1,3 +1,6 @@
+import { isReadOnlyAwk, isReadOnlySed } from './scripts.ts';
+import { splitSegments } from './shell.ts';
+
 const READ_ONLY = new Set([
   'cat',
   'head',
@@ -86,7 +89,58 @@ const GIT_READ_ONLY = new Set([
   'blame',
   'describe',
   'shortlog',
+  'rev-list',
+  'grep',
+  'cat-file',
+  'for-each-ref',
+  'merge-base',
 ]);
+
+const GIT_SAFE_CONFIG =
+  /^[A-Za-z][\w.-]*=(?:true|false|yes|no|on|off|always|never|auto|cat|-?\d+)?$/i;
+
+const GIT_TAG_WRITES = new Set([
+  '-d',
+  '--delete',
+  '-a',
+  '--annotate',
+  '-s',
+  '--sign',
+  '-f',
+  '--force',
+  '-m',
+  '--message',
+  '-F',
+  '--file',
+  '-u',
+  '--local-user',
+  '-e',
+  '--edit',
+  '-v',
+  '--verify',
+  '--create-reflog',
+]);
+
+const XARGS_VALUE_FLAGS = new Set([
+  '-n',
+  '-I',
+  '-L',
+  '-P',
+  '-d',
+  '-s',
+  '-E',
+  '-a',
+  '--max-args',
+  '--max-lines',
+  '--max-procs',
+  '--max-chars',
+  '--delimiter',
+  '--arg-file',
+  '--eof',
+  '--replace',
+]);
+
+const VARIABLE = /^[A-Za-z_]\w*$/;
 
 const GIT_LIST_FLAGS = new Set(['-a', '-r', '-v', '-vv', '--list', '--all']);
 
@@ -98,16 +152,60 @@ const PACKAGE_READ_ONLY = new Map<string, ReadonlySet<string>>([
 
 const VERSION_FLAGS = new Set(['--version', '-v', '-V']);
 
+function withoutGitGlobalFlags(
+  args: ReadonlyArray<string>,
+): ReadonlyArray<string> {
+  const [flag, value] = args;
+  if (
+    value !== undefined &&
+    (flag === '-C' ||
+      (flag === '-c' &&
+        GIT_SAFE_CONFIG.test(value) &&
+        !/fsmonitor/i.test(value)))
+  ) {
+    return withoutGitGlobalFlags(args.slice(2));
+  }
+  return args;
+}
+
+function opensPager(arg: string): boolean {
+  return (
+    arg.startsWith('--open-files-in-pager') ||
+    (/^-[^-]/.test(arg) && arg.includes('O'))
+  );
+}
+
+function isTagList(rest: ReadonlyArray<string>): boolean {
+  return (
+    rest.length === 0 ||
+    (rest.some((a) => a === '-l' || a === '--list') &&
+      rest.every(
+        (a) =>
+          !GIT_TAG_WRITES.has(a) &&
+          (!/^-[^-]{2,}/.test(a) || /^-n\d+$/.test(a)),
+      ))
+  );
+}
+
 function isReadOnlyGit(args: ReadonlyArray<string>): boolean {
-  const [sub, ...rest] = args;
+  const [sub, ...rest] = withoutGitGlobalFlags(args);
   if (sub === undefined) {
     return false;
   }
   if (rest.some((a) => a === '--output' || a.startsWith('--output='))) {
     return false;
   }
+  if (sub === 'grep' && rest.some(opensPager)) {
+    return false;
+  }
   if (GIT_READ_ONLY.has(sub)) {
     return true;
+  }
+  if (sub === 'worktree' || sub === 'stash') {
+    return rest[0] === 'list';
+  }
+  if (sub === 'tag') {
+    return isTagList(rest);
   }
   if (sub === 'branch') {
     return rest.every((a) => GIT_LIST_FLAGS.has(a) || a === '--show-current');
@@ -121,10 +219,71 @@ function isReadOnlyGit(args: ReadonlyArray<string>): boolean {
   return false;
 }
 
-function isReadOnlySegment(segment: string): boolean {
-  const [command, ...args] = segment.split(/\s+/).filter((t) => t !== '');
+function takesAnyArguments(command: string | undefined): boolean {
+  return (
+    command !== undefined &&
+    (command === 'cd' ||
+      (READ_ONLY.has(command) &&
+        !WRITING_OR_RUNNING_FLAGS.has(command) &&
+        command !== 'uniq'))
+  );
+}
+
+function isLoopSafe(words: ReadonlyArray<string>): boolean {
+  const body = words[0] === 'do' ? words.slice(1) : words;
+  const [command] = body;
+  if (command === 'for' || command === 'while' || command === 'done') {
+    return true;
+  }
+  return !body.some((w) => w.includes('$')) || takesAnyArguments(command);
+}
+
+function isReadOnlyXargs(args: ReadonlyArray<string>): boolean {
+  let i = 0;
+  while (args[i]?.startsWith('-') === true) {
+    const flag = args[i];
+    i += flag === '--' ? 1 : XARGS_VALUE_FLAGS.has(flag ?? '') ? 2 : 1;
+    if (flag === '--') {
+      break;
+    }
+  }
+  const command = args.slice(i);
+  return takesAnyArguments(command[0]) && isReadOnlySegment(command);
+}
+
+function isReadLoop(args: ReadonlyArray<string>): boolean {
+  const start = args[0]?.startsWith('IFS=') === true ? 1 : 0;
+  return args[start] === 'read';
+}
+
+function isReadOnlySegment(words: ReadonlyArray<string>): boolean {
+  const [command, ...args] = words;
   if (command === undefined) {
     return true;
+  }
+  if (command === 'cd') {
+    return args.length <= 1;
+  }
+  if (command === 'do') {
+    return isReadOnlySegment(args);
+  }
+  if (command === 'done') {
+    return args.length === 0 || args[0]?.startsWith('<') === true;
+  }
+  if (command === 'for') {
+    return VARIABLE.test(args[0] ?? '') && args[1] === 'in';
+  }
+  if (command === 'while') {
+    return isReadLoop(args);
+  }
+  if (command === 'xargs') {
+    return isReadOnlyXargs(args);
+  }
+  if (command === 'sed') {
+    return isReadOnlySed(args);
+  }
+  if (command === 'awk') {
+    return isReadOnlyAwk(args);
   }
   if (READ_ONLY.has(command)) {
     const forbidden = WRITING_OR_RUNNING_FLAGS.get(command);
@@ -162,7 +321,15 @@ export function isReadOnlyCommand(command: string): boolean {
   if (withoutHarmlessRedirects.includes('>')) {
     return false;
   }
-  return withoutHarmlessRedirects
-    .split(/\|\||&&|;|\||&|\n/)
-    .every(isReadOnlySegment);
+  if (/\$['"]/.test(withoutHarmlessRedirects)) {
+    return false;
+  }
+  const segments = splitSegments(withoutHarmlessRedirects);
+  if (segments === undefined || !segments.every(isReadOnlySegment)) {
+    return false;
+  }
+  const loops = segments.some(
+    ([first]) => first === 'for' || first === 'while',
+  );
+  return !loops || segments.every(isLoopSafe);
 }

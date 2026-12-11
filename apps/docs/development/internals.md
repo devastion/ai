@@ -3,6 +3,17 @@
 Design notes for the first-party extensions under `packages/`. Each section says why the code is shaped the way it is,
 so the source needs no comments for it. The user-facing behaviour is on each extension's page.
 
+## Extension order
+
+Pi runs every extension's handlers for an event in the order of `defaults.extensions` in `apps/agents/agent.config.ts`
+(the generated manifest keeps that order), and within one extension in registration order. For `tool_call` the first
+block wins; for `tool_result` each handler sees the previous one's changes. The order therefore matters in three places:
+
+- `plan-mode` comes before `safety-gate`, so a command plan mode refuses is blocked before the gate asks the user about
+  it.
+- `redact` comes before `npm:context-mode`, so context-mode indexes and stores tool results already redacted.
+- `system-prompt` comes after the extensions that edit the system prompt's sections, so its rule edits see theirs.
+
 ## Config
 
 - **Layers.** `packages/config/src/extension.ts` is the only module that reads `extensions.json`. It merges four layers
@@ -164,13 +175,16 @@ so the source needs no comments for it. The user-facing behaviour is on each ext
   command's keys, then inserts the net text that appeared between entering and leaving Insert.
 - **Pi's keys.** An app shortcut, an extension shortcut or `Ctrl+D` on an empty prompt goes to Pi in every mode. Pi's
   text-editing keys do not, since in Normal mode they would edit text.
-- **Visual highlight.** The editor subclass overrides `layoutText()` and wraps the selected part of each layout line in
+- **Visual highlight.** The editor replaces `layoutText()` on its instance and wraps the selected part of each layout line in
   the theme's `selectedBg`, moving Pi's cursor position past the added escape codes. If the layout cannot be matched to
   the logical lines (for example around large-paste markers) the highlight is skipped.
 - **Submit.** After `Enter` in Normal mode the editor returns to Insert and drops the Vim undo history, since the
   prompt is empty.
-- **Fork patch.** The editor's `state` and `layoutText()` are `private` in Pi's type declarations only; the
-  `editor-internals` patch makes them `protected` rather than casting around the type checker.
+- **Editor internals.** The editor's `state` and `layoutText()` are `private` in pi-tui's type declarations only; the
+  compiled JavaScript reads both through `this`. A subclass cannot redeclare a private member, so `src/editor.ts`
+  reaches them through a type guard (`internals()`, which throws if pi-tui renames them) and assigns its own
+  `layoutText` to the instance in the constructor. On a Pi upgrade, check that `state` still holds `lines`,
+  `cursorLine` and `cursorCol` and that `layoutText()` still returns the lines `render()` draws.
 
 ## Statusline
 

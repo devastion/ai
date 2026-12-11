@@ -1,0 +1,30 @@
+{
+  "template": "explain",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "/explain addItem in src/cart.js",
+      "expected_output": "A one-paragraph summary of what addItem is for, then how it validates and stores an item step by step, its inputs and return values, and edge cases such as a price of 0 being accepted, with src/cart.js line references; no file changes.",
+      "fixture": "project",
+      "git": true,
+      "checks": [
+        {
+          "type": "workspaceUnchanged"
+        },
+        {
+          "type": "finalTextMatches",
+          "pattern": "src/cart\\.js:\\d+"
+        },
+        {
+          "type": "finalTextMatches",
+          "pattern": "\\btrue\\b[\\s\\S]*\\bfalse\\b|\\bfalse\\b[\\s\\S]*\\btrue\\b"
+        }
+      ],
+      "assertions": [
+        "The final answer opens with a short paragraph saying what addItem is and why it exists before the step-by-step walk-through.",
+        "The final answer says addItem returns false without adding for a missing item, a missing price or a negative price, and true after pushing a valid item onto the shared items array.",
+        "The final answer points out a non-obvious part, such as a price of 0 or null being accepted, or items being an exported array other code can change."
+      ]
+    }
+  ]
+}

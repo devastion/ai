@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import {
   attachCommand,
   captureArgs,
+  isKeyName,
   isSlug,
   newSessionArgs,
   sendKeysArgs,
@@ -90,9 +91,59 @@ describe('terminal args', () => {
       'send-keys',
       '-t',
       '=py-1:',
+      '--',
       'C-c',
       'Enter',
     ]);
+  });
+
+  it('accepts tmux key names with optional modifiers', () => {
+    for (const key of [
+      'Enter',
+      'escape',
+      'Tab',
+      'BTab',
+      'BSpace',
+      'Space',
+      'Up',
+      'PageDown',
+      'NPage',
+      'DC',
+      'F1',
+      'F12',
+      'KP5',
+      'KPEnter',
+      'q',
+      '-',
+      ':',
+      'C-c',
+      'c-d',
+      'M-x',
+      'S-Up',
+      'C-M-Left',
+      '^c',
+      'C--',
+    ]) {
+      expect(isKeyName(key), key).toBe(true);
+    }
+  });
+
+  it('rejects text, flags and unknown names as keys', () => {
+    for (const key of [
+      'rm -rf x',
+      'ls',
+      '-l',
+      '--',
+      '',
+      ' ',
+      'C-',
+      'F13',
+      'Return',
+      'C-cc',
+      '\n',
+    ]) {
+      expect(isKeyName(key), key).toBe(false);
+    }
   });
 
   it('captures joined lines with scrollback', () => {

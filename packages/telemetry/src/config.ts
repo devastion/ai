@@ -50,7 +50,7 @@ export const schema = Type.Object(
         enabled: Type.Boolean({
           default: true,
           description:
-            'Whether traces are exported when an endpoint is set. A project file can only turn it off.',
+            'Whether anything (traces, metrics, logs) is exported when an endpoint is set. A project file can only turn it off.',
         }),
         metrics: Type.Boolean({
           default: true,

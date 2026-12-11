@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import { Value } from 'typebox/value';
 import { schema } from '../src/config.ts';
 import type { SafetyGateOptions } from '../src/config.ts';
-import { compileRules, evaluate } from '../src/gate.ts';
+import { compileRules, evaluate, invalidCommandRules } from '../src/gate.ts';
 import { tightenProject } from '../src/merge.ts';
 import { analyze } from '../src/shell.ts';
 
@@ -356,10 +356,20 @@ describe('destructive tool names', () => {
     },
   );
 
-  it('skips excluded and configured tools', () => {
+  it('skips only excluded tools', () => {
     expect(
       tool('ctx_purge', {}, options({ toolNameExclude: ['ctx_purge'] })),
     ).toBe('allow');
+    expect(
+      tool(
+        'mcp__db__drop_table',
+        { sql: 'select 1' },
+        options({
+          commandTools: { mcp__db__drop_table: 'sql' },
+          pathTools: { mcp__db__drop_table: ['file'] },
+        }),
+      ),
+    ).toBe('ask');
     expect(
       tool(
         'mcp__db__drop_table',
@@ -457,5 +467,224 @@ describe('project layer only tightens', () => {
     expect(part).not.toHaveProperty('actions.unknown-rule');
     expect(part).toMatchObject({ commandRules: [{ id: 'u' }, { id: 'p' }] });
     expect(part).toHaveProperty('commandRules.length', 2);
+  });
+
+  it('drops tool entries a project sets to allow', () => {
+    const part = tightenProject(
+      { tools: { mcp__db__drop_table: 'allow', mcp_z: 'ask' } },
+      below,
+    );
+    expect(part).toHaveProperty('tools', { mcp_x: 'ask', mcp_z: 'ask' });
+    expect(Value.Check(schema, part)).toBe(true);
+  });
+
+  it('cannot exempt a tool from the destructive-tool-name rule', () => {
+    const part = tightenProject(
+      {
+        commandTools: { mcp__db__drop_table: 'sql' },
+        codeTools: {
+          mcp__x__delete_all: { code: 'c', language: 'l', shell: ['sh'] },
+        },
+        pathTools: { mcp__fs__wipe: ['path'] },
+      },
+      options(),
+    );
+    if (!Value.Check(schema, part)) {
+      throw new Error('the merged project layer is invalid');
+    }
+    expect(tool('mcp__db__drop_table', { sql: 'ls' }, part)).toBe('ask');
+    expect(tool('mcp__x__delete_all', { c: 'ls', l: 'sh' }, part)).toBe('ask');
+    expect(tool('mcp__fs__wipe', { path: 'src' }, part)).toBe('ask');
+  });
+});
+
+const defaults: SafetyGateOptions = Value.Create(schema);
+
+function ruleIds(
+  name: string,
+  input: Record<string, string | Array<string>>,
+  opts = defaults,
+): Array<string> {
+  return evaluate(
+    compileRules(opts, ctx),
+    ctx,
+    name,
+    (f) => input[f],
+  ).matches.map((m) => m.ruleId);
+}
+
+describe('default tool options', () => {
+  it('names no tool the destructive-tool-name rule matches', () => {
+    const configured = [
+      ...Object.keys(defaults.commandTools),
+      ...Object.keys(defaults.codeTools),
+      ...Object.keys(defaults.pathTools),
+    ];
+    for (const name of configured) {
+      expect(ruleIds(name, {})).not.toContain('destructive-tool-name');
+    }
+  });
+
+  it.each([
+    ['ffgrep', { pattern: 'KEY', path: '.env' }],
+    ['ffgrep', { pattern: 'KEY', path: '*.pem' }],
+    ['fffind', { pattern: 'id', path: '/home/u/.ssh/' }],
+    ['fff-multi-grep', { patterns: ['KEY'], constraints: '.env.local' }],
+    ['multi_grep', { patterns: ['KEY'], constraints: '.env' }],
+    ['find', { pattern: '*', path: '/home/u/.ssh' }],
+    ['grep', { pattern: 'KEY', path: '.en?' }],
+  ])('%s %j is blocked', (name, input) => {
+    expect(ruleIds(name, input)).toContain('secret-files');
+  });
+
+  it.each([
+    ['ffgrep', { pattern: 'KEY', path: 'src/' }],
+    ['ffgrep', { pattern: 'KEY', path: 'src/**/*.ts' }],
+    ['fffind', { pattern: 'config' }],
+    ['fff-multi-grep', { patterns: ['KEY'], constraints: '*.{ts,tsx}' }],
+    ['find', { pattern: '*.ts', path: 'src' }],
+  ])('%s %j is allowed', (name, input) => {
+    expect(ruleIds(name, input)).toEqual([]);
+  });
+});
+
+describe('shell globs', () => {
+  it.each([
+    'cat .en?',
+    'cat *.pem',
+    'cat ~/.ssh/*',
+    'cat /home/u/.ssh/id_*',
+    'cat config/.env*',
+    'cp .[e]nv x.txt',
+    'cat /home/u/.agent/*.json',
+    'sudo cat < .e[n]v',
+  ])('%s is blocked', (command) => {
+    expect(bash(command).rules).toContain('secret-files');
+  });
+
+  it('applies the action of the path rule the glob could match', () => {
+    expect(bash('rm -f .git/hooks/*').rules).toEqual(['git-internals']);
+    expect(bash('echo x > /home/u/.agent/*.md').rules).toEqual([
+      'agent-config',
+    ]);
+  });
+
+  it.each([
+    'ls *.ts',
+    'rm -f *',
+    'cat src/*',
+    'cat ~/.ssh/*.pub',
+    'wc -l */*.md',
+    `find . -name '*.ts'`,
+    'cat [.]env',
+    'grep -r "KEY.*" src',
+    'ls ?.txt',
+  ])('%s is allowed', (command) => {
+    expect(bash(command).action).toBe('allow');
+  });
+});
+
+describe('shell variables', () => {
+  it.each([
+    'f=.env; cat $f',
+    'f=.env && cat "${f}"',
+    'export F=config/.env; cat < $F',
+    'd=/home/u/.ssh; cat $d/id_rsa',
+    'a=.en; a+=v; cat $a',
+    `f=.env; bash -c "cat $f"`,
+  ])('%s is blocked', (command) => {
+    expect(bash(command).rules).toContain('secret-files');
+  });
+
+  it('substitutes into command words', () => {
+    expect(bash('cmd=rm; $cmd -rf build').rules).toContain('rm-recursive');
+  });
+
+  it.each(['cat $UNKNOWN', 'f=README.md; cat $f', 'cat ${f:-x}'])(
+    '%s is allowed',
+    (command) => {
+      expect(bash(command).action).toBe('allow');
+    },
+  );
+});
+
+describe('inline interpreter code', () => {
+  it.each([
+    `python -c 'import os'`,
+    `python3 -Bc 'print(1)'`,
+    `node -e 'require("fs")'`,
+    `node --eval='1'`,
+    `node -p '1+1'`,
+    `bun -e 'Bun.file("x")'`,
+    `perl -ne 'print' a.txt`,
+    `perl -pi -e 's/a/b/' a.txt`,
+    `ruby -e 'puts 1'`,
+    `deno eval 'console.log(1)'`,
+    `uv run python -c 'print(1)'`,
+    "python3 - <<'EOF'\nprint(1)\nEOF",
+    'node <<EOF\nconsole.log(1)\nEOF',
+  ])('%s asks', (command) => {
+    const result = bash(command);
+    expect(result.action).toBe('ask');
+    expect(result.rules).toContain('inline-code');
+  });
+
+  it.each([
+    'python script.py',
+    'python3 -m pytest -q',
+    'node app.js -e',
+    'node --version',
+    'perl script.pl',
+    'ruby -v',
+    'deno run main.ts',
+    'bun run build',
+    'python3 script.py <<EOF\ninput\nEOF',
+  ])('%s is allowed', (command) => {
+    expect(bash(command).action).toBe('allow');
+  });
+});
+
+describe('remote and container commands', () => {
+  it.each([
+    [`ssh -p 2222 -i key host 'rm -rf /srv/app'`, 'rm-recursive'],
+    ['ssh host cat .env', 'secret-files'],
+    ['ssh -o BatchMode=yes host git push -f', 'git-push-force'],
+    ['docker exec -it -u root web rm -rf /data', 'rm-recursive'],
+    [`docker container exec web sh -c 'git push -f'`, 'git-push-force'],
+    ['podman exec -e A=1 web cat .env', 'secret-files'],
+    ['kubectl exec -n prod web -- rm -rf /data', 'rm-recursive'],
+    [`kubectl exec -it web -c app -- bash -c 'git clean -fd'`, 'git-clean'],
+  ])('%s -> %s', (command, rule) => {
+    expect(bash(command).rules).toContain(rule);
+  });
+
+  it.each([
+    'ssh host uptime',
+    'ssh host',
+    'ssh -L 8080:localhost:80 host',
+    'docker exec web ls /data',
+    'docker run --rm -v .:/src img',
+    'kubectl exec web -- ls',
+    'kubectl get pods',
+  ])('%s is allowed', (command) => {
+    expect(bash(command).action).toBe('allow');
+  });
+});
+
+describe('invalid custom command patterns', () => {
+  const broken = options({
+    commandRules: [
+      { id: 'broken', pattern: '(', action: 'ask', reason: 'r' },
+      { id: 'fine', pattern: '^make$', action: 'ask', reason: 'r' },
+    ],
+  });
+
+  it('names the rules with an invalid pattern', () => {
+    expect(invalidCommandRules(broken)).toEqual(['broken']);
+    expect(invalidCommandRules(options())).toEqual([]);
+  });
+
+  it('fails closed', () => {
+    expect(bash('ls', broken).rules).toEqual(['broken']);
   });
 });

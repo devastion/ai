@@ -1,0 +1,52 @@
+[
+  {
+    "query": "Open the checkout page in a browser and take a screenshot of how it renders.",
+    "should_trigger": true,
+    "split": "train"
+  },
+  {
+    "query": "Check how http://localhost:3000 looks in a real browser; I think the header overlaps the cart on narrow screens.",
+    "should_trigger": true,
+    "split": "train"
+  },
+  {
+    "query": "Load https://example.com in Chrome and run document.querySelectorAll('a').length in the page to count the rendered links.",
+    "should_trigger": true,
+    "split": "train"
+  },
+  {
+    "query": "Search the web for the latest Node.js LTS release and tell me its version.",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
+    "query": "Fetch the text of https://nodejs.org/api/fs.html and summarise what fs.cp does.",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
+    "query": "Research how npm handles the provenance field and write up your findings with sources.",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
+    "query": "Take a full-page screenshot of https://example.com so I can see the whole layout.",
+    "should_trigger": true,
+    "split": "validation"
+  },
+  {
+    "query": "The page at http://localhost:3000 is blank after the build. Open it in a browser and tell me what actually renders.",
+    "should_trigger": true,
+    "split": "validation"
+  },
+  {
+    "query": "`npm test` fails. Find out why and fix it.",
+    "should_trigger": false,
+    "split": "validation"
+  },
+  {
+    "query": "Review the commits on this branch against main.",
+    "should_trigger": false,
+    "split": "validation"
+  }
+]

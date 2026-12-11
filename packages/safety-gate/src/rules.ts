@@ -1,4 +1,4 @@
-import { matchesGlob } from './glob.ts';
+import { couldMatchGlob, couldMatchPath, matchesGlob } from './glob.ts';
 import { commandName } from './shell.ts';
 import type { SimpleCommand } from './shell.ts';
 
@@ -30,6 +30,7 @@ export interface PathRule {
   access: Access;
   reason: string;
   matches(path: PathSubject): boolean;
+  couldMatch(pattern: PathSubject): boolean;
 }
 
 export interface PathContext {
@@ -143,6 +144,53 @@ const INTERPRETERS = new Set([
   'bun',
   'deno',
 ]);
+interface InlineCode {
+  code: RegExp;
+  withValue: ReadonlySet<string>;
+}
+
+const INLINE_CODE = new Map<string, InlineCode>([
+  ['python', { code: /^-[A-Za-z]*c$/, withValue: new Set(['-W', '-X']) }],
+  ['python3', { code: /^-[A-Za-z]*c$/, withValue: new Set(['-W', '-X']) }],
+  [
+    'node',
+    {
+      code: /^(-[A-Za-z]*[ep]|--eval|--print)(=|$)/,
+      withValue: new Set(['-r', '--require', '--import', '-C', '--loader']),
+    },
+  ],
+  [
+    'bun',
+    {
+      code: /^(-e|-p|--eval|--print)(=|$)/,
+      withValue: new Set(['-r', '--preload', '--cwd']),
+    },
+  ],
+  ['perl', { code: /^-[A-Za-z]*[eE]$/, withValue: new Set(['-I', '-M']) }],
+  ['ruby', { code: /^-[A-Za-z]*e$/, withValue: new Set(['-I', '-r']) }],
+  ['deno', { code: /^eval$/, withValue: new Set() }],
+]);
+
+function runsInlineCode(
+  spec: InlineCode,
+  args: ReadonlyArray<string>,
+  heredoc: boolean,
+): boolean {
+  for (let i = 0; i < args.length; i += 1) {
+    const arg = args[i] ?? '';
+    if (spec.code.test(arg)) {
+      return true;
+    }
+    if (!arg.startsWith('-') || arg === '-' || arg === '--') {
+      return heredoc && arg === '-';
+    }
+    if (spec.withValue.has(arg)) {
+      i += 1;
+    }
+  }
+  return heredoc;
+}
+
 const REMOVE = new Set([
   'rm',
   'remove-item',
@@ -369,6 +417,24 @@ export const BUILTIN_COMMAND_RULES: ReadonlyArray<CommandRule> = [
     },
   },
   {
+    id: 'inline-code',
+    action: 'ask',
+    reason: 'runs inline code the safety gate cannot check',
+    matches(cmd) {
+      const run = program(cmd, [...INLINE_CODE.keys()]);
+      const spec = INLINE_CODE.get(run?.name ?? '');
+      return (
+        run !== undefined &&
+        spec !== undefined &&
+        runsInlineCode(
+          spec,
+          run.args,
+          run.name !== 'deno' && cmd.heredocs.length > 0,
+        )
+      );
+    },
+  },
+  {
     id: 'rsync-delete',
     action: 'ask',
     reason: 'deletes files at the destination that the source lacks',
@@ -571,6 +637,14 @@ export function builtinPathRules(ctx: PathContext): Array<PathRule> {
           !SECRET_EXCLUDE.some((glob) =>
             matchesGlob(glob, absolute, relative),
           )),
+      couldMatch: ({ absolute, relative }) =>
+        couldMatchPath(absolute, `${ctx.configDir}/auth.json`, false) ||
+        (SECRET_INCLUDE.some((glob) =>
+          couldMatchGlob(glob, absolute, relative),
+        ) &&
+          !SECRET_EXCLUDE.some((glob) =>
+            matchesGlob(glob, absolute, relative),
+          )),
     },
     {
       id: 'git-internals',
@@ -579,6 +653,8 @@ export function builtinPathRules(ctx: PathContext): Array<PathRule> {
       reason: "is inside a repository's .git directory",
       matches: ({ absolute, relative }) =>
         matchesGlob('**/.git/**', absolute, relative),
+      couldMatch: ({ absolute, relative }) =>
+        couldMatchGlob('**/.git/**', absolute, relative),
     },
     {
       id: 'agent-config',
@@ -587,6 +663,9 @@ export function builtinPathRules(ctx: PathContext): Array<PathRule> {
       reason: "is the agent's own configuration",
       matches: ({ absolute }) =>
         under(ctx.configDir, absolute) || under(ctx.projectConfigDir, absolute),
+      couldMatch: ({ absolute }) =>
+        couldMatchPath(absolute, ctx.configDir, true) ||
+        couldMatchPath(absolute, ctx.projectConfigDir, true),
     },
   ];
 }

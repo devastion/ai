@@ -16,7 +16,7 @@ export interface ContentOptions {
   maxLength: number;
 }
 
-export function cap(text: string, maxLength: number): string {
+function cap(text: string, maxLength: number): string {
   if (text.length <= maxLength) {
     return text;
   }
@@ -101,7 +101,7 @@ function partsOf(
   });
 }
 
-export function resultText(
+function resultText(
   content: ToolResultContent,
   options: ContentOptions,
 ): string {

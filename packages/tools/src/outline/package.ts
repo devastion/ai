@@ -98,7 +98,7 @@ function existingFile(path: string): string | undefined {
     : undefined;
 }
 
-export function declarationFor(base: string): string | undefined {
+function declarationFor(base: string): string | undefined {
   const stem = base.replace(/\.(?:[cm]?js|[cm]?ts)$/, '');
   const ext = /\.([cm]?)js$/.exec(base)?.[1] ?? '';
   const candidates = [

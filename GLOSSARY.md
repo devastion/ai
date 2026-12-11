@@ -162,6 +162,10 @@ _Avoid_: prompt (alone), command (a **Command** comes from an **Extension**)
 A **Skill** or **Prompt template** shipped with an **Agent**; a user's or trusted project's file of the same name replaces it.
 _Avoid_: built-in skill, default prompt
 
+**Deferred tool**:
+A **Tool** that is registered but not declared to the model until `tool_search` loads it on request, such as the LSP tools and an MCP server's tools with `"exposure": "deferred"`.
+_Avoid_: hidden tool, lazy tool
+
 **Background process**:
 A long-running shell command, such as a dev server or watcher, that the `process` **Tool** keeps running outside the turn until it is stopped or the session ends.
 _Avoid_: job, daemon

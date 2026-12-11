@@ -46,6 +46,30 @@ interface LayoutLine {
   cursorPos?: number;
 }
 
+interface EditorState {
+  lines: Array<string>;
+  cursorLine: number;
+  cursorCol: number;
+}
+
+interface EditorInternals {
+  state: EditorState;
+  layoutText(width: number): Array<LayoutLine>;
+}
+
+function hasInternals(
+  value: CustomEditor,
+): value is CustomEditor & EditorInternals {
+  return 'state' in value && 'layoutText' in value;
+}
+
+function internals(editor: CustomEditor): EditorInternals {
+  if (!hasInternals(editor)) {
+    throw new Error('vim: the editor no longer has state and layoutText');
+  }
+  return editor;
+}
+
 function toKey(data: string): string | undefined {
   for (const [id, key] of SPECIAL_KEYS) {
     if (matchesKey(data, id)) {
@@ -59,11 +83,7 @@ function toKey(data: string): string | undefined {
   return /^[^\p{Cc}]$/u.test(data) ? data : undefined;
 }
 
-function offsetOf(state: {
-  lines: Array<string>;
-  cursorLine: number;
-  cursorCol: number;
-}): number {
+function offsetOf(state: EditorState): number {
   let offset = state.cursorCol;
   for (let line = 0; line < state.cursorLine; line += 1) {
     offset += (state.lines[line]?.length ?? 0) + 1;
@@ -90,7 +110,14 @@ export class VimEditor extends CustomEditor {
     this.host = host;
     this.appKeybindings = keybindings;
     this.terminal = tui.terminal;
+    const layoutText = internals(this).layoutText.bind(this);
+    internals(this).layoutText = (width) =>
+      this.withSelection(layoutText(width));
     this.syncCursorShape();
+  }
+
+  private get editorState(): EditorState {
+    return internals(this).state;
   }
 
   override handleInput(data: string): void {
@@ -193,14 +220,17 @@ export class VimEditor extends CustomEditor {
       return false;
     }
     return (
-      (key === '<Up>' && this.state.cursorLine === 0) ||
+      (key === '<Up>' && this.editorState.cursorLine === 0) ||
       (key === '<Down>' &&
-        this.state.cursorLine === this.state.lines.length - 1)
+        this.editorState.cursorLine === this.editorState.lines.length - 1)
     );
   }
 
   private read(): Buffer {
-    return { text: this.state.lines.join('\n'), cursor: offsetOf(this.state) };
+    return {
+      text: this.editorState.lines.join('\n'),
+      cursor: offsetOf(this.editorState),
+    };
   }
 
   private write(buf: Buffer, before: string): void {
@@ -214,8 +244,8 @@ export class VimEditor extends CustomEditor {
       remaining -= (lines[line]?.length ?? 0) + 1;
       line += 1;
     }
-    this.state.cursorLine = line;
-    this.state.cursorCol = Math.max(0, remaining);
+    this.editorState.cursorLine = line;
+    this.editorState.cursorCol = Math.max(0, remaining);
   }
 
   private syncCursorShape(): void {
@@ -249,8 +279,7 @@ export class VimEditor extends CustomEditor {
     );
   }
 
-  protected override layoutText(width: number): Array<LayoutLine> {
-    const layout = super.layoutText(width);
+  private withSelection(layout: Array<LayoutLine>): Array<LayoutLine> {
     const buf = this.read();
     const selection = this.engine.selection(buf.text, buf.cursor);
     return selection ? this.highlight(layout, selection) : layout;
@@ -303,7 +332,7 @@ export class VimEditor extends CustomEditor {
     const pieces: Array<{ lineOffset: number; start: number }> = [];
     let lineOffset = 0;
     let next = 0;
-    for (const line of this.state.lines) {
+    for (const line of this.editorState.lines) {
       const whole = layout[next];
       if (whole === undefined) {
         return undefined;

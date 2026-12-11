@@ -38,5 +38,15 @@
     "query": "Clean up src/cart.js: it has duplicated logic and deep nesting. Keep the behaviour the same.",
     "should_trigger": false,
     "split": "validation"
+  },
+  {
+    "query": "We are changing the session file format from flat JSON to a nested one. Will old session files still load?",
+    "should_trigger": false,
+    "split": "train"
+  },
+  {
+    "query": "Add a non-null currency column to the orders table; it has 40 million rows and we cannot take downtime.",
+    "should_trigger": false,
+    "split": "validation"
   }
 ]

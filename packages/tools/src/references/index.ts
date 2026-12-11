@@ -37,7 +37,7 @@ const parameters = Type.Object({
   ),
 });
 
-export interface ReferencesDetails {
+interface ReferencesDetails {
   symbol: string;
   definitions: Array<{ file: string; line: number; kind: string }>;
   references: Array<{

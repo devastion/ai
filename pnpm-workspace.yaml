@@ -45,7 +45,6 @@ engineStrict: true
 runtimeOnFail: ignore
 patchedDependencies:
   '@earendil-works/pi-coding-agent@1.9.1': patches/@earendil-works__pi-coding-agent@1.9.1.patch
-  '@earendil-works/pi-tui@1.9.1': patches/@earendil-works__pi-tui@1.9.1.patch
   '@ff-labs/pi-fff@0.11.0': patches/@ff-labs__pi-fff@0.11.0.patch
   context-mode@2.2.12: patches/context-mode@2.2.12.patch
   pi-web-access@0.48.0: patches/pi-web-access@0.48.0.patch

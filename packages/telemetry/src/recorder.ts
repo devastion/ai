@@ -93,6 +93,7 @@ export class Recorder {
     toolCalls: 0,
   };
   private session: OpenSpan | undefined;
+  private subagentDefinition: string | undefined;
   private run: OpenSpan | undefined;
   private turn: OpenSpan | undefined;
   private modelStartTime: number | undefined;
@@ -117,13 +118,19 @@ export class Recorder {
     this.onClose = onClose;
   }
 
-  sessionStart(reason: string, sessionFile?: string): void {
+  sessionStart(
+    reason: string,
+    sessionFile?: string,
+    subagentDefinition?: string,
+  ): void {
+    this.subagentDefinition = subagentDefinition;
     this.session = {
       ...this.open('session', 'internal', undefined, {
         'gen_ai.conversation.id': this.sessionId,
         'pi.session.id': this.sessionId,
         'pi.session.start_reason': reason,
         ...(sessionFile !== undefined && { 'pi.session.file': sessionFile }),
+        ...this.subagentAttribute(),
       }),
       ...(this.trace.parentSpanId !== undefined && {
         parentSpanId: this.trace.parentSpanId,
@@ -140,8 +147,15 @@ export class Recorder {
         'gen_ai.operation.name': 'invoke_agent',
         'gen_ai.agent.name': agentName,
         'gen_ai.conversation.id': this.sessionId,
+        ...this.subagentAttribute(),
       },
     );
+  }
+
+  private subagentAttribute(): Attributes {
+    return this.subagentDefinition === undefined
+      ? {}
+      : { 'pi.subagent.definition': this.subagentDefinition };
   }
 
   agentEnd(stopReason: string | undefined): void {

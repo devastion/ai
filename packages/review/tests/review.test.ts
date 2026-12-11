@@ -43,6 +43,7 @@ interface StartOptions {
   entries?: Array<SessionEntry>;
   idle?: boolean;
   skill?: boolean;
+  triage?: boolean;
 }
 
 interface FakeContext {
@@ -171,8 +172,10 @@ function start(options: StartOptions = {}) {
     },
   };
   const commands = new Map<string, Handler>();
-  const getCommands = () =>
-    options.skill === false ? [] : [{ name: 'skill:review' }];
+  const getCommands = () => [
+    ...(options.skill === false ? [] : [{ name: 'skill:review' }]),
+    ...(options.triage === true ? [{ name: 'skill:review-triage' }] : []),
+  ];
   reviewExtension(
     asApi({
       registerCommand: (name: string, command: { handler: Handler }) => {
@@ -389,6 +392,19 @@ describe('/end-review', () => {
     );
     expect(harness.navigateTree.mock.invocationCallOrder[1]).toBeLessThan(
       harness.sendUserMessage.mock.invocationCallOrder[1] ?? 0,
+    );
+  });
+
+  it('hands the findings to review-triage when that skill is loaded', async () => {
+    const harness = start({
+      entries: [message('e1'), message('e2')],
+      triage: true,
+    });
+    await runReview(harness, 'uncommitted');
+    dialogs.select.mockResolvedValueOnce({ value: 'fix' });
+    await runEnd(harness);
+    expect(harness.sendUserMessage).toHaveBeenLastCalledWith(
+      expect.stringMatching(/^\/skill:review-triage /),
     );
   });
 

@@ -43,5 +43,10 @@
     "query": "Research how Node.js's built-in test runner handles test timeouts and save what you find.",
     "should_trigger": false,
     "split": "validation"
+  },
+  {
+    "query": "I'm thinking about adding discount codes to the cart. Help me work out how they should behave before we build anything.",
+    "should_trigger": false,
+    "split": "validation"
   }
 ]

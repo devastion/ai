@@ -1,0 +1,9 @@
+{
+  "name": "notes-app",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "quill-cache": "file:vendor/quill-cache"
+  }
+}

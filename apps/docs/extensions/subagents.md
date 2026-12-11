@@ -33,11 +33,15 @@ name, status and last activity.
 - **Safety gate**: it is compiled into the child, so every **Rule** applies. The child has no UI, so an `ask` is a block:
   the block reason comes back in the child's result and the parent can run the step itself.
 - **Model**: a definition's `model` is `fast`, `strong` or a literal `provider/model`. An alias without an entry in
-  `models` (and a definition without `model`) uses the session's current model.
+  `models`, or whose model the agent does not know or has no credentials for, and a definition without `model`, use
+  the session's current model. The agents ship `models` defaults from their `extensionSettings` in
+  `apps/agents/agent.config.ts`.
 - **Environment**: the parent's without `PI_*` variables (except the one `--agent-dir` sets), `TRACEPARENT` and
   `TRACESTATE`. When Telemetry recorded the `subagent` call, `TRACEPARENT` is set to that call's `execute_tool` span, so
   the child's spans join the parent's trace ([Telemetry](./telemetry.md)); otherwise the child has no `TRACEPARENT` and
-  does not attach to the parent's own parent. The child runs with `--no-session --offline`, and `--approve` or
+  does not attach to the parent's own parent. `<NAME>_SUBAGENT` (the agent's name upper-cased, as in
+  `%envAgentDir%`) is set to the definition's `name`, replacing any inherited value, so Telemetry can attribute the
+  child's spans to it (`pi.subagent.definition`). The child runs with `--no-session --offline`, and `--approve` or
   `--no-approve` as the parent's **Project trust**.
 
 ## Definitions
@@ -63,7 +67,9 @@ description (the list the model sees) is rebuilt on `session_start`, so `/reload
 Bundled:
 
 - `scout` (read, grep, find, ls, outline, references; `fast`).
-- `researcher` (tool_search, read; `fast`).
+- `researcher` (read, tool_search, web_enable, web_search, fetch_content, get_search_content, source_check; `fast`):
+  searches and fetches with the pi-web-access tools, calling `web_enable` first when `web_search` is not yet available,
+  and finds MCP tools with `tool_search`.
 - `reviewer` (read, grep, find, diagnostics, run_tests; `strong`): a verdict (correct or incorrect, explanation,
   confidence), then findings ordered P0 (blocking), P1 (should fix), P2–P3 (nit), each with a title, priority,
   confidence, `path:start-end` and a one-paragraph body. It reports only findings that meet oh-my-pi's six criteria
@@ -72,14 +78,14 @@ Bundled:
   [reviewer prompt](https://github.com/can1357/oh-my-pi/blob/main/packages/coding-agent/src/prompts/agents/reviewer.md)
   (MIT, `agents/reviewer.LICENSE`). The reply is text; nothing parses or validates the fields.
 - `committer` (bash, read; `fast`): one local commit by the commit skill, or a question back when the selection is
-  unclear.
+  unclear. Its description tells the parent to call it only after the user approved that commit, since it cannot ask.
 - `planner` (read, grep, find, ls, outline, references; `strong`): numbered steps, each naming its files and the check that proves
   it done, plus risks and open decisions.
 - `diagnoser` (read, grep, find, ls, bash, outline, references, diagnostics, run_tests; `strong`): reproduces a failure and returns
   its root cause and a suggested fix; its prompt forbids edits through bash.
-- `implementer` (read, grep, find, ls, edit, write, bash, outline, references, diagnostics, run_tests; the session's model): one
+- `implementer` (read, grep, find, ls, edit, write, bash, outline, references, diagnostics, run_tests; `strong`): one
   scoped change from its brief, checked, with no tests unless the brief names them.
-- `tester` (the implementer's tools; the session's model): exactly the tests its task names, changing only test files.
+- `tester` (the implementer's tools; `strong`): exactly the tests its task names, changing only test files.
 - `verifier` (read, grep, find, ls, bash, outline, references, diagnostics, run_tests; `strong`): checks each acceptance criterion
   through the real public entry point and returns pass, fail or blocked with the commands run; its prompt forbids edits
   through bash.

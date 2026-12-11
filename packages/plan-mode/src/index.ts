@@ -7,6 +7,7 @@ import type {
 } from '@earendil-works/pi-coding-agent';
 import { name, schema } from './config.ts';
 import { isReadOnlyCommand } from './commands.ts';
+import { tightenProject } from './merge.ts';
 import { extractSteps } from './steps.ts';
 
 const STATE_ENTRY = 'plan-mode';
@@ -14,20 +15,6 @@ const CONTEXT_TYPE = 'plan-mode-context';
 const STATUS = 'plan-mode';
 export const PLAN_APPROVED = 'plan:approved';
 
-const PLAN_TOOLS = [
-  'read',
-  'bash',
-  'grep',
-  'find',
-  'ls',
-  'question',
-  'git_status',
-  'git_diff',
-  'git_log',
-  'git_show',
-  'git_blame',
-  'git_branch',
-];
 const FALLBACK_TOOLS = ['read', 'bash', 'edit', 'write'];
 
 const CHOICES = [
@@ -87,7 +74,11 @@ function assistantText(message: {
 }
 
 export default function planMode(pi: ExtensionAPI): void {
-  const config = defineExtensionConfig(pi, { name, schema });
+  const config = defineExtensionConfig(pi, {
+    name,
+    schema,
+    mergeProject: tightenProject,
+  });
   if (!config.get().enabled) {
     return;
   }
@@ -118,7 +109,7 @@ export default function planMode(pi: ExtensionAPI): void {
 
   function enterTools(): void {
     state.toolsBefore ??= pi.getActiveTools();
-    pi.setActiveTools(PLAN_TOOLS);
+    pi.setActiveTools(config.get().tools);
   }
 
   function leaveTools(): void {
@@ -195,7 +186,17 @@ export default function planMode(pi: ExtensionAPI): void {
   });
 
   pi.on('tool_call', (event) => {
-    if (!state.enabled || event.toolName !== 'bash') {
+    if (!state.enabled) {
+      return undefined;
+    }
+    const tools = config.get().tools;
+    if (!tools.includes(event.toolName)) {
+      return {
+        block: true,
+        reason: `Plan mode: the ${event.toolName} tool is not on the plan-mode tool list, so it was not called. Investigate with ${tools.join(', ')}, and put the change in the plan.`,
+      };
+    }
+    if (event.toolName !== 'bash') {
       return undefined;
     }
     const command = event.input.command;

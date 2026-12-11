@@ -58,7 +58,7 @@ const parameters = Type.Object({
   ),
 });
 
-export interface ProcessInfo {
+interface ProcessInfo {
   id: number;
   command: string;
   pid: number | undefined;
@@ -69,7 +69,7 @@ export interface ProcessInfo {
   totalLines: number;
 }
 
-export interface ProcessDetails {
+interface ProcessDetails {
   action: 'start' | 'read' | 'list' | 'stop';
   process?: ProcessInfo;
   processes?: Array<ProcessInfo>;

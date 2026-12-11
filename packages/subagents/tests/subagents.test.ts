@@ -9,10 +9,10 @@ import type {
 import { childTools } from '../src/child-tools.ts';
 import { loadDefinitions } from '../src/definitions.ts';
 import type { SubagentDefinition } from '../src/definitions.ts';
-import { resolveModel } from '../src/models.ts';
+import { resolveModel, usableAliases } from '../src/models.ts';
 import { itemText, MAX_OUTPUT_LINES } from '../src/result.ts';
-import { runAll } from '../src/run.ts';
-import { childEnv } from '../src/spawn.ts';
+import { childArgs, runAll } from '../src/run.ts';
+import { childEnv, DEFINITION_VARIABLE } from '../src/spawn.ts';
 import { trackToolSpans } from '../src/trace-context.ts';
 import type {
   ChildExit,
@@ -167,7 +167,19 @@ describe('definition loading', () => {
     });
 
     expect(definitions.map((d) => [d.name, d.model, d.tools])).toStrictEqual([
-      ['researcher', 'fast', ['tool_search', 'read']],
+      [
+        'researcher',
+        'fast',
+        [
+          'read',
+          'tool_search',
+          'web_enable',
+          'web_search',
+          'fetch_content',
+          'get_search_content',
+          'source_check',
+        ],
+      ],
       [
         'reviewer',
         'strong',
@@ -201,6 +213,39 @@ describe('tool set', () => {
   });
 });
 
+describe('child arguments', () => {
+  const web = [
+    'read',
+    'tool_search',
+    'web_enable',
+    'web_search',
+    'fetch_content',
+    'get_search_content',
+    'source_check',
+  ];
+
+  function toolsFlag(available: ReadonlyArray<string>): string | undefined {
+    const args = childArgs(
+      {
+        definition: definition('researcher', { tools: web }),
+        task: 'look up x',
+      },
+      { ...contextWith(answering('')), availableTools: available },
+    );
+    return flagValue(args, '--tools');
+  }
+
+  it('passes the web tools a definition names when the Agent has them', () => {
+    expect(toolsFlag([...web, 'write'])).toBe(web.join(','));
+  });
+
+  it('drops the web tools a definition names when the Agent does not have them', () => {
+    expect(toolsFlag(['read', 'tool_search', 'write'])).toBe(
+      'read,tool_search',
+    );
+  });
+});
+
 describe('model aliases', () => {
   const aliases = { fast: 'p/small' };
 
@@ -212,6 +257,15 @@ describe('model aliases', () => {
     expect(resolveModel('strong', aliases, 'p/session')).toBe('p/session');
     expect(resolveModel(undefined, aliases, 'p/session')).toBe('p/session');
     expect(resolveModel('strong', aliases, undefined)).toBeUndefined();
+  });
+
+  it('drops an alias whose model the agent cannot use, so it falls back to the session model', () => {
+    const usable = usableAliases(
+      { fast: 'p/small', strong: 'q/large' },
+      (model) => model === 'p/small',
+    );
+    expect(usable).toStrictEqual({ fast: 'p/small' });
+    expect(resolveModel('strong', usable, 'p/session')).toBe('p/session');
   });
 });
 
@@ -243,7 +297,7 @@ function contextWith(spawn: Spawner): RunContext {
   return {
     spawn,
     cwd: '/work',
-    env: {},
+    env: () => ({}),
     availableTools: ['read', 'write', 'subagent', 'question'],
     sessionModel: 'p/session',
     aliases: { fast: 'p/small' },
@@ -431,13 +485,17 @@ async function childEnvs(
   parent: Record<string, string>,
   traceparent: string | undefined,
   tasks: ReadonlyArray<string>,
+  definitions: ReadonlyArray<string> = tasks.map(() => 'scout'),
 ): Promise<Array<Record<string, string>>> {
   const seen: Array<ChildInvocation> = [];
   await runAll(
-    tasks.map((task) => ({ definition: definition('scout'), task })),
+    tasks.map((task, index) => ({
+      definition: definition(definitions[index] ?? 'scout'),
+      task,
+    })),
     {
       ...contextWith(answering('done', seen)),
-      env: childEnv(parent, traceparent),
+      env: (name) => childEnv(parent, traceparent, name),
     },
     4,
     () => {},
@@ -480,7 +538,7 @@ describe('trace context of a child', () => {
       ['a'],
     );
 
-    expect(env).toStrictEqual({ PATH: '/bin' });
+    expect(env).toStrictEqual({ PATH: '/bin', [DEFINITION_VARIABLE]: 'scout' });
   });
 
   it('gives the child the new TRACEPARENT and no TRACESTATE when the parent has TRACESTATE', async () => {
@@ -493,7 +551,25 @@ describe('trace context of a child', () => {
       ['a'],
     );
 
-    expect(env).toStrictEqual({ PATH: '/bin', TRACEPARENT });
+    expect(env).toStrictEqual({
+      PATH: '/bin',
+      TRACEPARENT,
+      [DEFINITION_VARIABLE]: 'scout',
+    });
+  });
+
+  it('names each child’s definition in its environment and replaces the one it inherited', async () => {
+    const envs = await childEnvs(
+      { PATH: '/bin', [DEFINITION_VARIABLE]: 'planner' },
+      undefined,
+      ['a', 'b'],
+      ['scout', 'reviewer'],
+    );
+
+    expect(envs.map((env) => env[DEFINITION_VARIABLE])).toStrictEqual([
+      'scout',
+      'reviewer',
+    ]);
   });
 
   it('forgets the traceparent of a tool call once that call’s execution ends', () => {

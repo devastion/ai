@@ -148,7 +148,7 @@ function wordBackwardOnce(
   return index;
 }
 
-export function wordForward(
+function wordForward(
   text: string,
   from: number,
   count: number,
@@ -159,7 +159,7 @@ export function wordForward(
   );
 }
 
-export function wordEnd(
+function wordEnd(
   text: string,
   from: number,
   count: number,
@@ -168,7 +168,7 @@ export function wordEnd(
   return repeatStep(count, from, (index) => wordEndOnce(text, index, bigWord));
 }
 
-export function wordBackward(
+function wordBackward(
   text: string,
   from: number,
   count: number,

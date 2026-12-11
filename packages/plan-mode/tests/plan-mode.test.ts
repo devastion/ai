@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
 import planMode from '../src/index.ts';
+import { tightenProject } from '../src/merge.ts';
 
 vi.mock('@devastion/config/extension', async () => {
   const { Value } = await import('typebox/value');
@@ -260,6 +261,33 @@ describe('plan mode shell allowlist', () => {
     'git branch --show-current',
     'node --version',
     'npm ls',
+    'cd packages/ui && ls',
+    'cd /tmp; git status',
+    'git -C ../other log --oneline',
+    'git -c color.ui=always -C repo diff',
+    'git rev-list --count HEAD',
+    'git grep -n foo',
+    'git cat-file -p HEAD',
+    'git for-each-ref refs/heads',
+    'git merge-base main HEAD',
+    'git worktree list',
+    'git stash list',
+    'git tag',
+    'git tag -l "v1.*"',
+    "sed -n '1,20p' src/index.ts",
+    "sed -n -e '/start/,/end/p' file",
+    "sed -n 's/foo/bar/gp' file",
+    "sed -nE '$p' file",
+    "awk '{print $1}' file",
+    "awk -F: -v n=2 '{print $n}' /etc/passwd",
+    'for f in a.ts b.ts; do wc -l $f; done',
+    'for f in *.md; do\n  head -5 "$f"\ndone',
+    'git ls-files | while read -r f; do wc -l "$f"; done',
+    'while IFS= read -r line; do echo "$line"; done < list.txt',
+    'git ls-files | xargs grep -n foo',
+    'find . -name "*.ts" | xargs -0 -n 1 wc -l',
+    'head -n 5 file',
+    "echo 'a;rm x'",
   ];
   const refused = [
     'rm -rf dist',
@@ -284,6 +312,48 @@ describe('plan mode shell allowlist', () => {
     'env FOO=1 make',
     'python script.py',
     '',
+    'cd dir && rm file',
+    'cd a b',
+    'git -C repo push',
+    'git -c core.pager=less log',
+    "git -c 'alias.x=!rm -rf .' log",
+    'git -c core.fsmonitor=true status',
+    'git grep -Ovim foo',
+    'git worktree add ../x',
+    'git stash',
+    'git stash drop',
+    'git tag v1',
+    'git tag -l -d v1',
+    "sed -i '' s/a/b/ file",
+    "sed -n -i 's/a/b/p' file",
+    "sed -ni 's/a/b/p' file",
+    "sed --in-place -n '1p' file",
+    "sed '1,5p' file",
+    "sed -n 's/a/b/w out' file",
+    "sed -n '1w out' file",
+    "sed -n '1e date' file",
+    "sed -n 's/a/date/e' file",
+    'sed -n -f script.sed file',
+    'awk \'{system("rm x")}\' file',
+    'awk \'{print | "sh"}\' file',
+    "awk -i inplace '{print}' file",
+    'awk -f prog.awk file',
+    'for f in a b; do rm $f; done',
+    'while true; do ls; done',
+    'xargs rm',
+    'xargs -I {} sh -c "rm {}"',
+    'xargs',
+    "echo 'unterminated",
+    "echo # '\nrm -rf src\n#'",
+    "echo $'\\'\nrm -rf src\n'",
+    'echo "a\nrm b"',
+    'for a in -delete; do find . $a; done',
+    'for o in -o; do sort $o out in; done',
+    'while read x; do git log $x; done < list',
+    'echo -delete | xargs find .',
+    'printf x | xargs sort',
+    'echo --output=x | xargs git log',
+    'awk \'@include "inplace"; {sub(/a/,"b")} 1\' file',
   ];
 
   it.each(allowed)('lets `%s` run', async (command) => {
@@ -299,6 +369,24 @@ describe('plan mode shell allowlist', () => {
       block: true,
       reason: expect.stringContaining('read-only allowlist'),
     });
+  });
+
+  it('blocks tools that are not on the plan-mode tool list', async () => {
+    const session = startSession({ flag: true });
+    await session.fire('session_start');
+    for (const toolName of ['edit', 'write', 'todo']) {
+      expect(
+        await session.fire('tool_call', { toolName, input: { command: '' } }),
+      ).toMatchObject({
+        block: true,
+        reason: expect.stringContaining('not on the plan-mode tool list'),
+      });
+    }
+    for (const toolName of ['read', 'ctx_search', 'web_enable']) {
+      expect(
+        await session.fire('tool_call', { toolName, input: { command: '' } }),
+      ).toBeUndefined();
+    }
   });
 
   it('lets everything through when plan mode is off', async () => {
@@ -399,6 +487,21 @@ describe('plan approval', () => {
         enabled: true,
         steps: ['Read the config', 'Add the option', 'Test it'],
       },
+    });
+  });
+});
+
+describe('plan mode project options', () => {
+  const below = { enabled: true, tools: ['read', 'bash', 'ctx_search'] };
+
+  it('lets a project file only remove tools', () => {
+    expect(tightenProject({ tools: ['read', 'edit'] }, below)).toEqual({
+      enabled: true,
+      tools: ['read'],
+    });
+    expect(tightenProject({ enabled: false }, below)).toEqual({
+      enabled: false,
+      tools: ['read', 'bash', 'ctx_search'],
     });
   });
 });

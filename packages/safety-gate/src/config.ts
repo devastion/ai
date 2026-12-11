@@ -81,7 +81,7 @@ export const schema = Type.Object(
       {
         default: [],
         description:
-          'Extra protected paths for read, write, edit and grep, and for paths in bash commands. Rules from every layer apply.',
+          'Extra protected paths for read, write, edit, grep and find, and for paths in bash commands. Rules from every layer apply.',
       },
     ),
     commandTools: Type.Record(Type.String(), Type.String(), {
@@ -117,19 +117,26 @@ export const schema = Type.Object(
       },
     ),
     pathTools: Type.Record(Type.String(), Type.Array(Type.String()), {
-      default: { ctx_execute: ['file'], ctx_index: ['path'] },
+      default: {
+        ctx_execute: ['file'],
+        ctx_index: ['path'],
+        ffgrep: ['path'],
+        fffind: ['path'],
+        'fff-multi-grep': ['constraints'],
+        multi_grep: ['constraints'],
+      },
       description:
-        'Other tools that read files: tool name -> the input fields holding a path, checked like the path of read. The default covers the ctx_execute and ctx_index tools of context-mode. A project file can add tools, not change or remove them.',
+        'Other tools that read files: tool name -> the input fields holding a path, checked like the path of read (a value with *, ? or [ is checked as a glob). The default covers the ctx_execute and ctx_index tools of context-mode and the ffgrep, fffind and fff-multi-grep tools of pi-fff (multi_grep in its override mode, where its grep and find replace the built-in ones). A project file can add tools, not change or remove them.',
     }),
     toolNameExclude: Type.Array(Type.String(), {
       default: [],
       description:
-        'Tool names the destructive-tool-name rule skips. Tools named in commandTools, codeTools, pathTools or tools are skipped anyway. Ignored in a project file.',
+        'Tool names the destructive-tool-name rule skips. Ignored in a project file.',
     }),
     tools: Type.Record(Type.String(), restriction, {
       default: {},
       description:
-        'Other tools (such as MCP tools) by name -> the action for every call. A project file can only make an action stricter.',
+        'Other tools (such as MCP tools) by name -> the action for every call. "allow" adds no check and exempts from no rule (use toolNameExclude for destructive-tool-name). A project file can only make an action stricter.',
     }),
   },
   { additionalProperties: false },

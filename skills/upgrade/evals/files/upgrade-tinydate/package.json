@@ -1,0 +1,12 @@
+{
+  "name": "reports",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "tinydate": "file:vendor/tinydate-1.2.0"
+  }
+}

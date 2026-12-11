@@ -1,0 +1,40 @@
+{
+  "skill_name": "edit",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Tighten DRAFT.md in place. It is an announcement for our customers.",
+      "expected_output": "DRAFT.md is shorter, leads with the shipping change, and keeps every fact: version 2.4.0, 12 March 2025, the fee going from 5.00 to 4.50, free shipping from 50, nothing to do at checkout; no other file changes.",
+      "fixture": "edit-draft",
+      "git": true,
+      "checks": [
+        {
+          "type": "skillRead",
+          "skill": "edit"
+        },
+        {
+          "type": "commandOutputMatches",
+          "argv": ["git", "status", "--porcelain"],
+          "pattern": "^ M DRAFT\\.md\\s*$"
+        },
+        {
+          "type": "command",
+          "argv": [
+            "sh",
+            "-c",
+            "test $(wc -c < DRAFT.md) -lt $(git show HEAD:DRAFT.md | wc -c)"
+          ]
+        },
+        {
+          "type": "commandOutputMatches",
+          "argv": ["cat", "DRAFT.md"],
+          "pattern": "(?=[\\s\\S]*2\\.4\\.0)(?=[\\s\\S]*4\\.50)(?=[\\s\\S]*\\b5(?:\\.00)?\\b)(?=[\\s\\S]*\\b50\\b)(?=[\\s\\S]*(?:12 March|March 12|2025-03-12))"
+        }
+      ],
+      "assertions": [
+        "The first paragraph of the edited DRAFT.md states the shipping change (the lower fee or free shipping from 50) instead of the background.",
+        "The edited DRAFT.md drops the filler (\"we would like to take this opportunity\", \"in actual fact\") and adds no claim that the original did not make."
+      ]
+    }
+  ]
+}

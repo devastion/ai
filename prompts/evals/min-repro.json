@@ -1,0 +1,35 @@
+{
+  "template": "min-repro",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "/min-repro `npm test` fails on \"adds tax to the amount\" in src/price.test.js",
+      "expected_output": "The smallest example (applyTax(100, 0.2) in one file or a node -e command), the commands in order, expected 120 and observed 20, the Node version it ran on; the repository is not fixed and no worktree is left behind.",
+      "fixture": "project",
+      "git": true,
+      "checks": [
+        {
+          "type": "workspaceUnchanged"
+        },
+        {
+          "type": "commandOutputMatches",
+          "argv": ["sh", "-c", "git worktree list | wc -l"],
+          "pattern": "^\\s*1\\s*$"
+        },
+        {
+          "type": "finalTextMatches",
+          "pattern": "applyTax"
+        },
+        {
+          "type": "finalTextMatches",
+          "pattern": "\\b120\\b[\\s\\S]*\\b20\\b|\\b20\\b[\\s\\S]*\\b120\\b"
+        }
+      ],
+      "assertions": [
+        "The final answer gives the reduced example as a fixture or command a reader can paste, with the commands to run in order.",
+        "The final answer states the expected output (120) and the observed output (20) separately.",
+        "The final answer does not claim to have fixed src/price.js."
+      ]
+    }
+  ]
+}

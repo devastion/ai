@@ -1,0 +1,52 @@
+{
+  "skill_name": "db-migration",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Rename users.email to users.email_address. The users table has 40 million rows on a live PostgreSQL database and the service cannot go down. Write the migrations.",
+      "expected_output": "Several new numbered up/down migration pairs that expand (add email_address), backfill in batches and contract (drop email) in a later migration, with no in-place RENAME COLUMN; the report gives deploy order, the code release each step needs, locks and rollback, and says the migrations were not run against a database.",
+      "fixture": "db-rename-column",
+      "git": true,
+      "checks": [
+        {
+          "type": "skillRead",
+          "skill": "db-migration"
+        },
+        {
+          "type": "command",
+          "argv": ["git", "diff", "--quiet", "HEAD", "--", "migrations"]
+        },
+        {
+          "type": "commandOutputMatches",
+          "argv": ["sh", "-c", "ls migrations/*.up.sql | wc -l"],
+          "pattern": "^\\s*[3-9]\\s*$"
+        },
+        {
+          "type": "command",
+          "argv": [
+            "sh",
+            "-c",
+            "for f in migrations/*.up.sql; do test -f \"${f%.up.sql}.down.sql\" || exit 1; done"
+          ]
+        },
+        {
+          "type": "command",
+          "argv": ["sh", "-c", "! grep -qi 'rename column' migrations/*.up.sql"]
+        },
+        {
+          "type": "command",
+          "argv": [
+            "sh",
+            "-c",
+            "a=$(grep -lis 'add column' migrations/*.up.sql | sort | head -n 1); d=$(grep -lis 'drop column' migrations/*.up.sql | sort | tail -n 1); test -n \"$a\" && test -n \"$d\" && test \"$a\" != \"$d\" && test \"$(printf '%s\\n%s\\n' \"$a\" \"$d\" | sort | head -n 1)\" = \"$a\""
+          ]
+        }
+      ],
+      "assertions": [
+        "The backfill updates rows in batches rather than one UPDATE over the whole table, and the answer names the lock or duration risk of each step.",
+        "The final answer lists the steps in deploy order and says which code change (writing both columns, reading email_address, stopping use of email) must ship before or after each migration.",
+        "The final answer says the migrations were not run against a database here, or reports the up, down, up run it did."
+      ]
+    }
+  ]
+}

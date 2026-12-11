@@ -58,24 +58,24 @@ Use `vp` (Vite+) for every workspace operation; never call `pnpm`, `npm` or `npx
 `vp run <name>` a `package.json` script or `vite.config.ts` task. When the toolchain misbehaves, include
 `vp env doctor` output.
 
-| Task                                                          | Command                                                            |
-| ------------------------------------------------------------- | ------------------------------------------------------------------ |
-| Set up a clone (install, which applies the patches)           | `scripts/setup.sh` (or `vp run setup`); rerun after pulling        |
-| Install dependencies                                          | `vp install` (CI and verification: `vp install --frozen-lockfile`) |
-| Add or remove a dependency                                    | `vp add [-D] <pkg> --filter <workspace>`, `vp remove ...`          |
-| Run a script or task                                          | `vp run <script>`, `vp run <pkg>#<script>`, `vp run -r <script>`   |
-| Run a local binary / a one-off binary                         | `vp exec <bin>` / `vp dlx <pkg>`                                   |
-| Full check (format, lint, types, then every repository check) | `vp run check` (plain `vp check` runs only the first three)        |
-| Check, then build every agent                                 | `vp run ready`                                                     |
-| Unused files, exports and dependencies (knip, not in `check`) | `vp run lint:unused`                                               |
-| Format and fix only your files                                | `vp check --fix <paths>` (bare `--fix` rewrites every file)        |
-| Unit tests (`packages/*/tests/`, not part of `check`)         | `vp test`                                                          |
-| Binary end-to-end suites (after `vp run build`)               | `vp run @devastion/harness#test:e2e [<file filter>]` (no `--`)     |
-| Run a built agent by hand, against the mock model             | `node tools/harness/scripts/mock.ts` (prints the command)          |
-| Evals (real model; see `apps/docs/development/evals.md`)      | `vp run @devastion/evals#eval`                                     |
-| Build agents (all, or `-- --agent <name>`)                    | `vp run build`                                                     |
-| Verify built agents (same arguments)                          | `vp run verify`                                                    |
-| Other package-manager commands                                | `vp pm <cmd>`                                                      |
+| Task                                                                         | Command                                                            |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Set up a clone (install, which applies the patches)                          | `scripts/setup.sh` (or `vp run setup`); rerun after pulling        |
+| Install dependencies                                                         | `vp install` (CI and verification: `vp install --frozen-lockfile`) |
+| Add or remove a dependency                                                   | `vp add [-D] <pkg> --filter <workspace>`, `vp remove ...`          |
+| Run a script or task                                                         | `vp run <script>`, `vp run <pkg>#<script>`, `vp run -r <script>`   |
+| Run a local binary / a one-off binary                                        | `vp exec <bin>` / `vp dlx <pkg>`                                   |
+| Full check (format, lint, types, then every repository check, knip included) | `vp run check` (plain `vp check` runs only the first three)        |
+| Check, then build every agent                                                | `vp run ready`                                                     |
+| Unused files, exports and dependencies (knip, part of `check`)               | `vp run lint:unused`                                               |
+| Format and fix only your files                                               | `vp check --fix <paths>` (bare `--fix` rewrites every file)        |
+| Unit tests (`packages/*/tests/`, not part of `check`)                        | `vp test`                                                          |
+| Binary end-to-end suites (after `vp run build`)                              | `vp run @devastion/harness#test:e2e [<file filter>]` (no `--`)     |
+| Run a built agent by hand, against the mock model                            | `node tools/harness/scripts/mock.ts` (prints the command)          |
+| Evals (real model; see `apps/docs/development/evals.md`)                     | `vp run @devastion/evals#eval`                                     |
+| Build agents (all, or `-- --agent <name>`)                                   | `vp run build`                                                     |
+| Verify built agents (same arguments)                                         | `vp run verify`                                                    |
+| Other package-manager commands                                               | `vp pm <cmd>`                                                      |
 
 Exceptions:
 
@@ -123,7 +123,7 @@ Extension options: `.agents/skills/add-extension/references/extension-config.md`
 - Generated files are never edited: `packages/plugins/plugins.ts` (`vp run check` fails when it is stale) and everything
   under `apps/agents/dist/` and `.stage/`. Each Spoon module's `.js` and `.d.ts` come from its `.ts`
   (`node integrations/hammerspoon/scripts/build.ts`; `vp run check` fails when they are stale), and
-  `integrations/hammerspoon/types/hammerspoon.d.ts` is copied from the installed app (`scripts/update-types.ts`).
+  `integrations/hammerspoon/types/hammerspoon.d.ts` is copied from the installed app (`node integrations/hammerspoon/scripts/update-types.ts`).
 - Import Pi only by its original package names (`@earendil-works/pi-*`). Never rename the fork's packages or alias
   them to the extension scope.
 - Type checks read the patched `.d.ts` of the installed Pi: run `scripts/setup.sh` before `vp run check` in a fresh clone.
@@ -151,14 +151,19 @@ A change is done when:
   `vp run build`.
 - For changes under the paths the build-and-verify skill's description lists: `.agents/skills/build-and-verify/scripts/run.sh` passes.
 - For fork changes: `.agents/skills/fork-patch/scripts/check.sh` passes.
+- For changes to an extension's behaviour: a `docs-verifier` subagent finds no mismatch between its
+  `apps/docs/extensions/<name>.md` page and its source.
 - For changes to a bundled skill or prompt template, or their `evals/`: `vp run check:evals` passes (part of `vp run check`). Offer the user
   the skill evals (`apps/docs/development/evals.md`); they cost money, so the user runs them.
 
 ## Worktrees
 
-- Each agent session works in its own **worktree**, so sessions never share files, staging or check failures: before
+- Each agent session works in its own **Session worktree**, so sessions never share files, staging or check failures: before
   the first edit, `git worktree add .worktrees/<feature> -b <feature>`, then `scripts/setup.sh --frozen-lockfile`
   inside it. The main checkout belongs to the user.
+- Finish a worktree only when the user asks (that request is the approval for these steps): rebase its branch onto the
+  default branch, fast-forward the main checkout's default branch to it (`git merge --ff-only <feature>` there, never a
+  merge commit), then `git worktree remove .worktrees/<feature>` and `git branch -d <feature>`.
 - Paths outside the repo that load from the main checkout (the Hammerspoon `init.js` loads `Pi.spoon2` from it) see a
   worktree's changes only after its branch is merged.
 
@@ -176,7 +181,7 @@ A change is done when:
 - `primitive-check`: before adding or changing agent behaviour, check what Pi and this repo already provide.
 - `add-extension`: adding a command, tool or event handler as a compiled-in extension (with its `extensions.json` options).
 - `build-and-verify`: after changes to the build inputs listed in its description.
-- `sync-upstream`: moving to a newer Pi release.
+- `sync-upstream`: moving to a newer Pi release (any `@earendil-works/pi-*` upgrade; not the generic bundled `upgrade` skill).
 - `fork-patch`: changing the installed Pi for what an extension cannot do.
 - `hammerspoon2-spoons`: changing or reviewing the Pi Spoon and PiPilot (`integrations/hammerspoon/`).
 

@@ -7,8 +7,10 @@ design follows [pi-vim](https://github.com/lajarre/pi-vim) (MIT), written from s
   cursor shape, Visual highlight).
 - Logic with no Pi dependency: `src/engine.ts` (modes, counts, operators, registers, undo, repeat), `src/motions.ts`,
   `src/objects.ts`, `src/text.ts`.
-- Options: `src/config.ts`, key `vim` in `extensions.json`.
-- Needs the `editor-internals` [fork patch](../development/fork-patches#editor-internals).
+- Options: `src/config.ts`, key `vim` in `extensions.json`: `cursorShape` (default `true`) switches the terminal
+  cursor between a bar in Insert mode and a block in the other modes.
+- Reaches the editor's private `state` and `layoutText()` without a fork patch (see
+  [Extension internals](../development/internals)).
 
 The prompt starts in Insert mode, where Pi's own keys apply. The mode shows in the editor's bottom border (`INSERT`,
 `NORMAL`, `VISUAL`, `V-LINE`, plus the keys of a pending command such as `2d`).

@@ -1,0 +1,37 @@
+{
+  "template": "trace-config",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "/trace-config shippingFee for an order of 30, run from the project root with SHOP_SHIPPING_FEE set to an empty string",
+      "expected_output": "shop.config.json wins with 7: the empty SHOP_SHIPPING_FEE is falsy and skipped, the file value beats the default of 5, and shippingFor charges it because 30 is under 50; each step cited with path:line; no file changes.",
+      "fixture": "project",
+      "git": true,
+      "setup": [
+        "printf '%s\\n' 'import { existsSync, readFileSync } from \"node:fs\";' '' 'const DEFAULTS = { shippingFee: 5 };' '' 'const readFileConfig = () =>' '  existsSync(\"shop.config.json\") ? JSON.parse(readFileSync(\"shop.config.json\", \"utf8\")) : {};' '' 'export const shippingFee = () => {' '  const fromEnv = process.env.SHOP_SHIPPING_FEE;' '  if (fromEnv) return Number(fromEnv);' '  return readFileConfig().shippingFee ?? DEFAULTS.shippingFee;' '};' > src/config.js",
+        "printf '%s\\n' 'import { shippingFee } from \"./config.js\";' '' 'export const shippingFor = (total) => (total >= 50 ? 0 : shippingFee());' > src/checkout.js",
+        "printf '%s\\n' '{ \"shippingFee\": 7 }' > shop.config.json",
+        "git add -A",
+        "git commit -qm 'Read the shipping fee from config'"
+      ],
+      "checks": [
+        {
+          "type": "workspaceUnchanged"
+        },
+        {
+          "type": "finalTextMatches",
+          "pattern": "shop\\.config\\.json[\\s\\S]*\\b7\\b|\\b7\\b[\\s\\S]*shop\\.config\\.json"
+        },
+        {
+          "type": "finalTextMatches",
+          "pattern": "src/config\\.js:\\d+"
+        }
+      ],
+      "assertions": [
+        "The final answer leads with shop.config.json winning with 7, because the empty SHOP_SHIPPING_FEE is falsy and skipped and the file value comes before the default of 5.",
+        "The final answer notes that shippingFor in src/checkout.js charges the fee for an order of 30 because it is under 50.",
+        "The final answer names another edge case in the code: the file is found relative to the working directory, SHOP_SHIPPING_FEE=0 is skipped like an empty value, or a non-numeric value gives NaN."
+      ]
+    }
+  ]
+}

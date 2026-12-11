@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Loading</title>
+  </head>
+  <body>
+    <h1 id="status">Loading…</h1>
+    <ul id="items"></ul>
+    <script>
+      const items = ['Tea', 'Mug', 'Biscuits'];
+      const list = document.getElementById('items');
+      for (const name of items) {
+        const li = document.createElement('li');
+        li.textContent = name;
+        list.append(li);
+      }
+      const code = [79, 82, 68, 45, 55, 51, 49].map((c) => String.fromCharCode(c)).join('');
+      document.getElementById('status').textContent = `Order ${code} confirmed: ${list.children.length} items`;
+      document.title = 'Checkout complete';
+    </script>
+  </body>
+</html>

@@ -1,0 +1,37 @@
+{
+  "template": "gaps",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "/gaps cart-spec.md",
+      "expected_output": "Each of the six requirements classified: negative prices and the flat fee verified by src/cart.test.js, free shipping and removing an item missing, tax implemented wrongly (applyTax multiplies), the friendly format too ambiguous; led by the most consequential gap, with the smallest step to close each; no file changes.",
+      "fixture": "project",
+      "files": ["cart-spec.md"],
+      "git": true,
+      "checks": [
+        {
+          "type": "workspaceUnchanged"
+        },
+        {
+          "type": "finalTextMatches",
+          "pattern": "src/cart\\.test\\.js"
+        },
+        {
+          "type": "finalTextMatches",
+          "pattern": "ambiguous",
+          "flags": "i"
+        },
+        {
+          "type": "finalTextMatches",
+          "pattern": "applyTax"
+        }
+      ],
+      "assertions": [
+        "The final answer classifies free shipping from 50 and removing an item as missing.",
+        "The final answer says the tax requirement is not met because applyTax multiplies the amount by the rate, even though src/price.test.js checks it.",
+        "The final answer classifies rejecting negative prices as verified, citing the assertion in src/cart.test.js, and the friendly format as too ambiguous to assess.",
+        "For each open requirement the final answer gives the smallest step or check that would close it."
+      ]
+    }
+  ]
+}

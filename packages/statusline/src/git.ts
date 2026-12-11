@@ -25,12 +25,7 @@ export interface DirtyCounts {
   untracked: number;
 }
 
-export type GitOperation =
-  | 'rebase'
-  | 'merge'
-  | 'cherry-pick'
-  | 'revert'
-  | 'bisect';
+type GitOperation = 'rebase' | 'merge' | 'cherry-pick' | 'revert' | 'bisect';
 
 export interface RepoState {
   root: string;

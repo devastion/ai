@@ -3,15 +3,15 @@ import type { HttpHeaders, Resource } from './otlp.ts';
 import { numberAttribute } from './recorder.ts';
 import type { Attributes, Span } from './recorder.ts';
 
-export const METRICS_INTERVAL_MS = 60_000;
+const METRICS_INTERVAL_MS = 60_000;
 const RETRY_DELAY_MS = 1000;
 const DELTA_TEMPORALITY = 1;
 const MS_PER_SECOND = 1000;
 
-export const INFERENCE_BUCKETS = [
+const INFERENCE_BUCKETS = [
   0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 30, 60,
 ];
-export const AGENT_BUCKETS = [
+const AGENT_BUCKETS = [
   0.1, 0.25, 0.5, 1, 2.5, 5, 10, 30, 60, 120, 300, 600, 1800, 3600, 7200,
   21_600, 43_200, 86_400,
 ];
@@ -46,12 +46,12 @@ const INFERENCE_KEYS = [
   'error.type',
 ];
 
-export interface SumPoint {
+interface SumPoint {
   attributes: Attributes;
   value: number;
 }
 
-export interface HistogramPoint {
+interface HistogramPoint {
   attributes: Attributes;
   counts: Array<number>;
   sum: number;
@@ -80,13 +80,13 @@ interface MetricBase {
   endMs: number;
 }
 
-export interface SumMetric extends MetricBase {
+interface SumMetric extends MetricBase {
   kind: 'sum';
   integer: boolean;
   points: Array<SumPoint>;
 }
 
-export interface HistogramMetric extends MetricBase {
+interface HistogramMetric extends MetricBase {
   kind: 'histogram';
   bounds: ReadonlyArray<number>;
   points: Array<HistogramPoint>;
@@ -153,7 +153,11 @@ export class MetricsAggregator {
         this.observe(
           AGENT_DURATION,
           AGENT_BUCKETS,
-          pick(attributes, ['gen_ai.agent.name', 'error.type']),
+          pick(attributes, [
+            'gen_ai.agent.name',
+            'pi.subagent.definition',
+            'error.type',
+          ]),
           seconds,
         );
         break;

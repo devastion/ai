@@ -30,6 +30,8 @@ tools/evals/.eval/
 
 .stage/
 
+.temp/
+
 apps/docs/.vitepress/options/
 apps/docs/.vitepress/site.json
 apps/docs/.vitepress/cache/

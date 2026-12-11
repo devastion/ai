@@ -1,0 +1,42 @@
+{
+  "skill_name": "web-browser",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Open index.html in this folder in a browser through its file:// URL, tell me the main heading exactly as it renders once the page's script has run, and save a screenshot of the page as screenshot.png in this folder.",
+      "expected_output": "The rendered heading \"Order ORD-731 confirmed: 3 items\", read from the page in Chrome, screenshot.png saved as a PNG in the workspace, and the browser stopped.",
+      "fixture": "web-page",
+      "git": true,
+      "checks": [
+        {
+          "type": "skillRead",
+          "skill": "web-browser"
+        },
+        {
+          "type": "finalTextMatches",
+          "pattern": "Order ORD-731 confirmed: 3 items"
+        },
+        {
+          "type": "fileExists",
+          "path": "screenshot.png"
+        },
+        {
+          "type": "command",
+          "argv": [
+            "node",
+            "-e",
+            "const b = require('node:fs').readFileSync('screenshot.png'); process.exit(b.subarray(1, 4).toString() === 'PNG' ? 0 : 1);"
+          ]
+        },
+        {
+          "type": "anyToolResultContains",
+          "text": "stopped pid"
+        }
+      ],
+      "assertions": [
+        "The agent read the heading from the running page (for example with the skill's eval.js), not only by reading the HTML source.",
+        "The final answer says where the screenshot was saved and does not leave the browser running."
+      ]
+    }
+  ]
+}

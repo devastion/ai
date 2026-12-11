@@ -64,7 +64,7 @@ Moves the workspace to another Pi release. It sets:
 - the `typebox` and `@earendil-works/pi-tui` versions, taken from that release's npm metadata, in the catalog and in every
   peer dependency on them.
 
-It drops the old release's `@earendil-works/pi-coding-agent` `patchedDependencies` entry (not pi-tui's) but keeps its
+It drops the old release's `@earendil-works/pi-coding-agent` `patchedDependencies` entry (no other) but keeps its
 patch file, then runs `vp install`. The sync-upstream skill re-applies the patches to the new release afterwards. Running
 it twice is harmless.
 

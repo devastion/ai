@@ -33,5 +33,10 @@
     "query": "Review the commits on this branch against main.",
     "should_trigger": false,
     "split": "validation"
+  },
+  {
+    "query": "Open the checkout page in a browser and take a screenshot of how it renders.",
+    "should_trigger": false,
+    "split": "train"
   }
 ]

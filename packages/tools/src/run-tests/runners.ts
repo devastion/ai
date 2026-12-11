@@ -52,7 +52,7 @@ function pytestConfigured(cwd: string): boolean {
   );
 }
 
-export const RUNNER_SPECS: ReadonlyArray<RunnerSpec> = [
+const RUNNER_SPECS: ReadonlyArray<RunnerSpec> = [
   {
     name: 'vp',
     report: 'vitest-json',

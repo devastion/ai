@@ -78,7 +78,11 @@ export function tightenProject(
     actions: stricterMap(below.actions, part.actions, (id) =>
       BUILTIN_DEFAULTS.get(id),
     ),
-    tools: stricterMap(below.tools, part.tools, () => 'allow'),
+    tools: Object.fromEntries(
+      Object.entries(
+        stricterMap(below.tools, part.tools, () => 'allow'),
+      ).filter(([, action]) => action !== 'allow'),
+    ),
   };
   out.commandTools = addedTools(
     below.commandTools,

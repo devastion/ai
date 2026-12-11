@@ -1,6 +1,6 @@
 ---
 name: hammerspoon2-spoons
-description: "Change or review the Spoons for Hammerspoon 2 in integrations/hammerspoon (the Pi Spoon, Pi.spoon2, and PiPilot, PiPilot.spoon2) or the user's Hammerspoon config that loads them: init.ts and its modules, spoon.json, settings, hotkeys, RPC and hs.* calls, and Spoon load errors."
+description: "Change or review the Spoons for Hammerspoon 2 in integrations/hammerspoon (the Pi Spoon, Pi.spoon2, and PiPilot, PiPilot.spoon2) or the user's Hammerspoon config that loads them. Use when editing init.ts and its modules, spoon.json, settings, hotkeys, RPC or hs.* calls, or fixing Spoon load errors."
 ---
 
 # Hammerspoon 2 Spoons

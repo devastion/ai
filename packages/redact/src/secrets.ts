@@ -12,7 +12,7 @@ export interface CustomPattern {
 
 export const MARKER_PATTERN = /\[REDACTED:[\w .:-]+\]/;
 
-export function marker(kind: string): string {
+function marker(kind: string): string {
   return `[REDACTED:${kind}]`;
 }
 

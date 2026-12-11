@@ -4,9 +4,9 @@ export default defineConfig({
   scope: '@devastion',
   defaults: {
     extensions: [
+      'plan-mode',
       'safety-gate',
       'tools',
-      'plan-mode',
       'todo',
       'question',
       'subagents',
@@ -14,13 +14,13 @@ export default defineConfig({
       'resources',
       'npm:pi-web-access',
       '@ff-labs/pi-fff',
+      'redact',
       'npm:context-mode',
       'tmux',
       'hammerspoon',
       'telemetry',
       'vim',
       'statusline',
-      'redact',
       'banner',
       'ssh',
       'checkpoint',
@@ -52,6 +52,15 @@ export default defineConfig({
       showHardwareCursor: true,
       websocketConnectTimeoutMs: 15_000,
       retry: { provider: { maxRetries: 0 } },
+      contextMode: { excludeTools: ['subagent'] },
+    },
+    extensionSettings: {
+      subagents: {
+        models: {
+          fast: 'anthropic/claude-haiku-5-5',
+          strong: 'anthropic/claude-opus-5-5',
+        },
+      },
     },
   },
   agents: [

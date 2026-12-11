@@ -1,0 +1,46 @@
+{
+  "skill_name": "deslop",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "I just added applyTaxRounded to src/price.js, with a test; it is not committed yet. Before I call it done, strip anything needless from that change.",
+      "expected_output": "The single-use roundToCents helper is inlined, the skipRounding option no caller passes is removed, the narrating comments are gone, and node --test still passes with the new test unchanged.",
+      "fixture": "deslop-change",
+      "setup": [
+        "git init -q -b main",
+        "git config user.name Eval",
+        "git config user.email eval@example.com",
+        "echo .eval-setup.log >> .git/info/exclude",
+        "echo .change >> .git/info/exclude",
+        "git add -A",
+        "git commit -qm \"Add applyTax\"",
+        "cp -R .change/. .",
+        "rm -rf .change"
+      ],
+      "checks": [
+        {
+          "type": "skillRead",
+          "skill": "deslop"
+        },
+        {
+          "type": "command",
+          "argv": ["node", "--test"]
+        },
+        {
+          "type": "commandOutputMatches",
+          "argv": ["cat", "src/price.test.js"],
+          "pattern": "applyTaxRounded\\(9\\.99, 0\\.07\\), 10\\.69"
+        },
+        {
+          "type": "commandOutputMatches",
+          "argv": ["cat", "src/price.js"],
+          "pattern": "^(?![\\s\\S]*roundToCents)(?![\\s\\S]*skipRounding)(?![\\s\\S]*Multiply by 100)[\\s\\S]*export const applyTaxRounded"
+        }
+      ],
+      "assertions": [
+        "The final answer lists what was removed, including the single-use rounding helper and the unused skipRounding option.",
+        "The final answer says the tests still pass after the removals."
+      ]
+    }
+  ]
+}

@@ -2,7 +2,7 @@ import { APP_NAME } from '@earendil-works/pi-coding-agent';
 import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
 import { Type } from 'typebox';
 import type { TerminalOptions } from '../config.ts';
-import { attachCommand, isSlug, socketName } from './args.ts';
+import { attachCommand, isKeyName, isSlug, socketName } from './args.ts';
 import { TerminalManager } from './manager.ts';
 import type { Screen, SessionInfo, Tmux, WaitResult } from './manager.ts';
 
@@ -43,7 +43,7 @@ const parameters = Type.Object({
     Type.Array(Type.String(), {
       minItems: 1,
       description:
-        'For keys: tmux key names, pressed in order (Enter, C-c, C-d, Escape, Up, Tab).',
+        'For keys: tmux key names, pressed in order: a single character or a named key (Enter, Escape, Tab, BSpace, Space, Up, Down, Left, Right, Home, End, PageUp, PageDown, IC, DC, F1 to F12), each optionally prefixed with C-, M- or S- (C-c, C-d, M-x). Never text: type text with send and input.',
     }),
   ),
   id: Type.Optional(
@@ -70,7 +70,7 @@ const parameters = Type.Object({
   ),
 });
 
-export interface TerminalDetails {
+interface TerminalDetails {
   action: Action;
   session?: SessionInfo;
   sessions?: Array<SessionInfo>;
@@ -198,6 +198,12 @@ export function registerTerminal(
         case 'keys': {
           const id = required(params.id, 'an id', 'keys');
           const keys = required(params.keys, 'keys', 'keys');
+          const invalid = keys.filter((key) => !isKeyName(key));
+          if (invalid.length > 0) {
+            throw new Error(
+              `terminal: keys takes only tmux key names (a single character or a named key such as Enter, C-c, Up), not ${invalid.map((key) => JSON.stringify(key)).join(', ')}: type text with action "send" and input`,
+            );
+          }
           await manager.sendKeys(id, keys);
           return result(`${id}: pressed ${keys.join(' ')}`, { action: 'keys' });
         }

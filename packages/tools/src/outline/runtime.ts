@@ -10,7 +10,7 @@ export interface Runtimes {
   python: boolean;
 }
 
-export const EXTENSIONS: Readonly<Record<Language, ReadonlyArray<string>>> = {
+const EXTENSIONS: Readonly<Record<Language, ReadonlyArray<string>>> = {
   js: ['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs'],
   python: ['.py'],
 };
@@ -52,11 +52,7 @@ export function languageOf(extension: string): Language | undefined {
   );
 }
 
-export function installScript(
-  tool: string,
-  file: string,
-  source: string,
-): string {
+function installScript(tool: string, file: string, source: string): string {
   const dir = join(getDataDir(), 'extensions', 'tools', tool);
   const path = join(dir, file);
   mkdirSync(dir, { recursive: true });

@@ -32,8 +32,8 @@ const assistantMessageEnd = Type.Object({
   }),
 });
 
-export type ToolStartEvent = Static<typeof toolStart>;
-export type AssistantMessageEndEvent = Static<typeof assistantMessageEnd>;
+type ToolStartEvent = Static<typeof toolStart>;
+type AssistantMessageEndEvent = Static<typeof assistantMessageEnd>;
 export type ChildEvent = ToolStartEvent | AssistantMessageEndEvent;
 
 export function parseChildEvent(line: string): ChildEvent | undefined {

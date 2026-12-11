@@ -26,7 +26,7 @@ export interface TodoOutcome {
   error?: string;
 }
 
-export function counts(todos: ReadonlyArray<TodoItem>): string {
+function counts(todos: ReadonlyArray<TodoItem>): string {
   const done = todos.filter((t) => t.done).length;
   return `todo: ${todos.length - done} open, ${done} done (${todos.length} total)`;
 }

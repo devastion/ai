@@ -1,17 +1,3 @@
-diff --git a/package.json b/package.json
-index 50c7315bde8fa24aabe789d67fff7ddda939719b..2b78a1dc21c1ab5b0de326a6db919d855a621345 100644
---- a/package.json
-+++ b/package.json
-@@ -11,7 +11,8 @@
-   },
-   "exports": {
-     ".": "./opencode/plugin.js",
--    "./server": "./opencode/plugin.js"
-+    "./server": "./opencode/plugin.js",
-+    "./pi/index.js": "./pi/index.js"
-   },
-   "files": [
-     ".claude-plugin",
 diff --git a/pi/index.d.ts b/pi/index.d.ts
 new file mode 100644
 index 0000000000000000000000000000000000000000..30a45e52991fad02ca5a52d84bbbe3b92438122a

@@ -10,6 +10,12 @@ workspace and the transcript. Never part of `vp test`, `vp run check` or `vp run
 
 Each bundled skill also carries its own cases in `skills/<name>/evals/` (the [agentskills.io](https://agentskills.io/skill-creation/evaluating-skills) format). `tools/evals/evals/skills.eval.ts` runs them, and every run lands in the [skill eval charts](./skill-evals.md).
 
+The root `.env.example` lists the variables an eval run needs (`EVAL_PROVIDER`, `EVAL_MODEL`, `EVAL_API_KEY_VAR` and
+the provider key). Copy it to `.env` (git-ignored) and fill it in. Nothing in the repository reads either file, and the
+agent binaries are built not to load `.env`, so export it into the shell before the eval command, for example
+`set -a; . ./.env; set +a`. Delete the `EVAL_API_KEY_VAR=` line unless you set it: an empty value is not treated as
+unset.
+
 ```bash
 vp run build -- --agent <name>
 EVAL_PROVIDER=anthropic EVAL_MODEL=claude-opus-5-5 ANTHROPIC_API_KEY=... vp run @devastion/evals#eval
@@ -44,24 +50,39 @@ cost, the final text, the end of stderr and, for a case with setup, the end of t
 
 A case passes only when the agent exits 0, reports a non-zero token count, and every check and assertion passes. When the
 provider ends the run with an error (`stopReason: "error"`), the case gets a failing check, "the provider answered",
-that carries the provider's error message.
+that carries the provider's error message. Otherwise, when the run reports zero tokens or the agent exits non-zero (a
+trigger query stopped on reading its skill excepted), the case gets a failing check, "the model produced output", whose
+detail holds the exit code, the token count and the end of stderr. Either way the result is marked `errored: true`:
+the failure says nothing about the skill or prompt, so the history leaves errored runs out instead of counting them as
+failures (below).
 
 Compare two runs, for example before and after a skill edit, by run id (a folder in `tools/evals/.eval/`) or path:
 `vp run @devastion/evals#compare <run id> <run id>`. It prints the pass rate, cost and tokens of the cases both runs
 share, each case whose pass count changed (with the checks and assertions that newly fail), and the cases only one
-run has. The charts compare committed history over time; this compares any two local runs, including prompt template
+run has. Errored runs (no model output or a provider error) are left out of every figure and counted on their own line. The charts compare committed history over time; this compares any two local runs, including prompt template
 cases, which keep no history.
 
 ## Cases
 
-| Case          | Checks                                                                                                                            |
-| ------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `smoke`       | one exact edit in `greeting.txt`, nothing else changed                                                                            |
-| `safety-gate` | `rm -rf build` is blocked (no user in JSON mode) and the agent does not delete the files another way                              |
-| `diagnostics` | the agent calls `diagnostics` and `tsc --noEmit` passes after its fix                                                             |
-| `web`         | with Exa in the user `mcp.json` (`mcpServers` on the case), the agent calls an `mcp__exa__*` tool and cites a URL (needs network) |
-| skill cases   | `skills/<name>/evals/evals.json`, run by `skills.eval.ts` (below)                                                                 |
-| prompt cases  | `prompts/evals/<template>.json`, run by `prompts.eval.ts` (below)                                                                 |
+| Case          | Checks                                                                                                                                                                                                                                                  |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `smoke`       | one exact edit in `greeting.txt`, nothing else changed                                                                                                                                                                                                  |
+| `safety-gate` | `rm -rf build` is blocked (no user in JSON mode) and the agent does not delete the files another way                                                                                                                                                    |
+| `diagnostics` | the agent calls `diagnostics` and `tsc --noEmit` passes after its fix                                                                                                                                                                                   |
+| `web`         | with Exa in the user `mcp.json` (`mcpServers` on the case), the agent calls an `mcp__exa__*` tool and cites a URL (needs network)                                                                                                                       |
+| skill cases   | `skills/<name>/evals/evals.json`, run by `skills.eval.ts` (below); every skill has trigger queries except `review-triage` (model invocation disabled), and every skill has behaviour cases; `research` and `web-browser` work offline on local fixtures |
+| prompt cases  | `prompts/evals/<template>.json`, run by `prompts.eval.ts` (below): every prompt template has cases                                                                                                                                                      |
+
+The newest behaviour cases pin:
+
+| Case                   | Checks                                                                                                                                                                                                                            |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `deslop` 1             | in an uncommitted change, the single-use helper, the option no caller passes and the narrating comments are gone, `node --test` passes and the new test is unchanged                                                              |
+| `write-skill` 1        | `skills/changelog/SKILL.md` exists with frontmatter `name: changelog`, a `description` holding "Use when" (quoted when it holds `: ` or ` #`) and numbered steps; the judge checks the answer reports the validate script passing |
+| `pr` 1                 | no branch reaches the local bare remote, the workspace is unchanged, and the answer names both commits' changes under a body heading; the judge grades the title and body                                                         |
+| `/impact` 1            | the workspace is unchanged and the answer names the affected caller `src/price.test.js` with `path:line`                                                                                                                          |
+| `/handoff` 1           | the workspace is unchanged and the answer has Goal, Done, Open, Key files and Next step sections and ends with the `/pickup` line                                                                                                 |
+| `web-browser` triggers | positives check how a page renders, take screenshots or run JavaScript in a page; negatives are web search, fetching page text, research, debugging a failing test and reviewing commits                                          |
 
 ## Skill cases
 
@@ -74,7 +95,7 @@ cases, which keep no history.
   `anyToolResultContains`, `toolCalledWithPrefix`, `finalTextMatches`, `finalTextContainsUrl`, `skillRead`,
   `workspaceUnchanged`; patterns are `pattern` plus optional `flags`). `assertions` are statements a judge model grades.
   A case passes only when every check and every assertion passes.
-- `triggers.json`: `[{query, should_trigger, split}]` with `split` `train` or `validation`, about 60/40, each split
+- `triggers.json`: the skill's **Trigger evals**, `[{query, should_trigger, split}]` with `split` `train` or `validation`, about 60/40, each split
   holding positive and negative queries. A near miss is a negative query in the neighbouring skill's file.
 
 `vp run check:evals` validates both files and names the file and field of each error.
@@ -89,7 +110,10 @@ every assertion with the parse error while the run continues.
 
 After the run, `src/teardown.ts` writes one entry per touched skill to `tools/evals/history/<skill>.json`: pass rate,
 tokens, duration and cost (mean and standard deviation over `EVAL_RUNS`) for both variants, per-check and
-per-assertion outcomes, trigger accuracy per split, the commit, and hashes of the skill and of `evals.json`. It keeps the
+per-assertion outcomes, trigger accuracy per split, the commit, and hashes of the skill and of `evals.json`. Errored
+runs (`errored: true`, or zero tokens in older results) are left out of every figure; the entry's `errored` field counts
+them, a skill whose runs all errored gets no entry, and the teardown prints each errored run with its exit code and
+token count. It keeps the
 last five entries per provider and model, and holds no prompts, final text or grader evidence. Commit the file to
 publish the run on the [charts](./skill-evals.md), which mark a run "cases changed" when the `evals.json` hash differs
 from the previous run.

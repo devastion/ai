@@ -23,7 +23,7 @@ import todo from '@devastion/todo';
 import tools from '@devastion/tools';
 import vim from '@devastion/vim';
 import piFff from '@ff-labs/pi-fff/src/index.ts';
-import contextMode from 'context-mode/pi/index.js';
+import contextMode from './node_modules/context-mode/pi/index.js';
 import piWebAccess from 'pi-web-access/dist/index.js';
 
 const plugins: Array<InlineExtension> = [

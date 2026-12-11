@@ -29,6 +29,6 @@ description: Create or edit instructions for agents, such as skills, prompt temp
 7. Run `bash <this skill's directory>/scripts/validate.sh <skill directory or template file>...`. It checks the
    frontmatter (name, length, YAML quoting) and relative links. Fix every error, then confirm a realistic request
    would select the result over its neighbours.
-8. Add `evals/` beside `SKILL.md`: `evals.json` with cases that carry deterministic `checks` and model-graded
-   `assertions`, and `triggers.json` with queries that should and should not load the skill, split into `train` and
-   `validation`. `vp run check:evals` validates both.
+8. If the repository keeps evals for its skills (an `evals/` folder beside other skills' `SKILL.md`, or a task that
+   checks them), add cases in that format: realistic requests that should and should not select the skill, and a
+   behaviour case with a deterministic check. Run the repository's check for them.

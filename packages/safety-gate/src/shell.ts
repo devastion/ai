@@ -1,6 +1,7 @@
-export interface Redirect {
+interface Redirect {
   access: 'read' | 'write';
   target: string;
+  pattern?: string;
 }
 
 export interface SimpleCommand {
@@ -9,13 +10,14 @@ export interface SimpleCommand {
   redirects: Array<Redirect>;
   pipedFrom?: SimpleCommand;
   heredocs: Array<string>;
+  globs: Map<string, string>;
   tooDeep?: boolean;
 }
 
 const MAX_DEPTH = 8;
 
 type Token =
-  | { kind: 'word'; value: string }
+  | { kind: 'word'; value: string; pattern?: string }
   | { kind: 'op'; value: string }
   | { kind: 'heredoc'; body: string };
 
@@ -128,14 +130,22 @@ function tokenize(src: string, nested: Array<string>): Array<Token> {
   const heredocs: Array<{ delimiter: string; strip: boolean; at: number }> = [];
   let expectDelimiter: boolean | undefined;
   let word = '';
+  let pattern = '';
+  let globbed = false;
   let inWord = false;
   let i = 0;
+
+  const quoted = (text: string): void => {
+    word += text;
+    pattern += text.replaceAll(/[*?[\\]/g, String.raw`\$&`);
+    inWord = true;
+  };
 
   const flush = (): void => {
     if (!inWord) {
       return;
     }
-    tokens.push({ kind: 'word', value: word });
+    tokens.push({ kind: 'word', value: word, ...(globbed && { pattern }) });
     if (expectDelimiter !== undefined) {
       heredocs.push({
         delimiter: word,
@@ -145,6 +155,8 @@ function tokenize(src: string, nested: Array<string>): Array<Token> {
       expectDelimiter = undefined;
     }
     word = '';
+    pattern = '';
+    globbed = false;
     inWord = false;
   };
 
@@ -173,8 +185,7 @@ function tokenize(src: string, nested: Array<string>): Array<Token> {
     const c = src[i] ?? '';
     if (c === '\\') {
       if (src[i + 1] !== '\n') {
-        word += src[i + 1] ?? '';
-        inWord = true;
+        quoted(src[i + 1] ?? '');
       }
       i += 2;
       continue;
@@ -182,16 +193,14 @@ function tokenize(src: string, nested: Array<string>): Array<Token> {
     if (c === "'") {
       const end = src.indexOf("'", i + 1);
       const stop = end === -1 ? src.length : end;
-      word += src.slice(i + 1, stop);
-      inWord = true;
+      quoted(src.slice(i + 1, stop));
       i = stop + 1;
       continue;
     }
     if (c === '"') {
       const end = closeDouble(src, i + 1);
       const body = src.slice(i + 1, src[end - 1] === '"' ? end - 1 : end);
-      word += readDoubleQuoted(body, nested);
-      inWord = true;
+      quoted(readDoubleQuoted(body, nested));
       i = end;
       continue;
     }
@@ -201,24 +210,21 @@ function tokenize(src: string, nested: Array<string>): Array<Token> {
       if (!arithmetic) {
         nested.push(src.slice(i + 2, end - 1));
       }
-      word += arithmetic ? '$((…))' : '$(…)';
-      inWord = true;
+      quoted(arithmetic ? '$((…))' : '$(…)');
       i = end;
       continue;
     }
     if (c === '`') {
       const end = closeBacktick(src, i + 1);
       nested.push(src.slice(i + 1, src[end - 1] === '`' ? end - 1 : end));
-      word += '$(…)';
-      inWord = true;
+      quoted('$(…)');
       i = end;
       continue;
     }
     if ((c === '<' || c === '>') && src[i + 1] === '(' && !inWord) {
       const end = closeParen(src, i + 2);
       nested.push(src.slice(i + 2, end - 1));
-      word += `${c}(…)`;
-      inWord = true;
+      quoted(`${c}(…)`);
       i = end;
       continue;
     }
@@ -243,6 +249,7 @@ function tokenize(src: string, nested: Array<string>): Array<Token> {
     if (op !== undefined) {
       if (REDIRECTS.has(op) && inWord && /^\d+$/.test(word)) {
         word = '';
+        pattern = '';
         inWord = false;
       } else {
         flush();
@@ -255,6 +262,8 @@ function tokenize(src: string, nested: Array<string>): Array<Token> {
       continue;
     }
     word += c;
+    pattern += c;
+    globbed ||= '*?['.includes(c);
     inWord = true;
     i += 1;
   }
@@ -312,14 +321,39 @@ const KEYWORDS = new Set([
   '!',
 ]);
 
-function build(tokens: Array<Token>): Array<SimpleCommand> {
-  const commands: Array<SimpleCommand> = [];
-  let current: SimpleCommand = {
+const DECLARE = new Set(['export', 'declare', 'local', 'readonly', 'typeset']);
+
+type Vars = Map<string, string>;
+
+function substitute(text: string, vars: ReadonlyMap<string, string>): string {
+  return text.replaceAll(
+    /\$(?:\{([A-Za-z_]\w*)\}|([A-Za-z_]\w*))/g,
+    (whole, braced?: string, bare?: string) =>
+      vars.get(braced ?? bare ?? '') ?? whole,
+  );
+}
+
+function assign(assignments: ReadonlyArray<string>, vars: Vars): void {
+  for (const assignment of assignments) {
+    const [, name = '', append, value = ''] =
+      /^([A-Za-z_]\w*)(\+?)=(.*)$/s.exec(assignment) ?? [];
+    vars.set(name, `${append ? (vars.get(name) ?? '') : ''}${value}`);
+  }
+}
+
+function emptyCommand(): SimpleCommand {
+  return {
     argv: [],
     assignments: [],
     redirects: [],
     heredocs: [],
+    globs: new Map(),
   };
+}
+
+function build(tokens: Array<Token>, vars: Vars): Array<SimpleCommand> {
+  const commands: Array<SimpleCommand> = [];
+  let current = emptyCommand();
   let pipedFrom: SimpleCommand | undefined;
   const end = (pipe: boolean): void => {
     const done =
@@ -332,8 +366,16 @@ function build(tokens: Array<Token>): Array<SimpleCommand> {
       }
       commands.push(current);
     }
+    if (current.argv.length === 0) {
+      assign(current.assignments, vars);
+    } else if (DECLARE.has(current.argv[0] ?? '')) {
+      assign(
+        current.argv.slice(1).filter((arg) => ASSIGNMENT.test(arg)),
+        vars,
+      );
+    }
     pipedFrom = pipe && done ? current : undefined;
-    current = { argv: [], assignments: [], redirects: [], heredocs: [] };
+    current = emptyCommand();
   };
   for (let i = 0; i < tokens.length; i += 1) {
     const token = tokens[i];
@@ -352,10 +394,14 @@ function build(tokens: Array<Token>): Array<SimpleCommand> {
       ) {
         continue;
       }
-      if (current.argv.length === 0 && ASSIGNMENT.test(token.value)) {
-        current.assignments.push(token.value);
+      const value = substitute(token.value, vars);
+      if (current.argv.length === 0 && ASSIGNMENT.test(value)) {
+        current.assignments.push(value);
       } else {
-        current.argv.push(token.value);
+        current.argv.push(value);
+        if (token.pattern !== undefined) {
+          current.globs.set(value, substitute(token.pattern, vars));
+        }
       }
       continue;
     }
@@ -381,7 +427,10 @@ function build(tokens: Array<Token>): Array<SimpleCommand> {
     }
     current.redirects.push({
       access: op === '<' || op === '<&' ? 'read' : 'write',
-      target: next.value,
+      target: substitute(next.value, vars),
+      ...(next.pattern !== undefined && {
+        pattern: substitute(next.pattern, vars),
+      }),
     });
   }
   end(false);
@@ -439,6 +488,51 @@ const TMUX_SHELL_COMMANDS = new Map<string, ReadonlySet<string>>([
   ['respawnp', new Set(['-t', '-c', '-e'])],
   ['run-shell', new Set(['-t', '-c', '-d'])],
   ['run', new Set(['-t', '-c', '-d'])],
+]);
+
+const SSH_WITH_VALUE = new Set([
+  '-B',
+  '-b',
+  '-c',
+  '-D',
+  '-E',
+  '-e',
+  '-F',
+  '-I',
+  '-i',
+  '-J',
+  '-L',
+  '-l',
+  '-m',
+  '-O',
+  '-o',
+  '-p',
+  '-Q',
+  '-R',
+  '-S',
+  '-W',
+  '-w',
+]);
+
+const DOCKER_GLOBAL_WITH_VALUE = new Set([
+  '-H',
+  '--host',
+  '-c',
+  '--context',
+  '--config',
+  '-l',
+  '--log-level',
+]);
+
+const DOCKER_EXEC_WITH_VALUE = new Set([
+  '-e',
+  '--env',
+  '--env-file',
+  '-u',
+  '--user',
+  '-w',
+  '--workdir',
+  '--detach-keys',
 ]);
 
 interface Inner {
@@ -522,6 +616,29 @@ function inner(cmd: SimpleCommand): Inner | undefined {
       };
     case 'eval':
       return { scripts: [args.join(' ')] };
+    case 'ssh': {
+      const remote = skipOptions(args, SSH_WITH_VALUE).slice(1);
+      return remote.length > 0 ? { scripts: [remote.join(' ')] } : undefined;
+    }
+    case 'docker':
+    case 'podman': {
+      const rest = skipOptions(args, DOCKER_GLOBAL_WITH_VALUE);
+      const at = rest[0] === 'container' ? 1 : 0;
+      return rest[at] === 'exec'
+        ? {
+            argv: skipOptions(rest.slice(at + 1), DOCKER_EXEC_WITH_VALUE).slice(
+              1,
+            ),
+          }
+        : undefined;
+    }
+    case 'kubectl': {
+      const exec = args.indexOf('exec');
+      const separator = args.indexOf('--', exec);
+      return exec !== -1 && separator !== -1
+        ? { argv: args.slice(separator + 1) }
+        : undefined;
+    }
     case 'tmux': {
       const [subcommand, ...subArgs] = skipOptions(
         args,
@@ -586,6 +703,7 @@ function expand(
   cmd: SimpleCommand,
   depth: number,
   out: Array<SimpleCommand>,
+  vars: Vars,
 ): void {
   out.push(cmd);
   const next = inner(cmd);
@@ -603,14 +721,16 @@ function expand(
         assignments: [],
         redirects: [],
         heredocs: cmd.heredocs,
+        globs: cmd.globs,
         ...(cmd.pipedFrom && { pipedFrom: cmd.pipedFrom }),
       },
       depth + 1,
       out,
+      vars,
     );
   }
   for (const script of next.scripts ?? []) {
-    analyze(script, depth + 1, out);
+    analyze(script, depth + 1, out, new Map(vars));
   }
 }
 
@@ -618,15 +738,16 @@ export function analyze(
   script: string,
   depth = 0,
   out: Array<SimpleCommand> = [],
+  vars: Vars = new Map(),
 ): Array<SimpleCommand> {
   const nested: Array<string> = [];
-  const commands = build(tokenize(script, nested));
+  const commands = build(tokenize(script, nested), vars);
   for (const cmd of commands) {
-    expand(cmd, depth, out);
+    expand(cmd, depth, out, vars);
   }
   for (const sub of nested) {
     if (depth < MAX_DEPTH) {
-      analyze(sub, depth + 1, out);
+      analyze(sub, depth + 1, out, new Map(vars));
     } else {
       for (const cmd of commands) {
         cmd.tooDeep = true;

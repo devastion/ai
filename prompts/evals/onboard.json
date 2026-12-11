@@ -1,0 +1,35 @@
+{
+  "template": "onboard",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "/onboard",
+      "expected_output": "A map of the project: a small Node.js ES module shop with node:test tests, the src/ layout, src/server.js as the entry point, npm test as the test command, its conventions and the files to read first; no file changes.",
+      "fixture": "project",
+      "git": true,
+      "checks": [
+        {
+          "type": "workspaceUnchanged"
+        },
+        {
+          "type": "finalTextMatches",
+          "pattern": "npm test|node --test"
+        },
+        {
+          "type": "finalTextMatches",
+          "pattern": "src/server\\.js"
+        },
+        {
+          "type": "finalTextMatches",
+          "pattern": "entry point[\\s\\S]*(?:where to start|start with|read first)",
+          "flags": "i"
+        }
+      ],
+      "assertions": [
+        "The final answer says the project is a small Node.js project using ES modules (type: module) with tests on node:test.",
+        "The final answer names src/server.js as an entry point that starts an HTTP server on port 3000.",
+        "The final answer ends with specific files to read first for a typical change."
+      ]
+    }
+  ]
+}

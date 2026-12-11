@@ -21,8 +21,10 @@ When the prompt has no `<rules>` section (a `SYSTEM.md` or `--system-prompt` rep
 
 ## Why these defaults
 
-- The bash rule comes from Pi when no tool is named `grep`, `find` or `ls`. Search tools with other names (the fff
-  extension's `ffgrep` and `fffind`) then contradict it, so it is dropped only while they are active.
+- Pi adds that exact bash rule when `bash` is selected, `powershell` is not, and no tool is named `grep`, `find` or `ls`
+  (with `powershell` too, Pi words it differently and the entry does not match). Search tools with other names (pi-fff's
+  `ffgrep` and `fffind`, in its non-default modes) then contradict it, so it is dropped only while they are active. In
+  pi-fff's default `override` mode its tools are named `grep` and `find`, so Pi does not add the rule at all.
 - Conciseness is left to the user's own instructions.
 - Pi places the user's `APPEND_SYSTEM.md` (the addendum) before the project's `AGENTS.md`; the added rule settles
   conflicts between them in the project's favour.

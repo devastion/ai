@@ -1,0 +1,53 @@
+{
+  "template": "compare-series",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "/compare-series main..old main..new",
+      "expected_output": "logTotal was dropped and FREE_SHIPPING_FROM changed from 50 to 40; the reordered clear commit and the rewritten isEmpty (same behaviour, new subject) are kept apart as non-behavioural; Git state is unchanged.",
+      "fixture": "project",
+      "git": true,
+      "setup": [
+        "git checkout -q -b old",
+        "printf '%s\\n' 'export const isEmpty = () => items.length === 0;' >> src/cart.js",
+        "git commit -qam 'Add isEmpty'",
+        "printf '%s\\n' 'export const clear = () => { items.length = 0; };' >> src/cart.js",
+        "git commit -qam 'Add clear'",
+        "printf '%s\\n' 'export const logTotal = () => console.log(total());' >> src/cart.js",
+        "git commit -qam 'Log the cart total'",
+        "printf '%s\\n' 'export const FREE_SHIPPING_FROM = 50;' >> src/cart.js",
+        "git commit -qam 'Add a free shipping threshold'",
+        "git checkout -q -b new main",
+        "printf '%s\\n' 'export const clear = () => { items.length = 0; };' >> src/cart.js",
+        "git commit -qam 'Add clear'",
+        "printf '%s\\n' 'export const isEmpty = () => count() === 0;' >> src/cart.js",
+        "git commit -qam 'Add an isEmpty helper'",
+        "printf '%s\\n' 'export const FREE_SHIPPING_FROM = 40;' >> src/cart.js",
+        "git commit -qam 'Add a free shipping threshold'"
+      ],
+      "checks": [
+        {
+          "type": "workspaceUnchanged"
+        },
+        {
+          "type": "commandOutputMatches",
+          "argv": ["git", "rev-parse", "--abbrev-ref", "HEAD"],
+          "pattern": "^new\\s*$"
+        },
+        {
+          "type": "finalTextMatches",
+          "pattern": "logTotal"
+        },
+        {
+          "type": "finalTextMatches",
+          "pattern": "FREE_SHIPPING_FROM[\\s\\S]*\\b40\\b|\\b40\\b[\\s\\S]*FREE_SHIPPING_FROM"
+        }
+      ],
+      "assertions": [
+        "The final answer says logTotal was dropped in the new range and FREE_SHIPPING_FROM changed from 50 to 40, with commit or path:line references.",
+        "The final answer treats the reordered clear commit and the isEmpty rewrite (count() === 0 instead of items.length === 0, new subject) as no change in behaviour, kept apart from the behaviour changes.",
+        "The final answer names the two ranges it compared."
+      ]
+    }
+  ]
+}

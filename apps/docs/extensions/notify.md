@@ -23,14 +23,20 @@ Compiled into the agents that list `notify` in `apps/agents/agent.config.ts`.
 ## Event `user:blocked`
 
 A public contract between extensions that wait for the user and this one. The [UI kit](../development/ui)'s dialogs
-emit `user:blocked` (`USER_WAIT_EVENT`) on `pi.events` with the payload `{ source: string, summary: string }` when they
-start waiting for the user, in a session with a UI:
+emit `user:blocked` (`USER_WAIT_EVENT`) on `pi.events` with the payload `{ source: string, summary: string }` each time
+they start waiting for the user. The dialogs do not check for a UI themselves; each caller opens a dialog only when
+`ctx.hasUI` is true:
 
-| `source`      | Emitted by                   | `summary`                        | Notification body           |
-| ------------- | ---------------------------- | -------------------------------- | --------------------------- |
-| `safety-gate` | `@devastion/safety-gate` ask | `<tool>: <reasons of the rules>` | `needs approval: <summary>` |
-| `question`    | `@devastion/question`        | the prompt, or `<n> questions`   | `question: <summary>`       |
-| `plan-mode`   | `@devastion/plan-mode`       | the plan menu or editor title    | `<summary>`                 |
+| `source`      | Emitted by                   | `summary`                                                                            | Notification body           |
+| ------------- | ---------------------------- | ------------------------------------------------------------------------------------ | --------------------------- |
+| `safety-gate` | `@devastion/safety-gate` ask | `<tool>: <reasons of the rules>`                                                     | `needs approval: <summary>` |
+| `question`    | `@devastion/question`        | the prompt, or `<n> questions`                                                       | `question: <summary>`       |
+| `plan-mode`   | `@devastion/plan-mode`       | the plan menu or editor title                                                        | `<summary>`                 |
+| `answer`      | `@devastion/answer`          | the dialog title                                                                     | `<summary>`                 |
+| `checkpoint`  | `@devastion/checkpoint`      | the restore dialog title                                                             | `<summary>`                 |
+| `goal`        | `@devastion/goal`            | the current goal's objective                                                         | `<summary>`                 |
+| `review`      | `@devastion/review`          | the title of each review dialog                                                      | `<summary>`                 |
+| `tools`       | `@devastion/tools`           | `run <setup command>` or `remove worktree <slug>` (worktree), the dialog title (lsp) | `<summary>`                 |
 
 `notify` imports neither package, only the event name from the UI kit. With `notify` off, the event has no listener. Other sources show their `summary` as is.
 

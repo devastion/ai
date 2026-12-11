@@ -67,7 +67,7 @@ export const schema = Type.Object(
         checkers: Type.Array(checkerName, {
           default: [],
           description:
-            'The checkers to run. Empty: every checker whose project files are present (tsc: tsconfig.json; oxlint: .oxlintrc.json or an oxlint binary in node_modules/.bin; eslint: eslint.config.*; ruff, pyright, ty: their config file or a [tool.<name>] table in pyproject.toml; shellcheck: a .shellcheckrc or shellcheck on PATH).',
+            'The checkers to run. Empty: every checker whose project files are present (tsc: tsconfig.json; oxlint: .oxlintrc.json or an oxlint binary in node_modules/.bin; eslint: eslint.config.*; ruff, pyright, ty: their config file or a [tool.<name>] table in pyproject.toml; shellcheck: a .shellcheckrc or shellcheck on PATH). Ignored in a project file.',
         }),
         commands: Type.Object(
           {
@@ -120,7 +120,7 @@ export const schema = Type.Object(
           {
             default: 'auto',
             description:
-              'The test runner. auto: the first detected of vp (vite-plus in package.json: "vp test"), vitest (vitest in package.json, a vitest config or node_modules/.bin/vitest), pytest (pytest.ini, conftest.py, or a pytest table in pyproject.toml, tox.ini or setup.cfg; run through "uv run" when uv.lock exists).',
+              'The test runner. auto: the first detected of vp (vite-plus in package.json: "vp test"), vitest (vitest in package.json, a vitest config or node_modules/.bin/vitest), pytest (pytest.ini, conftest.py, or a pytest table in pyproject.toml, tox.ini or setup.cfg; run through "uv run" when uv.lock exists). Ignored in a project file.',
           },
         ),
         commands: Type.Object(
@@ -198,7 +198,7 @@ export const schema = Type.Object(
         enabled: Type.Boolean({
           default: true,
           description:
-            'Whether the outline tool is offered to the model (takes effect on /reload). It is offered only when the project has a runtime for it: node with typescript in node_modules (TS/JS), or uv with a pyproject.toml (Python).',
+            'Whether the outline tool is offered to the model (takes effect on /reload). It is offered only when the project has a runtime for it: node with typescript in node_modules (TS/JS), or uv with a pyproject.toml or uv.lock (Python).',
         }),
         maxItems: Type.Integer({
           minimum: 1,
@@ -252,7 +252,7 @@ export const schema = Type.Object(
         enabled: Type.Boolean({
           default: true,
           description:
-            'Whether settle checks run: before the agent settles, the diagnostics checkers run on the files write/edit changed since the last prompt, and their errors go back to the model (takes effect on /reload). Uses the checkers, commands and timeout under "diagnostics", also when the diagnostics tool is disabled.',
+            'Whether settle checks run: before the agent settles, the diagnostics checkers run on the files write/edit changed since the last prompt, and their errors go back to the model (takes effect on /reload). Uses the checkers, commands and timeout under "diagnostics", also when the diagnostics tool is disabled. Skipped in a project that is not trusted.',
         }),
         maxAttempts: Type.Integer({
           minimum: 1,
@@ -263,7 +263,7 @@ export const schema = Type.Object(
         tests: Type.Boolean({
           default: false,
           description:
-            'Whether a settle check also runs the tests related to those files with the run_tests runner and options (vitest and vp test; pytest has no related-test selection, so it is skipped).',
+            'Whether a settle check also runs the tests related to those files with the run_tests runner and options (vitest and vp test; pytest has no related-test selection, so it is skipped). A project file can only turn it off.',
         }),
       },
       {
@@ -278,7 +278,7 @@ export const schema = Type.Object(
         enabled: Type.Boolean({
           default: true,
           description:
-            'Whether language servers are used: the lsp_* tools and /lsp are registered, and the diagnostics tool and settle checks add their diagnostics (takes effect on /reload). Servers start on first use, project-local binaries included, outside the safety gate.',
+            'Whether language servers are used: the lsp_* tools and /lsp are registered, and the diagnostics tool and settle checks add their diagnostics (takes effect on /reload). Servers start on first use, outside the safety gate; project-local binaries only in a trusted project.',
         }),
         idleTimeoutSeconds: Type.Integer({
           minimum: 0,
@@ -300,7 +300,7 @@ export const schema = Type.Object(
           {
             default: 'auto',
             description:
-              'The Python language server. auto: the first found of pylsp, basedpyright, pyright, each in a project .venv or node_modules/.bin first, then on PATH.',
+              'The Python language server. auto: the first found of pylsp, basedpyright, pyright, each in a project .venv or node_modules/.bin first (trusted projects only), then on PATH.',
           },
         ),
         envAllowlist: Type.Array(Type.String({ minLength: 1 }), {

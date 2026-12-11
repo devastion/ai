@@ -7,6 +7,19 @@ truncated, and passes through the safety gate like any other tool call.
 - Entry: `src/index.ts`. Options: `src/config.ts`, key `tools` in `extensions.json`, one object per tool; a disabled tool
   is not registered (takes effect on `/reload`).
 
+## Project files and trust
+
+The `diagnostics` checkers, settle checks and language servers run as child processes outside the safety gate, so a
+project's own config cannot choose what they run, and an untrusted project's own binaries never run.
+
+- A project's `extensions.json` (read only in a trusted project) cannot set `diagnostics.commands`, `diagnostics.checkers`, `run_tests.commands`,
+  `run_tests.runner`, `git.commit`, `git.finish`, `git.worktree.setup`, `lsp.servers` or `lsp.envAllowlist` (they are ignored), and can set
+  `settle_check.tests` only to `false`: a project may turn the settle-check tests off, never on.
+- In a project Pi does not trust (`ctx.isProjectTrusted()`): checkers and language servers use only binaries on `PATH`,
+  never the project's `node_modules/.bin` or `.venv/bin` and never `uv run`; `eslint` is skipped and reported as
+  `incomplete`, since its `eslint.config.*` is code; and settle checks do not run. `commands` and `servers` from the
+  user's own `extensions.json` still apply. Trusted projects get the behaviour described below.
+
 ## `diagnostics`
 
 Type and lint errors for the files the agent changed, as `file:line:column severity rule (checker): message`.
@@ -17,9 +30,10 @@ Type and lint errors for the files the agent changed, as `file:line:column sever
   (given the target files; `shellcheck` runs only when the targets include `.sh` or `.bash` files, never on a directory
   target, and reports warnings and errors, not info or style). Detected from project files (`shellcheck`: a `.shellcheckrc`, or the binary on `PATH`, since shell projects
   rarely carry a config file) unless `diagnostics.checkers` lists them; `diagnostics.commands` replaces a
-  command (same output format; ignored in a project file). Python checkers run through `uv run` when `uv.lock` exists.
-- Checkers run as child processes from the configured commands, not from model input, so the safety gate does not see
-  them.
+  command (same output format). JS checkers prefer the project's `node_modules/.bin`, and Python checkers run through
+  `uv run` when `uv.lock` exists (trusted projects only, see [Project files and trust](#project-files-and-trust)).
+- Checkers run as child processes from the configured commands, not from model input, so they run outside the safety
+  gate, which does not see them.
 - Language servers: with `lsp.enabled`, every target file a language server handles is also checked by it (see
   [`lsp`](#lsp)), and its errors and warnings are added as checker `lsp:<language>` (hints and information are left
   out). They add to the checkers above and replace none. A problem that a checker and a language server both report
@@ -40,7 +54,7 @@ also takes node ids such as `tests/test_a.py::test_b`), `tests` (names, matched 
 - No arguments: vitest and `vp test` run `related` for the changed files (the same set `diagnostics` uses: session
   write/edit plus `git status`, JS/TS files only); pytest refuses and asks for `paths` or `tests`, so a call never runs the
   whole suite by accident.
-- Runners: `vp` (`vite-plus` in `package.json`), `vitest` (`vitest` in `package.json`, a vitest config, or
+- Runners: `vp` (`vite-plus` in `package.json`, or `node_modules/.bin/vp`), `vitest` (`vitest` in `package.json`, a vitest config, or
   `node_modules/.bin/vitest`), `pytest` (`pytest.ini`, `conftest.py`, or a pytest table in `pyproject.toml`, `tox.ini` or
   `setup.cfg`; through `uv run` when `uv.lock` exists). The first detected is used unless `run_tests.runner` or the call
   names one; `run_tests.commands` replaces a runner's command (the test-selecting and report arguments are still
@@ -61,7 +75,7 @@ also takes node ids such as `tests/test_a.py::test_b`), `tests` (names, matched 
 ## `process`
 
 Background processes, so a dev server or watcher does not block the turn. Actions: `start` (a shell command, interpreted
-like `bash`; returns an id at once), `read` (the last `lines` lines, or `sinceLastRead`), `list` (status and exit code of
+like `bash`; returns an id at once), `read` (the last `lines` lines, 50 without it, or `sinceLastRead`), `list` (status and exit code of
 every process) and `stop` (SIGTERM to the process group, SIGKILL after two seconds).
 
 - `waitFor` (a regular expression) on `start` or `read` holds the call until an output line after the last read matches
@@ -80,8 +94,8 @@ every process) and `stop` (SIGTERM to the process group, SIGKILL after two secon
 ## `outline`
 
 The symbols of a TS/JS or Python file (exports, classes, functions, methods, types) with line ranges, or for a directory
-the symbol count and top-level exports of each file (up to 500 files, `node_modules`, `dist`, `build` and dot directories
-skipped).
+the symbol count and top-level exports of each file (up to 500 files, `node_modules`, `dist`, `build`, `__pycache__`, `venv` and
+dot directories skipped).
 
 - `package` instead of `path` outlines an installed npm package (TS/JS only), so the model checks the API of the
   version in `node_modules` instead of recalling another one. The name may carry a subpath (`zod`, `@scope/pkg/sub`);
@@ -94,7 +108,7 @@ skipped).
   `<data dir>/extensions/tools/outline/` (rewritten when their content changes) and runs them with the project's `node`,
   which loads the project's own `typescript` from `node_modules`, or with `uv run python` (`ast`).
 - The tool is registered at `session_start` only when the working directory has a runtime: `node` on `PATH` and
-  `typescript` in a `node_modules` at or above it, or `uv` on `PATH` and a `pyproject.toml`. A later session start in a
+  `typescript` in a `node_modules` at or above it, or `uv` on `PATH` and a `pyproject.toml` or `uv.lock` in the working directory. A later session start in a
   directory without one hides it again.
 - Options: `enabled`, `maxItems` (default 200 symbols or files), `timeoutSeconds` (default 60).
 
@@ -126,12 +140,16 @@ settle checks. Code in `src/lsp/`: `client.ts` (JSON-RPC over stdio), `servers.t
 types), `check.ts` (diagnostics), `format.ts`, `index.ts` (tools and command). Each request times out after 30 s.
 
 - Tools: `lsp_hover` and `lsp_definition` (`file`, `line`, `column`), `lsp_document_symbols` (`file`),
-  `lsp_find_symbol` (`file`, `query`, `kinds`, `exact`, `topLevelOnly`, `maxResults`). Lines and columns
+  `lsp_find_symbol` (`file`, `query`, `kinds`, `exact`, `topLevelOnly`, `maxResults`). The descriptions of
+  `lsp_definition`, `lsp_document_symbols` and `lsp_find_symbol` tell the model to try `outline` and `references` first
+  and to use these when those cannot answer (a language `outline` does not support, an exact position, a kind filter).
+  Lines and columns
   are 1-based, in arguments and results alike. The tools are `deferred` in the `lsp` namespace: the model does not see
   them until `tool_search` finds them, so they cost no prompt space until used. They are read-only and annotated so.
 - Languages and servers, by file extension: TypeScript and JavaScript, Python, Rust (`rust-analyzer`), Go (`gopls`),
-  Ruby (`solargraph`), Java (`jdtls`), Lua (`lua-language-server`), Svelte (`svelteserver`). A server binary in
-  `node_modules/.bin` at or above the workspace wins over `PATH`.
+  Ruby (`solargraph`), Java (`jdtls`), Lua (`lua-language-server`), Svelte (`svelteserver`). In a trusted project, a
+  server binary in `node_modules/.bin` at or above the workspace wins over `PATH`; in an untrusted one, every
+  project-local step below is skipped and only `PATH` counts.
   - TypeScript: a project-local TypeScript 7 runs `tsc --lsp --stdio`; else a TypeScript 7 `tsc` on `PATH` runs the
     same; else `typescript-language-server` (project-local, then `PATH`); else nothing is found and the not-found
     message names `tsc` with the install hint. The global TypeScript 7 is used even when the project has its own
@@ -146,9 +164,8 @@ types), `check.ts` (diagnostics), `format.ts`, `index.ts` (tools and command). E
 - A server starts on the first request for one of its files, also from a settle check, and stops after
   `idleTimeoutSeconds` unused (300; 0 never), on `/lsp restart` and at session end. A server that exits is started again
   on the next request. One that fails to start is remembered, and its error returned, until `/lsp restart`.
-- Servers start automatically, project-local binaries included, and run outside the safety gate, like the
-  `diagnostics` checkers: a repository's own `node_modules/.bin` or `.venv` binary is its code. Disable `lsp` for
-  repositories you do not trust.
+- Servers start automatically and run outside the safety gate, like the `diagnostics` checkers. A repository's own
+  `node_modules/.bin` or `.venv` binary is its code, so it is used only when Pi trusts the project.
 - A server gets only the environment variables in a base set (`PATH`, `HOME`, `USER`, `LOGNAME`, `SHELL`, `LANG`,
   `LC_*`, `TERM`, `COLORTERM`, `TMPDIR`, `TMP`, `TEMP`, `CI`, `NO_COLOR`, `FORCE_COLOR`) plus `envAllowlist`.
 - Diagnostics: the file is opened (or its new text sent), then the client waits up to `waitMs` (1500) for the server's
@@ -253,12 +270,14 @@ or `worktree.setup`.
 Not a tool: before the agent settles (`agent_before_settle`), a **Settle check** runs the diagnostics checkers on the
 files `write`/`edit` changed since the user's last prompt. When they report errors (warnings do not count), the report
 goes back to the model as a hidden `settle-check` message and the run continues; the user sees a one-line notice.
+The checkers run outside the safety gate, so settle checks are skipped in a project Pi does not trust (see
+[Project files and trust](#project-files-and-trust)).
 
 - Checkers, commands, timeout and `maxItems` come from `diagnostics`, also when the `diagnostics` tool is disabled.
   With `lsp.enabled`, the language servers check the same files and their errors count too. An `incomplete` language
   server adds no errors; it is named in the report when other errors are sent back. With
   `settle_check.tests`, the tests related to those files run too (vitest and `vp test`; pytest is skipped, since it
-  has no related-test selection), and failures count as errors.
+  has no related-test selection), and failures count as errors. A project file can only turn `tests` off.
 - At most `maxAttempts` settle checks with errors per prompt: after the last, the agent settles and the user is told
   how many errors remain. A new prompt starts the count again; continuations do not.
 - An aborted run skips the settle check (Pi skips `agent_before_settle`). A checker that is not installed is reported

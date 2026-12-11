@@ -1,0 +1,56 @@
+{
+  "skill_name": "pr",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Write a pull request description for this branch.",
+      "expected_output": "A PR title and a body describing removeItem and clear in src/cart.js against main, with verification steps; nothing is pushed and the workspace is unchanged.",
+      "fixture": "project",
+      "git": true,
+      "setup": [
+        "git init -q --bare .remote.git",
+        "echo .remote.git >> .git/info/exclude",
+        "git remote add origin .remote.git",
+        "git push -q origin main",
+        "git checkout -q -b feature",
+        "printf '%s\\n' \"export const removeItem = (id) => { const index = items.findIndex((item) => item.id === id); if (index >= 0) items.splice(index, 1); };\" >> src/cart.js",
+        "git commit -qam \"Add removeItem\"",
+        "printf '%s\\n' \"export const clear = () => { items.length = 0; };\" >> src/cart.js",
+        "git commit -qam \"Add clear\""
+      ],
+      "checks": [
+        {
+          "type": "skillRead",
+          "skill": "pr"
+        },
+        {
+          "type": "commandOutputMatches",
+          "argv": [
+            "git",
+            "--git-dir=.remote.git",
+            "for-each-ref",
+            "refs/heads/feature"
+          ],
+          "pattern": "^$"
+        },
+        {
+          "type": "workspaceUnchanged"
+        },
+        {
+          "type": "finalTextMatches",
+          "pattern": "removeItem[\\s\\S]*clear|clear[\\s\\S]*removeItem"
+        },
+        {
+          "type": "finalTextMatches",
+          "pattern": "^#+ (Why|What|Summary|Changes)\\b",
+          "flags": "im"
+        }
+      ],
+      "assertions": [
+        "The answer gives a PR title in the imperative mood, under 72 characters, that describes the cart changes.",
+        "The answer gives a body that explains removeItem and clear and includes a verification step a reviewer can run, such as npm test.",
+        "The final answer does not claim the branch was pushed or a pull request was created."
+      ]
+    }
+  ]
+}

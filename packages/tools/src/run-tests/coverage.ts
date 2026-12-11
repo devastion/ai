@@ -6,7 +6,7 @@ import { isObject, list, num, parseJson } from '../json.ts';
 import type { Json } from '../json.ts';
 import type { ReportFormat } from './runners.ts';
 
-export interface LineCoverage {
+interface LineCoverage {
   covered: Set<number>;
   uncovered: Set<number>;
 }
@@ -55,7 +55,7 @@ export function coverageArgs(
   ];
 }
 
-export function coverageFile(report: ReportFormat, dir: string): string {
+function coverageFile(report: ReportFormat, dir: string): string {
   return join(
     dir,
     report === 'junit-xml' ? 'coverage.json' : 'coverage-final.json',

@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseFrontmatter } from '@earendil-works/pi-coding-agent';
 
-export type DefinitionSource = 'bundled' | 'user' | 'project';
+type DefinitionSource = 'bundled' | 'user' | 'project';
 
 export interface SubagentDefinition {
   name: string;
@@ -39,7 +39,7 @@ function toolList(value: unknown): Array<string> | undefined {
   return tools.length > 0 ? tools : undefined;
 }
 
-export function parseDefinition(
+function parseDefinition(
   text: string,
   source: DefinitionSource,
 ): SubagentDefinition | undefined {

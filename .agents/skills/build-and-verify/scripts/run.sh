@@ -37,16 +37,16 @@ triage() {
   local step="$1" log="$2"
   printf '\nFAIL %s (log: %s)\n--- last 40 lines ---\n' "$step" "$log"
   tail -n 40 "$log"
-  printf -- '--- matching entries in references/troubleshooting.md ---\n'
+  printf -- '--- matching entries in references/troubleshooting*.md ---\n'
   local found=""
   while IFS=$'\t' read -r heading pattern; do
     if grep -qE -- "$pattern" "$log" 2> /dev/null; then
       found=1
-      awk -v h="$heading" '$0 == h {p = 1; print; next} /^### / {p = 0} p' "$SKILL/references/troubleshooting.md"
+      awk -v h="$heading" '$0 == h {p = 1; print; next} /^### / {p = 0} p' "$SKILL"/references/troubleshooting*.md
     fi
   done < <(awk '/^### / {h = $0} /^Match: `/ {m = $0; sub(/^Match: `/, "", m); sub(/`$/, "", m); print h "\t" m}' \
-    "$SKILL/references/troubleshooting.md")
-  [[ -n "$found" ]] || echo "(none; see references/troubleshooting.md)"
+    "$SKILL"/references/troubleshooting*.md)
+  [[ -n "$found" ]] || echo "(none; see references/troubleshooting*.md)"
   printf -- '--- FAIL summary (%s) ---\n' "$step"
   grep -E '^FAIL' "$log" || echo "FAIL $step"
   exit 1

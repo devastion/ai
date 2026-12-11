@@ -51,7 +51,7 @@ interface Startup {
   promise: Promise<Server>;
 }
 
-export class LspFailureError extends Error {
+class LspFailureError extends Error {
   readonly failure: LspFailure;
 
   constructor(failure: LspFailure) {
@@ -76,13 +76,19 @@ export function uriToPath(uri: string): string {
 export class LspManager {
   readonly #options: () => LspOptions;
   readonly #cwd: () => string;
+  readonly #trusted: () => boolean;
   readonly #servers = new Map<string, Server>();
   readonly #failures = new Map<string, LspFailure>();
   readonly #starting = new Map<string, Startup>();
 
-  constructor(options: () => LspOptions, cwd: () => string) {
+  constructor(
+    options: () => LspOptions,
+    cwd: () => string,
+    trusted: () => boolean,
+  ) {
     this.#options = options;
     this.#cwd = cwd;
+    this.#trusted = trusted;
   }
 
   cwd(): string {
@@ -102,6 +108,7 @@ export class LspManager {
     return resolveServer(language, root, {
       options,
       env: serverEnv(options.envAllowlist),
+      trusted: this.#trusted(),
     });
   }
 

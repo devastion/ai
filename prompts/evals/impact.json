@@ -1,0 +1,25 @@
+{
+  "template": "impact",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "/impact Rename applyTax in src/price.js to addTax",
+      "expected_output": "The affected callers of applyTax, led by src/price.test.js with path:line references, and a check to run; no file changes.",
+      "fixture": "project",
+      "git": true,
+      "checks": [
+        {
+          "type": "finalTextMatches",
+          "pattern": "src/price\\.test\\.js:\\d+"
+        },
+        {
+          "type": "workspaceUnchanged"
+        }
+      ],
+      "assertions": [
+        "The final answer says src/price.test.js imports and calls applyTax and would break unless it is updated with the rename.",
+        "The final answer names a check to run after the rename, such as npm test, with its expected outcome."
+      ]
+    }
+  ]
+}

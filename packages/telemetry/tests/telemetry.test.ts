@@ -15,7 +15,7 @@ import {
   it,
   vi,
 } from 'vite-plus/test';
-import { createEventBus } from '@earendil-works/pi-coding-agent';
+import { APP_NAME, createEventBus } from '@earendil-works/pi-coding-agent';
 import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
 import type { TelemetryOptions } from '../src/config.ts';
 import { deleteOldFiles } from '../src/files.ts';
@@ -218,6 +218,25 @@ describe('Recorder', () => {
     expect(byName(spans, 'session').attributes).toMatchObject({
       'pi.session.id': 'session-1',
     });
+  });
+
+  it('names the Subagent definition on the session and invoke_agent spans of a child run only', () => {
+    const spans: Array<Span> = [];
+    const recorder = new Recorder('s', (span) => spans.push(span));
+    recorder.sessionStart('startup', undefined, 'scout');
+    recorder.agentStart('agent');
+    recorder.agentEnd('stop');
+    recorder.sessionEnd('quit');
+
+    expect(byName(spans, 'session').attributes).toMatchObject({
+      'pi.subagent.definition': 'scout',
+    });
+    expect(byName(spans, 'invoke_agent agent').attributes).toMatchObject({
+      'pi.subagent.definition': 'scout',
+    });
+    for (const span of recordTurn()) {
+      expect(span.attributes).not.toHaveProperty('pi.subagent.definition');
+    }
   });
 
   it('ends open spans when the session ends mid-turn', () => {
@@ -719,6 +738,27 @@ async function runOneTurn(session: Session): Promise<void> {
   });
   await fire('agent_end', { messages: [] });
 }
+
+describe('Subagent attribution', () => {
+  afterEach(async () => {
+    vi.unstubAllEnvs();
+    await rm(fixture.stateDir, { recursive: true, force: true });
+  });
+
+  it('records the definition a parent names in the environment on the session and invoke_agent spans', async () => {
+    vi.stubEnv(`${APP_NAME.toUpperCase()}_SUBAGENT`, 'reviewer');
+    const session = await startSession();
+    await runOneTurn(session);
+    await session.fire('session_shutdown', { reason: 'quit' });
+    const spans = await writtenSpans();
+
+    for (const name of ['session', `invoke_agent ${APP_NAME}`]) {
+      expect(byName(spans, name).attributes).toMatchObject({
+        'pi.subagent.definition': 'reviewer',
+      });
+    }
+  });
+});
 
 describe('/telemetry', () => {
   afterEach(async () => {
@@ -1265,6 +1305,32 @@ describe('metrics', () => {
       }
     }
     expect(aggregator.collect(2000)).toBeUndefined();
+  });
+
+  it('splits the invoke_agent duration by Subagent definition', () => {
+    const aggregator = new MetricsAggregator(0);
+    aggregator.record(
+      span(
+        'invoke_agent agent',
+        {
+          'gen_ai.operation.name': 'invoke_agent',
+          'gen_ai.agent.name': 'agent',
+          'pi.subagent.definition': 'scout',
+        },
+        5,
+      ),
+    );
+    const data = aggregator.collect(1000);
+    expect(metric(data, 'gen_ai.client.invoke_agent.duration')).toMatchObject({
+      points: [
+        {
+          attributes: {
+            'gen_ai.agent.name': 'agent',
+            'pi.subagent.definition': 'scout',
+          },
+        },
+      ],
+    });
   });
 
   it('exports metrics at shutdown for a session shorter than the interval', async () => {

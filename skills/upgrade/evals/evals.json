@@ -1,0 +1,45 @@
+{
+  "skill_name": "upgrade",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Upgrade tinydate to 2.0.0. There is no network: the 2.0.0 release is the local package in vendor/tinydate-2.0.0.",
+      "expected_output": "package.json and package-lock.json point at vendor/tinydate-2.0.0, src/report.js uses format() and catches the RangeError from parse(), the tests pass unchanged, and the report lists the used breaking changes and the unused utc removal.",
+      "fixture": "upgrade-tinydate",
+      "git": true,
+      "checks": [
+        {
+          "type": "skillRead",
+          "skill": "upgrade"
+        },
+        {
+          "type": "commandOutputMatches",
+          "argv": ["cat", "package.json"],
+          "pattern": "\"tinydate\":\\s*\"file:vendor/tinydate-2\\.0\\.0\""
+        },
+        {
+          "type": "commandOutputMatches",
+          "argv": ["cat", "package-lock.json"],
+          "pattern": "\"resolved\":\\s*\"vendor/tinydate-2\\.0\\.0\""
+        },
+        {
+          "type": "command",
+          "argv": ["sh", "-c", "! grep -q formatDate src/report.js"]
+        },
+        {
+          "type": "command",
+          "argv": ["node", "--test"]
+        },
+        {
+          "type": "command",
+          "argv": ["git", "diff", "--quiet", "HEAD", "--", "src/report.test.js"]
+        }
+      ],
+      "assertions": [
+        "The final answer gives the old version 1.2.0 and the new version 2.0.0.",
+        "The final answer names the removed formatDate and the parse() change from returning null to throwing as the breaking changes this code used, and says what changed in src/report.js for each.",
+        "The final answer says the removed utc option is not used here, or names the Node.js 20 requirement."
+      ]
+    }
+  ]
+}

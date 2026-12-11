@@ -1,6 +1,6 @@
 ---
 name: sync-upstream
-description: Move the workspace to a newer Pi release from npm and carry the fork patches onto it; use when upgrading Pi.
+description: Move the workspace to a newer Pi release from npm and carry the fork patches onto it. Use for any upgrade of `@earendil-works/pi-*` in this repository, instead of the generic upgrade skill.
 ---
 
 # Sync with a new Pi release
@@ -13,7 +13,7 @@ patch.
    `CHANGELOG.md` for changes to the patched files (`apps/docs/development/fork-patches.md`).
 2. Bump: `scripts/bump-pi-version.ts <X.Y.Z>`. It sets the catalog entry, the peer pins, and `typebox` and `pi-tui`
    (that release's own), drops the old release's `pi-coding-agent` `patchedDependencies` entry (the old patch file
-   stays; pi-tui's entry stays too), and installs.
+   stays), and installs.
 3. Re-apply the old patch:
 
    ```bash
@@ -28,10 +28,11 @@ patch.
 
 4. From the repo root: `vp pm patch-commit 'node_modules/.pnpm_patches/@earendil-works/pi-coding-agent@<X.Y.Z>'`, then
    `git rm patches/@earendil-works__pi-coding-agent@<old>.patch`.
-5. If `pi-tui` changed version, carry its patch the same way by hand: delete its `patchedDependencies` line in
-   `pnpm-workspace.yaml`, run `vp install`, `vp pm patch @earendil-works/pi-tui@<new>`, apply the old
-   `patches/@earendil-works__pi-tui@<old>.patch` with `patch -p1` in the printed folder (the `editor-internals` entry's
-   "On sync" says what to recheck), `vp pm patch-commit '<folder>'`, then `git rm` the old patch.
+5. If another patched package (`patchedDependencies` in `pnpm-workspace.yaml`) changed version, carry its patch the same
+   way by hand: delete its `patchedDependencies` line, run `vp install`, `vp pm patch <package>@<new>`, apply the old
+   patch with `patch -p1` in the printed folder (its entry's "On sync" says what to recheck), `vp pm patch-commit
+   '<folder>'`, then `git rm` the old patch. pi-tui has no patch; still check the vim editor internals listed in
+   `apps/docs/development/internals.md` (Vim mode).
 6. Update the `(Pi <version>)` mentions in `apps/docs/extensions/*.md` (`grep -rn '(Pi [0-9]' apps/docs/extensions`).
 7. Check: `../fork-patch/scripts/check.sh`, `vp run check`, `vp test`, then `../build-and-verify/scripts/run.sh`.
 8. Add the row to `references/version-matrix.md`, and commit the bump, the new patch, the removed one and the matrix as
@@ -41,7 +42,7 @@ patch.
 
 - [ ] `scripts/bump-pi-version.ts` ran for the new version
 - [ ] No `.rej` left; new `getAgentDir()` joins classified
-- [ ] New patch committed with `vp pm patch-commit`; old patch removed (pi-tui's too, when it moved)
+- [ ] New patch committed with `vp pm patch-commit`; old patch removed (other patched packages' too, when they moved)
 - [ ] `(Pi <version>)` mentions in the extension pages updated
 - [ ] `../fork-patch/scripts/check.sh`, `vp run check`, `vp test` and build-and-verify pass
 - [ ] Version matrix row added; committed as one change

@@ -38,5 +38,10 @@
     "query": "Clean up src/cart.js: it has duplicated logic and deep nesting. Keep the behaviour the same.",
     "should_trigger": false,
     "split": "validation"
+  },
+  {
+    "query": "Compress this system prompt into a dense register so it uses fewer tokens.",
+    "should_trigger": false,
+    "split": "train"
   }
 ]

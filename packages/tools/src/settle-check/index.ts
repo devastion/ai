@@ -36,6 +36,7 @@ async function check(
       options: options.diagnostics,
       wanted: undefined,
       skip: new Set([...skip].filter(isChecker)),
+      trusted: true,
       signal,
     })),
     ...((await lsp?.(targets, skip, signal)) ?? []),
@@ -117,7 +118,7 @@ export function registerSettleCheck(
     return undefined;
   });
   pi.on('agent_before_settle', async (event, ctx) => {
-    if (event.outcome !== 'completed') {
+    if (event.outcome !== 'completed' || !ctx.isProjectTrusted()) {
       return undefined;
     }
     cwd = ctx.cwd;

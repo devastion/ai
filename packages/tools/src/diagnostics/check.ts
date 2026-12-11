@@ -12,13 +12,14 @@ export interface CheckRequest {
   options: DiagnosticsOptions;
   wanted: ReadonlyArray<CheckerName> | undefined;
   skip: ReadonlySet<CheckerName>;
+  trusted: boolean;
   signal: AbortSignal | undefined;
 }
 
 export async function runCheckers(
   request: CheckRequest,
 ): Promise<Array<CheckerRun>> {
-  const { cwd, targets, options: opts, signal } = request;
+  const { cwd, targets, options: opts, trusted, signal } = request;
   const wanted =
     request.wanted ?? (opts.checkers.length > 0 ? opts.checkers : undefined);
   const specs = CHECKER_SPECS.filter(
@@ -37,8 +38,18 @@ export async function runCheckers(
     if (files.length === 0) {
       continue;
     }
+    if (!trusted && spec.loadsProjectCode === true) {
+      runs.push({
+        name: spec.name,
+        status: 'incomplete',
+        exitCode: null,
+        diagnostics: [],
+        note: `skipped: the project is not trusted, and ${spec.name} loads project config that runs code`,
+      });
+      continue;
+    }
     const argv = [
-      ...(opts.commands[spec.name] ?? spec.command(cwd)),
+      ...(opts.commands[spec.name] ?? spec.command(cwd, trusted)),
       ...(spec.takesFiles ? files : []),
     ];
     const run = await runChecker(

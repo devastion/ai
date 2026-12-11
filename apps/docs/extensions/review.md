@@ -17,15 +17,16 @@ review session that is already active also refuses a new `/review`. Each refusal
 
 ## Targets
 
-| Target          | Reviews                                                                                          |
-| --------------- | ------------------------------------------------------------------------------------------------ |
-| `uncommitted`   | staged, unstaged and untracked changes against `HEAD`                                            |
-| `branch <name>` | the current branch against its merge base with `<name>` (the upstream of `<name>` if it has one) |
-| `commit <sha>`  | one commit, shown with `git show`                                                                |
-| `pr <n or URL>` | a GitHub pull request, checked out locally; a URL with a suffix (`/files`) works                 |
+| Target          | Reviews                                                                                                                                                                                  |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `uncommitted`   | staged, unstaged and untracked changes against `HEAD`                                                                                                                                    |
+| `branch <name>` | the current branch against its merge base with `<name>`: the upstream of `<name>`, else `<name>`, else `origin/<name>`; otherwise it fails with `No branch named <name> to compare with` |
+| `commit <sha>`  | one commit, shown with `git show`                                                                                                                                                        |
+| `pr <n or URL>` | a GitHub pull request, checked out locally; a URL with a suffix (`/files`) works                                                                                                         |
 
-With no target, a menu offers the four targets with the likely one first: `uncommitted` when the work tree is dirty,
-`branch <default branch>` when on another branch, otherwise `commit`. The branch and commit choices then list the other
+With no target, a menu offers the four targets (`Uncommitted changes`, `Branch`, `Commit`, `Pull request`) with the
+likely one first: `Uncommitted changes` when the work tree is dirty, `Branch` when on a branch other than the default,
+otherwise `Commit`. The branch and commit choices then list the other
 local branches (default branch first) and the last 20 commits. The pull request choice asks for a number or URL.
 
 `--extra "<text>"` adds a line of focus to the review prompt, for example `--extra "focus on error handling"`.
@@ -42,17 +43,20 @@ current branch's entries, so after `/tree` moves away from the review, `/end-rev
 
 ## Ending the review
 
-`/end-review` offers three choices:
+`/end-review` refuses while the agent is busy (`Wait for the agent to finish before /end-review.`). Otherwise it offers
+three choices:
 
 - **Return**: navigates back to the origin. The review branch stays in `/tree`.
 - **Return with a summary**: the summary of the review (target, verdict, findings by priority P0–P3, what was not checked)
   is written on the origin branch.
-- **Return and fix the findings**: the summary is written as above, then the fix prompt starts fixing the P0 (blocking)
-  and then the P1 (should fix) findings, runs the project's checks and reports.
+- **Return and fix the findings**: the summary is written as above, then the findings go to the bundled
+  `review-triage` skill (`/skill:review-triage`), which verifies each finding before any code changes and lets the user
+  pick what to fix. When that skill is not loaded, a fix prompt starts fixing the P0 (blocking) and then the P1 (should
+  fix) findings, runs the project's checks and reports.
 
 In a review that started in an empty session there is nothing to navigate to. The review then stays on its own branch:
-Return only marks it finished, the summary choice sends the summary prompt as a message, and the fix choice sends the fix
-prompt.
+Return only marks it finished, the summary choice sends the summary prompt as a message, and the fix choice sends the triage
+(or fix) prompt.
 
 After any review ends with `/end-review`, when the work tree is clean (untracked files included) and the branch differs
 from the one the review started on, a confirm offers `git switch <branch>` to return to it.

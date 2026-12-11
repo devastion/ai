@@ -1,3 +1,25 @@
+diff --git a/src/index.ts b/src/index.ts
+index 0d0d61bc1eb000e574c369e71506bfb1b55e525f..e086a45487cd64d8f9ac26e607b56c7607e53d06 100644
+--- a/src/index.ts
++++ b/src/index.ts
+@@ -350,7 +350,7 @@ export default function fffExtension(pi: ExtensionAPI) {
+       : undefined;
+   }
+ 
+-  let currentMode: FffMode = "tools-and-ui";
++  let currentMode: FffMode = "override";
+   let toolNames = resolveToolNames(currentMode);
+   let resolvedDbPaths: ReturnType<typeof resolveDbPaths>;
+   let enableFsRootScanning = false;
+@@ -365,7 +365,7 @@ export default function fffExtension(pi: ExtensionAPI) {
+ 
+   function resolveStartupConfig(): void {
+     setMode(
+-      getConfigValue("fff-mode", "PI_FFF_MODE", config.mode, "tools-and-ui", parseMode),
++      getConfigValue("fff-mode", "PI_FFF_MODE", config.mode, "override", parseMode),
+     );
+     resolvedDbPaths = resolveDbPaths({
+       frecency: getConfigValue(
 diff --git a/src/paths.ts b/src/paths.ts
 index 63f77254d78e62ecfc8becc10d2850d10757e8a3..ed152e82aacb0185755f1d72306e552fa34c07b1 100644
 --- a/src/paths.ts

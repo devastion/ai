@@ -58,6 +58,7 @@ import { offLines, recordingLines, withoutQuery } from './status.ts';
 import { formatTraceparent, parseTraceparent } from './traceparent.ts';
 
 const TOOL_SPAN = 'telemetry:tool-span';
+const SUBAGENT_ENV = `${APP_NAME.toUpperCase()}_SUBAGENT`;
 const INSTANCE_ID = randomUUID();
 
 interface PendingInput {
@@ -249,7 +250,11 @@ export default function telemetry(pi: ExtensionAPI): void {
     inputs = new InputTracker();
     sentSystemPrompt = undefined;
     pendingInput = undefined;
-    recorder.sessionStart(event.reason, ctx.sessionManager.getSessionFile());
+    recorder.sessionStart(
+      event.reason,
+      ctx.sessionManager.getSessionFile(),
+      process.env[SUBAGENT_ENV],
+    );
     const metricsExport = metricsReader;
     const logsExport = logExporter;
     statusLines = () =>

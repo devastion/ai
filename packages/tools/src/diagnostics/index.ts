@@ -27,7 +27,7 @@ const parameters = Type.Object({
   ),
 });
 
-export interface DiagnosticsDetails {
+interface DiagnosticsDetails {
   targets: Array<string>;
   checkers: Array<Omit<CheckerRun, 'diagnostics'>>;
   diagnostics: Array<Diagnostic>;
@@ -86,6 +86,7 @@ export function registerDiagnostics(
           options: opts,
           wanted: params.checkers,
           skip: new Set(),
+          trusted: ctx.isProjectTrusted(),
           signal,
         })),
         ...(lsp !== undefined && params.checkers === undefined

@@ -7,6 +7,7 @@ import type { ChildExit, ChildInvocation, Spawner } from './run.ts';
 
 const KILL_GRACE_MS = 5000;
 const TRACE_VARIABLES = new Set(['TRACEPARENT', 'TRACESTATE']);
+export const DEFINITION_VARIABLE = `${APP_NAME.toUpperCase()}_SUBAGENT`;
 
 interface AgentCommand {
   command: string;
@@ -16,6 +17,7 @@ interface AgentCommand {
 export function childEnv(
   parent: Readonly<Record<string, string | undefined>>,
   traceparent: string | undefined,
+  definition: string,
 ): Record<string, string> {
   const agentDirVariable = `${APP_NAME.toUpperCase()}_CODING_AGENT_DIR`;
   const inherited = Object.entries(parent).filter(
@@ -28,6 +30,7 @@ export function childEnv(
   if (traceparent !== undefined) {
     env.TRACEPARENT = traceparent;
   }
+  env[DEFINITION_VARIABLE] = definition;
   return env;
 }
 

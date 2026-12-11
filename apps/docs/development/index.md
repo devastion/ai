@@ -35,7 +35,8 @@ than the one on `PATH`. Binaries land in `apps/agents/dist/<name>/<name>`. Repo 
 
 `apps/agents/agent.config.ts` is the only place the agents are defined. Its fields are declared in
 `packages/config/src/types.ts` (`Config`, `AgentOptions`, `AgentDefinition`) and validated by `resolveAgents`
-(`packages/config/src/resolve.ts`).
+(`packages/config/src/resolve.ts`). `defaults` holds the **Shared defaults** (extensions, Pi settings in `settings`,
+extension options in `extensionSettings`) that every agent inherits unless it overrides them.
 
 - **Extension names.** A bare name is a first-party package `<scope>/<name>`, where `scope` is set in the config;
   `<scope>/<name>` written out is the same package. A scoped name in another scope (`@other/name`) or `npm:<name>` is a
@@ -53,12 +54,16 @@ than the one on `PATH`. Binaries land in `apps/agents/dist/<name>/<name>`. Repo 
   resolvers, and only `@devastion/config` reads `extensions.json`.
 - **UI kit** (`lint/ui.ts`, Oxlint `ui/no-direct-dialogs`). Code under `packages/` asks the user only through
   `@devastion/ui`. See [UI kit](./ui).
-- **Unused code** (`knip.config.ts`, `vp run lint:unused`). The entry points knip cannot infer are listed per workspace:
-  - the scripts that run by path, and the test files, which Vite+ runs without knip's Vitest plugin seeing them;
+- **Unused code** (`knip.config.ts`, `vp run lint:unused`, part of `vp run check`). The entry points knip cannot infer are
+  listed per workspace:
+  - the scripts that run by path (repo `scripts/`, `lint/`, the repo skills' scripts, `apps/agents` and its
+    `agent.config.ts`, the docs' scripts, `development/*.data.ts` and `trend-chart.ts`), and the test files, which Vite+ runs without knip's Vitest plugin seeing them;
   - the catalog pin that satisfies the extensions' Pi peer in development and carries the fork patch;
   - `@devastion/plugins`, which `scripts/build-bin.ts` deploys and nothing imports;
   - test input files, which tests read as data rather than modules;
-  - the task projects the evals copy for the model to work on.
+  - the task projects the evals copy for the model to work on, and the skills' eval fixtures (`skills/*/evals/files/`);
+  - the bundled skills' scripts, which agents run by path (`skills/*/scripts/*.js`);
+  - every Spoon module's `.ts` (Hammerspoon loads the compiled `.js`, which knip would otherwise resolve instead).
 - **Generated files** (`vp run check:generated`). `packages/plugins/plugins.ts` and each Spoon module's compiled `.js` and
   `.d.ts` must match a fresh generation; the check names the command that regenerates a stale file.
 - **Spoon metadata** (`vp run check:spoon`, `integrations/hammerspoon/scripts/check-spoon.ts`). Each `spoon.json`
@@ -67,15 +72,15 @@ than the one on `PATH`. Binaries land in `apps/agents/dist/<name>/<name>`. Repo 
   frontmatter Pi can load (Pi skips a malformed skill without a warning) and relative links that resolve. It runs the
   bundled write-skill skill's `scripts/validate.sh`. Collisions with extension commands need the binary, so
   `verify-bin.ts` checks those.
-- **Skill eval files** (`vp run check:evals`). Every `skills/<name>/evals/evals.json` and `triggers.json` has the shape
-  the evals read; errors name the file and field. See [Evals](./evals#skill-cases).
+- **Skill and prompt eval files** (`vp run check:evals`). Every `skills/<name>/evals/evals.json` and `triggers.json`, and
+  every `prompts/evals/<template>.json`, has the shape the evals read; errors name the file and field. See [Evals](./evals#skill-cases).
 - **CI** (`.github/workflows/check.yml`). `vp run check` and `vp test`, run by hand (`workflow_dispatch`). The binary
   build, the harness suites and the evals stay local.
 - **Review.** `CODING_STANDARDS.md` holds the judgement calls no check can decide; the bundled reviewer subagent and
   review skill apply a repository's `CODING_STANDARDS.md` when it has one.
 - **Caching.** Scripts are never cached: `build:bin` and `verify:bin` have side effects, and a cache hit would replay
   their output instead of running them. Tasks without side effects are cached on the files they read.
-- **Test suites.** The harness's end-to-end suites run the built agents (`vp run build` first), so they are not part of
+- **Test suites.** The **Workspace tooling** under `tools/` (harness, evals) is never compiled into an agent. The harness's end-to-end suites run the built agents (`vp run build` first), so they are not part of
   `vp test`, and they run one file at a time to keep machines responsive. The evals are never part of `vp test`,
   `vp run check` or `vp run verify`; their files run one at a time, and the cases within a file up to
   `EVAL_CONCURRENCY` at once.

@@ -173,7 +173,7 @@ function registerTools(pi: ExtensionAPI, manager: LspManager): void {
     name: 'lsp_definition',
     label: 'LSP definition',
     description:
-      'Where the symbol at a position is defined, as file:line:column.',
+      'Where the symbol at a position is defined, as file:line:column. Prefer `references`, which finds a definition by name; use this when it cannot answer, such as for a symbol at an exact position it does not resolve.',
     parameters: positionParameters,
     execute: async (_toolCallId, params, signal) =>
       lookup(manager, params.file, signal, async (open) =>
@@ -189,7 +189,7 @@ function registerTools(pi: ExtensionAPI, manager: LspManager): void {
     name: 'lsp_document_symbols',
     label: 'LSP document symbols',
     description:
-      'The symbols of a file (classes, functions, variables, …) as a tree with their line ranges.',
+      'The symbols of a file (classes, functions, variables, …) as a tree with their line ranges. Prefer `outline`; use this when it cannot answer, such as for a language outline does not support (anything but TS/JS and Python).',
     parameters: symbolsParameters,
     execute: async (_toolCallId, params, signal) =>
       lookup(manager, params.file, signal, async (open) =>
@@ -204,7 +204,7 @@ function registerTools(pi: ExtensionAPI, manager: LspManager): void {
     name: 'lsp_find_symbol',
     label: 'LSP find symbol',
     description:
-      'The symbols of a file whose name or detail matches a query, with kind filters, exact matching and a top-level-only mode.',
+      'The symbols of a file whose name or detail matches a query, with kind filters, exact matching and a top-level-only mode. Prefer `outline` and `references`; use this when they cannot answer, such as for a language outline does not support or a match on symbol kind or type detail.',
     parameters: findParameters,
     execute: async (_toolCallId, params, signal) =>
       lookup(manager, params.file, signal, async (open) =>

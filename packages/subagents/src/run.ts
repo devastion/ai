@@ -13,7 +13,7 @@ export interface Usage {
   turns: number;
 }
 
-export type RunStatus = 'pending' | 'running' | 'completed' | 'failed';
+type RunStatus = 'pending' | 'running' | 'completed' | 'failed';
 
 export interface RunRecord {
   definition: string;
@@ -53,7 +53,7 @@ export type Spawner = (
 export interface RunContext {
   spawn: Spawner;
   cwd: string;
-  env: Record<string, string>;
+  env: (definition: string) => Record<string, string>;
   availableTools: ReadonlyArray<string>;
   sessionModel: string | undefined;
   aliases: ModelAliases;
@@ -80,7 +80,7 @@ function emptyUsage(): Usage {
   };
 }
 
-export function newRecord(job: Job): RunRecord {
+function newRecord(job: Job): RunRecord {
   return {
     definition: job.definition.name,
     task: job.task,
@@ -189,7 +189,7 @@ function failure(
   return undefined;
 }
 
-export async function runOne(
+async function runOne(
   job: Job,
   context: RunContext,
   record: RunRecord,
@@ -215,7 +215,7 @@ export async function runOne(
       {
         args: childArgs(job, context),
         cwd: context.cwd,
-        env: context.env,
+        env: context.env(job.definition.name),
       },
       {
         signal: context.signal,

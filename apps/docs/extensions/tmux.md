@@ -50,7 +50,7 @@ itself need not run inside tmux.
 | ------- | -------------------------------------------- | ----------------------------------------------------------------------------------- |
 | `start` | `slug`, `input`                              | Opens a session running `input` (a shell command; default a shell); returns its id  |
 | `send`  | `id`, `input`, `enter`                       | Types `input` literally, then presses Enter when `enter` is true                    |
-| `keys`  | `id`, `keys`                                 | Presses tmux key names in order (`Enter`, `C-c`, `C-d`, `Escape`, `Up`)             |
+| `keys`  | `id`, `keys`                                 | Presses tmux key names in order (`Enter`, `C-c`, `C-d`, `Escape`, `Up`); no text    |
 | `read`  | `id`, `lines`                                | The last `lines` lines of screen and scrollback, and whether the program still runs |
 | `wait`  | `id`, `pattern`, `fixed`, `timeout`, `lines` | Polls the screen until `pattern` (a regular expression, or a fixed string) appears  |
 | `list`  |                                              | Every session this agent started, each with its state                               |
@@ -64,6 +64,8 @@ itself need not run inside tmux.
   agent's, as in the shell that started it.
 - A program that exits keeps its last screen (`remain-on-exit`): `read` shows it as exited with its code, and `wait`
   returns at once.
+- `read` and `wait` return the last `lines` lines (default `terminal.readLines`, 200; at most `terminal.maxReadLines`,
+  1000).
 - `wait` gives up after `timeout` seconds (default `terminal.waitTimeoutSeconds`, at most `terminal.maxWaitSeconds`)
   and returns the last screen; an interrupted turn ends it too.
 - Sessions start in the session's working directory, at `terminal.width` by `terminal.height`, with
@@ -72,6 +74,11 @@ itself need not run inside tmux.
   exits.
 - The safety gate checks `input` like `bash` (`commandTools`): the program `start` runs and every text `send` types.
   Key presses are not checked; the text they submit already was.
+- So that text always goes through `input`, `keys` takes only tmux key names (`src/terminal/args.ts`, `isKeyName`): a
+  single character or a named key (`Enter`, `Escape`, `Tab`, `BTab`, `BSpace`, `Space`, the arrows, `Home`, `End`,
+  `PageUp`, `PageDown`, `PPage`, `NPage`, `IC`, `DC`, `Insert`, `Delete`, `F1` to `F12`, the `KP` keypad keys), each
+  optionally prefixed with `C-`, `M-` or `S-`, or in the `^X` form. Anything else, such as `rm -rf x`, fails with an
+  error that points the model to `send`. The keys follow `--`, so one starting with `-` is never read as a flag.
 
 ## Notifications inside tmux
 

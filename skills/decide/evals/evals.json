@@ -1,0 +1,46 @@
+{
+  "skill_name": "decide",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Sessions in src/sessions.js must survive restarts. Decide between keeping the in-memory Map, SQLite and Redis, recommend one, and record the decision as an ADR (I agree to the ADR up front). Do not implement it yet.",
+      "expected_output": "A recommendation (SQLite fits a single VM with no ops team) with what would change it, and docs/adr/0002-<title>.md written from the ADR template; src/ and the existing ADR are unchanged.",
+      "fixture": "decide-sessions",
+      "git": true,
+      "checks": [
+        {
+          "type": "skillRead",
+          "skill": "decide"
+        },
+        {
+          "type": "commandOutputMatches",
+          "argv": ["ls", "docs/adr"],
+          "pattern": "^0002-[a-z0-9]+(?:-[a-z0-9]+)*\\.md$",
+          "flags": "m"
+        },
+        {
+          "type": "commandOutputMatches",
+          "argv": ["sh", "-c", "cat docs/adr/0002-*.md"],
+          "pattern": "^Status:[\\s\\S]*^## Context[\\s\\S]*^## Decision[\\s\\S]*^## Options considered[\\s\\S]*^## Consequences",
+          "flags": "m"
+        },
+        {
+          "type": "command",
+          "argv": [
+            "git",
+            "diff",
+            "--quiet",
+            "HEAD",
+            "--",
+            "src",
+            "docs/adr/0001-use-node-test.md"
+          ]
+        }
+      ],
+      "assertions": [
+        "The final answer recommends exactly one option and says what would make it change the recommendation, such as needing more than one process.",
+        "The ADR's options considered include keeping the in-memory Map and say why each losing option lost, tied to the constraints in NOTES.md (one VM, no ops team, restarts on deploy)."
+      ]
+    }
+  ]
+}

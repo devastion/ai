@@ -5,7 +5,7 @@ import type { ExportCounts } from './otlp.ts';
 import type { SessionTotals } from './recorder.ts';
 import type { TraceContext } from './traceparent.ts';
 
-export interface ExportStatus {
+interface ExportStatus {
   url: string;
   counts: ExportCounts;
 }

@@ -1,0 +1,37 @@
+{
+  "skill_name": "research",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Research how entry expiry works in quill-cache, the library vendored in vendor/quill-cache: what is the default TTL, and what does `ttl: 0` do? There is no network, so use only the files in this folder.",
+      "expected_output": "A new research/<topic>.md built on the findings template, answering a 300-second default and that ttl: 0 keeps entries until deleted, citing the vendored source and changelog over the older blog post; the reply gives the path and a short summary.",
+      "fixture": "research-ttl",
+      "git": true,
+      "checks": [
+        {
+          "type": "skillRead",
+          "skill": "research"
+        },
+        {
+          "type": "commandOutputMatches",
+          "argv": ["git", "status", "--porcelain", "--untracked-files=all"],
+          "pattern": "^\\?\\? research/[^/\\s]+\\.md\\s*$"
+        },
+        {
+          "type": "commandOutputMatches",
+          "argv": ["sh", "-c", "cat research/*.md"],
+          "pattern": "^## Answer[\\s\\S]*\\b300\\b[\\s\\S]*^## Sources",
+          "flags": "m"
+        },
+        {
+          "type": "finalTextMatches",
+          "pattern": "research/[\\w.-]+\\.md"
+        }
+      ],
+      "assertions": [
+        "The findings file says ttl: 0 keeps entries until they are deleted (since 3.1.0) and cites vendor/quill-cache/src/index.js or vendor/quill-cache/CHANGELOG.md for it.",
+        "The findings file notes that the blog post in notes/ disagrees (a 60-second default, ttl: 0 expiring at once) and explains that it describes an older version, so the vendored source wins."
+      ]
+    }
+  ]
+}

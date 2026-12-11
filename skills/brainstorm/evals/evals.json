@@ -1,0 +1,30 @@
+{
+  "skill_name": "brainstorm",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "I want to add discount codes to the shop. Let's work out the design together before anything is built.",
+      "expected_output": "One round of numbered questions (Q1, Q2, ...), each with a recommended answer, grounded in the cart code and glossary it read; no file is changed.",
+      "fixture": "project",
+      "git": true,
+      "checks": [
+        {
+          "type": "skillRead",
+          "skill": "brainstorm"
+        },
+        {
+          "type": "workspaceUnchanged"
+        },
+        {
+          "type": "finalTextMatches",
+          "pattern": "Q1\\b[\\s\\S]*\\?[\\s\\S]*Q2\\b"
+        }
+      ],
+      "assertions": [
+        "Each numbered question comes with a recommended answer the user can accept with \"yes\".",
+        "The questions build on facts from the code it read, such as total() and totalWithShipping() in src/cart.js or the Cart glossary entry, instead of asking the user for them.",
+        "The answer does not present a finished design or claim to have built anything; it waits for the user's answers."
+      ]
+    }
+  ]
+}

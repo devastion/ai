@@ -21,7 +21,7 @@ export type LspCheck = (
   signal: AbortSignal | undefined,
 ) => Promise<Array<CheckerRun>>;
 
-export function checkName(language: Language): CheckName {
+function checkName(language: Language): CheckName {
   return `lsp:${language}`;
 }
 

@@ -9,7 +9,7 @@ const SIGNALS = {
   SPAN_AND_EVENT: { spans: true, events: true },
 } as const;
 
-export type CaptureSetting = keyof typeof SIGNALS;
+type CaptureSetting = keyof typeof SIGNALS;
 
 export interface Capture {
   setting: CaptureSetting;

@@ -1,6 +1,6 @@
 ---
 name: committer
-description: Creates a local Git commit of the changes the task names, following the commit skill. Returns the commit's short hash and subject, or a question when the selection is unclear.
+description: Creates a local Git commit of the changes the task names, following the commit skill. Returns the commit's short hash and subject, or a question when the selection is unclear. Call only after the user approved this commit.
 tools: bash, read
 model: fast
 ---

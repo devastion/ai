@@ -1,0 +1,9 @@
+{
+  "name": "tinydate",
+  "version": "2.0.0",
+  "type": "module",
+  "exports": "./index.js",
+  "engines": {
+    "node": ">=20"
+  }
+}

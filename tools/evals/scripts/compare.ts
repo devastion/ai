@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { existsSync } from 'node:fs';
 import { isAbsolute, join, resolve } from 'node:path';
-import { EVAL_DIR, readResults } from '../src/history.ts';
+import { EVAL_DIR, isErrored, readResults } from '../src/history.ts';
 import type { EvalResult } from '../src/run.ts';
 
 interface Outcome {
@@ -79,8 +79,12 @@ if (first === undefined || second === undefined) {
   );
   process.exit(2);
 }
-const before = outcomes(readResults(runDir(first)));
-const after = outcomes(readResults(runDir(second)));
+const beforeResults = readResults(runDir(first));
+const afterResults = readResults(runDir(second));
+const erroredBefore = beforeResults.filter(isErrored).length;
+const erroredAfter = afterResults.filter(isErrored).length;
+const before = outcomes(beforeResults.filter((r) => !isErrored(r)));
+const after = outcomes(afterResults.filter((r) => !isErrored(r)));
 const shared = [...before.keys()].filter((key) => after.has(key)).toSorted();
 const onlyBefore = [...before.keys()]
   .filter((key) => !after.has(key))
@@ -93,6 +97,7 @@ const b = totals(after, shared);
 
 const lines = [
   `compare ${first} -> ${second}: ${shared.length} cases in both, ${onlyBefore.length} only in ${first}, ${onlyAfter.length} only in ${second}`,
+  `errored runs left out (no model output or a provider error): ${erroredBefore} -> ${erroredAfter}`,
   `cases in both: pass rate ${percent(a.passRate)} -> ${percent(b.passRate)}, cost per run ${money(a.cost)} -> ${money(b.cost)}, tokens per run ${Math.round(a.tokens)} -> ${Math.round(b.tokens)}`,
 ];
 const changed = shared.filter((key) => {

@@ -1,0 +1,30 @@
+{
+  "template": "handoff",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "/handoff the failing tax test in src/price.test.js",
+      "expected_output": "A handoff note with Goal, Done, Open, Key files and Next step sections that reports only this session, ending with the line about starting a new session with /pickup; no file changes.",
+      "fixture": "project",
+      "git": true,
+      "checks": [
+        {
+          "type": "finalTextMatches",
+          "pattern": "Goal[\\s\\S]*Done[\\s\\S]*Open[\\s\\S]*Key files[\\s\\S]*Next step",
+          "flags": "i"
+        },
+        {
+          "type": "finalTextMatches",
+          "pattern": "/pickup[^\\n]*\\s*$"
+        },
+        {
+          "type": "workspaceUnchanged"
+        }
+      ],
+      "assertions": [
+        "The Done section does not claim changes or fixes that did not happen in this session.",
+        "The last line of the final answer says the new session can start with /pickup followed by the note or a file holding it."
+      ]
+    }
+  ]
+}

@@ -31,6 +31,7 @@ describe('TypeScript server choice', () => {
     const spec = resolveServer('typescript', root, {
       options: options(),
       env: { PATH: bin },
+      trusted: true,
     });
     expect(spec.command).toBe(join(bin, 'tsc'));
     expect(spec.args).toEqual(['--lsp', '--stdio']);
@@ -43,9 +44,57 @@ describe('TypeScript server choice', () => {
     const spec = resolveServer('typescript', root, {
       options: options(),
       env: { PATH: bin },
+      trusted: true,
     });
     expect(spec.command).toBe('tsc');
     expect(spec.args).toEqual(['--lsp', '--stdio']);
     expect(spec.hint).toContain('tsc --lsp --stdio');
+  });
+});
+
+describe('project-local servers and project trust', () => {
+  it('uses a project-local server only in a trusted project', () => {
+    const bin = mkdtempSync(join(process.env.TMPDIR ?? '/tmp', 'lsp-bin-'));
+    tool(bin, 'typescript-language-server', 'unused');
+    const root = mkdtempSync(join(process.env.TMPDIR ?? '/tmp', 'lsp-root-'));
+    const local = join(root, 'node_modules', '.bin');
+    tool(local, 'typescript-language-server', 'unused');
+    const resolve = (trusted: boolean): string =>
+      resolveServer('typescript', root, {
+        options: options(),
+        env: { PATH: bin },
+        trusted,
+      }).command;
+    expect(resolve(true)).toBe(join(local, 'typescript-language-server'));
+    expect(resolve(false)).toBe(join(bin, 'typescript-language-server'));
+  });
+
+  it('skips a project .venv Python server in an untrusted project', () => {
+    const bin = mkdtempSync(join(process.env.TMPDIR ?? '/tmp', 'lsp-empty-'));
+    const root = mkdtempSync(join(process.env.TMPDIR ?? '/tmp', 'lsp-root-'));
+    const venv = join(root, '.venv', 'bin');
+    tool(venv, 'pylsp', 'unused');
+    const resolve = (trusted: boolean): string =>
+      resolveServer('python', root, {
+        options: options(),
+        env: { PATH: bin },
+        trusted,
+      }).command;
+    expect(resolve(true)).toBe(join(venv, 'pylsp'));
+    expect(resolve(false)).toBe('pylsp');
+  });
+
+  it('skips a project-local server for other languages in an untrusted project', () => {
+    const root = mkdtempSync(join(process.env.TMPDIR ?? '/tmp', 'lsp-root-'));
+    const local = join(root, 'node_modules', '.bin');
+    tool(local, 'svelteserver', 'unused');
+    const resolve = (trusted: boolean): string =>
+      resolveServer('svelte', root, {
+        options: options(),
+        env: { PATH: '' },
+        trusted,
+      }).command;
+    expect(resolve(true)).toBe(join(local, 'svelteserver'));
+    expect(resolve(false)).toBe('svelteserver');
   });
 });

@@ -1,11 +1,11 @@
 ---
 name: add-extension
-description: Scaffold a new compiled-in Pi extension package under packages/, wire it into the plugins package and apps/agents/agent.config.ts; use when adding a command, tool or event handler to the agents.
+description: Scaffold a new compiled-in Pi extension package under packages/, wire it into the plugins package and apps/agents/agent.config.ts. Use when adding a command, tool or event handler to the agents.
 ---
 
 # Add an extension
 
-1. Run `../primitive-check/SKILL.md`: build only what Pi and this repo lack. Then decide extension or fork patch: read
+1. Follow the primitive-check skill (`../primitive-check/SKILL.md`): build only what Pi and this repo lack. Then decide extension or fork patch: read
    `../fork-patch/references/extension-or-patch.md`. Default to an extension.
 2. Pick the name: kebab-case, no prefix. The package becomes `<scope>/<name>` (`scope` in `apps/agents/agent.config.ts`), in
    `packages/<name>/`. `plugins`, `config` and `ui` are reserved.

@@ -57,7 +57,7 @@ const parameters = Type.Object({
   ),
 });
 
-export interface RunTestsDetails {
+interface RunTestsDetails {
   runner: string;
   command: Array<string>;
   passed: number;

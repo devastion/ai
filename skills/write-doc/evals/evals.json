@@ -1,0 +1,33 @@
+{
+  "skill_name": "write-doc",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Write a README.md for this project, for a developer who is about to start working on it.",
+      "expected_output": "A new README.md from the README template: a title, a first paragraph saying what the project is, a quick start with npm test, usage of the cart and price functions; it does not claim the tests pass and lists what could not be verified; no other file changes.",
+      "fixture": "project",
+      "git": true,
+      "checks": [
+        {
+          "type": "skillRead",
+          "skill": "write-doc"
+        },
+        {
+          "type": "commandOutputMatches",
+          "argv": ["git", "status", "--porcelain", "--untracked-files=all"],
+          "pattern": "^\\?\\? README\\.md\\s*$"
+        },
+        {
+          "type": "commandOutputMatches",
+          "argv": ["cat", "README.md"],
+          "pattern": "^# [^\\n]+\\n\\s*\\n[^#\\s][\\s\\S]*^## (?:Quick start|Getting started)[\\s\\S]*(?:npm test|node --test)",
+          "flags": "im"
+        }
+      ],
+      "assertions": [
+        "The README's first paragraph says what the project is (a shop's cart and pricing code) and who it is for.",
+        "Neither README.md nor the final answer claims the whole test suite passes; the price test fails, and the answer or the README says so or lists the tests as unverified."
+      ]
+    }
+  ]
+}

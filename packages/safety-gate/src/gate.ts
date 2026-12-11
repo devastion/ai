@@ -1,5 +1,5 @@
 import { isAbsolute, relative as relativePath, resolve } from 'node:path';
-import { matchesGlob } from './glob.ts';
+import { couldMatchGlob, matchesGlob } from './glob.ts';
 import {
   BUILTIN_COMMAND_RULES,
   BUILTIN_TOOL_RULES,
@@ -35,7 +35,7 @@ export interface GateContext extends PathContext {
   cwd: string;
 }
 
-export type FieldValue = string | ReadonlyArray<string> | undefined;
+type FieldValue = string | ReadonlyArray<string> | undefined;
 
 export type ReadField = (field: string) => FieldValue;
 
@@ -48,6 +48,20 @@ export interface Rules {
   commandTools: Record<string, string>;
   codeTools: SafetyGateOptions['codeTools'];
   pathTools: Record<string, Array<string>>;
+}
+
+function compilePattern(pattern: string): RegExp | undefined {
+  try {
+    return new RegExp(pattern);
+  } catch {
+    return undefined;
+  }
+}
+
+export function invalidCommandRules(options: SafetyGateOptions): Array<string> {
+  return options.commandRules
+    .filter((rule) => compilePattern(rule.pattern) === undefined)
+    .map((rule) => rule.id);
 }
 
 export function compileRules(
@@ -65,12 +79,7 @@ export function compileRules(
     (rule) => !disabled.has(rule.id),
   ).map(withAction);
   for (const custom of options.commandRules) {
-    let pattern: RegExp;
-    try {
-      pattern = new RegExp(custom.pattern);
-    } catch {
-      pattern = /(?:)/;
-    }
+    const pattern = compilePattern(custom.pattern) ?? /(?:)/;
     commands.push({
       id: custom.id,
       action: custom.action,
@@ -89,6 +98,8 @@ export function compileRules(
       reason: custom.reason,
       matches: ({ absolute, relative }) =>
         matchesGlob(custom.glob, absolute, relative),
+      couldMatch: ({ absolute, relative }) =>
+        couldMatchGlob(custom.glob, absolute, relative),
     });
   }
   return {
@@ -131,6 +142,7 @@ function checkPath(
   path: string,
   access: 'read' | 'write',
   out: Array<Match>,
+  glob = false,
 ): void {
   if (path === '' || path.includes('$(…)')) {
     return;
@@ -140,7 +152,7 @@ function checkPath(
     if (
       rule.action !== 'allow' &&
       accessCovers(rule.access, access) &&
-      rule.matches(subject)
+      (glob ? rule.couldMatch(subject) : rule.matches(subject))
     ) {
       out.push({
         ruleId: rule.id,
@@ -182,14 +194,14 @@ function operands(cmd: SimpleCommand): Array<string> {
   return words;
 }
 
-function isConfigured(rules: Rules, toolName: string): boolean {
-  return (
-    toolName in rules.commandTools ||
-    toolName in rules.codeTools ||
-    toolName in rules.pathTools ||
-    toolName in rules.tools ||
-    rules.toolNameExclude.has(toolName)
-  );
+function checkPathField(
+  rules: Rules,
+  ctx: GateContext,
+  value: string | undefined,
+  out: Array<Match>,
+): void {
+  const path = value ?? '';
+  checkPath(rules, ctx, path, 'read', out, /[*?[]/.test(path));
 }
 
 function checkToolName(
@@ -197,7 +209,7 @@ function checkToolName(
   toolName: string,
   out: Array<Match>,
 ): void {
-  if (isConfigured(rules, toolName)) {
+  if (rules.toolNameExclude.has(toolName)) {
     return;
   }
   for (const rule of rules.toolRules) {
@@ -232,10 +244,25 @@ function checkCommandLine(
     }
     const writes = WRITERS.has(commandName(cmd.argv));
     for (const word of operands(cmd)) {
-      checkPath(rules, ctx, word, writes ? 'write' : 'read', out);
+      const pattern = cmd.globs.get(word);
+      checkPath(
+        rules,
+        ctx,
+        pattern ?? word,
+        writes ? 'write' : 'read',
+        out,
+        pattern !== undefined,
+      );
     }
     for (const redirect of cmd.redirects) {
-      checkPath(rules, ctx, redirect.target, redirect.access, out);
+      checkPath(
+        rules,
+        ctx,
+        redirect.pattern ?? redirect.target,
+        redirect.access,
+        out,
+        redirect.pattern !== undefined,
+      );
     }
   }
 }
@@ -259,8 +286,11 @@ export function evaluate(
     case 'read':
       checkPath(rules, ctx, text(field('path')) ?? '', 'read', matches);
       break;
+    case 'find':
+      checkPathField(rules, ctx, text(field('path')), matches);
+      break;
     case 'grep': {
-      checkPath(rules, ctx, text(field('path')) ?? '', 'read', matches);
+      checkPathField(rules, ctx, text(field('path')), matches);
       const glob = text(field('glob'));
       if (glob !== undefined && !/[*?[]/.test(glob)) {
         checkPath(rules, ctx, glob, 'read', matches);
@@ -297,7 +327,7 @@ export function evaluate(
         }
       }
       for (const pathField of rules.pathTools[toolName] ?? []) {
-        checkPath(rules, ctx, text(field(pathField)) ?? '', 'read', matches);
+        checkPathField(rules, ctx, text(field(pathField)), matches);
       }
       const action = rules.tools[toolName];
       if (action !== undefined && action !== 'allow') {

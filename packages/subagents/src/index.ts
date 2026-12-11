@@ -19,6 +19,7 @@ import securityAuditor from '../agents/security-auditor.md' with { type: 'file' 
 import tester from '../agents/tester.md' with { type: 'file' };
 import verifier from '../agents/verifier.md' with { type: 'file' };
 import { name, schema } from './config.ts';
+import { usableAliases } from './models.ts';
 import { loadDefinitions } from './definitions.ts';
 import type { SubagentDefinition } from './definitions.ts';
 import { itemText, progressText, totalUsage } from './result.ts';
@@ -199,17 +200,28 @@ export default function subagents(pi: ExtensionAPI): void {
             `Unknown Subagent definition: ${unknown.join(', ')}.\nAvailable definitions:\n${list}`,
           );
         }
+        const traceparent = traceparentFor(toolCallId);
         const records = await runAll(
           jobs,
           {
             spawn: spawnChild,
             cwd: ctx.cwd,
-            env: childEnv(process.env, traceparentFor(toolCallId)),
+            env: (definition) => childEnv(process.env, traceparent, definition),
             availableTools: pi.getAllTools().map((tool) => tool.name),
             sessionModel: ctx.model
               ? `${ctx.model.provider}/${ctx.model.id}`
               : undefined,
-            aliases: options.models,
+            aliases: usableAliases(options.models, (model) => {
+              const slash = model.indexOf('/');
+              const found = ctx.modelRegistry.find(
+                model.slice(0, slash),
+                model.slice(slash + 1),
+              );
+              return (
+                found !== undefined &&
+                ctx.modelRegistry.hasConfiguredAuth(found)
+              );
+            }),
             projectTrusted: ctx.isProjectTrusted(),
             timeoutMs: options.timeoutSeconds * 1000,
             signal,

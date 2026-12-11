@@ -22,13 +22,13 @@ export const schema = Type.Object(
         fast: Type.Optional(
           Type.String({
             description:
-              'The model for definitions that name "model: fast", as "provider/model". Unset: the session’s current model.',
+              'The model for definitions that name "model: fast", as "provider/model". Unset, unknown or without credentials: the session’s current model.',
           }),
         ),
         strong: Type.Optional(
           Type.String({
             description:
-              'The model for definitions that name "model: strong", as "provider/model". Unset: the session’s current model.',
+              'The model for definitions that name "model: strong", as "provider/model". Unset, unknown or without credentials: the session’s current model.',
           }),
         ),
       },

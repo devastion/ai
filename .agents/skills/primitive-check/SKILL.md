@@ -1,6 +1,6 @@
 ---
 name: primitive-check
-description: Check a proposed agent feature (extension, command, tool, option, skill or fork patch) against what Pi and this repo already provide, before building it; use when a request would add or change agent behaviour.
+description: Check a proposed agent feature (extension, command, tool, option, skill or fork patch) against what Pi and this repo already provide, before building it. Use when a request would add or change agent behaviour.
 ---
 
 # Primitive check

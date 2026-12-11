@@ -1,7 +1,13 @@
 const SLUG = /^[A-Za-z0-9_-]{1,40}$/;
 
-export const SESSION_FORMAT =
-  '#{session_name}\t#{pane_dead}\t#{pane_dead_status}';
+const MODIFIERS = /^(?:[CMS]-)+/i;
+
+const CHARACTER = /^\^?[^\p{C}\s]$/u;
+
+const NAMED_KEY =
+  /^(?:enter|escape|tab|btab|bspace|space|up|down|left|right|home|end|pageup|pagedown|ppage|npage|ic|dc|insert|delete|f(?:[1-9]|1[0-2])|kp(?:[0-9/*.+-]|enter))$/i;
+
+const SESSION_FORMAT = '#{session_name}\t#{pane_dead}\t#{pane_dead_status}';
 
 export interface NewSession {
   name: string;
@@ -13,6 +19,11 @@ export interface NewSession {
 
 export function isSlug(value: string): boolean {
   return SLUG.test(value);
+}
+
+export function isKeyName(key: string): boolean {
+  const base = key.replace(MODIFIERS, '');
+  return CHARACTER.test(base) || NAMED_KEY.test(base);
 }
 
 export function socketName(app: string, pid: number): string {
@@ -71,7 +82,7 @@ export function sendKeysArgs(
   name: string,
   keys: ReadonlyArray<string>,
 ): Array<string> {
-  return [...server(socket), 'send-keys', '-t', target(name), ...keys];
+  return [...server(socket), 'send-keys', '-t', target(name), '--', ...keys];
 }
 
 export function captureArgs(

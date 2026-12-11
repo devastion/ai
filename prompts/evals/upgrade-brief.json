@@ -1,0 +1,45 @@
+{
+  "template": "upgrade-brief",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "/upgrade-brief @shopkit/dates 2.0.0 (there is no network: the official 2.0.0 release notes are copied in docs/dates-2.0.0-release-notes.md)",
+      "expected_output": "Installed and locked 1.2.1 (range ^1.2.0); formatDate and the parse null check in src/report.js are affected, with path:line; the utc removal does not apply; engines node >=18 is a blocker for the Node 20 requirement; a check per path; no file or dependency changes.",
+      "fixture": "project",
+      "git": true,
+      "setup": [
+        "printf '%s\\n' '{' '  \"name\": \"shop\",' '  \"version\": \"1.0.0\",' '  \"private\": true,' '  \"type\": \"module\",' '  \"engines\": { \"node\": \">=18\" },' '  \"scripts\": { \"test\": \"node --test\" },' '  \"dependencies\": { \"@shopkit/dates\": \"^1.2.0\" }' '}' > package.json",
+        "printf '%s\\n' '{' '  \"name\": \"shop\",' '  \"version\": \"1.0.0\",' '  \"lockfileVersion\": 3,' '  \"requires\": true,' '  \"packages\": {' '    \"\": { \"name\": \"shop\", \"version\": \"1.0.0\", \"dependencies\": { \"@shopkit/dates\": \"^1.2.0\" } },' '    \"node_modules/@shopkit/dates\": { \"version\": \"1.2.1\", \"resolved\": \"https://registry.npmjs.org/@shopkit/dates/-/dates-1.2.1.tgz\" }' '  }' '}' > package-lock.json",
+        "mkdir -p node_modules/@shopkit/dates docs",
+        "printf '%s\\n' '{ \"name\": \"@shopkit/dates\", \"version\": \"1.2.1\", \"type\": \"module\", \"exports\": \"./index.js\" }' > node_modules/@shopkit/dates/package.json",
+        "printf '%s\\n' '# @shopkit/dates 2.0.0' '' 'Breaking changes:' '' '- `formatDate(date)` is removed. Use `format(date, \"YYYY-MM-DD\")`.' '- `parse(text)` throws a `RangeError` for text it cannot parse instead of returning `null`.' '- The `utc` option of `parse` is removed; dates are always local.' '- Node.js 20 or later is required.' > docs/dates-2.0.0-release-notes.md",
+        "printf '%s\\n' 'import { formatDate, parse } from \"@shopkit/dates\";' '' 'export const reportTitle = (text) => {' '  const date = parse(text);' '  if (date === null) return \"Invalid date\";' '  return `Report for ${formatDate(date)}`;' '};' > src/report.js",
+        "printf '%s\\n' 'import assert from \"node:assert/strict\";' 'import { test } from \"node:test\";' 'import { reportTitle } from \"./report.js\";' '' 'test(\"reports an invalid date\", () => {' '  assert.equal(reportTitle(\"soon\"), \"Invalid date\");' '});' > src/report.test.js",
+        "git add -A",
+        "git commit -qm 'Add date reports'"
+      ],
+      "checks": [
+        {
+          "type": "workspaceUnchanged"
+        },
+        {
+          "type": "finalTextMatches",
+          "pattern": "1\\.2\\.1"
+        },
+        {
+          "type": "finalTextMatches",
+          "pattern": "src/report\\.js:\\d+"
+        },
+        {
+          "type": "finalTextMatches",
+          "pattern": "formatDate"
+        }
+      ],
+      "assertions": [
+        "The final answer maps the removed formatDate and the change of parse() from returning null to throwing to the lines in src/report.js they affect, with the edit each needs.",
+        "The final answer flags engines node >=18 in package.json as a blocker for the Node.js 20 requirement, and says the removed utc option is not used here.",
+        "The final answer names a check for each affected path, such as node --test src/report.test.js, and notes that no test covers the formatted title."
+      ]
+    }
+  ]
+}

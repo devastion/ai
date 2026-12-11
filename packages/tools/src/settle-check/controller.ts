@@ -11,12 +11,12 @@ export type Check = (
   signal: AbortSignal | undefined,
 ) => Promise<CheckOutcome>;
 
-export type SettleDecision =
+type SettleDecision =
   | { kind: 'settle' }
   | { kind: 'continue'; message: string; attempt: number; errors: number }
   | { kind: 'give-up'; attempts: number; errors: number };
 
-export interface SettleResult {
+interface SettleResult {
   decision: SettleDecision;
   newlyMissing: ReadonlyArray<string>;
 }

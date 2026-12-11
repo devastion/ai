@@ -3,7 +3,13 @@ import type { KnipConfig } from 'knip';
 const config: KnipConfig = {
   workspaces: {
     '.': {
-      entry: ['scripts/*.ts', '.agents/skills/*/scripts/*.ts', 'lint/*.ts'],
+      entry: [
+        'scripts/*.ts',
+        '.agents/skills/*/scripts/*.ts',
+        'lint/*.ts',
+        'skills/*/scripts/*.js',
+      ],
+      ignore: ['skills/*/evals/files/**'],
       ignoreDependencies: ['@earendil-works/pi-coding-agent'],
     },
     'apps/agents': {
@@ -22,7 +28,8 @@ const config: KnipConfig = {
       ignore: ['tests/fixtures/**'],
     },
     'integrations/hammerspoon': {
-      entry: ['Pi.spoon2/init.{ts,js}', 'scripts/*.ts'],
+      entry: ['Pi.spoon2/*.ts', 'PiPilot.spoon2/*.ts', 'scripts/*.ts'],
+      ignore: ['Pi.spoon2/*.js', 'PiPilot.spoon2/*.js'],
     },
     'tools/harness': {
       entry: ['test/**/*.e2e.ts', 'scripts/*.ts'],

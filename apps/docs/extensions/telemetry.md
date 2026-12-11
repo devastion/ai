@@ -16,8 +16,8 @@ Metadata only, unless content capture is on (see [Content capture](#content-capt
 
 | Span                   | From → to                                               | Attributes                                                                                                                                                                                                        |
 | ---------------------- | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `session`              | `session_start` → `session_shutdown`                    | `gen_ai.conversation.id` and `pi.session.id` (the session id), `pi.session.start_reason`, `pi.session.end_reason`                                                                                                 |
-| `invoke_agent <agent>` | `agent_start` → `agent_end`                             | `gen_ai.operation.name`, `gen_ai.agent.name`, `pi.run.stop_reason`                                                                                                                                                |
+| `session`              | `session_start` → `session_shutdown`                    | `gen_ai.conversation.id` and `pi.session.id` (the session id), `pi.session.start_reason`, `pi.session.end_reason`, `pi.session.file` (the transcript file, when the session has one), `pi.subagent.definition`    |
+| `invoke_agent <agent>` | `agent_start` → `agent_end`                             | `gen_ai.operation.name`, `gen_ai.agent.name`, `pi.run.stop_reason`, `pi.subagent.definition`                                                                                                                      |
 | `turn`                 | `turn_start` → `turn_end`                               | `pi.turn.index`, `pi.turn.outcome`                                                                                                                                                                                |
 | `chat <model>`         | the assistant message's `message_start` → `message_end` | `gen_ai.provider.name`, `gen_ai.request.model`, `gen_ai.response.model`, `gen_ai.response.finish_reasons`, `gen_ai.usage.*` (input includes cache tokens), `pi.cost.total`, `pi.cost.from_provider`, `error.type` |
 | `execute_tool <tool>`  | `tool_execution_start` → `tool_execution_end`           | `gen_ai.tool.name`, `gen_ai.tool.call.id`, `pi.tool.duration_ms`, `pi.tool.is_error`, `error.type`                                                                                                                |
@@ -33,7 +33,9 @@ they do not. Every record carries the resource `service.name` (the agent's name)
 
 A **Subagent** runs in its own session and file, but its spans join the parent's trace: its `session` span is a child
 of the parent's `execute_tool subagent` span that started it, and parallel Subagents of one call are siblings under
-that span.
+that span. Its `session` and `invoke_agent` spans carry `pi.subagent.definition`, the name of the definition it ran,
+read from the `<NAME>_SUBAGENT` variable the [Subagents](./subagents.md) extension sets; a session that is not a
+Subagent has no such attribute.
 
 ## Content capture
 
@@ -106,7 +108,8 @@ string (`https://collector.example?key=x` posts traces to `https://collector.exa
 from `OTEL_EXPORTER_OTLP_HEADERS` (`key=value,key2=value2`, values URL-encoded) and `otlp.headers`, which wins; keep
 tokens in the environment variable.
 
-`otlp.metrics` and `otlp.logs` (both on by default) switch those two signals off; traces follow `otlp.enabled`. Logs
+`otlp.enabled: false` turns off all OTLP export. `otlp.metrics` and `otlp.logs` (both on by default) turn off just those
+two signals. Logs
 are sent only when content capture includes events.
 
 Spans are sent in batches every 5 s or at 512 spans. A failed batch is retried once after 1 s, then dropped; at most
@@ -131,7 +134,8 @@ Counters and histograms, computed from the same spans as the traces:
 | `gen_ai.client.invoke_agent.duration`                    | Histogram  | `s`       | `invoke_agent` span duration   |
 
 Attributes are the model and provider (`gen_ai.provider.name`, `gen_ai.request.model`, `gen_ai.response.model`), the
-tool name, the agent name and `error.type` when set. Session, conversation, tool call and trace ids are never attributes,
+tool name, the agent name, `pi.subagent.definition` on `gen_ai.client.invoke_agent.duration` of a Subagent, and `error.type` when
+set. Session, conversation, tool call and trace ids are never attributes,
 so the series count stays small.
 
 Temporality is **delta**: each point holds what happened since the previous export. Each session is its own short

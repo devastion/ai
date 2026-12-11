@@ -5,7 +5,7 @@ import { getShellConfig } from '@earendil-works/pi-coding-agent';
 import { killGroup } from '../exec.ts';
 import { RingBuffer } from './ring-buffer.ts';
 
-export type ProcessStatus = 'running' | 'exited' | 'stopped' | 'failed';
+type ProcessStatus = 'running' | 'exited' | 'stopped' | 'failed';
 
 export interface ManagedProcess {
   id: number;

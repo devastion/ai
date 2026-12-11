@@ -7,7 +7,7 @@ import type {
   ExtensionContext,
 } from '@earendil-works/pi-coding-agent';
 import { name, schema } from './config.ts';
-import { compileRules, evaluate } from './gate.ts';
+import { compileRules, evaluate, invalidCommandRules } from './gate.ts';
 import type { Match } from './gate.ts';
 import { tightenProject } from './merge.ts';
 
@@ -39,8 +39,15 @@ export default function safetyGate(pi: ExtensionAPI): void {
   });
   const dialogs = createDialogs(pi, name);
   const sessionAllows = new Set<string>();
-  pi.on('session_start', () => {
+  pi.on('session_start', (_event, ctx) => {
     sessionAllows.clear();
+    const invalid = invalidCommandRules(config.get());
+    if (invalid.length > 0) {
+      ctx.ui.notify(
+        `${name}: commandRules with an invalid pattern match every command: ${invalid.join(', ')}`,
+        'warning',
+      );
+    }
   });
 
   pi.on('tool_call', async (event, ctx: ExtensionContext) => {

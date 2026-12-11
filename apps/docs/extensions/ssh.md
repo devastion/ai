@@ -18,11 +18,12 @@ agent --ssh user@host          # remote working directory: the login directory (
 agent --ssh user@host:/srv/app # remote working directory: /srv/app
 ```
 
-When the target does not parse or the host cannot be reached, startup reports the error and every tool call is blocked
-for the rest of the session, so the agent never falls back to working locally.
+When the target does not parse, or (for `user@host` without a path) the host cannot be reached, startup reports the
+error and every tool call is blocked for the rest of the session, so the agent never falls back to working locally. With
+`user@host:/path` startup makes no SSH call, so an unreachable host shows up as an error on each remote tool call.
 
-The host needs key-based authentication (SSH runs with `BatchMode=yes`, so it never prompts), `bash`, `cat`, `test`,
-`mkdir` and `file`. Connections time out after 10 seconds. The status line shows `ssh host:/path`.
+The host needs key-based authentication (SSH runs with `BatchMode=yes`, so it never prompts), a POSIX login shell (commands
+run through it, never through `bash`), `cat`, `test`, `mkdir` and `file`. Connections time out after 10 seconds. The status line shows `ssh host:/path`.
 
 ## What runs where
 
@@ -33,8 +34,8 @@ The host needs key-based authentication (SSH runs with `BatchMode=yes`, so it ne
 - Paths under the local working directory map to the remote working directory; relative paths resolve against it;
   other absolute paths are used as they are on the host.
 - The model is told the remote working directory and host in the system prompt's `cwd` section.
-- Every other tool call is blocked while `--ssh` is active, unless `localTools` names it: `grep`, `find`, `ls`,
-  `ffgrep`, `fffind`, `diagnostics`, `run_tests`, the context-mode tools and subagents would act on the local machine.
+- Every other tool call is blocked while `--ssh` is active, unless `localTools` names it: `grep`, `find` (pi-fff's,
+  in its default override mode), `ls`, `ffgrep`, `fffind`, `diagnostics`, `run_tests`, the context-mode tools and subagents would act on the local machine.
   The block reason tells the model to use `bash`, which runs on the host.
 - The safety gate still checks every call (it sees the same `tool_call` events), but it resolves paths against the
   local working directory, so path rules apply to the local reading of a remote path.
