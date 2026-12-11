@@ -45,10 +45,10 @@ current branch's entries, so after `/tree` moves away from the review, `/end-rev
 `/end-review` offers three choices:
 
 - **Return**: navigates back to the origin. The review branch stays in `/tree`.
-- **Return with a summary**: the summary of the review (target, verdict, findings by severity, what was not checked)
+- **Return with a summary**: the summary of the review (target, verdict, findings by priority P0–P3, what was not checked)
   is written on the origin branch.
-- **Return and fix the findings**: the summary is written as above, then the fix prompt starts fixing the blocking and
-  then the should-fix findings, runs the project's checks and reports.
+- **Return and fix the findings**: the summary is written as above, then the fix prompt starts fixing the P0 (blocking)
+  and then the P1 (should fix) findings, runs the project's checks and reports.
 
 In a review that started in an empty session there is nothing to navigate to. The review then stays on its own branch:
 Return only marks it finished, the summary choice sends the summary prompt as a message, and the fix choice sends the fix

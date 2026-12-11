@@ -68,10 +68,10 @@ const END_CHOICES: ReadonlyArray<Choice<EndChoice>> = [
 ];
 
 const SUMMARY_PROMPT =
-  'Summarize this review for the conversation you return to. Use these sections: Target (what was reviewed, and the git command that showed it), Verdict (one line: whether the change can ship, and what blocks it), Findings (blocking, then should fix, then nit; each with path:line, why it matters and the fix), and Not checked (what the review did not cover). Keep it short and factual, and add no findings the review did not make.';
+  'Summarize this review for the conversation you return to. Use these sections: Target (what was reviewed, and the git command that showed it), Verdict (one line: whether the change can ship, and what blocks it), Findings (P0 blocking, then P1 should fix, then P2–P3 nit; each with its priority, path:line, why it matters and the fix), and Not checked (what the review did not cover). Keep it short and factual, and add no findings the review did not make.';
 
 const FIX_PROMPT =
-  "Fix the review findings: the blocking ones first, then the should-fix ones. Explain any finding you skip and why. Run the project's checks, then report what you changed and the results.";
+  "Fix the review findings: the P0 (blocking) ones first, then the P1 (should fix) ones. Explain any finding you skip and why. Run the project's checks, then report what you changed and the results.";
 
 interface ReviewSession {
   originId: string | null;

@@ -63,7 +63,13 @@ Bundled:
 
 - `scout` (read, grep, find, ls, outline; `fast`).
 - `researcher` (tool_search, read; `fast`).
-- `reviewer` (read, grep, find, diagnostics, run_tests; `strong`): findings ordered blocking, should-fix, nit.
+- `reviewer` (read, grep, find, diagnostics, run_tests; `strong`): a verdict (correct or incorrect, explanation,
+  confidence), then findings ordered P0 (blocking), P1 (should fix), P2–P3 (nit), each with a title, priority,
+  confidence, `path:start-end` and a one-paragraph body. It reports only findings that meet oh-my-pi's six criteria
+  (provable impact, actionable, unintentional, introduced by the change, no unstated assumptions, proportionate) and
+  reads the receiving side of every value the change sends across a module boundary. Adapted from oh-my-pi's
+  [reviewer prompt](https://github.com/can1357/oh-my-pi/blob/main/packages/coding-agent/src/prompts/agents/reviewer.md)
+  (MIT, `agents/reviewer.LICENSE`). The reply is text; nothing parses or validates the fields.
 - `committer` (bash, read; `fast`): one local commit by the commit skill, or a question back when the selection is
   unclear.
 - `planner` (read, grep, find, ls, outline; `strong`): numbered steps, each naming its files and the check that proves
