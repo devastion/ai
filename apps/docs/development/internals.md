@@ -206,6 +206,12 @@ so the source needs no comments for it. The user-facing behaviour is on each ext
 - **The Spoon is TypeScript, its output committed.** Hammerspoon loads only `init.js`, and `init.js` loads from the
   working tree, so it must exist straight after a clone. The beta.8 `hammerspoon.d.ts` is vendored, so type checks pass
   without the app; it has no `HSSpoons`, so `init.d.ts` has no `declare global` block yet.
+- **Paste, not an inbox.** Text sent from the Spoon (selection, clipboard, screen text) is pasted into the agent's input
+  (tmux `paste-buffer -p`, else ⌘V with the clipboard restored), so it needs no reader in the extension and the user sees
+  it before sending. It is refused while the agent works or waits, since a paste then lands in a dialog or a running turn.
+- **Windows are found by title.** Pi titles its terminal `<APP_TITLE> - [<session name> - ]<folder>`, so the Spoon
+  matches the folder at the end of the title; no tag has to be injected into the title. `APP_TITLE` is not exported by
+  Pi, so the payload cannot carry it, and two apps in one folder in one terminal are not told apart.
 - **Awake is idle sleep only** (`hs.power.preventSleep("systemIdle")`). A long run survives, and the display still
   sleeps and locks; the 120-minute cap bounds a forgotten agent.
 

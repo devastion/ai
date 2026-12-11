@@ -51,6 +51,10 @@ export function buildPayload(
     payload.tmuxSocket = socket;
     payload.tmuxBin = context.tmuxBin;
   }
+  const bundleId = context.env['__CFBundleIdentifier'];
+  if (bundleId) {
+    payload.bundleId = bundleId;
+  }
   return payload;
 }
 

@@ -9,7 +9,7 @@ const ignoredPaths = [
   'tools/evals/fixtures/**',
   'skills/*/evals/files/**',
   'prompts/evals/files/**',
-  'integrations/hammerspoon/Pi.spoon2/init.{js,d.ts}',
+  'integrations/hammerspoon/Pi.spoon2/{agents,awake,chooser,clip,clipboard,deliver,init,log,menu,notify,ocr,settings,tmux,windows}.{js,d.ts}',
   'integrations/hammerspoon/PiPilot.spoon2/{init,project,rpc}.{js,d.ts}',
   'integrations/hammerspoon/types/**',
 ];

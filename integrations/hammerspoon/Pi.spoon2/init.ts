@@ -1,51 +1,60 @@
-import type { AgentPayload, PayloadState } from './payload';
+import { agents, inState, isPayload, payloadProblem } from './agents';
+import type { Agent, AgentState } from './agents';
+import { releaseAwake, updateAwake } from './awake';
+import { chooseAgent, closeChooser } from './chooser';
+import { sendClipboardText, sendSelection } from './clip';
+import { alert, warn, warnOnce } from './log';
+import { createMenu, destroyMenu, renderMenu } from './menu';
+import {
+  notifyEntered,
+  withdraw,
+  withdrawAll,
+  withdrawResolved,
+} from './notify';
+import { captureText } from './ocr';
+import {
+  bindSettings,
+  DEFAULT_FEATURES,
+  featureOn,
+  MINUTE_MS,
+} from './settings';
+import type { Features } from './settings';
+import { forgetServers, queryServers } from './tmux';
+import {
+  focusAgent,
+  isInView,
+  stopFocusWatcher,
+  syncFocusWatcher,
+} from './windows';
 
-type AgentState = Exclude<PayloadState, 'ended'>;
+const TICK_SECONDS = 5;
 
-interface Agent extends AgentPayload {
-  state: AgentState;
-  since: number;
-  heardAt: number;
-}
-
-const LOG = '[Pi]';
-const MINUTE_MS = 60_000;
-const SWEEP_SECONDS = 60;
-const STATE_ORDER: ReadonlyArray<AgentState> = [
-  'waiting',
-  'working',
-  'done',
-  'idle',
-];
-const STATE_SYMBOLS: Record<AgentState, string> = {
-  waiting: '!',
-  working: '…',
-  done: '✓',
-  idle: '·',
-};
-const SLEEP_TYPE = 'systemIdle';
-const STATES = new Set<string>([...STATE_ORDER, 'ended']);
-
-const agents = new Map<string, Agent>();
-let menu: HSMenuBarItem | null = null;
-let sweeper: HSTimer | null = null;
-let awakeSince: number | null = null;
-let capped = false;
-let warned = false;
+let tick: HSTimer | null = null;
+let restarting = false;
 
 const pi = {
-  features: { focus: true, awake: true },
+  features: { ...DEFAULT_FEATURES },
   terminals: ['com.mitchellh.ghostty'],
   awakeCapMinutes: 120,
   staleAfterMinutes: 30,
+  notifyMinSeconds: 0,
   handle,
   focus,
   focusWaiting,
-  bindings: { focusWaiting },
+  chooseSession,
+  bindings: {
+    focusWaiting: whenOn('focus', focusWaiting),
+    chooseSession: whenOn('focus', chooseSession),
+    sendClipboard: whenOn('clip', () => void sendSelection()),
+    captureText: whenOn('ocr', () => void captureText()),
+  },
+  sendClipboard: sendClipboardText,
   start,
   stop,
   shutdown,
 };
+
+bindSettings(pi);
 
 const LOADER_PROPERTIES = [
   'name',
@@ -56,55 +65,46 @@ const LOADER_PROPERTIES = [
   'unbindHotkeys',
 ];
 const KNOWN_SETTINGS = new Set([...Object.keys(pi), ...LOADER_PROPERTIES]);
-const KNOWN_FEATURES = new Set(Object.keys(pi.features));
+const KNOWN_FEATURES = new Set(Object.keys(DEFAULT_FEATURES));
+let warned = false;
 
-function basename(path: string): string {
-  return path.replace(/\/+$/, '').split('/').pop() ?? path;
-}
-
-function optionalString(value: unknown): boolean {
-  return value === undefined || typeof value === 'string';
-}
-
-function isPayload(value: unknown): value is AgentPayload {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    'id' in value &&
-    typeof value.id === 'string' &&
-    'state' in value &&
-    typeof value.state === 'string' &&
-    STATES.has(value.state) &&
-    'cwd' in value &&
-    typeof value.cwd === 'string' &&
-    'pid' in value &&
-    typeof value.pid === 'number' &&
-    'at' in value &&
-    typeof value.at === 'number' &&
-    optionalString('tmuxPane' in value ? value.tmuxPane : undefined) &&
-    optionalString('tmuxSocket' in value ? value.tmuxSocket : undefined) &&
-    optionalString('tmuxBin' in value ? value.tmuxBin : undefined)
-  );
+function whenOn(feature: keyof Features, action: () => void): () => void {
+  return () => {
+    if (featureOn(feature)) {
+      action();
+    } else {
+      alert(`The ${feature} feature is off`);
+    }
+  };
 }
 
 function handle(payload: unknown): void {
   if (!isPayload(payload)) {
-    console.warn(`${LOG} ignored a malformed message`);
+    warnOnce(
+      `payload:${payloadProblem(payload)}`,
+      `ignored a malformed message: ${payloadProblem(payload)}`,
+    );
     return;
   }
   if (payload.state === 'ended') {
     agents.delete(payload.id);
+    withdraw(payload.id);
   } else {
     const previous = agents.get(payload.id);
-    agents.set(payload.id, {
+    const state: AgentState = payload.state;
+    const agent: Agent = {
       ...payload,
-      state: payload.state,
+      state,
       since:
-        previous !== undefined && previous.state === payload.state
+        previous !== undefined && previous.state === state
           ? previous.since
           : payload.at,
       heardAt: Date.now(),
-    });
+    };
+    agents.set(agent.id, agent);
+    if (previous?.state !== state) {
+      notifyEntered(agent, previous, focus);
+    }
   }
   refresh();
 }
@@ -114,50 +114,43 @@ function focus(id: string): void {
   if (agent === undefined) {
     return;
   }
-  for (const bundleId of pi.terminals) {
-    const app = hs.application.matchingBundleID(bundleId);
-    if (app !== null) {
-      app.activate();
-      break;
-    }
-  }
-  if (
-    agent.tmuxBin !== undefined &&
-    agent.tmuxSocket !== undefined &&
-    agent.tmuxPane !== undefined
-  ) {
-    hs.task
-      .runAsync(agent.tmuxBin, [
-        '-S',
-        agent.tmuxSocket,
-        'switch-client',
-        '-t',
-        agent.tmuxPane,
-      ])
-      .catch((error: unknown) => {
-        console.error(`${LOG} tmux switch-client failed: ${String(error)}`);
-      });
-  }
+  focusAgent(agent);
+  withdraw(id);
+  markSeen(agent);
+  refresh();
+}
+
+function markSeen(agent: Agent): void {
   if (agent.state === 'done') {
     agent.state = 'idle';
     agent.since = Date.now();
-    refresh();
   }
-}
-
-function inState(state: AgentState): Array<Agent> {
-  return [...agents.values()]
-    .filter((agent) => agent.state === state)
-    .toSorted((a, b) => a.since - b.since);
 }
 
 function focusWaiting(): void {
   const target = inState('waiting').at(0) ?? inState('done').at(-1);
   if (target === undefined) {
-    hs.ui.alert('No agent is waiting').show();
+    alert('No agent is waiting');
     return;
   }
   focus(target.id);
+}
+
+function chooseSession(): void {
+  chooseAgent(focus);
+}
+
+function checkSeen(): void {
+  let changed = false;
+  for (const agent of inState('done')) {
+    if (isInView(agent)) {
+      markSeen(agent);
+      changed = true;
+    }
+  }
+  if (changed || agents.size > 0) {
+    refresh();
+  }
 }
 
 function warnUnsupported(): void {
@@ -171,7 +164,7 @@ function warnUnsupported(): void {
     .map(([key]) => `features.${key}`);
   const ignored = [...settings, ...features];
   if (ignored.length > 0) {
-    console.warn(`${LOG} ignored unsupported settings: ${ignored.join(', ')}`);
+    warn(`ignored unsupported settings: ${ignored.join(', ')}`);
   }
 }
 
@@ -184,92 +177,71 @@ function sweep(): void {
   }
 }
 
-function setAwake(active: boolean): void {
-  if (!active) {
-    capped = false;
-  }
-  const overCap =
-    awakeSince !== null &&
-    Date.now() - awakeSince > pi.awakeCapMinutes * MINUTE_MS;
-  if (overCap) {
-    capped = true;
-    console.log(
-      `${LOG} the Mac may sleep again: the ${pi.awakeCapMinutes}-minute awake cap ran out`,
-    );
-  }
-  const want = active && pi.features.awake && !capped;
-  if (want && awakeSince === null) {
-    hs.power.preventSleep(SLEEP_TYPE);
-    awakeSince = Date.now();
-  } else if (!want && awakeSince !== null) {
-    hs.power.allowSleep(SLEEP_TYPE);
-    awakeSince = null;
-  }
-}
-
-function menuItems(): Array<HSMenuItem> {
-  const sorted = [...agents.values()].toSorted(
-    (a, b) =>
-      STATE_ORDER.indexOf(a.state) - STATE_ORDER.indexOf(b.state) ||
-      a.since - b.since,
-  );
-  const items: Array<HSMenuItem> = sorted.map((agent) => ({
-    title: `${STATE_SYMBOLS[agent.state]}  ${basename(agent.cwd)}  ${agent.state}`,
-    tooltip: agent.cwd,
-    fn: () => {
-      focus(agent.id);
-    },
-  }));
-  if (awakeSince !== null) {
-    items.push(
-      { title: '-' },
-      { title: 'Keeping the Mac awake', disabled: true },
-    );
-  }
-  return items;
+function isBusy(): boolean {
+  return inState('working').length + inState('waiting').length > 0;
 }
 
 function refresh(): void {
   sweep();
-  const states = new Set([...agents.values()].map((agent) => agent.state));
-  setAwake(states.has('working') || states.has('waiting'));
-  if (menu === null) {
+  withdrawResolved(agents);
+  updateAwake(isBusy());
+  renderMenu();
+}
+
+function onTick(): void {
+  syncFocusWatcher(onTerminalFocus);
+  queryServers(
+    [...agents.values()].filter(
+      (agent) => agent.state === 'waiting' || agent.state === 'done',
+    ),
+    checkSeen,
+  );
+  checkSeen();
+}
+
+function onTerminalFocus(): void {
+  queryServers(agents.values(), checkSeen);
+  checkSeen();
+}
+
+function reload(): void {
+  if (restarting) {
     return;
   }
-  const top = STATE_ORDER.find((state) => states.has(state));
-  if (top === undefined) {
-    menu.hide();
-    return;
-  }
-  menu.title = `π${STATE_SYMBOLS[top]}`;
-  menu.setTooltip(`Pi: ${agents.size} agent${agents.size === 1 ? '' : 's'}`);
-  menu.show();
+  restarting = true;
+  hs.timer.doAfter(0, () => {
+    stop();
+    start();
+    restarting = false;
+  });
 }
 
 function start(): typeof pi {
   warnUnsupported();
-  if (pi.features.focus && menu === null) {
-    menu = hs.menubar.create(true);
-    menu.setMenu(menuItems);
+  if (featureOn('focus')) {
+    createMenu({ focus, reload, isBusy });
   }
-  if (sweeper === null) {
-    sweeper = hs.timer.doEvery(SWEEP_SECONDS, refresh);
-  }
+  tick ??= hs.timer.doEvery(TICK_SECONDS, onTick);
+  syncFocusWatcher(onTerminalFocus);
   refresh();
   return pi;
 }
 
 function stop(): typeof pi {
-  menu?.destroy();
-  menu = null;
-  sweeper?.stop();
-  sweeper = null;
-  setAwake(false);
+  tick?.stop();
+  tick = null;
+  stopFocusWatcher();
+  forgetServers();
+  closeChooser();
+  withdrawAll();
+  destroyMenu();
+  releaseAwake();
   return pi;
 }
 
 function shutdown(): void {
-  setAwake(false);
+  withdrawAll();
+  releaseAwake();
 }
 
 export = pi;

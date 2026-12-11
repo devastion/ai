@@ -1,8 +1,8 @@
 # @devastion/hammerspoon
 
 Reports the agent's **Agent state** to the Pi Spoon in [Hammerspoon 2](https://www.hammerspoon.org/2/), which lists
-running agents in the menu bar, focuses one on click, and keeps the Mac from idle-sleeping while any agent works or
-waits. Compiled into the agents that list `hammerspoon` in `apps/agents/agent.config.ts`. The Spoon is an
+running agents in the menu bar, notifies you when one needs you, focuses one on click, keeps the Mac from idle-sleeping
+while any agent works or waits, and sends your selection, clipboard or a screen region's text to an agent. Compiled into the agents that list `hammerspoon` in `apps/agents/agent.config.ts`. The Spoon is an
 **Integration** in `integrations/hammerspoon/`.
 
 - Entry: `src/index.ts`; the message and the script `hs2` runs: `src/payload.ts`. The state rules come from the UI kit
@@ -28,12 +28,13 @@ The payload (`AgentPayload`, `integrations/hammerspoon/Pi.spoon2/payload.d.ts`, 
 | `state`                             | `working`, `waiting`, `done`, `idle` or `ended`                             |
 | `cwd`, `pid`, `at`                  | working directory, process id, send time (ms since the epoch)               |
 | `tmuxPane`, `tmuxSocket`, `tmuxBin` | in tmux only: `$TMUX_PANE`, the socket from `$TMUX`, the absolute tmux path |
+| `bundleId`                          | the terminal app's bundle id (`$__CFBundleIdentifier`), when set            |
 
 ## The Spoon
 
 `integrations/hammerspoon/Pi.spoon2` (workspace package `@devastion/hammerspoon-spoon`), written in TypeScript
-(`init.ts`). Hammerspoon loads the compiled `init.js`; it and `init.d.ts` are committed, and `vp run check` fails when
-they are stale.
+(`init.ts` and sibling modules). Hammerspoon loads the compiled `init.js`; every emitted `.js` and `.d.ts` is committed,
+and `vp run check` fails when they are stale.
 
 Load it from the working tree in your Hammerspoon 2 `init.js`:
 
@@ -49,22 +50,49 @@ hs.spoons.use('Pi', {
 
 | Setting             | Default                     | Meaning                                                                      |
 | ------------------- | --------------------------- | ---------------------------------------------------------------------------- |
-| `features.focus`    | `true`                      | The menu bar item                                                            |
+| `features.focus`    | `true`                      | The menu bar item and the `focusWaiting` and `chooseSession` actions         |
+| `features.notify`   | `true`                      | A notification when an agent waits or finishes while you are not looking     |
 | `features.awake`    | `true`                      | Prevent system idle sleep (`hs.power.preventSleep("systemIdle")`)            |
-| `terminals`         | `["com.mitchellh.ghostty"]` | Bundle ids; focusing activates the first one running                         |
+| `features.clip`     | `true`                      | The `sendClipboard` action                                                   |
+| `features.ocr`      | `true`                      | The `captureText` action                                                     |
+| `terminals`         | `["com.mitchellh.ghostty"]` | Bundle ids tried when an agent sends none; the first one running is focused  |
+| `notifyMinSeconds`  | `0`                         | A finished turn notifies only when it took at least this long                |
 | `awakeCapMinutes`   | `120`                       | The longest one awake period lasts; it renews once no agent is active        |
 | `staleAfterMinutes` | `30`                        | An agent not heard from for this long is dropped (a crashed Pi, for example) |
 
-- **Menu bar**: `π` with the most urgent state (`!` waiting, `…` working, `✓` done, `·` idle), hidden when no agent
-  runs. The menu lists each agent (folder and state), waiting first. Choosing one activates the terminal and, in tmux,
-  runs `tmux -S <socket> switch-client -t <pane>`; a _done_ agent becomes _idle_ (seen).
-- **Awake**: while any agent is _working_ or _waiting_, until the cap. The display still sleeps and locks as usual.
-- **Hotkeys**: one action, `focusWaiting` (the agent waiting longest, else the one done last), exported as `bindings`,
-  so Hammerspoon's generic `bindHotkeys()` binds it: `hotkeys: { focusWaiting: [['cmd', 'alt'], 'p'] }` in `use()`.
-  The Spoon suggests no `defaultHotkeys`. An action name the Spoon does not have throws
-  (an older config's `clip` or `ocr`, for example). `hs.spoons.Pi.focus(id)` stays a method.
-- Settings it does not know (such as an older config's `clip`, `ocr` or `inboxDir`) are ignored, with one warning in
-  the Hammerspoon console.
+- **Menu bar**: an SF Symbol for the most urgent state (waiting, working, done, idle; the number of waiting agents as
+  its title), hidden when no agent runs. The menu lists each agent (folder, state and how long), waiting first, then
+  _Keep awake_ (Auto, On or Off, until the Spoon restarts), _Open Console_ and _Reload_. Choosing an agent focuses it
+  (below); a _done_ agent becomes _idle_ (seen).
+- **Seen**: a _done_ agent also becomes _idle_ when you bring its window or tmux pane into view, and its notification is
+  withdrawn. The Spoon checks every 5 seconds and whenever a terminal window gains focus.
+- **Focus**: in tmux, `tmux -S <socket> switch-client`, `select-window` and `select-pane` for the pane, and the terminal
+  window whose title is the pane's title comes forward. Outside tmux, the window whose title is
+  `<app title> - [<name> - ]<folder>`, matched by ` - <folder>` at its end; with no match, the terminal's only window, else the terminal comes forward and an
+  alert says so. A terminal that is not running is launched. In tmux, a window title equals the pane title only with
+  `set -g set-titles on` and `set -g set-titles-string '#{pane_title}'` in `tmux.conf`; without them, the terminal comes
+  forward and the pane is switched.
+- **In view**: the focused window is the agent's terminal and, in tmux, the agent's pane is the one shown with a window
+  title equal to the pane's; outside tmux, its title matches, or no window of the terminal can be told apart.
+- **Notifications**: when an agent enters _waiting_, or _done_ after a turn of at least `notifyMinSeconds`, and is not in
+  view. One per agent; clicking it focuses the agent, and it is withdrawn once the agent no longer waits or is seen.
+- **Awake**: while any agent is _working_ or _waiting_, until the cap, in Auto. The display still sleeps and locks as
+  usual. `hs.power` keeps one assertion per sleep type for the whole Hammerspoon config: if your config already holds it,
+  the Spoon leaves it alone (the menu says _held elsewhere_), and it releases only its own.
+- **Sending text** (`sendClipboard`, `captureText`): the target is the agent in view, else the one heard from last. It
+  is refused while that agent is _working_ or _waiting_. In tmux the text goes in with `load-buffer` and
+  `paste-buffer -p` (a bracketed paste); elsewhere the Spoon focuses the window, pastes with ⌘V and puts your clipboard
+  back. The text lands in the agent's input; you press Enter. `sendClipboard` copies the current selection with ⌘C (after
+  you release the hotkey's modifiers) and sends the clipboard when nothing is selected. `captureText` runs
+  `screencapture -i` (drag a region, Esc cancels), recognises its text with `hs.ocr` and sends it; both need Screen
+  Recording permission for Hammerspoon.
+- **Hotkeys**: four actions, `focusWaiting` (the agent waiting longest, else the one done last), `chooseSession` (a
+  chooser of every agent), `sendClipboard` and `captureText`, exported as `bindings`, so Hammerspoon's generic
+  `bindHotkeys()` binds them: `hotkeys: { focusWaiting: [['cmd', 'alt'], 'p'] }` in `use()`. An action whose feature is
+  off shows an alert. The Spoon suggests no `defaultHotkeys`. An action name the Spoon does not have throws.
+  `hs.spoons.Pi.focus(id)` stays a method.
+- Settings it does not know (such as an older config's `inboxDir`) are ignored, with one warning in the Hammerspoon
+  console. A malformed message is ignored and logged once per kind of problem.
 - `done` and `idle` agents send no heartbeat, so they leave the menu after `staleAfterMinutes`.
 
 The PiPilot Spoon, which runs its own `pi --mode rpc` processes from a hotkey, is documented in

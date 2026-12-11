@@ -1,0 +1,32 @@
+import { basename, sortedAgents } from './agents';
+import { alert } from './log';
+
+let chooser: HSChooser | null = null;
+
+export function chooseAgent(onPick: (id: string) => void): void {
+  const sorted = sortedAgents();
+  if (sorted.length === 0) {
+    alert('No agents');
+    return;
+  }
+  chooser ??= hs.chooser.create();
+  chooser.onSelect = (choice) => {
+    const id: unknown = choice?.['agentId'];
+    if (typeof id === 'string') {
+      onPick(id);
+    }
+  };
+  chooser.setChoices(
+    sorted.map((agent) => ({
+      text: basename(agent.cwd),
+      subText: `${agent.state} · ${agent.cwd}`,
+      agentId: agent.id,
+    })),
+  );
+  chooser.show();
+}
+
+export function closeChooser(): void {
+  chooser?.hide();
+  chooser = null;
+}
