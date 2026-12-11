@@ -1,6 +1,6 @@
 ---
 name: hammerspoon2-spoons
-description: Change or review the Pi Spoon for Hammerspoon 2 (integrations/hammerspoon/Pi.spoon2: init.ts, spoon.json, its settings, hotkeys and hs.* calls).
+description: 'Change or review the Pi Spoon for Hammerspoon 2 (integrations/hammerspoon/Pi.spoon2: init.ts, spoon.json, its settings, hotkeys and hs.* calls).'
 ---
 
 # Hammerspoon 2 Spoons
