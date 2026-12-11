@@ -7,7 +7,7 @@ no options, and peer-depends on `@earendil-works/pi-coding-agent` and `@earendil
 | Entry                       | Contents                                                                                                |
 | --------------------------- | ------------------------------------------------------------------------------------------------------- |
 | `@devastion/ui/dialogs`     | `createDialogs(pi, source)` → `select`, `multiSelect`, `confirm`, `input`, `editor`, `wizard`           |
-| `@devastion/ui/views`       | `scrollView`: long read-only text the user scrolls and closes                                           |
+| `@devastion/ui/views`       | `scrollView`: long read-only text the user scrolls and closes; `chatView`: a chat panel over an overlay |
 | `@devastion/ui/display`     | `statusText`, `widgetLines`, `keyHints`, `truncate`: text for `setStatus`, `setWidget` and hints        |
 | `@devastion/ui/agent-state` | `watchAgentState(pi, listener)`, `nextAgentState`: the Agent state, for showing it outside the terminal |
 
@@ -48,6 +48,22 @@ Extensions never call `ctx.ui.select`, `confirm`, `input`, `editor` or `custom` 
 
 The dialogs check nothing about `ctx.hasUI`: without a UI, the caller decides what to do (the question tool tells the
 model to proceed on its best assumption).
+
+## Chat view
+
+`chatView(ctx, { title, turns, ask, initialQuestion?, signal? })` shows a chat panel over the screen (an overlay at the
+top centre, 80% wide). It lists the earlier `turns` (`{ question, answer }`), then asks each question the user types:
+`ask(question, reply, signal)` streams the answer into `reply.append(delta)` and ends it with `reply.finish(error?)`.
+The panel resolves `true` when it closes and `false` when no overlay could be shown (RPC, print), so the caller can
+fall back to a notification.
+
+- The extension keeps the thread and saves it; the view only shows it. `signal` closes the panel and aborts a reply.
+- A reply runs one at a time: Enter while one runs does nothing, and the hints say so.
+- Esc during a reply aborts its `signal`; `finish` must still be called, which the caller does with the partial text.
+  Esc with no reply closes the panel.
+- pgup/pgdn scroll the transcript, the newest turn at the bottom.
+- A chat panel is not a User wait: it does not emit `user:blocked`, since the user is asking questions of the session
+  while the main agent keeps working.
 
 ## Agent state
 
@@ -96,7 +112,7 @@ Where `ctx.ui.custom()` is unavailable (RPC mode), each dialog uses Pi's built-i
 | `scrollView`  | `notify` with the first 20 lines                                   |
 | other answer  | built-in `input` after the menu                                    |
 
-`editor` always uses Pi's built-in editor.
+`editor` always uses Pi's built-in editor. `chatView` has no fallback: it resolves `false`, and the caller notifies.
 
 ## Theme
 

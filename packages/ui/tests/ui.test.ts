@@ -10,10 +10,13 @@ import { createDialogs, USER_WAIT_EVENT } from '../src/dialogs.ts';
 import type { DialogContext } from '../src/dialogs.ts';
 import { ListView } from '../src/list-view.ts';
 import { DialogComponent, Panel } from '../src/panel.ts';
-import { scrollView } from '../src/views.ts';
+import { chatView, scrollView } from '../src/views.ts';
+import type { ChatReply, ChatTurn } from '../src/views.ts';
 
 const ENTER = '\r';
 const ESCAPE = '\u001B';
+const PAGE_UP = '\u001B[5~';
+const PAGE_DOWN = '\u001B[6~';
 
 const plain = {
   fg: (_color: string, text: string) => text,
@@ -298,5 +301,136 @@ describe('user wait announcements', () => {
         data: { source: 'test', summary },
       })),
     );
+  });
+});
+
+interface Asked {
+  question: string;
+  reply: ChatReply;
+  signal: AbortSignal;
+}
+
+function chatPanel(options: {
+  turns?: ReadonlyArray<ChatTurn>;
+  initialQuestion?: string;
+}) {
+  const asked: Array<Asked> = [];
+  let mounted: Component | undefined;
+  const closed = chatView(
+    context({
+      custom: (factory) =>
+        new Promise((resolve) => {
+          // oxlint-disable-next-line typescript/no-unsafe-type-assertion, quality/no-chained-type-assertions -- the chat view only calls requestRender
+          const tui = { requestRender: () => undefined } as unknown as TUI;
+          // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Pi's manager extends pi-tui's; the kit uses only pi-tui's part
+          const keybindings = getKeybindings() as PiKeybindings;
+          const component = factory(tui, asTheme(plain), keybindings, resolve);
+          if ('then' in component) {
+            throw new TypeError('the kit builds components synchronously');
+          }
+          mounted = component;
+        }),
+    }),
+    {
+      title: 'Side question',
+      turns: options.turns ?? [],
+      initialQuestion: options.initialQuestion,
+      ask: (question, reply, signal) => {
+        asked.push({ question, reply, signal });
+      },
+    },
+  );
+  return {
+    asked,
+    closed,
+    press(...keys: Array<string>) {
+      for (const key of keys) {
+        mounted?.handleInput?.(key);
+      }
+    },
+    screen(width = 60): string {
+      return mounted?.render(width).join('\n') ?? '';
+    },
+  };
+}
+
+describe('chatView', () => {
+  it('shows earlier turns and asks on enter', () => {
+    const panel = chatPanel({
+      turns: [{ question: 'earlier?', answer: 'yes' }],
+    });
+    expect(panel.screen()).toContain('earlier?');
+    panel.press('h', 'i', ENTER);
+    expect(panel.asked.map((asked) => asked.question)).toEqual(['hi']);
+    expect(panel.screen()).toContain('hi');
+  });
+
+  it('streams appended text and ignores enter while replying', () => {
+    const panel = chatPanel({});
+    panel.press('h', 'i', ENTER);
+    const [asked] = panel.asked;
+    asked?.reply.append('Hel');
+    asked?.reply.append('lo');
+    expect(panel.screen()).toContain('Hello');
+    panel.press('x', ENTER);
+    expect(panel.asked).toHaveLength(1);
+    expect(panel.screen()).toContain('reply running');
+  });
+
+  it('escape stops a reply, then closes', async () => {
+    const panel = chatPanel({});
+    panel.press('h', 'i', ENTER);
+    const [asked] = panel.asked;
+    panel.press(ESCAPE);
+    expect(asked?.signal.aborted).toBe(true);
+    asked?.reply.finish();
+    panel.press(ESCAPE);
+    await expect(panel.closed).resolves.toBe(true);
+  });
+
+  it('keeps the panel open after the first escape of a reply', async () => {
+    const panel = chatPanel({});
+    panel.press('h', 'i', ENTER);
+    panel.press(ESCAPE);
+    let closed = false;
+    void panel.closed.then(() => {
+      closed = true;
+    });
+    await new Promise<void>((resolve) => {
+      setTimeout(resolve, 0);
+    });
+    expect(closed).toBe(false);
+  });
+
+  it('asks the initial question on open', () => {
+    const panel = chatPanel({ initialQuestion: 'why?' });
+    expect(panel.asked.map((asked) => asked.question)).toEqual(['why?']);
+  });
+
+  it('pages the transcript with pageUp and pageDown, and typing j/k goes into the input', () => {
+    const turns = Array.from({ length: 30 }, (_, index) => ({
+      question: `question ${index + 1}`,
+      answer: `answer ${index + 1}`,
+    }));
+    const panel = chatPanel({ turns });
+    expect(panel.screen()).toContain('answer 30');
+    panel.press(PAGE_UP);
+    expect(panel.screen()).not.toContain('answer 30');
+    expect(panel.screen()).toContain('answer 25');
+    panel.press(PAGE_DOWN, PAGE_DOWN, PAGE_DOWN);
+    expect(panel.screen()).toContain('answer 30');
+    panel.press('j', 'k', ENTER);
+    expect(panel.asked.map((asked) => asked.question)).toEqual(['jk']);
+  });
+
+  it('returns false without an overlay', async () => {
+    const closed = chatView(context(withoutCustom({})), {
+      title: 'Side question',
+      turns: [],
+      ask: () => {
+        throw new Error('no reply without a panel');
+      },
+    });
+    await expect(closed).resolves.toBe(false);
   });
 });

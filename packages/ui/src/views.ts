@@ -4,12 +4,24 @@ import type { ExtensionContext } from '@earendil-works/pi-coding-agent';
 import { keyHints } from './display.ts';
 import type { UiTheme } from './display.ts';
 import { navigate, typed } from './keys.ts';
+import { ChatPane } from './chat-view.ts';
+import type { ChatReply, ChatTurn } from './chat-view.ts';
 import { DialogComponent, Panel } from './panel.ts';
 import type { View } from './panel.ts';
 import { show } from './show.ts';
 
+export type { ChatReply, ChatTurn } from './chat-view.ts';
+
 const VISIBLE_LINES = 20;
 const NOTIFY_LINES = 20;
+
+export interface ChatViewOptions {
+  title: string;
+  turns: ReadonlyArray<ChatTurn>;
+  ask: (question: string, reply: ChatReply, signal: AbortSignal) => void;
+  initialQuestion?: string | undefined;
+  signal?: AbortSignal | undefined;
+}
 
 export interface ScrollViewOptions {
   title: string;
@@ -111,4 +123,36 @@ export async function scrollView(
     }
     ctx.ui.notify(`${options.title}\n${kept.join('\n')}`, 'info');
   }
+}
+
+export async function chatView(
+  ctx: Pick<ExtensionContext, 'ui'>,
+  options: ChatViewOptions,
+): Promise<boolean> {
+  const shown = await show<true>(
+    ctx.ui,
+    { signal: options.signal, overlay: true },
+    (tui, theme, keybindings, finish) =>
+      new DialogComponent(
+        new Panel(theme, options.title),
+        new ChatPane({
+          turns: options.turns,
+          ask: options.ask,
+          initialQuestion: options.initialQuestion,
+          signal: options.signal,
+          theme,
+          keybindings,
+          requestRender: () => {
+            tui.requestRender();
+          },
+          close: () => {
+            finish(true);
+          },
+        }),
+        () => {
+          tui.requestRender();
+        },
+      ),
+  );
+  return shown !== undefined;
 }
