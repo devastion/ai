@@ -1,5 +1,7 @@
 import type { TelemetryOptions } from './config.ts';
 
+export const CAPTURE_ENV = 'OTEL_INSTRUMENTATION_GENAI_CAPTURE_CONTENT';
+
 const SIGNALS = {
   NO_CONTENT: { spans: false, events: false },
   SPAN_ONLY: { spans: true, events: false },

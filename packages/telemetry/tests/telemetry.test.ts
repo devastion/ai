@@ -736,6 +736,21 @@ describe('/telemetry', () => {
     fixture.sources = {};
   });
 
+  it('shows per-signal export state and the capture setting', async () => {
+    fixture.options.otlp = {
+      enabled: true,
+      metrics: true,
+      logs: false,
+      endpoint: 'http://collector.test',
+      headers: {},
+    };
+    const session = await startSession();
+    const output = await session.showTelemetry();
+    expect(output).toContain('Metrics   http://');
+    expect(output).toContain('Logs      off');
+    expect(output).toContain('Content   off');
+  });
+
   it('shows status, trace, file, export state and the totals of the spans written', async () => {
     vi.stubEnv(
       'TRACEPARENT',
@@ -765,6 +780,9 @@ describe('/telemetry', () => {
         'Trace     4bf92f3577b34da6a3ce929d0e0e4736 (linked to parent span 00f067aa0ba902b7)',
         `File      ${file}`,
         'Export    off',
+        'Metrics   off',
+        'Logs      off',
+        'Content   off',
         'Session   1 run · 1 model call · 40 tokens in · 20 out · $0.5000 · 1 tool call',
         '',
       ].join('\n'),

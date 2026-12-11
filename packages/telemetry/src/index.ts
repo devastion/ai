@@ -17,7 +17,7 @@ import type {
   MessageEndEvent,
 } from '@earendil-works/pi-coding-agent';
 import type { JsonObject } from '@devastion/config';
-import { resolveCapture } from './capture.ts';
+import { CAPTURE_ENV, resolveCapture } from './capture.ts';
 import type { Capture } from './capture.ts';
 import { name, schema } from './config.ts';
 import {
@@ -58,7 +58,6 @@ import { offLines, recordingLines, withoutQuery } from './status.ts';
 import { formatTraceparent, parseTraceparent } from './traceparent.ts';
 
 const TOOL_SPAN = 'telemetry:tool-span';
-const CAPTURE_ENV = 'OTEL_INSTRUMENTATION_GENAI_CAPTURE_CONTENT';
 const INSTANCE_ID = randomUUID();
 
 interface PendingInput {
@@ -242,11 +241,17 @@ export default function telemetry(pi: ExtensionAPI): void {
       },
     );
     recorder = sessionRecorder;
-    capture = resolveCapture(options.content.capture, process.env[CAPTURE_ENV]);
+    const sessionCapture = resolveCapture(
+      options.content.capture,
+      process.env[CAPTURE_ENV],
+    );
+    capture = sessionCapture;
     inputs = new InputTracker();
     sentSystemPrompt = undefined;
     pendingInput = undefined;
     recorder.sessionStart(event.reason, ctx.sessionManager.getSessionFile());
+    const metricsExport = metricsReader;
+    const logsExport = logExporter;
     statusLines = () =>
       recordingLines({
         trace: sessionRecorder.trace,
@@ -255,6 +260,15 @@ export default function telemetry(pi: ExtensionAPI): void {
           url: exporting.shownUrl,
           counts: exporting.exporter.counts(),
         },
+        metrics: metricsExport && {
+          url: withoutQuery(signalUrl(endpoint, 'metrics')),
+          counts: metricsExport.counts(),
+        },
+        logs: logsExport && {
+          url: withoutQuery(signalUrl(endpoint, 'logs')),
+          counts: logsExport.counts(),
+        },
+        capture: sessionCapture,
         totals: sessionRecorder.totals(),
       });
   });

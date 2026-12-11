@@ -308,6 +308,22 @@ so the source needs no comments for it. The user-facing behaviour is on each ext
 - **Inbound trace context** (`src/traceparent.ts`). `TRACEPARENT` is read once at `session_start`; a valid value sets
   the session's trace id and the `session` span's parent, anything else starts a new trace. `TRACESTATE` is neither read
   nor written.
+- **Turn-held spans** (`src/recorder.ts`). `chat` and top-level `execute_tool` spans wait for `turn_end`, which names
+  the transcript entries of the turn's message and tool results, so each span gets `pi.session.entry_id`. A run that
+  ends without `turn_end` writes its held spans without ids. Metrics take each span at close (`onClose`), so they never
+  wait for a turn.
+- **Input as a delta** (`src/content.ts`). `InputTracker` compares the `context` messages with the previous call's:
+  a shorter list, a message at the previous call's boundary that differs, or a reset (compaction, tree change) starts a
+  `full` record. The conventions repeat the whole history on each
+  call, which grows quadratically over a session; the delta keeps volume linear, and the events can be replayed.
+- **Redact matcher reaches telemetry by event.** The config library keeps one entry per extension name, so telemetry
+  cannot read redact's options. Redact emits `redact:matcher` on `pi.events` at session start and on each change, and
+  telemetry redacts captured content with that matcher, falling back to the built-ins and environment secrets.
+- **Metrics are delta, per session** (`src/metrics.ts`). Each session is a short process that starts its series from
+  zero; cumulative temporality would need state across sessions. `service.instance.id` keeps parallel sessions' points
+  apart, since two delta points with the same series and time range would otherwise be merged.
+- **One exporter shape for every signal.** `OtlpExporter` batches and retries whatever `encode` returns; traces, logs
+  and metrics differ only in their encoder and path (`signalUrl`).
 
 ## Checkpoint
 

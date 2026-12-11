@@ -235,8 +235,10 @@ describe('telemetry (binary, print mode)', () => {
     expect(result.code, result.stderr).toBe(0);
     expect(posts.length).toBeGreaterThan(0);
     const spans = posts.flatMap((post) => {
-      expect(post.path).toBe('/v1/traces');
       expect(post.headers['x-token']).toBe('secret');
+      if (post.path !== '/v1/traces') {
+        return [];
+      }
       return arr(post.body.resourceSpans)
         .flatMap((r) => (isJsonObject(r) ? arr(r.scopeSpans) : []))
         .flatMap((s) => (isJsonObject(s) ? arr(s.spans) : []))
@@ -267,5 +269,39 @@ describe('telemetry (binary, print mode)', () => {
     expect(
       await readdir(join(sandbox.configDir, 'extensions', 'telemetry')),
     ).toHaveLength(1);
+  });
+
+  it('exports traces, metrics and logs with captured content to one collector, without the raw secret', async () => {
+    const token = `ghp_${'a'.repeat(36)}`;
+    const { url, posts } = await startCollector();
+    sandbox = await oneTurn();
+    await sandbox.extensionsJson({
+      telemetry: { otlp: { endpoint: url } },
+    });
+    const result = await sandbox.print(`use ${token} please`, {
+      args: ['--approve'],
+      env: { OTEL_INSTRUMENTATION_GENAI_CAPTURE_CONTENT: 'span_and_event' },
+    });
+    expect(result.code, result.stderr).toBe(0);
+
+    const paths = new Set(posts.map((post) => post.path));
+    expect(paths).toEqual(new Set(['/v1/traces', '/v1/metrics', '/v1/logs']));
+    for (const post of posts) {
+      expect(JSON.stringify(post.body)).not.toContain(token);
+    }
+
+    const spans = posts
+      .filter((post) => post.path === '/v1/traces')
+      .flatMap((post) =>
+        arr(post.body.resourceSpans)
+          .flatMap((r) => (isJsonObject(r) ? arr(r.scopeSpans) : []))
+          .flatMap((s) => (isJsonObject(s) ? arr(s.spans) : []))
+          .filter(isJsonObject),
+      );
+    const chat = spans.find((span) => str(span.name)?.startsWith('chat'));
+    const attributeKeys = arr(chat?.attributes).flatMap((attribute) =>
+      isJsonObject(attribute) && str(attribute.key) ? [str(attribute.key)] : [],
+    );
+    expect(attributeKeys).toContain('gen_ai.input.messages');
   });
 });

@@ -377,6 +377,10 @@ export class MetricsReader {
       return;
     }
     const body = this.options.encode(data);
+    const points = data.reduce(
+      (total, metric) => total + metric.points.length,
+      0,
+    );
     let reason = '';
     for (let attempt = 0; attempt < 2; attempt++) {
       if (attempt > 0) {
@@ -389,13 +393,13 @@ export class MetricsReader {
       }
       const failure = await this.options.post(body, signal);
       if (failure === undefined) {
-        this.exported.sent += data.length;
+        this.exported.sent += points;
         return;
       }
       reason = failure;
     }
-    this.exported.dropped += data.length;
+    this.exported.dropped += points;
     this.exported.failedBatches++;
-    this.options.onError(`${data.length} metrics dropped: ${reason}`);
+    this.options.onError(`${points} points dropped: ${reason}`);
   }
 }
