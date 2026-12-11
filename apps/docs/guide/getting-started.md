@@ -29,10 +29,14 @@ apps/agents/dist/%agent%/%agent%
 | -------- | ---------------------------------------------- | ---------------------------- | --------------------- |
 | config   | settings, credentials, themes, prompts, skills | `$XDG_CONFIG_HOME/%xdgName%` | `~/%configDir%`       |
 | data     | sessions, installed packages                   | `$XDG_DATA_HOME/%xdgName%`   | `~/%configDir%`       |
-| state    | logs, crash records, trust, history            | `$XDG_STATE_HOME/%xdgName%`  | `~/%configDir%`       |
+| state    | logs, crash records, trust, history, telemetry | `$XDG_STATE_HOME/%xdgName%`  | `~/%configDir%`       |
 | cache    | anything safe to delete                        | `$XDG_CACHE_HOME/%xdgName%`  | `~/%configDir%/cache` |
 
 An XDG variable counts only when it is a non-empty absolute path. `%envAgentDir%` (or `--agent-dir`) puts all four in
 one directory, with the cache in `<dir>/cache`. Project files live in `%configDir%/` at the project root.
+
+[Telemetry](../extensions/telemetry) is on by default: metadata about each session (durations, tokens, cost, tool
+names), never its content, written to the state directory and kept 30 days. Nothing leaves the machine unless you set
+an OTLP endpoint.
 
 Next: [Configuration](./configuration).

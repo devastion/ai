@@ -59,6 +59,10 @@ The npm scope that names first-party **Extensions**.
 The shared library **Extensions** use to ask the user and show state, so every **Extension**'s menus, dialogs and displays look and behave the same. It is not itself an **Extension**.
 _Avoid_: TUI, pi-tui (Pi's own terminal library), widgets (alone)
 
+**Telemetry**:
+Metadata about an **Agent**'s sessions, turns, model calls and tool calls, recorded for the user who runs it, never their content.
+_Avoid_: analytics, tracking, logs, observer
+
 ### Configuration
 
 **Settings**:
@@ -90,7 +94,7 @@ A repo-internal developer package under `tools/` that is never compiled into an 
 _Avoid_: tools (that word means model-callable **Tools**)
 
 **Harness**:
-The **Workspace tooling** that runs a built **Agent** in a clean environment against a **Mock model** and checks what it did.
+The **Workspace tooling** that runs a built **Agent** in a clean environment against a **Mock model**, either checking what it did or handing it to a person to run by hand.
 _Avoid_: ext-harness, test runner
 
 **Mock model**:
@@ -130,6 +134,14 @@ _Avoid_: job, daemon
 **User wait**:
 A point where the **Agent** cannot go on until the user answers, such as an `ask` **Action** or a question; it is announced so notifications can reach the user.
 _Avoid_: blocked (a `block` is an **Action**)
+
+**Agent state**:
+What an interactive session is doing now, shown to the user outside it: _working_, _waiting_ (during a **User wait**), _done_ (it settled after completing its work) or _idle_ (nothing to report: a new session, a _done_ the user has seen, or interrupted work).
+_Avoid_: status, blocked (for _waiting_)
+
+**Integration**:
+Code that runs inside another host program, such as a Hammerspoon Spoon, and receives **Agent states** from an **Extension**; it is not compiled into an **Agent**.
+_Avoid_: plugin, extension (for the host-side code)
 
 ### Plan mode
 

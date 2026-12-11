@@ -1,0 +1,237 @@
+import { randomBytes } from 'node:crypto';
+
+export type AttributeValue = string | number | boolean | Array<string>;
+
+export type Attributes = Record<string, AttributeValue>;
+
+export interface Span {
+  traceId: string;
+  spanId: string;
+  parentSpanId?: string;
+  name: string;
+  kind: 'internal' | 'client';
+  startTime: number;
+  endTime: number;
+  error: boolean;
+  attributes: Attributes;
+}
+
+interface OpenSpan {
+  spanId: string;
+  parentSpanId?: string;
+  name: string;
+  kind: Span['kind'];
+  startTime: number;
+  attributes: Attributes;
+}
+
+/** The metadata of a model response: never its content. */
+export interface ModelResponse {
+  provider: string;
+  model: string;
+  responseModel?: string;
+  stopReason: string;
+  usage: {
+    input: number;
+    output: number;
+    cacheRead: number;
+    cacheWrite: number;
+    reasoning?: number;
+    cost: { total: number; totalFromProvider?: boolean };
+  };
+}
+
+export type SpanSink = (span: Span) => void;
+
+/**
+ * Turns Pi's lifecycle events into nested spans:
+ * session > agent run > turn > model call and tool calls.
+ * A span is handed to the sink when it ends.
+ */
+export class Recorder {
+  private readonly traceId = randomBytes(16).toString('hex');
+  private session: OpenSpan | undefined;
+  private run: OpenSpan | undefined;
+  private turn: OpenSpan | undefined;
+  private readonly tools = new Map<string, OpenSpan>();
+  private readonly sessionId: string;
+  private readonly sink: SpanSink;
+  private readonly now: () => number;
+
+  constructor(sessionId: string, sink: SpanSink, now = Date.now) {
+    this.sessionId = sessionId;
+    this.sink = sink;
+    this.now = now;
+  }
+
+  sessionStart(reason: string): void {
+    this.session = this.open('session', 'internal', undefined, {
+      'gen_ai.conversation.id': this.sessionId,
+      'pi.session.start_reason': reason,
+    });
+  }
+
+  agentStart(agentName: string): void {
+    this.run = this.open(
+      `invoke_agent ${agentName}`,
+      'internal',
+      this.session,
+      {
+        'gen_ai.operation.name': 'invoke_agent',
+        'gen_ai.agent.name': agentName,
+        'gen_ai.conversation.id': this.sessionId,
+      },
+    );
+  }
+
+  agentEnd(stopReason: string | undefined): void {
+    this.endTools();
+    this.close(this.turn);
+    this.turn = undefined;
+    if (this.run && stopReason !== undefined) {
+      this.run.attributes['pi.run.stop_reason'] = stopReason;
+    }
+    this.close(this.run, stopReason === 'error');
+    this.run = undefined;
+  }
+
+  turnStart(index: number, timestamp?: number): void {
+    this.turn = this.open(
+      'turn',
+      'internal',
+      this.run ?? this.session,
+      { 'pi.turn.index': index },
+      timestamp,
+    );
+  }
+
+  turnEnd(outcome: string): void {
+    this.endTools();
+    if (this.turn) {
+      this.turn.attributes['pi.turn.outcome'] = outcome;
+    }
+    this.close(this.turn, outcome === 'error');
+    this.turn = undefined;
+  }
+
+  /** One model call: from the start of its turn to its final message. */
+  modelResponse(response: ModelResponse): void {
+    const { usage } = response;
+    const failed = response.stopReason === 'error';
+    const reasoning = usage.reasoning ?? 0;
+    const attributes = {
+      'gen_ai.operation.name': 'chat',
+      'gen_ai.provider.name': response.provider,
+      'gen_ai.request.model': response.model,
+      'gen_ai.conversation.id': this.sessionId,
+      'gen_ai.response.finish_reasons': [response.stopReason],
+      'gen_ai.usage.input_tokens':
+        usage.input + usage.cacheRead + usage.cacheWrite,
+      'gen_ai.usage.output_tokens': usage.output,
+      'pi.cost.total': usage.cost.total,
+      'pi.cost.from_provider': usage.cost.totalFromProvider === true,
+      ...(response.responseModel !== undefined && {
+        'gen_ai.response.model': response.responseModel,
+      }),
+      ...(usage.cacheRead > 0 && {
+        'gen_ai.usage.cache_read.input_tokens': usage.cacheRead,
+      }),
+      ...(usage.cacheWrite > 0 && {
+        'gen_ai.usage.cache_write.input_tokens': usage.cacheWrite,
+      }),
+      ...(reasoning > 0 && {
+        'gen_ai.usage.reasoning.output_tokens': reasoning,
+      }),
+      ...(failed && { 'error.type': '_OTHER' }),
+    } satisfies Attributes;
+    const span = this.open(
+      `chat ${response.model}`,
+      'client',
+      this.turn ?? this.run ?? this.session,
+      attributes,
+      this.turn?.startTime,
+    );
+    this.close(span, failed);
+  }
+
+  toolStart(
+    toolCallId: string,
+    toolName: string,
+    parentToolCallId?: string,
+  ): void {
+    const parent =
+      (parentToolCallId !== undefined && this.tools.get(parentToolCallId)) ||
+      this.turn ||
+      this.run ||
+      this.session;
+    this.tools.set(
+      toolCallId,
+      this.open(`execute_tool ${toolName}`, 'internal', parent, {
+        'gen_ai.operation.name': 'execute_tool',
+        'gen_ai.tool.name': toolName,
+        'gen_ai.tool.call.id': toolCallId,
+        'gen_ai.conversation.id': this.sessionId,
+      }),
+    );
+  }
+
+  toolEnd(toolCallId: string, isError: boolean, durationMs?: number): void {
+    const span = this.tools.get(toolCallId);
+    if (!span) {
+      return;
+    }
+    this.tools.delete(toolCallId);
+    if (durationMs !== undefined) {
+      span.attributes['pi.tool.duration_ms'] = durationMs;
+    }
+    if (isError) {
+      span.attributes['error.type'] = 'tool_error';
+    }
+    this.close(span, isError);
+  }
+
+  /** Ends every open span, innermost first. */
+  sessionEnd(reason: string): void {
+    this.agentEnd(undefined);
+    if (this.session) {
+      this.session.attributes['pi.session.end_reason'] = reason;
+    }
+    this.close(this.session);
+    this.session = undefined;
+  }
+
+  private endTools(): void {
+    for (const id of [...this.tools.keys()].toReversed()) {
+      this.toolEnd(id, false);
+    }
+  }
+
+  private open(
+    name: string,
+    kind: Span['kind'],
+    parent: OpenSpan | undefined,
+    attributes: Attributes,
+    startTime = this.now(),
+  ): OpenSpan {
+    return {
+      spanId: randomBytes(8).toString('hex'),
+      ...(parent && { parentSpanId: parent.spanId }),
+      name,
+      kind,
+      startTime,
+      attributes,
+    };
+  }
+
+  private close(span: OpenSpan | undefined, error = false): void {
+    if (!span) {
+      return;
+    }
+    this.sink({
+      ...span,
+      traceId: this.traceId,
+      endTime: this.now(),
+      error,
+    });
+  }
+}

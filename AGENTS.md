@@ -23,10 +23,14 @@ apps/docs/           @devastion/docs: the VitePress docs site, home of all docs 
 packages/config/     @devastion/config: defineConfig, resolveAgents, defineExtensionConfig (library, knows no agents)
 packages/plugins/    @devastion/plugins: every extension as a dependency; plugins.ts is generated (do not edit)
 packages/<name>/     one extension per package, TypeScript source, options in src/config.ts
-tools/harness/       @devastion/harness: mock model and clean-env sandbox; binary end-to-end suites (test/*.e2e.ts)
+integrations/        code that runs in another host program, never compiled into an agent
+  hammerspoon/       @devastion/hammerspoon-spoon: the Pi Spoon (Pi.spoon2/init.ts; init.js is generated and committed)
+tools/harness/       @devastion/harness: mock model and clean-env sandbox; binary end-to-end suites (test/*.e2e.ts);
+                     scripts/mock.ts: run a built agent by hand against the mock model
 tools/evals/         @devastion/evals: behavioural evals against a real model (fixtures/, evals/*.eval.ts)
 scripts/             repo scripts (bash or TypeScript, see Hard rules); not a workspace package
 lint/                custom lint rules (paths.ts: Oxlint plugin for packages/ user directories and extensions.json;
+                     ui.ts: Oxlint plugin, packages/ ask the user only through the UI kit;
                      boundaries.ts: dependency-cruiser package boundaries)
 patches/             the fork patches (pnpm patchedDependencies); fork-patch skill
 .stage/              build staging (gitignored)
@@ -48,7 +52,8 @@ Use `vp` (Vite+) for every workspace operation; never call `pnpm`, `npm` or `npx
 | Run a local binary / a one-off binary                    | `vp exec <bin>` / `vp dlx <pkg>`                                   |
 | Full check (formatting, lint, types, generated files)    | `vp run check` (plain `vp check` skips the generated-file check)   |
 | Unit tests (`packages/*/tests/`, not part of `check`)    | `vp test`                                                          |
-| Binary end-to-end suites (after `vp run build`)          | `vp run @devastion/harness#test:e2e`                               |
+| Binary end-to-end suites (after `vp run build`)          | `vp run @devastion/harness#test:e2e [<file filter>]` (no `--`)     |
+| Run a built agent by hand, against the mock model        | `node tools/harness/scripts/mock.ts` (prints the command)          |
 | Evals (real model; see `apps/docs/development/evals.md`) | `vp run @devastion/evals#eval`                                     |
 | Build agents (all, or `-- --agent <name>`)               | `vp run build`                                                     |
 | Verify built agents (same arguments)                     | `vp run verify`                                                    |
@@ -97,7 +102,9 @@ Extension options: `.agents/skills/add-extension/references/extension-config.md`
 - Extensions keep the package shape `add.ts` scaffolds (add-extension skill). Pi and `typebox` are exact peer
   dependencies: never list `@earendil-works/pi-*` or `typebox` in `dependencies`.
 - Generated files are never edited: `packages/plugins/plugins.ts` (`vp run check` fails when it is stale) and everything
-  under `apps/agents/dist/` and `.stage/`.
+  under `apps/agents/dist/` and `.stage/`. The Spoon's `init.js` and `init.d.ts` come from `init.ts`
+  (`node integrations/hammerspoon/scripts/build.ts`; `vp run check` fails when they are stale), and
+  `integrations/hammerspoon/types/hammerspoon.d.ts` is copied from the installed app (`scripts/update-types.ts`).
 - Import Pi only by its original package names (`@earendil-works/pi-*`). Never rename the fork's packages or alias
   them to the extension scope.
 - Type checks read the patched `.d.ts` of the installed Pi: run `scripts/setup.sh` before `vp run check` in a fresh clone.
@@ -107,6 +114,8 @@ Extension options: `.agents/skills/add-extension/references/extension-config.md`
   `apps/docs/development/fork-patches.md` (fork-patch skill). Never edit the patch file by hand.
 - Run the binary in tests with a clean environment (`env -i`, or an explicit `env` when spawning): a running pi session
   exports `PI_*` variables (`PI_PACKAGE_DIR`, `PI_CODING_AGENT_DIR`) that change what it loads and where it writes.
+  Point manual runs at the mock model (`tools/harness/scripts/mock.ts`): `PI_OFFLINE` does not stop model requests, and
+  a real provider receives the prompt.
 - Do not push, fork or publish without the user's approval.
 
 ## Verification

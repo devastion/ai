@@ -13,6 +13,14 @@ import { dirname, join, resolve } from 'node:path';
 import { arr, isJsonObject, parseJsonLines, parseObject, str } from './json.ts';
 import type { JsonObject } from './json.ts';
 import type { MockModel } from './mock-model.ts';
+import { startTui } from './tui.ts';
+import type { Tui } from './tui.ts';
+
+/**
+ * The user settings every sandbox starts with. A fresh config plays Pi's Radius intro and offers a sign-in dialog
+ * in the interactive UI, which swallow the first keys a test sends.
+ */
+export const TUI_SETTINGS = { radiusIntroShown: true };
 
 export const ROOT = resolve(import.meta.dirname, '../../..');
 
@@ -64,6 +72,10 @@ export interface Sandbox {
   home: string;
   project: string;
   configDir: string;
+  /** The clean environment every run starts from. */
+  env: Record<string, string>;
+  /** The arguments that select the mock model, when there is one. */
+  modelArgs: ReadonlyArray<string>;
   run(args: ReadonlyArray<string>, options?: RunOptions): Promise<RunResult>;
   print(
     prompt: string,
@@ -76,6 +88,8 @@ export interface Sandbox {
   write(path: string, content: string): Promise<string>;
   read(path: string): Promise<string>;
   extensionsJson(value: JsonObject, layer?: 'user' | 'project'): Promise<void>;
+  /** Starts the interactive UI in a private tmux server, in the project, with the mock model. Close it yourself. */
+  tui(args?: ReadonlyArray<string>): Tui;
   cleanup(): Promise<void>;
 }
 
@@ -93,6 +107,10 @@ export async function createSandbox(
   const configDir = join(home, agent.configDir);
   await mkdir(project, { recursive: true });
   await mkdir(configDir, { recursive: true, mode: 0o700 });
+  await writeFile(
+    join(configDir, 'settings.json'),
+    `${JSON.stringify(TUI_SETTINGS, null, 2)}\n`,
+  );
   if (options.model) {
     const models = {
       providers: {
@@ -113,6 +131,12 @@ export async function createSandbox(
     ? ['--provider', options.model.provider, '--model', options.model.model]
     : [];
 
+  const env = {
+    HOME: home,
+    PATH: '/usr/bin:/bin',
+    TERM: 'dumb',
+    PI_OFFLINE: '1',
+  };
   const run = (
     args: ReadonlyArray<string>,
     runOptions: RunOptions = {},
@@ -120,13 +144,7 @@ export async function createSandbox(
     new Promise((resolveRun, reject) => {
       const child = spawn(agent.bin, [...args], {
         cwd: runOptions.cwd ?? project,
-        env: {
-          HOME: home,
-          PATH: '/usr/bin:/bin',
-          TERM: 'dumb',
-          PI_OFFLINE: '1',
-          ...runOptions.env,
-        },
+        env: { ...env, ...runOptions.env },
         stdio: ['ignore', 'pipe', 'pipe'],
       });
       let stdout = '';
@@ -153,6 +171,8 @@ export async function createSandbox(
     home,
     project,
     configDir,
+    env,
+    modelArgs,
     run,
     print: (prompt, o = {}) =>
       run([...modelArgs, ...(o.args ?? []), '--print', prompt], o),
@@ -178,6 +198,13 @@ export async function createSandbox(
         `${JSON.stringify(value, null, 2)}\n`,
       );
     },
+    tui: (args = []) =>
+      startTui({
+        bin: agent.bin,
+        args: [...modelArgs, ...args],
+        cwd: project,
+        env: { ...env, TERM: 'xterm-256color' },
+      }),
     cleanup: () => rm(home, { recursive: true, force: true }),
   };
 }

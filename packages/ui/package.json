@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./agent-state": "./src/agent-state.ts",
     "./dialogs": "./src/dialogs.ts",
     "./display": "./src/display.ts",
     "./views": "./src/views.ts"

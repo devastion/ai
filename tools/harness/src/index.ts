@@ -7,7 +7,9 @@ export type {
   ToolCall,
   Turn,
 } from './mock-model.ts';
-export { createSandbox, resolveAgent, ROOT } from './sandbox.ts';
+export { createSandbox, resolveAgent, ROOT, TUI_SETTINGS } from './sandbox.ts';
+export { findTmux, startTui } from './tui.ts';
+export type { Tui, TuiOptions } from './tui.ts';
 export type {
   AgentInfo,
   RunOptions,

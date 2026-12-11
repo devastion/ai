@@ -1,0 +1,138 @@
+import { join } from 'node:path';
+import { defineExtensionConfig } from '@devastion/config/extension';
+import {
+  APP_NAME,
+  getStateDir,
+  VERSION,
+} from '@earendil-works/pi-coding-agent';
+import type {
+  ExtensionAPI,
+  ExtensionContext,
+} from '@earendil-works/pi-coding-agent';
+import { name, schema } from './config.ts';
+import { appendSpan, deleteOldFiles, sessionFile } from './files.ts';
+import { tightenProject } from './merge.ts';
+import { OtlpExporter, parseHeaders, tracesUrl } from './otlp.ts';
+import type { Resource } from './otlp.ts';
+import { Recorder } from './recorder.ts';
+
+function report(ctx: ExtensionContext, message: string): void {
+  if (ctx.hasUI) {
+    ctx.ui.notify(message, 'warning');
+  } else {
+    process.stderr.write(`warning: ${message}\n`);
+  }
+}
+
+/** Reports the first problem of each kind once per session. */
+function once(
+  ctx: ExtensionContext,
+  prefix: string,
+): (message: string) => void {
+  let reported = false;
+  return (message) => {
+    if (!reported) {
+      reported = true;
+      report(ctx, `${prefix}: ${message}`);
+    }
+  };
+}
+
+export default function telemetry(pi: ExtensionAPI): void {
+  const config = defineExtensionConfig(pi, {
+    name,
+    schema,
+    mergeProject: tightenProject,
+  });
+  let recorder: Recorder | undefined;
+  let exporter: OtlpExporter | undefined;
+
+  pi.on('session_start', (event, ctx) => {
+    const options = config.get();
+    if (!options.enabled) {
+      return;
+    }
+    const dir = join(getStateDir(), 'extensions', name);
+    const sessionId = ctx.sessionManager.getSessionId();
+    const file = sessionFile(dir, sessionId);
+    const resource: Resource = {
+      'service.name': APP_NAME,
+      'service.version': VERSION,
+    };
+    const fileError = once(ctx, `Telemetry could not write ${file}`);
+    void deleteOldFiles(dir, options.retentionDays).catch((error: unknown) => {
+      report(ctx, `Telemetry could not delete old files: ${String(error)}`);
+    });
+
+    const endpoint =
+      options.otlp.endpoint || process.env.OTEL_EXPORTER_OTLP_ENDPOINT || '';
+    exporter =
+      options.otlp.enabled && endpoint !== ''
+        ? new OtlpExporter({
+            url: tracesUrl(endpoint),
+            headers: {
+              ...parseHeaders(process.env.OTEL_EXPORTER_OTLP_HEADERS),
+              ...options.otlp.headers,
+            },
+            resource,
+            scopeName: `${APP_NAME}/${name}`,
+            onError: once(ctx, `Telemetry export to ${endpoint} failed`),
+          })
+        : undefined;
+    const sink = exporter;
+    recorder = new Recorder(sessionId, (span) => {
+      try {
+        appendSpan(file, span, resource);
+      } catch (error) {
+        fileError(error instanceof Error ? error.message : String(error));
+      }
+      sink?.add(span);
+    });
+    recorder.sessionStart(event.reason);
+  });
+
+  pi.on('agent_start', () => {
+    recorder?.agentStart(APP_NAME);
+  });
+
+  pi.on('agent_end', (event) => {
+    const last = event.messages.findLast((m) => m.role === 'assistant');
+    recorder?.agentEnd(
+      last?.role === 'assistant' ? last.stopReason : undefined,
+    );
+  });
+
+  pi.on('turn_start', (event) => {
+    recorder?.turnStart(event.turnIndex, event.timestamp);
+  });
+
+  pi.on('turn_end', (event) => {
+    recorder?.turnEnd(event.outcome);
+  });
+
+  pi.on('message_end', (event) => {
+    if (event.message.role === 'assistant') {
+      recorder?.modelResponse(event.message);
+    }
+  });
+
+  pi.on('tool_execution_start', (event) => {
+    recorder?.toolStart(
+      event.toolCallId,
+      event.toolName,
+      event.parentToolCallId,
+    );
+  });
+
+  pi.on('tool_execution_end', (event) => {
+    recorder?.toolEnd(event.toolCallId, event.isError, event.durationMs);
+  });
+
+  pi.on('session_shutdown', async (event) => {
+    recorder?.sessionEnd(event.reason);
+    recorder = undefined;
+    const pending = exporter;
+    exporter = undefined;
+    await pending?.shutdown();
+  });
+}

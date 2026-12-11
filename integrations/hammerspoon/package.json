@@ -1,0 +1,13 @@
+{
+  "name": "@devastion/hammerspoon-spoon",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./payload": "./Pi.spoon2/payload.d.ts"
+  },
+  "scripts": {
+    "build": "node scripts/build.ts",
+    "update-types": "node scripts/update-types.ts"
+  }
+}

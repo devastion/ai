@@ -15,6 +15,9 @@ export default defineConfig({
       'resources',
       'npm:pi-web-access',
       '@ff-labs/pi-fff',
+      'tmux',
+      'hammerspoon',
+      'telemetry',
     ],
     settings: {
       defaultTools: ['+tool_search'],

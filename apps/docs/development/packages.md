@@ -17,6 +17,11 @@ New extensions get this shape from the add-extension skill (`.agents/skills/add-
 rather than extensions: `@devastion/config` ([Config library](./config)) and `@devastion/ui` ([UI kit](./ui)), which
 every extension uses to ask the user and show state.
 
+**Integrations** (`integrations/<host>/`) are workspace packages that run in another program, never in an agent. Each
+has its own `tsconfig.json` for its host's runtime and is left out of the root one. An extension that talks to one
+imports only its type entry points, which compile away: `@devastion/hammerspoon` imports `AgentPayload` from
+`@devastion/hammerspoon-spoon/payload` as a dev dependency, so the message has one definition.
+
 **Import a package only through its entry points.** Use its package name (`@devastion/config/extension`), never a
 relative path into another package (`../../config/src/merge.ts`). Code in `apps/` and `tools/` follows the same rule.
 

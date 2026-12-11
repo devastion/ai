@@ -1,0 +1,7 @@
+{
+  "name": "Pi",
+  "author": "devastion",
+  "version": "0.1.0",
+  "description": "Shows the state of running Pi agents in the menu bar, focuses one on click, and keeps the Mac awake while they work.",
+  "minimumHSVersion": "1.0.0-beta.8"
+}

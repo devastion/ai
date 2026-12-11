@@ -6,6 +6,9 @@ const ignoredPaths = [
   '.temp/**',
   '**/dist/**',
   'tools/evals/fixtures/**',
+  // Generated: the compiled Spoon and the vendored Hammerspoon 2 types.
+  'integrations/hammerspoon/Pi.spoon2/init.{js,d.ts}',
+  'integrations/hammerspoon/types/**',
 ];
 const homeDirMessage =
   'Use the directory resolvers from @earendil-works/pi-coding-agent (getConfigDir, getDataDir, getStateDir, getCacheDir).';
@@ -69,6 +72,11 @@ export default defineConfig({
         rules: { 'ui/no-direct-dialogs': 'error' },
       },
       {
+        // The Spoon logs to the Hammerspoon 2 console.
+        files: ['integrations/hammerspoon/**'],
+        rules: { 'no-console': 'off' },
+      },
+      {
         files: ['packages/ui/**'],
         rules: { 'ui/no-direct-dialogs': 'off' },
       },
@@ -81,7 +89,7 @@ export default defineConfig({
     cache: { scripts: false, tasks: true },
     tasks: {
       'check:generated':
-        'node apps/agents/scripts/gen-plugins.ts --all --check',
+        'node apps/agents/scripts/gen-plugins.ts --all --check && node integrations/hammerspoon/scripts/build.ts --check',
       'lint:boundaries':
         'depcruise --config lint/boundaries.ts packages apps tools',
       'lint:unused': 'knip',

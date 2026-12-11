@@ -17,8 +17,11 @@ const config: KnipConfig = {
       entry: ['tests/**/*.test.ts'],
       ignore: ['tests/fixtures/**'],
     },
+    'integrations/hammerspoon': {
+      entry: ['Pi.spoon2/init.{ts,js}', 'scripts/*.ts'],
+    },
     'tools/harness': {
-      entry: ['test/**/*.e2e.ts'],
+      entry: ['test/**/*.e2e.ts', 'scripts/*.ts'],
     },
     'tools/evals': {
       entry: ['evals/**/*.eval.ts'],

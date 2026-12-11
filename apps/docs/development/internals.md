@@ -11,7 +11,8 @@ so the source needs no comments for it. The user-facing behaviour is on each ext
 - **Half-saved files.** The store keeps the last content of each file that parsed. A file caught mid-save keeps the
   previous options instead of resetting them.
 - **Project layer.** Read only in a trusted project. An extension can pass `mergeProject` to rewrite that layer before it
-  is merged (`defineExtensionConfig`). The safety gate and the tools use it to make their options tighten-only.
+  is merged (`defineExtensionConfig`). The safety gate, the tools and telemetry use it to make their options
+  tighten-only.
 - **JSON errors.** Bun's `JSON.parse` message has no position (`JSON Parse error: Expected '}'`), so the warning would
   not say where to look. `packages/config/src/json-error.ts` scans the text itself to find the first error. Lines and
   columns are 1-based.
@@ -124,6 +125,33 @@ so the source needs no comments for it. The user-facing behaviour is on each ext
 - **tmux passthrough.** tmux 3.8 drops a bare OSC 777 instead of forwarding it, so inside tmux the sequence goes out in
   a DCS passthrough (`ESC Ptmux;` … `ESC \`, inner escapes doubled), which tmux forwards when `allow-passthrough` is on.
 
+## Agent state, tmux and Hammerspoon
+
+- **One rule set** (`packages/ui/src/agent-state.ts`). Both extensions derive the Agent state through
+  `watchAgentState`, so the tmux status line and the menu bar never disagree. `nextAgentState` is a pure step, tested
+  apart from Pi.
+- **An interrupted run is idle.** Only a completed run shows _done_, so a checkmark always means finished work.
+- **Interactive only.** A Subagent inherits `$TMUX_PANE` and would overwrite its parent's state; print, JSON and RPC
+  runs report nothing.
+- **`blocked` in tmux** (`packages/tmux/src/commands.ts`). Status formats already in use match `blocked`, while the
+  glossary calls the state _waiting_, so the mapping lives in one table.
+- **Synchronous tmux.** Each change runs `tmux` with `execFileSync` (a few milliseconds), so writes land in order and
+  the final unset finishes before Pi exits.
+- **One `hs2` at a time** (`packages/hammerspoon/src/index.ts`). A promise queue keeps the Spoon's view in order; the
+  final `ended` is synchronous, since Pi may exit before an asynchronous child starts.
+- **The payload is JSON in a script.** `hs2` runs JavaScript, and JSON is a valid JavaScript literal, so no path
+  (quotes, backslashes, line breaks) can break out of it; the unit test runs the script in `node:vm` to prove it.
+- **Heartbeat.** The Spoon keeps agents only in memory and drops one unheard for 30 minutes (a crashed Pi). A working or
+  waiting agent re-sends every 5 minutes, which also rebuilds the list after a Hammerspoon reload; _done_ and _idle_
+  agents age out.
+- **Absolute paths for the Spoon.** `hs.task` needs a full executable path and does not see the shell's `PATH`, so the
+  payload carries tmux's path and the socket from `$TMUX`.
+- **The Spoon is TypeScript, its output committed.** Hammerspoon loads only `init.js`, and `init.js` loads from the
+  working tree, so it must exist straight after a clone. The beta.8 `hammerspoon.d.ts` is vendored, so type checks pass
+  without the app; it has no `HSSpoons`, so `init.d.ts` has no `declare global` block yet.
+- **Awake is idle sleep only** (`hs.power.preventSleep("systemIdle")`). A long run survives, and the display still
+  sleeps and locks; the 120-minute cap bounds a forgotten agent.
+
 ## Question
 
 - **Dialogs.** The question works through the dialogs that Pi's `ctx.ui` provides, which also work over RPC.
@@ -138,6 +166,25 @@ so the source needs no comments for it. The user-facing behaviour is on each ext
   so it survives `/reload` and resume and follows branches.
 - **Widget context.** The todo extension keeps the running session's context only between start and shutdown, for the
   widget when a plan is approved.
+
+## Telemetry
+
+- **Spans end, then are written** (`src/recorder.ts`). A span goes to the sinks when it ends, so a record is complete
+  and never rewritten. The cost: a crashed session has no `session` line.
+- **Synchronous file writes** (`src/files.ts`). A few lines per turn, appended with `appendFileSync`, so a span is on
+  disk when its event returns and the order of lines is the order of events.
+- **Model call timing.** A turn holds one model response, so the `chat` span starts at the turn's start: it includes
+  the request's latency, which `message_start` (the first streamed token) would miss.
+- **Token counts.** Pi's `input` excludes cache tokens; the GenAI conventions' `gen_ai.usage.input_tokens` includes
+  them, so the recorder adds `cacheRead` and `cacheWrite` to it.
+- **OTLP without the SDK** (`src/otlp.ts`). OTLP/JSON over `fetch` is stable and fits one small module; the
+  OpenTelemetry SDK would be several runtime dependencies. Whole numbers encode as `intValue`, except keys that are
+  fractional by nature (`DOUBLE_KEYS`), so a backend sees one type per attribute.
+- **Never blocks.** Export is batched, bounded and retried once; failures are reported once per session. The shutdown
+  flush is capped, so quitting never waits on a dead collector.
+- **Destination is user-only** (`src/merge.ts`). A project file choosing the endpoint or headers would receive the
+  user's session metadata, so the project layer can only turn recording or export off.
+- **Options at session start.** Read once per session, so one session never switches files or collectors halfway.
 
 ## Resources
 

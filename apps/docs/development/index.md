@@ -48,10 +48,20 @@ Binaries land in `apps/agents/dist/<name>/<name>`. Repo rules: `AGENTS.md`.
   - `@devastion/plugins`, which `scripts/build-bin.ts` deploys and nothing imports;
   - test input files, which tests read as data rather than modules;
   - the task projects the evals copy for the model to work on.
+- **Generated files** (`vp run check:generated`). `packages/plugins/plugins.ts` and the Spoon's compiled `init.js` and
+  `init.d.ts` must match a fresh generation; the check names the command that regenerates a stale file.
 - **Caching.** Scripts are never cached: `build:bin` and `verify:bin` have side effects, and a cache hit would replay
   their output instead of running them. Tasks without side effects are cached on the files they read.
 - **Test suites.** The harness's end-to-end suites run the built agents (`vp run build` first), so they are not part of
   `vp test`, and they run one file at a time to keep machines responsive. The evals are never part of `vp test`,
   `vp run check` or `vp run verify`, and cases run one at a time.
+- **Interactive UI.** Print, JSON and RPC mode skip the theme, startup messages and extensions that need
+  `ctx.mode === "tui"`. `sandbox.tui(args)` (`tools/harness/src/tui.ts`) runs the agent in a private tmux server and
+  returns `send(keys)`, `screen()`, `option(name)` (a tmux window option, such as `@pi_state`), `waitFor` and `settle`;
+  call `close()` when done. Sandboxes start with `radiusIntroShown: true`, since Pi's first-run intro swallows keys.
+- **Manual runs.** `node tools/harness/scripts/mock.ts` starts the mock model, a clean sandbox home wired to it, and a
+  sink that logs every HTTP request it receives, then prints the `env -i` command that runs the built agent there.
+  `--turns <file.json>` scripts the replies (tool calls included); point an extension's outbound URL (for example
+  `OTEL_EXPORTER_OTLP_ENDPOINT`) at the sink. Ctrl-C deletes the sandbox.
 - **Extension internals.** The reasons behind the extensions' design are in [Build and scripts](./build) and
   [Extension internals](./internals).
