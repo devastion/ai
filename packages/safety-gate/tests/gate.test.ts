@@ -22,6 +22,8 @@ function options(
     commandRules: [],
     pathRules: [],
     commandTools: {},
+    codeTools: {},
+    pathTools: {},
     tools: {},
   };
   expect(Value.Check(schema, defaults)).toBe(true);
@@ -45,7 +47,7 @@ function bash(command: string, opts = options()): Outcome {
 
 function tool(
   name: string,
-  input: Record<string, string>,
+  input: Record<string, string | Array<string>>,
   opts = options(),
 ): string {
   return evaluate(compileRules(opts, ctx), ctx, name, (f) => input[f]).action;
@@ -210,6 +212,51 @@ describe('options', () => {
     ).toBe('ask');
     expect(tool('process', { action: 'logs', id: '1' }, proc)).toBe('allow');
   });
+
+  const ctxTools = options({
+    commandTools: { ctx_batch: 'commands' },
+    codeTools: {
+      ctx_execute: { code: 'code', language: 'language', shell: ['shell'] },
+    },
+    pathTools: { ctx_execute: ['file'], ctx_index: ['path'] },
+  });
+
+  it('checks each command of a command list like bash', () => {
+    expect(
+      tool('ctx_batch', { commands: ['git status', 'ls'] }, ctxTools),
+    ).toBe('allow');
+    expect(
+      tool('ctx_batch', { commands: ['git status', 'cat .env'] }, ctxTools),
+    ).toBe('block');
+  });
+
+  it('checks shell code like bash and asks for code in other languages', () => {
+    const runs = [
+      ['shell', 'git status', 'allow'],
+      ['shell', 'git push -f', 'ask'],
+      ['javascript', 'console.log(1)', 'ask'],
+      ['python', 'print(1)', 'ask'],
+    ] as const;
+    for (const [language, code, action] of runs) {
+      expect(tool('ctx_execute', { language, code }, ctxTools)).toBe(action);
+    }
+  });
+
+  it('checks the paths of tools that read files', () => {
+    expect(
+      tool(
+        'ctx_execute',
+        { language: 'shell', code: 'wc -l', file: '.env' },
+        ctxTools,
+      ),
+    ).toBe('block');
+    expect(tool('ctx_index', { path: 'certs/server.key' }, ctxTools)).toBe(
+      'block',
+    );
+    expect(tool('ctx_index', { path: 'docs/guide.md' }, ctxTools)).toBe(
+      'allow',
+    );
+  });
 });
 
 describe('project layer only tightens', () => {
@@ -218,6 +265,12 @@ describe('project layer only tightens', () => {
     actions: { 'git-push-force': 'allow', 'rm-recursive': 'block' },
     tools: { mcp_x: 'ask' },
     commandRules: [{ id: 'u', pattern: 'x', action: 'ask', reason: 'user' }],
+  });
+  const tools = options({
+    codeTools: {
+      ctx_execute: { code: 'code', language: 'language', shell: ['shell'] },
+    },
+    pathTools: { ctx_index: ['path'] },
   });
 
   it('ignores loosening', () => {
@@ -231,6 +284,28 @@ describe('project layer only tightens', () => {
       },
       below,
     );
+    expect(
+      tightenProject(
+        {
+          codeTools: {
+            ctx_execute: {
+              code: 'code',
+              language: 'language',
+              shell: ['shell', 'python'],
+            },
+            run_code: { code: 'src', language: 'lang', shell: [] },
+          },
+          pathTools: { ctx_index: [], read_doc: ['file'] },
+        },
+        tools,
+      ),
+    ).toMatchObject({
+      codeTools: {
+        ctx_execute: { shell: ['shell'] },
+        run_code: { code: 'src' },
+      },
+      pathTools: { ctx_index: ['path'], read_doc: ['file'] },
+    });
     expect(part).toMatchObject({
       enabled: true,
       disabledRules: ['sql-destructive'],

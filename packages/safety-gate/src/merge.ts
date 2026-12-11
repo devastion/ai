@@ -13,6 +13,39 @@ function isAction(value: JsonValue | undefined): value is Action {
 
 type ActionsByName = SafetyGateOptions['actions'];
 
+function isStrings(value: JsonValue | undefined): value is Array<string> {
+  return (
+    Array.isArray(value) && value.every((item) => typeof item === 'string')
+  );
+}
+
+function isCodeTool(
+  value: JsonValue | undefined,
+): value is SafetyGateOptions['codeTools'][string] {
+  return (
+    isObject(value) &&
+    typeof value.code === 'string' &&
+    typeof value.language === 'string' &&
+    isStrings(value.shell)
+  );
+}
+
+function addedTools<T extends JsonValue>(
+  below: Readonly<Record<string, T>>,
+  part: JsonValue | undefined,
+  valid: (value: JsonValue | undefined) => value is T,
+) {
+  const added: Record<string, T> = {};
+  if (isObject(part)) {
+    for (const [tool, value] of Object.entries(part)) {
+      if (valid(value)) {
+        added[tool] = value;
+      }
+    }
+  }
+  return { ...added, ...below };
+}
+
 function stricterMap(
   below: Readonly<ActionsByName>,
   part: JsonValue | undefined,
@@ -46,15 +79,13 @@ export function tightenProject(
     ),
     tools: stricterMap(below.tools, part.tools, () => 'allow'),
   };
-  const commandTools: Record<string, string> = {};
-  if (isObject(part.commandTools)) {
-    for (const [tool, field] of Object.entries(part.commandTools)) {
-      if (typeof field === 'string') {
-        commandTools[tool] = field;
-      }
-    }
-  }
-  out.commandTools = { ...commandTools, ...below.commandTools };
+  out.commandTools = addedTools(
+    below.commandTools,
+    part.commandTools,
+    (value): value is string => typeof value === 'string',
+  );
+  out.codeTools = addedTools(below.codeTools, part.codeTools, isCodeTool);
+  out.pathTools = addedTools(below.pathTools, part.pathTools, isStrings);
   out.commandRules = [
     ...below.commandRules,
     ...(Array.isArray(part.commandRules) ? part.commandRules : []),

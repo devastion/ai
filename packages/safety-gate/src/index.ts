@@ -62,7 +62,12 @@ export default function safetyGate(pi: ExtensionAPI): void {
           event.input,
           field,
         )?.value;
-        return typeof value === 'string' ? value : undefined;
+        if (typeof value === 'string') {
+          return value;
+        }
+        return Array.isArray(value)
+          ? value.filter((item) => typeof item === 'string')
+          : undefined;
       },
     );
     if (decision.action === 'allow') {

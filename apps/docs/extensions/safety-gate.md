@@ -10,9 +10,14 @@ blocks, and the block reason tells the model to continue without the call.
   action.
 - Interactive confirmation: Allow once, Allow this exact call for the session (kept in memory only), or Block. Before it
   waits, it emits `user:blocked` on `pi.events` with `{ source: "safety-gate", summary }`.
-- Other tools that run shell commands are checked like `bash` when `commandTools` names their command field. The default
-  is `{"process": "command"}`: the `tools` extension's `process` tool is checked with the same analysis and rules as `bash`,
-  so a background `start` cannot bypass them.
+- Other tools that run shell commands are checked like `bash` when `commandTools` names their command field (a command,
+  or a list of commands each checked). The default covers the `tools` extension's `process` tool, so a background `start`
+  cannot bypass the rules, and context-mode's `ctx_batch` (`commands`).
+- Tools that run code in a language their input names are listed in `codeTools`: shell code is checked like `bash`; any
+  other language asks, since the gate cannot read it (Allow this exact call for the session then covers that tool and
+  language). The default covers context-mode's `ctx_execute`.
+- Tools that read files are listed in `pathTools` with their path fields, checked like the path of `read`. The default
+  covers context-mode's `ctx_execute` (`file`) and `ctx_index` (`path`).
 
 ## Built-in rules
 

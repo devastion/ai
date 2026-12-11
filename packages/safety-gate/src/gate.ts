@@ -29,13 +29,17 @@ export interface GateContext extends PathContext {
   cwd: string;
 }
 
-export type ReadField = (field: string) => string | undefined;
+export type FieldValue = string | ReadonlyArray<string> | undefined;
+
+export type ReadField = (field: string) => FieldValue;
 
 export interface Rules {
   commands: Array<CommandRule>;
   paths: Array<PathRule>;
   tools: Record<string, Action>;
   commandTools: Record<string, string>;
+  codeTools: SafetyGateOptions['codeTools'];
+  pathTools: Record<string, Array<string>>;
 }
 
 export function compileRules(
@@ -82,7 +86,17 @@ export function compileRules(
     paths,
     tools: { ...options.tools },
     commandTools: { ...options.commandTools },
+    codeTools: { ...options.codeTools },
+    pathTools: { ...options.pathTools },
   };
+}
+
+function text(value: FieldValue): string | undefined {
+  return typeof value === 'string' ? value : undefined;
+}
+
+function texts(value: FieldValue): ReadonlyArray<string> {
+  return typeof value === 'string' ? [value] : (value ?? []);
 }
 
 function subjectOf(input: string, cwd: string): PathSubject {
@@ -192,18 +206,18 @@ export function evaluate(
   switch (toolName) {
     case 'bash':
     case 'powershell': {
-      const command = field('command');
+      const command = text(field('command'));
       if (command !== undefined) {
         checkCommandLine(rules, ctx, command, matches);
       }
       break;
     }
     case 'read':
-      checkPath(rules, ctx, field('path') ?? '', 'read', matches);
+      checkPath(rules, ctx, text(field('path')) ?? '', 'read', matches);
       break;
     case 'grep': {
-      checkPath(rules, ctx, field('path') ?? '', 'read', matches);
-      const glob = field('glob');
+      checkPath(rules, ctx, text(field('path')) ?? '', 'read', matches);
+      const glob = text(field('glob'));
       if (glob !== undefined && !/[*?[]/.test(glob)) {
         checkPath(rules, ctx, glob, 'read', matches);
       }
@@ -211,13 +225,34 @@ export function evaluate(
     }
     case 'write':
     case 'edit':
-      checkPath(rules, ctx, field('path') ?? '', 'write', matches);
+      checkPath(rules, ctx, text(field('path')) ?? '', 'write', matches);
       break;
     default: {
       const name = rules.commandTools[toolName];
-      const command = name === undefined ? undefined : field(name);
-      if (command !== undefined) {
-        checkCommandLine(rules, ctx, command, matches);
+      if (name !== undefined) {
+        for (const command of texts(field(name))) {
+          checkCommandLine(rules, ctx, command, matches);
+        }
+      }
+      const code = rules.codeTools[toolName];
+      if (code !== undefined) {
+        const source = text(field(code.code));
+        const language = text(field(code.language)) ?? '';
+        if (code.shell.includes(language)) {
+          if (source !== undefined) {
+            checkCommandLine(rules, ctx, source, matches);
+          }
+        } else {
+          matches.push({
+            ruleId: `codeTools.${toolName}`,
+            action: 'ask',
+            reason: 'runs code the safety gate cannot check',
+            subject: `${toolName} ${language}`,
+          });
+        }
+      }
+      for (const pathField of rules.pathTools[toolName] ?? []) {
+        checkPath(rules, ctx, text(field(pathField)) ?? '', 'read', matches);
       }
       const action = rules.tools[toolName];
       if (action !== undefined && action !== 'allow') {

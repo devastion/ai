@@ -85,9 +85,41 @@ export const schema = Type.Object(
       },
     ),
     commandTools: Type.Record(Type.String(), Type.String(), {
-      default: { process: 'command' },
+      default: { process: 'command', ctx_batch: 'commands' },
       description:
-        'Other tools whose input holds a shell command, checked like bash: tool name -> the input field. The default covers the process tool of the tools extension (its start action). A project file can add tools, not change or remove them.',
+        'Other tools whose input holds shell commands, checked like bash: tool name -> the input field (a command, or a list of commands each checked). The default covers the process tool of the tools extension (its start action) and the ctx_batch tool of context-mode. A project file can add tools, not change or remove them.',
+    }),
+    codeTools: Type.Record(
+      Type.String(),
+      Type.Object(
+        {
+          code: Type.String({ description: 'The input field with the code.' }),
+          language: Type.String({
+            description: 'The input field naming the language of the code.',
+          }),
+          shell: Type.Array(Type.String(), {
+            description:
+              'Languages whose code is a shell command line, checked like bash.',
+          }),
+        },
+        { additionalProperties: false },
+      ),
+      {
+        default: {
+          ctx_execute: {
+            code: 'code',
+            language: 'language',
+            shell: ['shell', 'powershell'],
+          },
+        },
+        description:
+          'Other tools that run code in a language their input names: tool name -> its fields. Shell code is checked like bash; code in any other language needs confirmation (ask), since the gate cannot read it. The default covers the ctx_execute tool of context-mode. A project file can add tools, not change or remove them.',
+      },
+    ),
+    pathTools: Type.Record(Type.String(), Type.Array(Type.String()), {
+      default: { ctx_execute: ['file'], ctx_index: ['path'] },
+      description:
+        'Other tools that read files: tool name -> the input fields holding a path, checked like the path of read. The default covers the ctx_execute and ctx_index tools of context-mode. A project file can add tools, not change or remove them.',
     }),
     tools: Type.Record(Type.String(), restriction, {
       default: {},
