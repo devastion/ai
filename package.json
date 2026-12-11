@@ -4,11 +4,14 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "check": "vp check && vp run lint:paths",
+    "lint:paths": "grep -rnE --exclude-dir=node_modules --include=*.ts --include=*.tsx --include=*.js --include=*.mjs \"homedir|process\\.env\\.HOME|process\\.env\\[.HOME.\\]|USERPROFILE|XDG_|[\\\"'\\`]~/\" packages; [ $? -eq 1 ]",
     "prepare": "vp config",
     "ready": "vp check && vp run -r test && vp run -r build"
   },
   "devDependencies": {
     "@cloudflare/oxlint-config": "^0.2.0",
+    "@earendil-works/pi-coding-agent": "link:vendor/pi/packages/coding-agent",
     "vite-plus": "catalog:"
   },
   "devEngines": {

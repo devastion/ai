@@ -12,3 +12,13 @@ catalog:
   vite-plus: 1.10.0
 overrides:
   vite@*: 'catalog:'
+
+# Workspace dependencies are copied, not symlinked, so `pnpm deploy` of
+# @devastion/plugins produces real folders that Pi-Bolt's rsync can copy.
+injectWorkspacePackages: true
+# Extensions peer-depend on @earendil-works/pi-coding-agent; the link: dev
+# dependency satisfies it in development, and Pi-Bolt provides it in the binary.
+autoInstallPeers: false
+# Keeps the injected extensions' peer unresolved in the lockfile, so `pnpm deploy`
+# does not look for the link: target (a file: entry the lockfile does not have).
+resolvePeersFromWorkspaceRoot: false

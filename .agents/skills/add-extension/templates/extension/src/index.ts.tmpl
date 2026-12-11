@@ -1,0 +1,17 @@
+import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
+import { APP_NAME } from '@earendil-works/pi-coding-agent';
+
+// Storage: keep this extension's files under <data>/extensions/{{name}}/, from the exported resolvers only.
+// import { join } from 'node:path';
+// import { getDataDir } from '@earendil-works/pi-coding-agent';
+// const storageDir = join(getDataDir(), 'extensions', '{{name}}');
+
+export default function extension(pi: ExtensionAPI): void {
+  pi.registerCommand('{{name}}', {
+    description: 'TODO: what /{{name}} does',
+    handler: (_args, ctx) => {
+      ctx.ui.notify(`{{name}} runs in ${APP_NAME}`, 'info');
+      return Promise.resolve();
+    },
+  });
+}
