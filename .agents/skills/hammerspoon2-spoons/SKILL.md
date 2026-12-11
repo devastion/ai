@@ -1,6 +1,6 @@
 ---
 name: hammerspoon2-spoons
-description: 'Change or review the Spoons for Hammerspoon 2 in integrations/hammerspoon: the Pi Spoon (Pi.spoon2) and PiPilot (PiPilot.spoon2): init.ts and its modules, spoon.json, settings, hotkeys, RPC and hs.* calls.'
+description: "Change or review the Spoons for Hammerspoon 2 in integrations/hammerspoon (the Pi Spoon, Pi.spoon2, and PiPilot, PiPilot.spoon2) or the user's Hammerspoon config that loads them: init.ts and its modules, spoon.json, settings, hotkeys, RPC and hs.* calls, and Spoon load errors."
 ---
 
 # Hammerspoon 2 Spoons
@@ -37,12 +37,30 @@ users load them: `apps/docs/extensions/hammerspoon.md` (Pi) and `apps/docs/integ
    `include`, or oxlint types it without the Hammerspoon globals.
 7. **`spoon.json`** follows `integrations/hammerspoon/schema/spoon.schema.json`. Raise `minimumHSVersion` when the
    Spoon starts using an API from a newer release.
+8. **Action and setting names are a contract with the user's config.** The user's Hammerspoon 2 `init.js` (in its
+   config directory, such as `~/.config/Hammerspoon2/`) passes `hotkeys` and `config` to `hs.spoons.use()`. A
+   `hotkeys` key missing from `bindings` makes `bindHotkeys()` throw (`'x' isn't one of Pi's actions`), and the Spoon
+   does not load. An unknown setting only logs a warning. Renaming or removing an action or setting breaks configs
+   that use it: tell the user, and update the docs' action list and examples.
+
+## The user's config
+
+The config loads each Spoon from the `path` it names, usually the main checkout, not your worktree. Before you write
+`hotkeys` or `config` into it, read `bindings` and the settings in the `init.ts` at that path. An action that exists only
+on an unmerged branch throws on the next reload. Add such an action to the config only after the branch is merged, or
+point `path` at the worktree for the time being and tell the user.
+
+When the user pastes a load error, compare the names it gives with the `init.ts` at the loaded path (the
+`hs.spoons: loading 'Pi' from <path>` line names it). Check whether the config or the Spoon is out of date before you
+change either one.
 
 ## Verify
 
 1. `node integrations/hammerspoon/scripts/build.ts` after every change to a Spoon's `.ts`; commit every emitted `.js` and `.d.ts`.
 2. `vp run check`: it fails on stale build output (`check:generated`) and on a `spoon.json` the schema rejects
    (`check:spoon`).
-3. Hammerspoon cannot run here. Name the behaviour you could not exercise, and give the user the reload step: the
+3. When the change adds, renames or removes an action or setting, search the user's config for the names and tell them
+   what to change. Do not edit their config unless they ask.
+4. Hammerspoon cannot run here. Name the behaviour you could not exercise, and give the user the reload step: the
    Spoon loads from the main checkout's path, so they see a worktree's change only after merging, or by pointing
    `path` in their Hammerspoon config at the worktree.
