@@ -76,3 +76,11 @@ export type {
 export { nextStep, taskState } from './task.ts';
 export type { TaskState } from './task.ts';
 export { recordBase, taskBase } from './worktree.ts';
+export { bisect } from './bisect.ts';
+export type {
+  BisectRefusal,
+  BisectReport,
+  BisectStep,
+  Probe,
+  Verdict,
+} from './bisect.ts';
