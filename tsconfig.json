@@ -11,8 +11,8 @@
     "esModuleInterop": true,
     "skipLibCheck": true
   },
-  // The default include skips dot-directories; the skills' scripts live in .agents/, the project extensions in .pi/.
-  "include": ["**/*", ".agents/**/*", ".pi/**/*"],
+  // The default include skips dot-directories; the skills' scripts live in .agents/.
+  "include": ["**/*", ".agents/**/*"],
   // The Spoon runs in Hammerspoon 2, not Node: its own tsconfig checks it (integrations/hammerspoon/scripts/build.ts).
   "exclude": [
     "node_modules",

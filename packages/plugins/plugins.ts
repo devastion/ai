@@ -15,6 +15,7 @@ import safetyGate from '@devastion/safety-gate';
 import ssh from '@devastion/ssh';
 import statusline from '@devastion/statusline';
 import subagents from '@devastion/subagents';
+import systemPrompt from '@devastion/system-prompt';
 import telemetry from '@devastion/telemetry';
 import tmux from '@devastion/tmux';
 import todo from '@devastion/todo';
@@ -41,6 +42,7 @@ const plugins: Array<InlineExtension> = [
   { name: 'ssh', factory: ssh },
   { name: 'statusline', factory: statusline },
   { name: 'subagents', factory: subagents },
+  { name: 'system-prompt', factory: systemPrompt },
   { name: 'telemetry', factory: telemetry },
   { name: 'tmux', factory: tmux },
   { name: 'todo', factory: todo },

@@ -28,6 +28,7 @@ export default defineConfig({
       'btw',
       'review',
       'goal',
+      'system-prompt',
     ],
     settings: {
       defaultTools: ['+tool_search'],

@@ -23,6 +23,7 @@
     "@devastion/ssh": "workspace:*",
     "@devastion/statusline": "workspace:*",
     "@devastion/subagents": "workspace:*",
+    "@devastion/system-prompt": "workspace:*",
     "@devastion/telemetry": "workspace:*",
     "@devastion/tmux": "workspace:*",
     "@devastion/todo": "workspace:*",
