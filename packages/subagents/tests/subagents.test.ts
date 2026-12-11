@@ -1,12 +1,19 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vite-plus/test';
+import { createEventBus } from '@earendil-works/pi-coding-agent';
+import type {
+  ExtensionAPI,
+  ToolExecutionEndEvent,
+} from '@earendil-works/pi-coding-agent';
 import { childTools } from '../src/child-tools.ts';
 import { loadDefinitions } from '../src/definitions.ts';
 import type { SubagentDefinition } from '../src/definitions.ts';
 import { resolveModel } from '../src/models.ts';
 import { itemText, MAX_OUTPUT_LINES } from '../src/result.ts';
 import { runAll } from '../src/run.ts';
+import { childEnv } from '../src/spawn.ts';
+import { trackToolSpans } from '../src/trace-context.ts';
 import type {
   ChildExit,
   ChildInvocation,
@@ -378,5 +385,108 @@ describe('running Subagents', () => {
     expect(text).toContain(
       `[Output truncated: kept the first ${MAX_OUTPUT_LINES} of ${MAX_OUTPUT_LINES + 50} lines`,
     );
+  });
+});
+
+const TRACEPARENT = '00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01';
+
+function toolSpanSession() {
+  const events = createEventBus();
+  const toolEndHandlers: Array<(event: ToolExecutionEndEvent) => void> = [];
+  const fake = {
+    events,
+    on: (event: string, handler: (event: ToolExecutionEndEvent) => void) => {
+      if (event === 'tool_execution_end') {
+        toolEndHandlers.push(handler);
+      }
+      return () => {};
+    },
+  };
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion, quality/no-chained-type-assertions -- a deliberately partial fake of Pi's API
+  const traceparentFor = trackToolSpans(fake as unknown as ExtensionAPI);
+  return {
+    traceparentFor,
+    publish: (toolCallId: string, traceparent: string) => {
+      events.emit('telemetry:tool-span', { toolCallId, traceparent });
+    },
+    endTool: (toolCallId: string) => {
+      for (const handler of toolEndHandlers) {
+        handler({
+          type: 'tool_execution_end',
+          toolCallId,
+          toolName: 'subagent',
+          result: undefined,
+          isError: false,
+        });
+      }
+    },
+  };
+}
+
+async function childEnvs(
+  parent: Record<string, string>,
+  traceparent: string | undefined,
+  tasks: ReadonlyArray<string>,
+): Promise<Array<Record<string, string>>> {
+  const seen: Array<ChildInvocation> = [];
+  await runAll(
+    tasks.map((task) => ({ definition: definition('scout'), task })),
+    {
+      ...contextWith(answering('done', seen)),
+      env: childEnv(parent, traceparent),
+    },
+    4,
+    () => {},
+  );
+  return seen.map((invocation) => invocation.env);
+}
+
+describe('trace context of a child', () => {
+  it('sets TRACEPARENT to the traceparent published for the tool call, for one child and for parallel children', async () => {
+    const session = toolSpanSession();
+    session.publish('call-1', TRACEPARENT);
+
+    const traceparent = session.traceparentFor('call-1');
+    const single = await childEnvs({ PATH: '/bin' }, traceparent, ['a']);
+    const parallel = await childEnvs({ PATH: '/bin' }, traceparent, [
+      'a',
+      'b',
+      'c',
+    ]);
+
+    expect(single.map((env) => env.TRACEPARENT)).toStrictEqual([TRACEPARENT]);
+    expect(parallel.map((env) => env.TRACEPARENT)).toStrictEqual([
+      TRACEPARENT,
+      TRACEPARENT,
+      TRACEPARENT,
+    ]);
+  });
+
+  it('gives the child neither TRACEPARENT nor TRACESTATE when no traceparent was published, even when the parent has them', async () => {
+    const session = toolSpanSession();
+    session.publish('call-1', TRACEPARENT);
+
+    const [env] = await childEnvs(
+      {
+        PATH: '/bin',
+        TRACEPARENT: '00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01',
+        TRACESTATE: 'vendor=value',
+      },
+      session.traceparentFor('call-2'),
+      ['a'],
+    );
+
+    expect(env).toStrictEqual({ PATH: '/bin' });
+  });
+
+  it('forgets the traceparent of a tool call once that call’s execution ends', () => {
+    const session = toolSpanSession();
+    session.publish('call-1', TRACEPARENT);
+    session.publish('call-2', TRACEPARENT);
+
+    session.endTool('call-1');
+
+    expect(session.traceparentFor('call-1')).toBeUndefined();
+    expect(session.traceparentFor('call-2')).toBe(TRACEPARENT);
   });
 });

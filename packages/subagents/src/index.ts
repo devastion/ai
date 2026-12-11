@@ -21,6 +21,7 @@ import { itemText, progressText, totalUsage } from './result.ts';
 import { runAll } from './run.ts';
 import type { Job, RunRecord } from './run.ts';
 import { childEnv, spawnChild } from './spawn.ts';
+import { trackToolSpans } from './trace-context.ts';
 
 const BUNDLED = [
   scout,
@@ -130,6 +131,7 @@ function errorResult(text: string) {
 
 export default function subagents(pi: ExtensionAPI): void {
   const config = defineExtensionConfig(pi, { name, schema });
+  const traceparentFor = trackToolSpans(pi);
 
   pi.on('tool_result', (event) => {
     if (event.toolName === 'subagent' && hasFailed(event.details)) {
@@ -155,7 +157,7 @@ export default function subagents(pi: ExtensionAPI): void {
         'A Subagent has no user to ask. A step its safety gate asks about comes back as a block: run that step yourself.',
       ],
       parameters,
-      async execute(_toolCallId, params, signal, onUpdate, ctx) {
+      async execute(toolCallId, params, signal, onUpdate, ctx) {
         const options = config.get();
         const available = loadDefinitions(locations(ctx));
         const list = describeDefinitions(available);
@@ -194,7 +196,7 @@ export default function subagents(pi: ExtensionAPI): void {
           {
             spawn: spawnChild,
             cwd: ctx.cwd,
-            env: childEnv(process.env),
+            env: childEnv(process.env, traceparentFor(toolCallId)),
             availableTools: pi.getAllTools().map((tool) => tool.name),
             sessionModel: ctx.model
               ? `${ctx.model.provider}/${ctx.model.id}`

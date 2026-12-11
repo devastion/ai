@@ -6,6 +6,7 @@ import { lineReader, parseChildEvent } from './events.ts';
 import type { ChildExit, ChildInvocation, Spawner } from './run.ts';
 
 const KILL_GRACE_MS = 5000;
+const TRACE_VARIABLES = ['TRACEPARENT', 'TRACESTATE'];
 
 interface AgentCommand {
   command: string;
@@ -14,14 +15,20 @@ interface AgentCommand {
 
 export function childEnv(
   parent: Readonly<Record<string, string | undefined>>,
+  traceparent: string | undefined,
 ): Record<string, string> {
   const agentDirVariable = `${APP_NAME.toUpperCase()}_CODING_AGENT_DIR`;
+  const dropped = traceparent === undefined ? TRACE_VARIABLES : [];
+  const inherited = Object.entries(parent).filter(
+    (entry): entry is [string, string] =>
+      entry[1] !== undefined &&
+      (!entry[0].startsWith('PI_') || entry[0] === agentDirVariable) &&
+      !dropped.includes(entry[0]),
+  );
   return Object.fromEntries(
-    Object.entries(parent).filter(
-      (entry): entry is [string, string] =>
-        entry[1] !== undefined &&
-        (!entry[0].startsWith('PI_') || entry[0] === agentDirVariable),
-    ),
+    traceparent === undefined
+      ? inherited
+      : [...inherited, ['TRACEPARENT', traceparent]],
   );
 }
 
