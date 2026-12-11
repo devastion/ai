@@ -421,6 +421,26 @@ function stripAssignments(args: ReadonlyArray<string>): Array<string> {
 
 const SHELLS = new Set(['sh', 'bash', 'zsh', 'dash', 'ksh', 'ash', 'fish']);
 
+const TMUX_GLOBAL_WITH_VALUE = new Set(['-L', '-S', '-f', '-c', '-T']);
+
+const TMUX_SHELL_COMMANDS = new Map<string, ReadonlySet<string>>([
+  ['send-keys', new Set(['-t', '-N'])],
+  ['send', new Set(['-t', '-N'])],
+  [
+    'new-session',
+    new Set(['-t', '-s', '-n', '-c', '-e', '-F', '-f', '-x', '-y']),
+  ],
+  ['new', new Set(['-t', '-s', '-n', '-c', '-e', '-F', '-f', '-x', '-y'])],
+  ['new-window', new Set(['-t', '-n', '-c', '-e', '-F'])],
+  ['neww', new Set(['-t', '-n', '-c', '-e', '-F'])],
+  ['split-window', new Set(['-t', '-c', '-e', '-F', '-l', '-p'])],
+  ['splitw', new Set(['-t', '-c', '-e', '-F', '-l', '-p'])],
+  ['respawn-pane', new Set(['-t', '-c', '-e'])],
+  ['respawnp', new Set(['-t', '-c', '-e'])],
+  ['run-shell', new Set(['-t', '-c', '-d'])],
+  ['run', new Set(['-t', '-c', '-d'])],
+]);
+
 interface Inner {
   argv?: Array<string>;
   scripts?: Array<string>;
@@ -502,6 +522,20 @@ function inner(cmd: SimpleCommand): Inner | undefined {
       };
     case 'eval':
       return { scripts: [args.join(' ')] };
+    case 'tmux': {
+      const [subcommand, ...subArgs] = skipOptions(
+        args,
+        TMUX_GLOBAL_WITH_VALUE,
+      );
+      const withValue =
+        subcommand === undefined
+          ? undefined
+          : TMUX_SHELL_COMMANDS.get(subcommand);
+      if (withValue === undefined) {
+        return undefined;
+      }
+      return { scripts: [skipOptions(subArgs, withValue).join(' ')] };
+    }
     case 'find': {
       const scripts: Array<string> = [];
       const argvs: Array<Array<string>> = [];

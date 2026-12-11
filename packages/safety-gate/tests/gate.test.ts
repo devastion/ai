@@ -30,6 +30,10 @@ function options(
   return { ...defaults, ...overrides };
 }
 
+function names(script: string): Array<string | undefined> {
+  return analyze(script).map((c) => c.argv[0]);
+}
+
 interface Outcome {
   action: string;
   rules: Array<string>;
@@ -91,6 +95,19 @@ describe('shell reader', () => {
     expect(argvs).toContain('echo done');
   });
 
+  it('unwraps the commands tmux hands to a shell', () => {
+    expect(names(`tmux send-keys -t s 'rm -rf x' Enter`)).toContain('rm');
+    expect(names(`tmux -S /tmp/sock send -l -t s.0 'ls; git push -f'`)).toEqual(
+      expect.arrayContaining(['ls', 'git']),
+    );
+    expect(names(`tmux new-session -d -s s 'git clean -f'`)).toContain('git');
+    expect(names(`tmux split-window -h -t s 'git reset --hard'`)).toContain(
+      'git',
+    );
+    expect(names(`tmux split-window -p 30 "git push -f"`)).toContain('git');
+    expect(names(`tmux capture-pane -p -t s`)).toEqual(['tmux']);
+  });
+
   it('does not treat heredoc data for other commands as commands', () => {
     const argvs = analyze("cat > notes.md <<'EOF'\nrm -rf /\nEOF").map((c) =>
       c.argv.join(' '),
@@ -125,6 +142,21 @@ describe('command rules', () => {
     const result = bash(command);
     expect(result.action).toBe('ask');
     expect(result.rules).toContain(rule);
+  });
+
+  it('checks the keys and commands tmux sends like a direct command', () => {
+    expect(bash("tmux send-keys -t s 'git push --force' Enter").action).toBe(
+      bash('git push --force').action,
+    );
+    expect(bash("tmux send-keys -t s 'rm -rf /tmp/x' Enter").action).toBe(
+      bash('rm -rf /tmp/x').action,
+    );
+    expect(bash("tmux new-session -d -s s 'git push --force'").action).toBe(
+      bash('git push --force').action,
+    );
+    expect(bash('tmux send-keys -t s C-c').action).toBe(
+      bash('tmux kill-session -t s').action,
+    );
   });
 
   it.each([

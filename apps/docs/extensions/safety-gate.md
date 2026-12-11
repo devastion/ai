@@ -42,10 +42,12 @@ blocks, and the block reason tells the model to continue without the call.
 | `agent-config`            | ask    | writes inside the agent's user config dir or the project's agent config dir                                                                                                                                                                                                                                                                 |
 
 Command rules see each simple command after the shell reader splits `;`, `&&`, `||`, pipes and subshells and unwraps
-`$(…)`, backticks, `bash -c`, `eval`, heredocs fed to a shell, `find -exec` and wrappers (`sudo`, `env`, `xargs`,
-`timeout`, `nice`, `nohup`, …), skipping leading reserved words (`then`, `do`, `{`, `!`, …). Path rules see `read`,
-`write`, `edit` and `grep` paths and the operands and redirections of bash commands. Limits: no variable or glob
-expansion, no analysis of `python -c`/`node -e` code; the gate is a guard against mistakes, not a sandbox.
+`$(…)`, backticks, `bash -c`, `eval`, heredocs fed to a shell, `find -exec`, wrappers (`sudo`, `env`, `xargs`,
+`timeout`, `nice`, `nohup`, …) and the shell text tmux hands to a shell (`send-keys` keys, the command of `new-session`,
+`new-window`, `split-window`, `respawn-pane`, `run-shell`), skipping leading reserved words (`then`, `do`, `{`, `!`, …).
+Path rules see `read`, `write`, `edit` and `grep` paths and the operands and redirections of bash commands. Limits: no
+variable or glob expansion, no analysis of `python -c`/`node -e` code; the gate is a guard against mistakes, not a
+sandbox.
 
 Rule ideas follow [cc-safety-net](https://github.com/kenryu42/cc-safety-net) (MIT, © J Liew); no code is copied.
 
