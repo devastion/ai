@@ -1,8 +1,18 @@
-import { mkdtemp, readdir, rm, utimes, writeFile } from 'node:fs/promises';
+import {
+  mkdtemp,
+  readdir,
+  readFile,
+  rm,
+  utimes,
+  writeFile,
+} from 'node:fs/promises';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vite-plus/test';
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
+import { createEventBus } from '@earendil-works/pi-coding-agent';
+import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
 import type { TelemetryOptions } from '../src/config.ts';
 import { deleteOldFiles } from '../src/files.ts';
+import telemetry from '../src/index.ts';
 import { tightenProject } from '../src/merge.ts';
 import {
   encodeTraces,
@@ -14,6 +24,24 @@ import { Recorder } from '../src/recorder.ts';
 import type { ModelResponse, Span } from '../src/recorder.ts';
 import { parseTraceparent } from '../src/traceparent.ts';
 import type { TraceContext } from '../src/traceparent.ts';
+
+const fixture = vi.hoisted(() => ({
+  stateDir: '',
+  options: {
+    enabled: true,
+    retentionDays: 0,
+    otlp: { enabled: false, endpoint: '', headers: {} },
+  },
+}));
+
+vi.mock('@devastion/config/extension', () => ({
+  defineExtensionConfig: () => ({ get: () => fixture.options }),
+}));
+
+vi.mock('@earendil-works/pi-coding-agent', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  getStateDir: () => fixture.stateDir,
+}));
 
 const RESPONSE: ModelResponse = {
   provider: 'anthropic',
@@ -375,5 +403,107 @@ describe('project files', () => {
     expect(
       tightenProject({ enabled: true, otlp: { enabled: true } }, off),
     ).toMatchObject({ enabled: false, otlp: { enabled: false } });
+  });
+});
+
+interface HookEvent {
+  reason?: string;
+  toolCallId?: string;
+  toolName?: string;
+  isError?: boolean;
+}
+
+interface FakeCtx {
+  hasUI: boolean;
+  sessionManager: { getSessionId(): string };
+}
+
+type Handler = (
+  event: HookEvent & { type: string },
+  ctx: FakeCtx,
+) => Promise<void> | void;
+
+interface FakeApi {
+  on(event: string, handler: Handler): void;
+  events: ReturnType<typeof createEventBus>;
+}
+
+function asApi(fake: FakeApi): ExtensionAPI {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion, quality/no-chained-type-assertions -- a deliberately partial fake of Pi's API
+  return fake as unknown as ExtensionAPI;
+}
+
+async function writtenSpans(): Promise<Array<Span>> {
+  const file = join(
+    fixture.stateDir,
+    'extensions',
+    'telemetry',
+    'session-1.jsonl',
+  );
+  const lines = (await readFile(file, 'utf8')).trim().split('\n');
+  return lines.map((line): Span => {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the file holds the spans the extension wrote
+    return JSON.parse(line) as Span;
+  });
+}
+
+async function runToolCall(): Promise<Array<unknown>> {
+  fixture.stateDir = await mkdtemp(
+    join(process.env.TMPDIR ?? '/tmp', 'telemetry-'),
+  );
+  const handlers = new Map<string, Handler>();
+  const events = createEventBus();
+  const published: Array<unknown> = [];
+  events.on('telemetry:tool-span', (data) => published.push(data));
+  telemetry(
+    asApi({
+      on: (event, handler) => {
+        handlers.set(event, handler);
+      },
+      events,
+    }),
+  );
+  const ctx: FakeCtx = {
+    hasUI: false,
+    sessionManager: { getSessionId: () => 'session-1' },
+  };
+  const fire = async (type: string, payload: HookEvent = {}) =>
+    handlers.get(type)?.({ type, ...payload }, ctx);
+  await fire('session_start', { reason: 'startup' });
+  await fire('tool_execution_start', {
+    toolCallId: 'call-1',
+    toolName: 'bash',
+  });
+  await fire('tool_execution_end', {
+    toolCallId: 'call-1',
+    toolName: 'bash',
+    isError: false,
+  });
+  await fire('session_shutdown', { reason: 'quit' });
+  return published;
+}
+
+describe('tool span publishing', () => {
+  afterEach(async () => {
+    await rm(fixture.stateDir, { recursive: true, force: true });
+    fixture.options.enabled = true;
+  });
+
+  it('publishes the traceparent of the execute_tool span on tool_execution_start', async () => {
+    const published = await runToolCall();
+    const spans = await writtenSpans();
+    const session = byName(spans, 'session');
+    const tool = byName(spans, 'execute_tool bash');
+    expect(published).toEqual([
+      {
+        toolCallId: 'call-1',
+        traceparent: `00-${session.traceId}-${tool.spanId}-01`,
+      },
+    ]);
+  });
+
+  it('publishes nothing when telemetry is disabled', async () => {
+    fixture.options.enabled = false;
+    expect(await runToolCall()).toEqual([]);
   });
 });

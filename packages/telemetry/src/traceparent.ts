@@ -25,3 +25,7 @@ export function parseTraceparent(
   }
   return { traceId, parentSpanId };
 }
+
+export function formatTraceparent(traceId: string, spanId: string): string {
+  return `00-${traceId}-${spanId}-01`;
+}

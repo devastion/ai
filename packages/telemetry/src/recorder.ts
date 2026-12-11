@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { formatTraceparent } from './traceparent.ts';
 import type { TraceContext } from './traceparent.ts';
 
 export type AttributeValue = string | number | boolean | Array<string>;
@@ -172,21 +173,20 @@ export class Recorder {
     toolCallId: string,
     toolName: string,
     parentToolCallId?: string,
-  ): void {
+  ): string {
     const parent =
       (parentToolCallId !== undefined && this.tools.get(parentToolCallId)) ||
       this.turn ||
       this.run ||
       this.session;
-    this.tools.set(
-      toolCallId,
-      this.open(`execute_tool ${toolName}`, 'internal', parent, {
-        'gen_ai.operation.name': 'execute_tool',
-        'gen_ai.tool.name': toolName,
-        'gen_ai.tool.call.id': toolCallId,
-        'gen_ai.conversation.id': this.sessionId,
-      }),
-    );
+    const span = this.open(`execute_tool ${toolName}`, 'internal', parent, {
+      'gen_ai.operation.name': 'execute_tool',
+      'gen_ai.tool.name': toolName,
+      'gen_ai.tool.call.id': toolCallId,
+      'gen_ai.conversation.id': this.sessionId,
+    });
+    this.tools.set(toolCallId, span);
+    return formatTraceparent(this.traceId, span.spanId);
   }
 
   toolEnd(toolCallId: string, isError: boolean, durationMs?: number): void {

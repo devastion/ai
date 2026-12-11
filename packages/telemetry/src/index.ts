@@ -17,6 +17,8 @@ import type { Resource } from './otlp.ts';
 import { Recorder } from './recorder.ts';
 import { parseTraceparent } from './traceparent.ts';
 
+const TOOL_SPAN = 'telemetry:tool-span';
+
 function report(ctx: ExtensionContext, message: string): void {
   if (ctx.hasUI) {
     ctx.ui.notify(message, 'warning');
@@ -127,11 +129,15 @@ export default function telemetry(pi: ExtensionAPI): void {
   });
 
   pi.on('tool_execution_start', (event) => {
-    recorder?.toolStart(
+    if (!recorder) {
+      return;
+    }
+    const traceparent = recorder.toolStart(
       event.toolCallId,
       event.toolName,
       event.parentToolCallId,
     );
+    pi.events.emit(TOOL_SPAN, { toolCallId: event.toolCallId, traceparent });
   });
 
   pi.on('tool_execution_end', (event) => {
