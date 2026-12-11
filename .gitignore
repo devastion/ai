@@ -34,3 +34,8 @@ tools/evals/.eval/
 
 # Build staging (scripts/build-bin.ts)
 .stage/
+
+# Docs pages and data generated from the agent config (apps/docs/scripts/gen-pages.ts), VitePress cache
+apps/docs/extensions/
+apps/docs/.vitepress/site.json
+apps/docs/.vitepress/cache/

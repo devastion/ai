@@ -1,0 +1,15 @@
+{
+  "name": "@devastion/docs",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/gen-pages.ts && vitepress build",
+    "dev": "node scripts/gen-pages.ts && vitepress dev",
+    "preview": "vitepress preview"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "vitepress": "catalog:"
+  }
+}

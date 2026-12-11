@@ -14,6 +14,9 @@ const config: KnipConfig = {
       // Deployed by scripts/build-bin.ts (`pnpm deploy --filter @devastion/plugins`), never imported.
       ignoreDependencies: ['@devastion/plugins'],
     },
+    'apps/docs': {
+      entry: ['scripts/*.ts'],
+    },
     'packages/*': {
       entry: ['tests/**/*.test.ts'],
       // Files the tests read as input, not modules.
