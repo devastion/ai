@@ -24,6 +24,7 @@ export interface RpcOptions {
     onChange: (process: RpcProcess) => void;
     onSettled: (process: RpcProcess, aborted: boolean, hadRun: boolean) => void;
     onUiRequest: (process: RpcProcess, request: UiRequest) => void;
+    latestSession: () => string | undefined;
 }
 export declare function isRecord(value: unknown): value is JsonObject;
 export declare function splitRecords(buffer: string): {
@@ -40,6 +41,8 @@ export declare class RpcProcess {
     errorText: string | undefined;
     prefill: string | undefined;
     stopping: boolean;
+    readonly statuses: Map<string, string>;
+    readonly widgets: Map<string, string[]>;
     lastActivity: number;
     private readonly options;
     private task;
@@ -63,6 +66,9 @@ export declare class RpcProcess {
     steer(message: string): Promise<Json>;
     abort(): Promise<Json>;
     newSession(): Promise<Json>;
+    statusText(): string;
+    switchSession(sessionPath: string): Promise<Json>;
+    private resumeLatest;
     takePrefill(): string | undefined;
     answer(id: string, response: Json): void;
     stop(graceSeconds: number): void;
@@ -71,6 +77,7 @@ export declare class RpcProcess {
     private receive;
     private response;
     private uiRequest;
+    private display;
     private event;
     private apply;
     private streamText;

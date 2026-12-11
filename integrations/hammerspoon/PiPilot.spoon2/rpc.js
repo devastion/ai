@@ -53,6 +53,8 @@ class RpcProcess {
     errorText;
     prefill;
     stopping = false;
+    statuses = new Map();
+    widgets = new Map();
     lastActivity = Date.now();
     options;
     task = null;
@@ -101,6 +103,9 @@ class RpcProcess {
             if (this.state === 'starting') {
                 this.setState(data.isStreaming === true ? 'running' : 'idle');
             }
+            if (data.messageCount === 0) {
+                this.resumeLatest();
+            }
         })
             .catch((error) => {
             this.options.log(`get_state failed: ${String(error)}`);
@@ -141,6 +146,23 @@ class RpcProcess {
         this.reply = '';
         this.tools = [];
         return this.request({ type: 'new_session' });
+    }
+    statusText() {
+        return [...this.statuses.values()].join(' · ');
+    }
+    switchSession(sessionPath) {
+        this.reply = '';
+        this.tools = [];
+        this.lastPrompt = '';
+        return this.request({ type: 'switch_session', sessionPath });
+    }
+    resumeLatest() {
+        const sessionPath = this.options.latestSession();
+        if (sessionPath !== undefined) {
+            this.switchSession(sessionPath).catch((error) => {
+                this.options.log(`${this.root}: could not resume: ${String(error)}`);
+            });
+        }
     }
     takePrefill() {
         const prefill = this.prefill;
@@ -255,11 +277,36 @@ class RpcProcess {
             id,
             method,
         };
+        this.display(request);
         if (DIALOG_METHODS.has(request.method)) {
             this.dialogs.add(request.id);
             this.options.onChange(this);
         }
         this.options.onUiRequest(this, request);
+    }
+    display(request) {
+        if (request.method === 'setStatus') {
+            const key = String(request.statusKey);
+            const value = request.statusText;
+            if (typeof value === 'string' && value !== '') {
+                this.statuses.set(key, value);
+            }
+            else {
+                this.statuses.delete(key);
+            }
+            this.options.onChange(this);
+        }
+        else if (request.method === 'setWidget') {
+            const key = String(request.widgetKey);
+            const lines = request.widgetLines;
+            if (Array.isArray(lines)) {
+                this.widgets.set(key, lines.flatMap((line) => (typeof line === 'string' ? [line] : [])));
+            }
+            else {
+                this.widgets.delete(key);
+            }
+            this.options.onChange(this);
+        }
     }
     event(event) {
         const hadRun = this.runSeen;

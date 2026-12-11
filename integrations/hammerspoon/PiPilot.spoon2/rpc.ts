@@ -42,6 +42,7 @@ export interface RpcOptions {
   onChange: (process: RpcProcess) => void;
   onSettled: (process: RpcProcess, aborted: boolean, hadRun: boolean) => void;
   onUiRequest: (process: RpcProcess, request: UiRequest) => void;
+  latestSession: () => string | undefined;
 }
 
 interface Pending {
@@ -108,6 +109,8 @@ export class RpcProcess {
   errorText: string | undefined;
   prefill: string | undefined;
   stopping = false;
+  readonly statuses = new Map<string, string>();
+  readonly widgets = new Map<string, Array<string>>();
   lastActivity = Date.now();
   private readonly options: RpcOptions;
   private task: HSTask | null = null;
@@ -172,6 +175,9 @@ export class RpcProcess {
         if (this.state === 'starting') {
           this.setState(data.isStreaming === true ? 'running' : 'idle');
         }
+        if (data.messageCount === 0) {
+          this.resumeLatest();
+        }
       })
       .catch((error: unknown) => {
         this.options.log(`get_state failed: ${String(error)}`);
@@ -218,6 +224,26 @@ export class RpcProcess {
     this.reply = '';
     this.tools = [];
     return this.request({ type: 'new_session' });
+  }
+
+  statusText(): string {
+    return [...this.statuses.values()].join(' · ');
+  }
+
+  switchSession(sessionPath: string): Promise<Json> {
+    this.reply = '';
+    this.tools = [];
+    this.lastPrompt = '';
+    return this.request({ type: 'switch_session', sessionPath });
+  }
+
+  private resumeLatest(): void {
+    const sessionPath = this.options.latestSession();
+    if (sessionPath !== undefined) {
+      this.switchSession(sessionPath).catch((error: unknown) => {
+        this.options.log(`${this.root}: could not resume: ${String(error)}`);
+      });
+    }
   }
 
   takePrefill(): string | undefined {
@@ -341,11 +367,37 @@ export class RpcProcess {
       id,
       method,
     };
+    this.display(request);
     if (DIALOG_METHODS.has(request.method)) {
       this.dialogs.add(request.id);
       this.options.onChange(this);
     }
     this.options.onUiRequest(this, request);
+  }
+
+  private display(request: UiRequest): void {
+    if (request.method === 'setStatus') {
+      const key = String(request.statusKey);
+      const value = request.statusText;
+      if (typeof value === 'string' && value !== '') {
+        this.statuses.set(key, value);
+      } else {
+        this.statuses.delete(key);
+      }
+      this.options.onChange(this);
+    } else if (request.method === 'setWidget') {
+      const key = String(request.widgetKey);
+      const lines = request.widgetLines;
+      if (Array.isArray(lines)) {
+        this.widgets.set(
+          key,
+          lines.flatMap((line) => (typeof line === 'string' ? [line] : [])),
+        );
+      } else {
+        this.widgets.delete(key);
+      }
+      this.options.onChange(this);
+    }
   }
 
   private event(event: RpcEvent): void {

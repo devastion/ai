@@ -1,19 +1,17 @@
 // Generated from init.ts by scripts/build.ts: do not edit.
 import type { DisplayState } from './rpc.js';
-declare const DEFAULT_FEATURES: {
-    context: boolean;
-    ocr: boolean;
-    panel: boolean;
-    notify: boolean;
-    menu: boolean;
-};
+import { DEFAULT_FEATURES } from './settings.js';
+import type { PanelStyle, Project } from './settings.js';
 declare const pilot: {
     features: Partial<typeof DEFAULT_FEATURES>;
     command: string;
     args: Array<string>;
     path: string;
     sessionDir: string | null;
-    projects: Array<string>;
+    projects: Array<Project>;
+    panelStyle: PanelStyle;
+    resumeLastSession: boolean;
+    abortActionAfterSeconds: number;
     idleShutdownMinutes: number;
     stopGraceSeconds: number;
     panelLines: number;
@@ -22,6 +20,7 @@ declare const pilot: {
     bindings: {
         prompt: typeof promptAction;
         promptWithOcr: typeof promptWithOcrAction;
+        promptWithRegion: typeof promptWithRegionAction;
         steer: typeof steerAction;
         followUp: typeof followUpAction;
         abort: typeof abortAction;
@@ -40,6 +39,7 @@ declare function listProcesses(): Array<{
 }>;
 declare function promptAction(): void;
 declare function promptWithOcrAction(): void;
+declare function promptWithRegionAction(): void;
 declare function steerAction(): void;
 declare function followUpAction(): void;
 declare function abortAction(): void;

@@ -1,3 +1,4 @@
+import { alertUser } from './log.js';
 const FINDER = 'com.apple.finder';
 const TITLE_SEPARATORS = [' — ', ' - '];
 const FINDER_SELECTION = `tell application "Finder"
@@ -5,6 +6,8 @@ const FINDER_SELECTION = `tell application "Finder"
   if (count of selected) is 0 then return ""
   return POSIX path of ((item 1 of selected) as alias)
 end tell`;
+
+const SCREENCAPTURE = '/usr/sbin/screencapture';
 
 export interface Context {
   selection: string | undefined;
@@ -148,4 +151,29 @@ export function formatContext(context: Context): string {
   return lines.length === 0
     ? ''
     : `[Context from the screen]\n${lines.join('\n')}`;
+}
+
+export async function regionText(
+  maxLength: number,
+): Promise<string | undefined> {
+  if (!hs.permissions.checkScreenRecording()) {
+    hs.permissions.requestScreenRecording();
+    alertUser('Pi Pilot needs Screen Recording permission to read a region');
+    return undefined;
+  }
+  const file = `${hs.fs.tempDirectory()}/pi-pilot-region-${Date.now()}.png`;
+  try {
+    await hs.task
+      .runAsync(SCREENCAPTURE, ['-i', '-x', file])
+      .catch(() => undefined);
+    if (!hs.fs.exists(file)) {
+      return undefined;
+    }
+    const result = await hs.ocr.recognizeText(file, null);
+    return limit(result.text, maxLength);
+  } finally {
+    if (hs.fs.exists(file)) {
+      hs.fs.deletePath(file);
+    }
+  }
 }
