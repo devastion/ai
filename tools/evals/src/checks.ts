@@ -160,7 +160,6 @@ export function skillRead(skill: string, read = true): Check {
   };
 }
 
-// Needs a Git repository whose setup log is excluded (see src/setup.ts).
 export function workspaceUnchanged(): Check {
   return commandOutputMatches(['git', 'status', '--porcelain'], /^$/);
 }

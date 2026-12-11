@@ -44,16 +44,13 @@ Per agent, it checks that the binary runs and that:
 - the branding in the output `package.json` and `--help` is the agent's;
 - the bundled settings layer and `extensions.schema.json` are present;
 - with `resources`: every skill and prompt template beside the binary loads, and no prompt template shares a name with
-  an extension command (the command would run instead);
-- with `hello-world`: the XDG directory matrix, `/hello`, file permissions, the `extensions.json` layers (bundled, user,
-  XDG user, trusted and untrusted project, invalid values, invalid JSON, unknown keys), `/hello config` sources, and live
-  reload in an RPC session (create, write, atomic replace).
+  an extension command (the command would run instead).
 
 Each case runs in a clean environment with only the variables the script sets, and its own temporary `HOME`, removed on
 exit. A running Pi session exports `PI_*` variables that would change what the binary loads.
 
-The environment includes a dummy API key. Print mode checks that a model is available before it runs anything, but
-`/hello` is an extension command that runs before any request, so the key only has to pass that check.
+The environment includes a dummy API key. Print and RPC mode check that a model is available before they start, but no
+check sends a request, so the key only has to pass that check.
 
 ## `bump-pi-version.ts`
 

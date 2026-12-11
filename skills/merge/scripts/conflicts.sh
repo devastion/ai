@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Describes an operation stopped on conflicts: which operation, and for each
-# conflicted file the commits on each side since their merge base.
 set -euo pipefail
 
 head_of() { git rev-parse -q --verify "$1" 2>/dev/null || true; }

@@ -1,22 +1,15 @@
 #!/usr/bin/env bash
-# Checks skills and prompt templates. A directory holding SKILL.md is a skill;
-# a .md file is a prompt template; any other directory is searched one level
-# down for both. Exits 1 on any error.
-# Usage: validate.sh <skill-dir | template.md | parent-dir>...
 set -euo pipefail
 
 status=0
 error() { printf '%s: %s\n' "$1" "$2"; status=1; }
 
-# Prints the value of a top-level frontmatter field, or nothing.
 field() { awk -v key="$2" '
   NR == 1 && $0 != "---" { exit }
   NR > 1 && $0 == "---" { exit }
   NR > 1 && index($0, key ":") == 1 { sub("^" key ":[[:space:]]*", ""); print; exit }
 ' "$1"; }
 
-# A plain (unquoted) YAML scalar cannot hold ": " or " #", or start with
-# a character YAML reserves.
 check_scalar() {
   local file=$1 key=$2 value=$3
   case $value in

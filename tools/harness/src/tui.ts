@@ -1,5 +1,3 @@
-// Runs a built agent's interactive terminal UI in a private tmux server, for checks that print, JSON and RPC mode
-// cannot reach (themes, startup messages, extensions that only run with `ctx.mode === "tui"`).
 import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -10,24 +8,17 @@ export interface TuiOptions {
   bin: string;
   args?: ReadonlyArray<string>;
   cwd: string;
-  /** The agent's whole environment (it starts from an empty one); the pane adds TMUX and TMUX_PANE. */
   env: Record<string, string>;
   width?: number;
   height?: number;
 }
 
 export interface Tui {
-  /** The pane id, such as `%0`. */
   pane: string;
-  /** tmux key names or literal text, as `send-keys` takes them. */
   send(...keys: ReadonlyArray<string>): void;
-  /** The visible screen, trailing blank lines removed. */
   screen(): string;
-  /** A window option of the pane's window (`@pi_state`), empty when unset. */
   option(name: string): string;
-  /** Polls the screen until `test` passes; returns whether it did within `ms`. */
   waitFor(test: (screen: string) => boolean, ms?: number): Promise<boolean>;
-  /** Waits until the screen stops changing for `quietMs`, at most `ms`. */
   settle(quietMs?: number, ms?: number): Promise<string>;
   close(): void;
 }
@@ -35,12 +26,30 @@ export interface Tui {
 const POLL_MS = 100;
 const POLL_TIMEOUT_MS = 15_000;
 const QUIET_MS = 1000;
+const EXIT_TIMEOUT_MS = 5000;
+const EXIT_POLL_MS = 20;
+
+function isRunning(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function waitForExit(pid: number): void {
+  const pause = new Int32Array(new SharedArrayBuffer(4));
+  const end = Date.now() + EXIT_TIMEOUT_MS;
+  while (isRunning(pid) && Date.now() < end) {
+    Atomics.wait(pause, 0, 0, EXIT_POLL_MS);
+  }
+}
 
 function shellQuote(value: string): string {
   return `'${value.replaceAll("'", String.raw`'\''`)}'`;
 }
 
-/** The tmux binary on PATH, or undefined when tmux is not installed. */
 export function findTmux(): string | undefined {
   const found = spawnSync('/bin/sh', ['-c', 'command -v tmux'], {
     encoding: 'utf8',
@@ -56,7 +65,6 @@ export function startTui(options: TuiOptions): Tui {
   }
   const dir = mkdtempSync(join(tmpdir(), 'harness-tui-'));
   const socket = join(dir, 'tmux.sock');
-  // The server starts from a clean environment too, so nothing of the calling session leaks into the pane.
   const serverEnv = { PATH: '/usr/bin:/bin', TERM: 'xterm-256color' };
   const t = (...args: ReadonlyArray<string>): string =>
     execFileSync(tmux, ['-S', socket, ...args], {
@@ -86,10 +94,10 @@ export function startTui(options: TuiOptions): Tui {
     options.cwd,
     command,
   );
-  // Keep the pane after the agent exits, so a crash leaves its output on screen; turn on extended keys as Pi asks.
   t('set-option', '-g', 'remain-on-exit', 'on');
   t('set-option', '-s', 'extended-keys', 'on');
   const pane = t('display-message', '-p', '#{pane_id}');
+  const pid = Number(t('display-message', '-p', '-t', pane, '#{pane_pid}'));
 
   const screen = (): string => t('capture-pane', '-p', '-t', pane);
   return {
@@ -125,6 +133,9 @@ export function startTui(options: TuiOptions): Tui {
     },
     close: () => {
       spawnSync(tmux, ['-S', socket, 'kill-server'], { env: serverEnv });
+      if (Number.isInteger(pid) && pid > 0) {
+        waitForExit(pid);
+      }
       rmSync(dir, { recursive: true, force: true });
     },
   };

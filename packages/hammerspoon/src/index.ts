@@ -8,7 +8,6 @@ import { name, schema } from './config.ts';
 import { buildPayload, findExecutable, handleScript } from './payload.ts';
 import type { PayloadContext } from './payload.ts';
 
-// The Spoon drops an agent it has not heard from for 30 minutes; a working or waiting agent re-sends well within that.
 const HEARTBEAT_MS = 5 * 60_000;
 const HS2_TIMEOUT_MS = 2000;
 const HS2_ARGS = ['--no-prompt'];
@@ -24,7 +23,6 @@ export default function hammerspoon(pi: ExtensionAPI): void {
   let context: PayloadContext | undefined;
   let state: AgentState = 'idle';
   let heartbeat: NodeJS.Timeout | undefined;
-  // One hs2 at a time, so the Spoon receives states in the order they happened.
   let queue = Promise.resolve();
 
   function script(next: PayloadState): string | undefined {
@@ -82,7 +80,6 @@ export default function hammerspoon(pi: ExtensionAPI): void {
     },
     stop: () => {
       setHeartbeat(false);
-      // Synchronous: Pi may exit right after the session ends, before an async hs2 would run.
       const input = script('ended');
       if (input !== undefined) {
         spawnSync(hs2, HS2_ARGS, {

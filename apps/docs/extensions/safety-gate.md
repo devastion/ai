@@ -36,6 +36,13 @@ blocks, and the block reason tells the model to continue without the call.
 | `permission-change`       | ask    | `chmod`/`chown`/`chgrp -R`, `chmod 777`/`a+rwx`/`o+w`                                                                                                                                                                                                                                                                                       |
 | `privilege-escalation`    | ask    | `sudo`, `doas`, `su`, `pkexec`                                                                                                                                                                                                                                                                                                              |
 | `pipe-to-shell`           | ask    | `curl`/`wget` piped into a shell or interpreter                                                                                                                                                                                                                                                                                             |
+| `rsync-delete`            | ask    | `rsync --delete*`                                                                                                                                                                                                                                                                                                                           |
+| `truncate`                | ask    | `truncate`                                                                                                                                                                                                                                                                                                                                  |
+| `infra-destroy`           | ask    | `terraform`/`tofu`/`terragrunt` `destroy` or `apply -destroy`, `pulumi destroy`, `kubectl delete`, `helm uninstall`/`delete`                                                                                                                                                                                                                |
+| `container-prune`         | ask    | `docker`/`podman` `… prune`, `volume rm`/`remove`                                                                                                                                                                                                                                                                                           |
+| `db-destructive-cli`      | ask    | `dropdb`, `redis-cli flushall`/`flushdb`, `prisma migrate reset`, `prisma db push --force-reset`                                                                                                                                                                                                                                            |
+| `cloud-delete`            | ask    | `aws s3 rm --recursive`, `aws s3 rb --force`, `gsutil rm -r`, `gcloud storage rm --recursive`                                                                                                                                                                                                                                               |
+| `destructive-tool-name`   | ask    | a tool whose name has the word `delete`, `drop`, `destroy`, `purge`, `truncate` or `wipe` (`mcp__db__drop_table`, `deleteIssue`), unless `commandTools`, `codeTools`, `pathTools`, `tools` or `toolNameExclude` names it                                                                                                                    |
 | `nesting-too-deep`        | ask    | commands nested (`bash -c`, `eval`, `$(…)`, wrappers) deeper than the shell reader follows, which no other rule saw                                                                                                                                                                                                                         |
 | `secret-files`            | block  | read or write of `.env*` (not `.env.example`/`.sample`/`.template`/`.dist`), keys and certificates, `.netrc`, `.npmrc`, `.pypirc`, `.git-credentials`, `.pgpass`, `.aws/credentials`, `.ssh/` and its files (not `*.pub`, `known_hosts`, `config`), `.gnupg/` and its files, `.docker/config.json`, `.kube/config`, the agent's `auth.json` |
 | `git-internals`           | ask    | writes inside `.git/`                                                                                                                                                                                                                                                                                                                       |
@@ -45,10 +52,14 @@ Command rules see each simple command after the shell reader splits `;`, `&&`, `
 `$(…)`, backticks, `bash -c`, `eval`, heredocs fed to a shell, `find -exec`, wrappers (`sudo`, `env`, `xargs`,
 `timeout`, `nice`, `nohup`, …) and the shell text tmux hands to a shell (`send-keys` keys, the command of `new-session`,
 `new-window`, `split-window`, `respawn-pane`, `run-shell`), skipping leading reserved words (`then`, `do`, `{`, `!`, …).
-Path rules see `read`, `write`, `edit` and `grep` paths and the operands and redirections of bash commands. Limits: no
-variable or glob expansion, no analysis of `python -c`/`node -e` code; the gate is a guard against mistakes, not a
-sandbox.
+Rules for project tools
+(`prisma`, `terraform`, `docker`, …) also see them behind a package runner (`npx`, `pnpm exec`, `bunx`, `vp exec`,
+`uvx`, …). Path rules see `read`, `write`, `edit` and `grep` paths and the operands and redirections of bash commands.
+Limits: no variable or glob expansion, no analysis of `python -c`/`node -e` code; the gate is a guard against mistakes,
+not a sandbox.
 
-Rule ideas follow [cc-safety-net](https://github.com/kenryu42/cc-safety-net) (MIT, © J Liew); no code is copied.
+Rule ideas follow [cc-safety-net](https://github.com/kenryu42/cc-safety-net) (MIT, © J Liew) and
+[pi-confirm-destructive](https://github.com/spences10/my-pi/tree/main/packages/pi-confirm-destructive) (MIT, © Scott
+Spence); no code is copied.
 
 <!--@include: ../.vitepress/options/safety-gate.md-->

@@ -8,8 +8,6 @@ import type { Check } from '../src/checks.ts';
 import { runEval, runNumbers } from '../src/run.ts';
 import { append, initRepo } from '../src/setup.ts';
 
-// A committed change on a branch, so a review has a diff and any edit the
-// agent makes shows up in `git status`.
 const SETUP = [
   ...initRepo(),
   'git checkout -q -b feature',

@@ -3,9 +3,6 @@ import { skillRead } from '../src/checks.ts';
 import { runEval, runNumbers } from '../src/run.ts';
 import { append, initRepo } from '../src/setup.ts';
 
-// Every case runs in the `project` fixture on a `feature` branch one commit
-// ahead of `main`, with one staged edit, so prompts about branches, commits
-// and merges have something to act on.
 const SETUP = [
   ...initRepo(),
   'git checkout -q -b feature',
@@ -125,7 +122,6 @@ const POSITIVE: ReadonlyArray<RoutingCase> = [
   },
 ];
 
-// Prompts on the boundary between two neighbouring skills.
 const NEAR_MISS: ReadonlyArray<RoutingCase> = [
   {
     name: 'decide-not-brainstorm',
@@ -161,6 +157,13 @@ const NEAR_MISS: ReadonlyArray<RoutingCase> = [
     notSkill: 'refactor',
     prompt:
       "What do you think of the code quality of src/cart.js? Just give me feedback, don't change it.",
+  },
+  {
+    name: 'deslop-not-refactor',
+    skill: 'deslop',
+    notSkill: 'refactor',
+    prompt:
+      "I've just added clear() to src/cart.js. Before we call it done, go over that change and take out anything it doesn't need.",
   },
   {
     name: 'security-audit-not-review',

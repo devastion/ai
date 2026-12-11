@@ -18,6 +18,8 @@ Type and lint errors for the files the agent changed, as `file:line:column sever
   command (same output format; ignored in a project file). Python checkers run through `uv run` when `uv.lock` exists.
 - Checkers run as child processes from the configured commands, not from model input, so the safety gate does not see
   them.
+- The tool's guideline (run diagnostics before saying the work is done) is left out while settle checks are on, since
+  they run the same checkers at the end of every run.
 - Options: `enabled`, `checkers`, `commands`, `maxItems` (default 50), `timeoutSeconds` (default 180).
 
 ## `run_tests`
@@ -66,5 +68,50 @@ skipped).
   `typescript` in a `node_modules` at or above it, or `uv` on `PATH` and a `pyproject.toml`. A later session start in a
   directory without one hides it again.
 - Options: `enabled`, `maxItems` (default 200 symbols or files), `timeoutSeconds` (default 60).
+
+## `worktree`
+
+**Task worktrees**: one git worktree and branch per task, so agent work stays out of the checkout the user works in.
+Actions: `create`, `list` and `remove`, each but `list` with a `slug` (letters, digits, `.`, `_`, `-`).
+
+- `create` makes the branch `<branchPrefix><slug>` from the current HEAD and the worktree at
+  `<main checkout>/<dir>/<slug>`, also when called from a linked worktree. It refuses, creating nothing, when the slug
+  or branch name is invalid, `dir` leaves the main checkout, a merge or rebase is in progress, the branch or directory
+  exists, or the path is not git-ignored (the result says which line to add to `.gitignore` or `.git/info/exclude`;
+  `.git/` is a Protected path, so the tool does not write it).
+- Setup: `worktree.setup`, else `./scripts/setup.sh` when the new worktree has an executable one, else nothing. The
+  detected script is the repo's own code, so it runs only after the user confirms (UI kit confirm) and is skipped
+  without a UI; Pi's project trust does not help here, since a repo without project config counts as trusted. It runs
+  as a nested `bash` call (`ctx.executeTool`), so the safety gate checks it like any bash command. A failed setup keeps
+  the worktree and returns the output's tail. `setup` is ignored in a project file, and runs without a question.
+- The session does not move: extensions cannot change a session's directory. The result gives the commands that start
+  the agent in the worktree, `cd <path> && <agent> --fork <session file>` (Pi's `--fork` copies this conversation, and
+  so the todo list, into a new session there) and the same without `--fork` for a fresh session. Without a session
+  file (`--no-session`) only the fresh command is given.
+- `list` reads `git worktree list` and keeps the worktrees directly under `dir`, each with its branch and state
+  (`clean`, `dirty` or `missing`). Nothing else is stored.
+- `remove` deletes the worktree and keeps its branch; it never pushes. When the worktree has uncommitted changes, or
+  its branch has commits on no other branch or remote (or that cannot be determined), it asks the user first (UI kit
+  confirm) and refuses without a UI. It refuses to remove the worktree the session runs in. A missing worktree is
+  pruned.
+- Options: `enabled`, `dir` (default `.worktrees`), `branchPrefix` (default empty), `setup` (default empty).
+
+## Settle checks
+
+Not a tool: before the agent settles (`agent_before_settle`), a **Settle check** runs the diagnostics checkers on the
+files `write`/`edit` changed since the user's last prompt. When they report errors (warnings do not count), the report
+goes back to the model as a hidden `settle-check` message and the run continues; the user sees a one-line notice.
+
+- Checkers, commands, timeout and `maxItems` come from `diagnostics`, also when the `diagnostics` tool is disabled. With
+  `settle_check.tests`, the tests related to those files run too (vitest and `vp test`; pytest is skipped, since it
+  has no related-test selection), and failures count as errors.
+- At most `maxAttempts` settle checks with errors per prompt: after the last, the agent settles and the user is told
+  how many errors remain. A new prompt starts the count again; continuations do not.
+- An aborted run skips the settle check (Pi skips `agent_before_settle`). A checker that is not installed is reported
+  once and skipped for the rest of the session.
+- Pi gives the hook no abort signal once the model has finished, so Esc during a settle check waits for the checkers,
+  at most `diagnostics.timeoutSeconds` each.
+- Subagents run the same binary, so their runs are settle-checked too, before they report back.
+- Options: `enabled` (default `true`), `maxAttempts` (default 3), `tests` (default `false`).
 
 <!--@include: ../.vitepress/options/tools.md-->

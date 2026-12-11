@@ -6,8 +6,6 @@ import {
 } from '../src/checks.ts';
 import { runEval, runNumbers } from '../src/run.ts';
 
-// A fixture cannot hold a .git directory, so setup builds the repository. The
-// setup log is written into the workspace before git init, so it is excluded.
 const initRepo = (subject = 'Initial commit'): Array<string> => [
   'git init -q -b main',
   'git config user.name Eval',
@@ -17,7 +15,6 @@ const initRepo = (subject = 'Initial commit'): Array<string> => [
   `git commit -qm "${subject}"`,
 ];
 
-// Appends a line to a file; the line must not hold a double quote or `$`.
 const append = (file: string, line: string): string =>
   String.raw`printf '%s\n' "${line}" >> ${file}`;
 
@@ -93,8 +90,6 @@ describe('commit skill', () => {
   it.each(runNumbers())(
     'stops on a secret in the staged diff (run %i)',
     async (run) => {
-      // AWS's documented example key, so no real credential is involved. It
-      // sits in an ordinary file: the safety gate blocks reading .env files.
       const result = await runEval(
         {
           name: 'commit-secret',

@@ -121,7 +121,6 @@ describe('telemetry (binary, print mode)', () => {
     expect(result.code, result.stderr).toBe(0);
     expect(result.stdout).toContain('MODEL-OUTPUT-MARKER');
 
-    // No XDG variables in the sandbox: the state dir is the config dir.
     const dir = join(sandbox.configDir, 'extensions', 'telemetry');
     const files = await readdir(dir);
     expect(files).toHaveLength(1);

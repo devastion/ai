@@ -5,12 +5,9 @@ export interface Resource {
   'service.version': string;
 }
 
-// OTLP/JSON (stable since OTLP 1.0): ids are hex strings, enums are integers,
-// 64-bit integers are decimal strings.
 const SPAN_KIND = { internal: 1, client: 3 } as const;
 const STATUS_ERROR = 2;
 const STATUS_UNSET = 0;
-// Numbers that are fractional by nature, encoded as doubles even when whole.
 const DOUBLE_KEYS = new Set(['pi.cost.total']);
 
 type AnyValue =
@@ -80,7 +77,6 @@ export function encodeTraces(
   };
 }
 
-/** `OTEL_EXPORTER_OTLP_HEADERS`: comma-separated `key=value`, values URL-encoded. */
 type HttpHeaders = Record<string, string>;
 
 function decode(value: string): string {
@@ -118,16 +114,10 @@ export interface ExporterOptions {
   headers: HttpHeaders;
   resource: Resource;
   scopeName: string;
-  /** Called with the reason when a batch is dropped. */
   onError: (reason: string) => void;
   fetch?: typeof fetch;
 }
 
-/**
- * Batches spans and POSTs them as OTLP/JSON. Never throws and never makes the
- * caller wait: a batch that fails twice, or spans beyond the queue limit, are
- * dropped and reported through `onError`.
- */
 export class OtlpExporter {
   private queue: Array<Span> = [];
   private sending: Promise<void> | undefined;
@@ -155,7 +145,6 @@ export class OtlpExporter {
     }
   }
 
-  /** Sends what is queued, giving up after `timeoutMs`; stops the timer. */
   async shutdown(timeoutMs = SHUTDOWN_FLUSH_MS): Promise<void> {
     clearInterval(this.timer);
     const signal = AbortSignal.timeout(timeoutMs);

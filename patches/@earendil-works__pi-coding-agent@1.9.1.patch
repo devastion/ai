@@ -325,6 +325,28 @@ index d4099b880acc9a3ece23963998fcb26c97bdb740..7cff9edf6e6ac6d3a0005176cb046901
      }
      getTemporaryDir(prefix, suffix, ref) {
          const root = this.resolveManagedPath(getExtensionTempFolder(this.agentDir), prefix);
+diff --git a/dist/core/resource-loader.js b/dist/core/resource-loader.js
+index 379db9e866d06e01505700b40edcad3e39fffaa7..3455c76c745f402c0bed6165324373e8c0cbf5df 100644
+--- a/dist/core/resource-loader.js
++++ b/dist/core/resource-loader.js
+@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+ import { basename, dirname, join, resolve, sep } from "node:path";
+ import { detectCapabilities, getTerminalColorMode } from "@earendil-works/pi-tui";
+ import chalk from "chalk";
+-import { APP_NAME, CONFIG_DIR_NAME } from "../config.js";
++import { APP_NAME, CONFIG_DIR_NAME, getPackageDir } from "../config.js";
+ import { loadThemeFromPath } from "../modes/interactive/theme/theme.js";
+ import { canonicalizePath, isLocalPath, isPathWithin, pathsEqual, resolvePath } from "../utils/paths.js";
+ import { stripBom } from "../utils/text.js";
+@@ -274,7 +274,7 @@ export class DefaultResourceLoader {
+         this.additionalExtensionPaths = options.additionalExtensionPaths ?? [];
+         this.additionalSkillPaths = options.additionalSkillPaths ?? [];
+         this.additionalPromptTemplatePaths = options.additionalPromptTemplatePaths ?? [];
+-        this.additionalThemePaths = options.additionalThemePaths ?? [];
++        this.additionalThemePaths = [...(options.additionalThemePaths ?? []), join(getPackageDir(), "themes")];
+         this.noExtensions = options.noExtensions ?? false;
+         this.disabledBuiltinExtensions = new Set(options.disabledBuiltinExtensions);
+         this.noSkills = options.noSkills ?? false;
 diff --git a/dist/core/session-manager.js b/dist/core/session-manager.js
 index af9485d5f5c231c3e685695e58bfbef852b8bb66..68388aaa905585e6fe1e433109db3b253ca7074e 100644
 --- a/dist/core/session-manager.js

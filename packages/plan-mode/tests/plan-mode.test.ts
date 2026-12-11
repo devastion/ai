@@ -145,7 +145,6 @@ function startSession(options: Options = {}) {
         );
       },
       editor: () => Promise.resolve(options.feedback),
-      // No custom UI, as in RPC mode: the UI kit falls back to the select and editor above.
       custom: () => Promise.resolve(undefined),
     },
   };
@@ -169,7 +168,6 @@ function startSession(options: Options = {}) {
   };
 }
 
-/** The UI kit's User wait announcement for a dialog with this title. */
 function userWait(summary: string) {
   return { channel: 'user:blocked', data: { source: 'plan-mode', summary } };
 }

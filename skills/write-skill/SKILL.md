@@ -25,7 +25,7 @@ description: Create or edit instructions for agents, such as skills, prompt temp
    - `assets/`: static files copied into the output as they are.
 5. State the behaviour you want. Keep a prohibition only as a hard guardrail, paired with the positive target.
 6. Prune: cut sentences the model already follows by default, facts it can look up in the repository, and anything
-   said twice.
+   said twice. To re-encode a long body densely, use the `compress` skill; keep the pointer in plain words.
 7. Run `bash <this skill's directory>/scripts/validate.sh <skill directory or template file>...`. It checks the
    frontmatter (name, length, YAML quoting) and relative links. Fix every error, then confirm a realistic request
    would select the result over its neighbours.

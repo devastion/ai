@@ -9,7 +9,8 @@ Pi comes from npm (`@earendil-works/pi-coding-agent`, a catalog dependency); pnp
 `patches/@earendil-works__pi-coding-agent@<version>.patch` at install time. The patch edits the published `dist/`, so a
 change is to compiled JavaScript and its `.d.ts`.
 
-1. Decide: read `references/extension-or-patch.md`. If an extension can do it, use `../add-extension/SKILL.md`.
+1. Run `../primitive-check/SKILL.md`, then decide: read `references/extension-or-patch.md`. If an extension can do it,
+   use `../add-extension/SKILL.md`.
 2. Check upstream first: Pi issues (`https://github.com/earendil-works/pi/issues`) and newer Pi releases. Prefer syncing
    (`../sync-upstream/SKILL.md`) over patching what is already fixed.
 3. Start:
@@ -35,7 +36,7 @@ change is to compiled JavaScript and its `.d.ts`.
 
 ## Checklist
 
-- [ ] An extension cannot do it; upstream has not fixed it
+- [ ] Primitive check done; an extension cannot do it; upstream has not fixed it
 - [ ] `vp pm patch-commit` ran; `apps/docs/development/fork-patches.md` entry filled in
 - [ ] `scripts/check.sh` passes
 - [ ] `vp run check` and build-and-verify pass

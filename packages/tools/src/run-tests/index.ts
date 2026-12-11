@@ -72,6 +72,108 @@ function emptyDetails(runner: string): RunTestsDetails {
   };
 }
 
+export interface TestsRequest {
+  cwd: string;
+  paths: ReadonlyArray<string>;
+  tests: ReadonlyArray<string>;
+  runner: RunTestsOptions['runner'];
+  changed: () => Promise<Array<string>>;
+  options: RunTestsOptions;
+  signal: AbortSignal | undefined;
+}
+
+export interface TestsOutcome {
+  text: string;
+  details: RunTestsDetails;
+  reported: boolean;
+}
+
+function unreported(message: string, details: RunTestsDetails): TestsOutcome {
+  return { text: `run_tests: ${message}`, details, reported: false };
+}
+
+export async function runTests(request: TestsRequest): Promise<TestsOutcome> {
+  const { cwd, paths, tests, options: opts, signal } = request;
+  const spec = chooseRunner(cwd, request.runner, paths);
+  if (!spec) {
+    return unreported(
+      'no test runner detected (looked for vite-plus or vitest in package.json, a vitest config, pytest.ini, conftest.py or a pytest table in pyproject.toml). Set "runner" under "run_tests" in the tools options, or pass runner.',
+      emptyDetails('none'),
+    );
+  }
+  const changed =
+    paths.length === 0 && spec.report === 'vitest-json'
+      ? await request.changed()
+      : [];
+  const cacheDir = join(getCacheDir(), 'extensions', 'tools');
+  await mkdir(cacheDir, { recursive: true });
+  const workDir = await mkdtemp(join(cacheDir, 'run-tests-'));
+  try {
+    const reportFile = join(workDir, 'report');
+    const plan = buildCommand(spec, {
+      cwd,
+      paths,
+      tests,
+      changed,
+      override: opts.commands[spec.name],
+      reportFile,
+    });
+    if (plan.kind === 'refused') {
+      return unreported(plan.reason, emptyDetails(spec.name));
+    }
+    const run = await runCommand(
+      plan.argv,
+      cwd,
+      opts.timeoutSeconds * 1000,
+      signal,
+    );
+    const raw = await readFile(reportFile, 'utf8').catch(() => '');
+    const report: TestReport | undefined =
+      run.status === 'exit'
+        ? spec.report === 'junit-xml'
+          ? parseJunitXml(raw)
+          : parseVitestJson(raw)
+        : undefined;
+    if (!report) {
+      const output = `${run.stdout}\n${run.stderr}`.trim();
+      const why =
+        run.status === 'exit'
+          ? `exited with code ${run.exitCode} without a test report`
+          : `${run.status}: ${run.note ?? ''}`;
+      return unreported(
+        `${spec.name} did not report (${why}; ${plan.description})${output === '' ? '' : `\n${output.slice(-TAIL_CHARS)}`}`,
+        { ...emptyDetails(spec.name), command: plan.argv },
+      );
+    }
+    const details: RunTestsDetails = {
+      runner: spec.name,
+      command: plan.argv,
+      passed: report.passed,
+      failed: report.failed,
+      skipped: report.skipped,
+      files: report.files,
+      failures: report.failures.slice(0, MAX_DETAILS).map((failure) => ({
+        file: relative(cwd, failure.file) || failure.file,
+        test: failure.test,
+        message: failure.message,
+        location: failure.location ? locationText(cwd, failure) : undefined,
+      })),
+    };
+    return {
+      text: formatReport({
+        cwd,
+        report,
+        description: plan.description,
+        maxItems: opts.maxItems,
+      }),
+      details,
+      reported: true,
+    };
+  } finally {
+    await rm(workDir, { recursive: true, force: true });
+  }
+}
+
 export function registerRunTests(
   pi: ExtensionAPI,
   options: () => RunTestsOptions,
@@ -90,100 +192,16 @@ export function registerRunTests(
     async execute(_toolCallId, params, signal, _onUpdate, ctx) {
       const opts = options();
       const cwd = ctx.cwd;
-      const paths = params.paths ?? [];
-      const tests = params.tests ?? [];
-      const spec = chooseRunner(cwd, params.runner ?? opts.runner, paths);
-      if (!spec) {
-        return {
-          content: [
-            text(
-              'run_tests: no test runner detected (looked for vite-plus or vitest in package.json, a vitest config, pytest.ini, conftest.py or a pytest table in pyproject.toml). Set "runner" under "run_tests" in the tools options, or pass runner.',
-            ),
-          ],
-          details: emptyDetails('none'),
-        };
-      }
-      const changed =
-        paths.length === 0 && spec.report === 'vitest-json'
-          ? await targetFiles(cwd, undefined, touched)
-          : [];
-      const cacheDir = join(getCacheDir(), 'extensions', 'tools');
-      await mkdir(cacheDir, { recursive: true });
-      const workDir = await mkdtemp(join(cacheDir, 'run-tests-'));
-      try {
-        const reportFile = join(workDir, 'report');
-        const plan = buildCommand(spec, {
-          cwd,
-          paths,
-          tests,
-          changed,
-          override: opts.commands[spec.name],
-          reportFile,
-        });
-        if (plan.kind === 'refused') {
-          return {
-            content: [text(`run_tests: ${plan.reason}`)],
-            details: emptyDetails(spec.name),
-          };
-        }
-        const run = await runCommand(
-          plan.argv,
-          cwd,
-          opts.timeoutSeconds * 1000,
-          signal,
-        );
-        const raw = await readFile(reportFile, 'utf8').catch(() => '');
-        const report: TestReport | undefined =
-          run.status === 'exit'
-            ? spec.report === 'junit-xml'
-              ? parseJunitXml(raw)
-              : parseVitestJson(raw)
-            : undefined;
-        if (!report) {
-          const output = `${run.stdout}\n${run.stderr}`.trim();
-          const why =
-            run.status === 'exit'
-              ? `exited with code ${run.exitCode} without a test report`
-              : `${run.status}: ${run.note ?? ''}`;
-          return {
-            content: [
-              text(
-                `run_tests: ${spec.name} did not report (${why}; ${plan.description})${output === '' ? '' : `\n${output.slice(-TAIL_CHARS)}`}`,
-              ),
-            ],
-            details: { ...emptyDetails(spec.name), command: plan.argv },
-          };
-        }
-        const details: RunTestsDetails = {
-          runner: spec.name,
-          command: plan.argv,
-          passed: report.passed,
-          failed: report.failed,
-          skipped: report.skipped,
-          files: report.files,
-          failures: report.failures.slice(0, MAX_DETAILS).map((failure) => ({
-            file: relative(cwd, failure.file) || failure.file,
-            test: failure.test,
-            message: failure.message,
-            location: failure.location ? locationText(cwd, failure) : undefined,
-          })),
-        };
-        return {
-          content: [
-            text(
-              formatReport({
-                cwd,
-                report,
-                description: plan.description,
-                maxItems: opts.maxItems,
-              }),
-            ),
-          ],
-          details,
-        };
-      } finally {
-        await rm(workDir, { recursive: true, force: true });
-      }
+      const outcome = await runTests({
+        cwd,
+        paths: params.paths ?? [],
+        tests: params.tests ?? [],
+        runner: params.runner ?? opts.runner,
+        changed: () => targetFiles(cwd, undefined, touched),
+        options: opts,
+        signal,
+      });
+      return { content: [text(outcome.text)], details: outcome.details };
     },
   });
 }

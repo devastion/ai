@@ -59,9 +59,17 @@ The npm scope that names first-party **Extensions**.
 The shared library **Extensions** use to ask the user and show state, so every **Extension**'s menus, dialogs and displays look and behave the same. It is not itself an **Extension**.
 _Avoid_: TUI, pi-tui (Pi's own terminal library), widgets (alone)
 
+**Vim mode**:
+Modal, Vim-style editing of the prompt, provided by the vim **Extension**. The prompt starts in its Insert mode.
+_Avoid_: vi mode, modal editor
+
 **Telemetry**:
 Metadata about an **Agent**'s sessions, turns, model calls and tool calls, recorded for the user who runs it, never their content.
 _Avoid_: analytics, tracking, logs, observer
+
+**Redaction**:
+Replacing a secret in what the model sees or the session keeps with a marker naming its kind.
+_Avoid_: masking, scrubbing, obfuscation
 
 ### Configuration
 
@@ -155,6 +163,18 @@ _Avoid_: blocked (a `block` is an **Action**)
 What an interactive session is doing now, shown to the user outside it: _working_, _waiting_ (during a **User wait**), _done_ (it settled after completing its work) or _idle_ (nothing to report: a new session, a _done_ the user has seen, or interrupted work).
 _Avoid_: status, blocked (for _waiting_)
 
+**Statusline**:
+The rows under the prompt that show where the session is, its model, context use and cost, and the **Extension statuses**.
+_Avoid_: footer, status bar
+
+**Extension status**:
+A short label an **Extension** posts for the **Statusline** to show, such as that **Plan mode** is on.
+_Avoid_: status (alone), **Agent state**
+
+**Banner**:
+The **Agent**'s startup header in an interactive session: its name in block letters above details about the host and the session.
+_Avoid_: logo, splash, startup header (Pi's own, which the **Banner** replaces)
+
 **Integration**:
 Code that runs inside another host program, such as a Hammerspoon Spoon, and receives **Agent states** from an **Extension**; it is not compiled into an **Agent**.
 _Avoid_: plugin, extension (for the host-side code)
@@ -221,6 +241,16 @@ _Avoid_: test framework
 
 **Target files**:
 The files a diagnostics call reports on: the model's paths, else the files changed by `write`/`edit` in the session plus the files git reports as changed.
+
+**Settle check**:
+The **Checkers** run on the files a run changed, just before the **Agent** settles; their errors go back to the model, up to an attempt limit.
+_Avoid_: verify (that is the check on built **Agents**)
+
+### Worktrees
+
+**Task worktree**:
+A git worktree and branch for one task, created by the `worktree` **Tool** under the repo's worktree directory.
+_Avoid_: workspace, sandbox
 
 ### Subagents
 

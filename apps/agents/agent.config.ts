@@ -4,7 +4,6 @@ export default defineConfig({
   scope: '@devastion',
   defaults: {
     extensions: [
-      'hello-world',
       'safety-gate',
       'tools',
       'plan-mode',
@@ -19,6 +18,11 @@ export default defineConfig({
       'tmux',
       'hammerspoon',
       'telemetry',
+      'vim',
+      'statusline',
+      'redact',
+      'banner',
+      'ssh',
       'checkpoint',
       'answer',
       'btw',
@@ -46,9 +50,6 @@ export default defineConfig({
       showHardwareCursor: true,
       websocketConnectTimeoutMs: 15_000,
       retry: { provider: { maxRetries: 0 } },
-    },
-    extensionSettings: {
-      'hello-world': { greeting: 'Hello' },
     },
   },
   agents: [

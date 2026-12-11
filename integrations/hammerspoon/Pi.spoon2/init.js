@@ -3,7 +3,6 @@
 const LOG = '[Pi]';
 const MINUTE_MS = 60_000;
 const SWEEP_SECONDS = 60;
-// What the menu shows per state, most urgent first.
 const STATE_ORDER = [
     'waiting',
     'working',
@@ -21,19 +20,13 @@ const STATES = new Set([...STATE_ORDER, 'ended']);
 const agents = new Map();
 let menu = null;
 let sweeper = null;
-/** When the current awake period began, or null while the Mac may sleep. */
 let awakeSince = null;
-/** Set when the awake cap ran out; cleared once no agent is active, so the next run gets a fresh cap. */
 let capped = false;
 let warned = false;
 const pi = {
-    /** Which features run. Others an older config names are ignored, with one warning. */
     features: { focus: true, awake: true },
-    /** Terminal bundle ids, in order; focusing an agent activates the first one running. */
     terminals: ['com.mitchellh.ghostty'],
-    /** The longest the Spoon keeps the Mac awake in one go. */
     awakeCapMinutes: 120,
-    /** An agent not heard from for this long is dropped (a working agent re-sends its state every 5 minutes). */
     staleAfterMinutes: 30,
     handle,
     focus,
@@ -69,7 +62,6 @@ function isPayload(value) {
         optionalString('tmuxSocket' in value ? value.tmuxSocket : undefined) &&
         optionalString('tmuxBin' in value ? value.tmuxBin : undefined));
 }
-/** Receives one message from the hammerspoon extension. */
 function handle(payload) {
     if (!isPayload(payload)) {
         console.warn(`${LOG} ignored a malformed message`);
@@ -91,7 +83,6 @@ function handle(payload) {
     }
     refresh();
 }
-/** Brings the agent's terminal forward and, in tmux, switches the most recent client to its pane. */
 function focus(id) {
     const agent = agents.get(id);
     if (agent === undefined) {
@@ -120,19 +111,16 @@ function focus(id) {
         });
     }
     if (agent.state === 'done') {
-        // Seen: the same change the tmux status hook makes when the window is selected.
         agent.state = 'idle';
         agent.since = Date.now();
         refresh();
     }
 }
-/** The agents in `state`, the longest in it first. */
 function inState(state) {
     return [...agents.values()]
         .filter((agent) => agent.state === state)
         .toSorted((a, b) => a.since - b.since);
 }
-/** Focuses the agent that has waited longest for the user, else the one that finished last. */
 function focusWaiting() {
     const target = inState('waiting').at(0) ?? inState('done').at(-1);
     if (target === undefined) {
@@ -141,7 +129,6 @@ function focusWaiting() {
     }
     focus(target.id);
 }
-/** The Spoon binds no hotkeys; this accepts the `hotkeys` option of `hs.spoons.use()` so an older config still loads. */
 function bindHotkeys(mapping) {
     if (typeof mapping === 'object' &&
         mapping !== null &&
@@ -223,7 +210,6 @@ function refresh() {
     menu.setTooltip(`Pi: ${agents.size} agent${agents.size === 1 ? '' : 's'}`);
     menu.show();
 }
-/** Starts the menu bar item (with the focus feature) and the stale-agent sweep. Safe to call twice. */
 function start() {
     warnUnsupported();
     if (pi.features.focus && menu === null) {
@@ -236,7 +222,6 @@ function start() {
     refresh();
     return pi;
 }
-/** Removes the menu bar item, stops the sweep and lets the Mac sleep. Safe to call twice. */
 function stop() {
     menu?.destroy();
     menu = null;
@@ -245,7 +230,6 @@ function stop() {
     setAwake(false);
     return pi;
 }
-/** Releases the sleep assertion, which would otherwise outlast the config. */
 function shutdown() {
     setAwake(false);
 }

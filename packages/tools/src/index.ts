@@ -6,7 +6,9 @@ import { registerDiagnostics } from './diagnostics/index.ts';
 import { registerOutline } from './outline/index.ts';
 import { registerProcess } from './process/index.ts';
 import { registerRunTests } from './run-tests/index.ts';
+import { registerSettleCheck } from './settle-check/index.ts';
 import { trackTouched } from './touched.ts';
+import { registerWorktree } from './worktree/index.ts';
 
 function isObject(value: JsonValue | undefined): value is JsonObject {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -26,6 +28,11 @@ function withoutProjectCommands(part: JsonValue): JsonValue {
       out[tool] = rest;
     }
   }
+  const worktree = part['worktree'];
+  if (isObject(worktree)) {
+    const { setup: _ignored, ...rest } = worktree;
+    out['worktree'] = rest;
+  }
   return out;
 }
 
@@ -39,7 +46,12 @@ export default function tools(pi: ExtensionAPI): void {
   if (initial.diagnostics.enabled || initial.run_tests.enabled) {
     const touched = trackTouched(pi);
     if (initial.diagnostics.enabled) {
-      registerDiagnostics(pi, () => config.get().diagnostics, touched);
+      registerDiagnostics(
+        pi,
+        () => config.get().diagnostics,
+        touched,
+        initial.settle_check.enabled,
+      );
     }
     if (initial.run_tests.enabled) {
       registerRunTests(pi, () => config.get().run_tests, touched);
@@ -50,5 +62,11 @@ export default function tools(pi: ExtensionAPI): void {
   }
   if (initial.outline.enabled) {
     registerOutline(pi, () => config.get().outline);
+  }
+  if (initial.settle_check.enabled) {
+    registerSettleCheck(pi, () => config.get());
+  }
+  if (initial.worktree.enabled) {
+    registerWorktree(pi, () => config.get().worktree);
   }
 }

@@ -188,6 +188,63 @@ export const schema = Type.Object(
           'The outline tool: the symbols of a file or directory with their line ranges.',
       },
     ),
+    settle_check: Type.Object(
+      {
+        enabled: Type.Boolean({
+          default: true,
+          description:
+            'Whether settle checks run: before the agent settles, the diagnostics checkers run on the files write/edit changed since the last prompt, and their errors go back to the model (takes effect on /reload). Uses the checkers, commands and timeout under "diagnostics", also when the diagnostics tool is disabled.',
+        }),
+        maxAttempts: Type.Integer({
+          minimum: 1,
+          default: 3,
+          description:
+            'The most settle checks per prompt; when the last one still finds errors, the agent settles and the user is told.',
+        }),
+        tests: Type.Boolean({
+          default: false,
+          description:
+            'Whether a settle check also runs the tests related to those files with the run_tests runner and options (vitest and vp test; pytest has no related-test selection, so it is skipped).',
+        }),
+      },
+      {
+        additionalProperties: false,
+        default: {},
+        description:
+          'Settle checks: the checkers run on the files a run changed, just before the agent settles.',
+      },
+    ),
+    worktree: Type.Object(
+      {
+        enabled: Type.Boolean({
+          default: true,
+          description:
+            'Whether the worktree tool is offered to the model (takes effect on /reload).',
+        }),
+        dir: Type.String({
+          minLength: 1,
+          default: '.worktrees',
+          description:
+            'The directory, relative to the main checkout, that holds Task worktrees. It must be git-ignored; a path that leaves the main checkout is refused.',
+        }),
+        branchPrefix: Type.String({
+          default: '',
+          description:
+            'Put before the slug to name a Task worktree branch, e.g. "task/".',
+        }),
+        setup: Type.String({
+          default: '',
+          description:
+            'The shell command run in a new Task worktree through the bash tool, so the safety gate checks it. Empty: scripts/setup.sh when the new worktree has an executable one, after the user confirms (skipped without a UI), else nothing. Ignored in a project file.',
+        }),
+      },
+      {
+        additionalProperties: false,
+        default: {},
+        description:
+          'The worktree tool: creates, lists and removes Task worktrees, one git worktree and branch per task.',
+      },
+    ),
   },
   { additionalProperties: false },
 );
@@ -197,6 +254,8 @@ export type DiagnosticsOptions = ToolsOptions['diagnostics'];
 export type RunTestsOptions = ToolsOptions['run_tests'];
 export type ProcessOptions = ToolsOptions['process'];
 export type OutlineOptions = ToolsOptions['outline'];
+export type SettleCheckOptions = ToolsOptions['settle_check'];
+export type WorktreeOptions = ToolsOptions['worktree'];
 
 declare module '@devastion/config' {
   interface ExtensionConfigs {

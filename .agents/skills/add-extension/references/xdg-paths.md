@@ -14,7 +14,7 @@ do not cache their result in a module-level constant (`--agent-dir` is applied a
 `<NAME>_CODING_AGENT_DIR` (`--agent-dir`) puts all four in that directory (cache in `<dir>/cache`).
 
 An extension keeps its files under `<category>/extensions/<extension-name>/`, for example
-`join(getDataDir(), 'extensions', 'hello-world', 'greetings.json')` (`packages/hello-world/src/index.ts`). Create
+`join(getStateDir(), 'extensions', 'telemetry')` (`packages/telemetry/src/index.ts`). Create
 directories when first writing, with `mkdir(dir, { recursive: true })`.
 
 Forbidden in `packages/**`: importing `os`/`node:os`, `os.homedir()`, `process.env.HOME`, `USERPROFILE`, any `XDG_*`

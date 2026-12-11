@@ -56,8 +56,19 @@ config directory, and `subagents/` in the project's config directory (`.agent/su
 trusted project. A later file with the same `name` replaces an earlier one. They are read on every call; the tool's
 description (the list the model sees) is rebuilt on `session_start`, so `/reload` shows new ones.
 
-Bundled: `scout` (read, grep, find, ls, outline; `fast`), `researcher` (tool_search, read; `fast`) and `reviewer` (read,
-grep, find, diagnostics, run_tests; `strong`: findings ordered blocking, should-fix, nit) and `committer` (bash, read;
-`fast`: one local commit by the commit skill, or a question back when the selection is unclear).
+Bundled:
+
+- `scout` (read, grep, find, ls, outline; `fast`).
+- `researcher` (tool_search, read; `fast`).
+- `reviewer` (read, grep, find, diagnostics, run_tests; `strong`): findings ordered blocking, should-fix, nit.
+- `committer` (bash, read; `fast`): one local commit by the commit skill, or a question back when the selection is
+  unclear.
+- `planner` (read, grep, find, ls, outline; `strong`): numbered steps, each naming its files and the check that proves
+  it done, plus risks and open decisions.
+- `diagnoser` (read, grep, find, ls, bash, outline, diagnostics, run_tests; `strong`): reproduces a failure and returns
+  its root cause and a suggested fix; its prompt forbids edits through bash.
+- `implementer` (read, grep, find, ls, edit, write, bash, outline, diagnostics, run_tests; the session's model): one
+  scoped change from its brief, checked, with no tests unless the brief names them.
+- `tester` (the implementer's tools; the session's model): exactly the tests its task names, changing only test files.
 
 <!--@include: ../.vitepress/options/subagents.md-->

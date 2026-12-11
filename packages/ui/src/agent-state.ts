@@ -1,5 +1,3 @@
-// The Agent state of an interactive session, derived from Pi's events, for extensions that show it outside the terminal
-// (tmux, Hammerspoon). One rule set, so every host shows the same state.
 import type {
   ExtensionAPI,
   ExtensionContext,
@@ -9,15 +7,11 @@ import { USER_WAIT_EVENT } from './dialogs.ts';
 export type AgentState = 'working' | 'waiting' | 'done' | 'idle';
 
 export interface AgentStateListener {
-  /** An interactive session started; its state is `idle`. */
   start(ctx: ExtensionContext): void;
-  /** The state changed (never called with an unchanged state). */
   change(state: AgentState): void;
-  /** The session ended (shutdown, or a new session replaced it). */
   stop(): void;
 }
 
-/** What a session event does to the state. */
 export type AgentStateEvent =
   | { type: 'agent_start' }
   | { type: 'user_wait' }
@@ -26,9 +20,7 @@ export type AgentStateEvent =
 
 export interface AgentStateMachine {
   state: AgentState;
-  /** Whether an agent run is in progress. */
   running: boolean;
-  /** The state a User wait interrupted, to return to when it ends. */
   beforeWait: AgentState;
 }
 
@@ -38,7 +30,6 @@ export const INITIAL_STATE: AgentStateMachine = {
   beforeWait: 'idle',
 };
 
-/** The next state: a pure step, so the rules can be read and tested in one place. */
 export function nextAgentState(
   current: AgentStateMachine,
   event: AgentStateEvent,
@@ -62,17 +53,12 @@ export function nextAgentState(
       };
     }
     case 'agent_settled': {
-      // An interrupted run is not finished work: only a completed one shows `done`.
       const state = event.aborted ? 'idle' : 'done';
       return { state, running: false, beforeWait: state };
     }
   }
 }
 
-/**
- * Tracks the Agent state of interactive sessions (`ctx.mode === "tui"`) and reports it to `listener`. Print, JSON and
- * RPC runs (a Subagent among them) report nothing.
- */
 export function watchAgentState(
   pi: Pick<ExtensionAPI, 'on' | 'events'>,
   listener: AgentStateListener,

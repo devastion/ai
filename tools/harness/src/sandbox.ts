@@ -16,10 +16,6 @@ import type { MockModel } from './mock-model.ts';
 import { startTui } from './tui.ts';
 import type { Tui } from './tui.ts';
 
-/**
- * The user settings every sandbox starts with. A fresh config plays Pi's Radius intro and offers a sign-in dialog
- * in the interactive UI, which swallow the first keys a test sends.
- */
 export const TUI_SETTINGS = { radiusIntroShown: true };
 
 export const ROOT = resolve(import.meta.dirname, '../../..');
@@ -72,9 +68,7 @@ export interface Sandbox {
   home: string;
   project: string;
   configDir: string;
-  /** The clean environment every run starts from. */
   env: Record<string, string>;
-  /** The arguments that select the mock model, when there is one. */
   modelArgs: ReadonlyArray<string>;
   run(args: ReadonlyArray<string>, options?: RunOptions): Promise<RunResult>;
   print(
@@ -88,7 +82,6 @@ export interface Sandbox {
   write(path: string, content: string): Promise<string>;
   read(path: string): Promise<string>;
   extensionsJson(value: JsonObject, layer?: 'user' | 'project'): Promise<void>;
-  /** Starts the interactive UI in a private tmux server, in the project, with the mock model. Close it yourself. */
   tui(args?: ReadonlyArray<string>): Tui;
   cleanup(): Promise<void>;
 }

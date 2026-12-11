@@ -28,11 +28,32 @@ type SessionEntry =
 
 interface FakeCtx {
   hasUI: boolean;
+  mode?: string;
   sessionManager: { getBranch(): Array<SessionEntry> };
   ui: {
     theme: Theme;
     setWidget(key: string, lines: Array<string> | undefined): void;
+    custom(factory: PanelFactory, options: PanelOptions): Promise<undefined>;
   };
+}
+
+interface FakeHandle {
+  hidden: boolean;
+  setHidden(hidden: boolean): void;
+  hide(): void;
+}
+
+type PanelFactory = (
+  tui: { terminal: { rows: number }; requestRender(): void },
+  theme: Theme,
+  keybindings: undefined,
+  done: (result: undefined) => void,
+) => { render(width: number): Array<string> };
+
+interface PanelOptions {
+  overlay?: boolean;
+  overlayOptions?: { visible?(columns: number, rows: number): boolean };
+  onHandle?(handle: FakeHandle): void;
 }
 
 interface Theme {
@@ -54,6 +75,10 @@ interface FakeApi {
   on(event: string, handler: Handler): () => void;
   registerTool(definition: { execute: Execute }): void;
   appendEntry(customType: string, data: unknown): void;
+  registerShortcut(
+    key: string,
+    options: { handler(ctx: FakeCtx): void | Promise<void> },
+  ): void;
   events: {
     on(channel: string, handler: (data: unknown) => void): () => void;
     emit(channel: string, data: unknown): void;
@@ -71,9 +96,19 @@ const theme: Theme = {
 };
 
 function startSession(
-  options: { hasUI?: boolean; branch?: Array<SessionEntry> } = {},
+  options: {
+    hasUI?: boolean;
+    mode?: string;
+    branch?: Array<SessionEntry>;
+  } = {},
 ) {
   const handlers = new Map<string, Array<Handler>>();
+  const shortcuts = new Map<string, (ctx: FakeCtx) => void | Promise<void>>();
+  const panels: Array<{
+    factory: PanelFactory;
+    options: PanelOptions;
+    handle: FakeHandle;
+  }> = [];
   const busHandlers = new Map<string, Array<(data: unknown) => void>>();
   const savedEntries: Array<{ customType: string; data: unknown }> = [];
   let execute: Execute | undefined;
@@ -105,6 +140,9 @@ function startSession(
       appendEntry: (customType, data) => {
         savedEntries.push({ customType, data });
       },
+      registerShortcut: (key, { handler }) => {
+        shortcuts.set(key, handler);
+      },
       events,
     }),
   );
@@ -112,11 +150,24 @@ function startSession(
   const widgets: Array<Array<string> | undefined> = [];
   const ctx: FakeCtx = {
     hasUI: options.hasUI ?? true,
+    ...(options.mode !== undefined && { mode: options.mode }),
     sessionManager: { getBranch: () => options.branch ?? [] },
     ui: {
       theme,
       setWidget: (_key, lines) => {
         widgets.push(lines);
+      },
+      custom: (factory, panelOptions) => {
+        const handle: FakeHandle = {
+          hidden: false,
+          setHidden(hidden) {
+            handle.hidden = hidden;
+          },
+          hide() {},
+        };
+        panels.push({ factory, options: panelOptions, handle });
+        panelOptions.onHandle?.(handle);
+        return new Promise(() => {});
       },
     },
   };
@@ -130,6 +181,10 @@ function startSession(
     emit: events.emit,
     savedEntries,
     widgets,
+    panels,
+    press: async (key: string) => {
+      await shortcuts.get(key)?.(ctx);
+    },
     async call(params: TodoCall) {
       const result = await execute?.('id', params, undefined, undefined, ctx);
       return { text: result?.content[0]?.text ?? '', details: result?.details };
@@ -186,6 +241,34 @@ describe('todo tool', () => {
     await session.fire('session_start');
     await session.call({ action: 'add', text: 'One' });
     expect(session.widgets).toEqual([]);
+  });
+});
+
+describe('todo overlay', () => {
+  it('shows the list in the side panel and switches to the widget with alt+t', async () => {
+    const session = startSession({ mode: 'tui' });
+    await session.fire('session_start');
+    await session.call({ action: 'add', text: 'One' });
+    await session.call({ action: 'add', text: 'Two' });
+    await session.call({ action: 'complete', id: 1 });
+
+    expect(session.panels).toHaveLength(1);
+    const panel = session.panels[0];
+    expect(panel?.options.overlay).toBe(true);
+    expect(panel?.options.overlayOptions?.visible?.(160, 40)).toBe(true);
+    expect(panel?.handle.hidden).toBe(false);
+    expect(session.widgets.at(-1)).toBeUndefined();
+    const view = panel?.factory(
+      { terminal: { rows: 40 }, requestRender: () => {} },
+      theme,
+      undefined,
+      () => {},
+    );
+    expect(view?.render(30).join('\n')).toMatch(/☑ One[\s\S]*☐ Two/);
+
+    await session.press('alt+t');
+    expect(panel?.handle.hidden).toBe(true);
+    expect(session.widgets.at(-1)).toEqual(['☑ One', '☐ Two']);
   });
 });
 

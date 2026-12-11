@@ -94,7 +94,6 @@ async function callQuestion(
         asked += 1;
         return Promise.resolve(inputs.shift());
       },
-      // No custom UI, as in RPC mode: the UI kit falls back to the select and input above.
       custom: () => Promise.resolve(undefined),
     },
   };

@@ -40,7 +40,6 @@ function declined(): Reply {
   return { text: DECLINED_TEXT, details: { declined: true } };
 }
 
-/** One answer for the model: what the user picked or wrote. */
 interface Part {
   text: string;
   details: Answered;
@@ -63,7 +62,6 @@ function answeredMany(answers: Array<string>): Part {
   };
 }
 
-/** The question's options without duplicates, which would share one menu entry. */
 function choices(question: Question): Array<Choice<string>> {
   return [...new Set(question.options ?? [])].map((option) => ({
     value: option,
@@ -86,7 +84,6 @@ function step(question: Question, index: number): WizardStep {
   };
 }
 
-/** A dialog's answer as the model's text. */
 function part(answer: WizardAnswer): Part {
   if ('text' in answer) {
     return answered(answer.text.trim(), true);
@@ -121,7 +118,6 @@ async function askOne(
     : dialogs.select(ctx, menu);
 }
 
-/** Asks the questions, several in one dialog, and turns what the user did into the tool result. */
 export async function ask(
   dialogs: Dialogs,
   ctx: DialogContext,

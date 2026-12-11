@@ -11,13 +11,11 @@ export function sessionFile(dir: string, sessionId: string): string {
   return join(dir, `${sessionId}${EXTENSION}`);
 }
 
-/** Appends one span per line; synchronous, so a span is on disk when its event returns. */
 export function appendSpan(file: string, span: Span, resource: Resource): void {
   mkdirSync(dirname(file), { recursive: true });
   appendFileSync(file, `${JSON.stringify({ ...span, resource })}\n`);
 }
 
-/** Deletes Telemetry files last written more than `days` ago; 0 keeps everything. */
 export async function deleteOldFiles(
   dir: string,
   days: number,

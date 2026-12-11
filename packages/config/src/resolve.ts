@@ -82,7 +82,7 @@ function resolveExtension(
   } else {
     throw new ConfigError(
       field,
-      `${show(ref)} is not an extension reference: use a first-party short name ("hello-world"), a scoped package ("@scope/name") or "npm:<name>"`,
+      `${show(ref)} is not an extension reference: use a first-party short name ("todo"), a scoped package ("@scope/name") or "npm:<name>"`,
     );
   }
   if (!context.available.has(packageName)) {

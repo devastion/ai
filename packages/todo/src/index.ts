@@ -1,5 +1,7 @@
 import { defineExtensionConfig } from '@devastion/config/extension';
 import { widgetLines } from '@devastion/ui/display';
+import { openSidePanel } from '@devastion/ui/overlay';
+import type { SidePanel } from '@devastion/ui/overlay';
 import type {
   ExtensionAPI,
   ExtensionContext,
@@ -12,6 +14,8 @@ import type { TodoAction, TodoState } from './state.ts';
 const STATE_ENTRY = 'todo-state';
 const WIDGET = 'todo';
 const PLAN_APPROVED = 'plan:approved';
+const PANEL_TITLE = 'Todo';
+const SCROLL_ROWS = 5;
 
 const ACTIONS: ReadonlyArray<TodoAction> = [
   'add',
@@ -71,24 +75,42 @@ function stepsOf(payload: unknown): Array<string> | undefined {
 
 export default function todo(pi: ExtensionAPI): void {
   const config = defineExtensionConfig(pi, { name, schema });
-  if (!config.get().enabled) {
+  const { enabled, display } = config.get();
+  if (!enabled) {
     return;
   }
 
   let state: TodoState = EMPTY;
   let current: ExtensionContext | undefined;
   let unsubscribe: (() => void) | undefined;
+  let panel: SidePanel | undefined;
+  let panelFits = true;
+  let widgetChosen = false;
 
   function showWidget(ctx: ExtensionContext): void {
     if (!ctx.hasUI) {
       return;
     }
-    ctx.ui.setWidget(
-      WIDGET,
+    const lines =
       state.todos.length === 0
         ? undefined
-        : widgetLines(ctx.ui.theme, state.todos),
-    );
+        : widgetLines(ctx.ui.theme, state.todos);
+    if (display === 'overlay' && ctx.mode === 'tui' && lines) {
+      panel ??= openSidePanel(ctx.ui, {
+        title: PANEL_TITLE,
+        lines,
+        onFitChange: (fits) => {
+          panelFits = fits;
+          if (current) {
+            showWidget(current);
+          }
+        },
+      });
+      panel.setLines(lines);
+    }
+    const inPanel = panel !== undefined && panelFits && !widgetChosen;
+    panel?.setHidden(lines === undefined || widgetChosen);
+    ctx.ui.setWidget(WIDGET, inPanel ? undefined : lines);
   }
 
   function reconstruct(ctx: ExtensionContext): void {
@@ -134,7 +156,31 @@ export default function todo(pi: ExtensionAPI): void {
     unsubscribe?.();
     unsubscribe = undefined;
     current = undefined;
+    panel?.close();
+    panel = undefined;
   });
+
+  if (display === 'overlay') {
+    pi.registerShortcut('alt+t', {
+      description: 'Show the todo list in the side panel or the widget',
+      handler: (ctx) => {
+        widgetChosen = !widgetChosen;
+        showWidget(ctx);
+      },
+    });
+    pi.registerShortcut('ctrl+shift+k', {
+      description: 'Scroll the todo side panel up',
+      handler: () => {
+        panel?.scroll(-SCROLL_ROWS);
+      },
+    });
+    pi.registerShortcut('ctrl+shift+j', {
+      description: 'Scroll the todo side panel down',
+      handler: () => {
+        panel?.scroll(SCROLL_ROWS);
+      },
+    });
+  }
 
   pi.registerTool({
     name: 'todo',

@@ -12,6 +12,13 @@ export interface CommandRule {
   matches(cmd: SimpleCommand): boolean;
 }
 
+export interface ToolRule {
+  id: string;
+  action: Action;
+  reason: string;
+  matches(toolName: string): boolean;
+}
+
 export interface PathSubject {
   absolute: string;
   relative: string;
@@ -73,6 +80,56 @@ function git(
   }
   const sub = cmd.argv[i];
   return sub === undefined ? undefined : { sub, args: cmd.argv.slice(i + 1) };
+}
+
+const RUNNERS = new Set([
+  'npx',
+  'pnpx',
+  'bunx',
+  'pnpm',
+  'yarn',
+  'npm',
+  'bun',
+  'vp',
+  'vpx',
+  'uv',
+  'uvx',
+]);
+const RUNNER_STEPS = new Set(['exec', 'dlx', 'x', 'run', 'tool']);
+
+function program(
+  cmd: SimpleCommand,
+  names: ReadonlyArray<string>,
+): { name: string; args: Array<string> } | undefined {
+  const first = commandName(cmd.argv);
+  if (names.includes(first)) {
+    return { name: first, args: cmd.argv.slice(1) };
+  }
+  if (!RUNNERS.has(first)) {
+    return undefined;
+  }
+  for (let i = 1; i < cmd.argv.length; i += 1) {
+    const word = cmd.argv[i] ?? '';
+    const name = commandName([word]);
+    if (names.includes(name)) {
+      return { name, args: cmd.argv.slice(i + 1) };
+    }
+    if (!word.startsWith('-') && !RUNNER_STEPS.has(word)) {
+      return undefined;
+    }
+  }
+  return undefined;
+}
+
+function lower(args: ReadonlyArray<string>): Array<string> {
+  return args.map((arg) => arg.toLowerCase());
+}
+
+function hasSequence(
+  args: ReadonlyArray<string>,
+  sequence: ReadonlyArray<string>,
+): boolean {
+  return args.some((_, i) => sequence.every((word, j) => args[i + j] === word));
 }
 
 const SHELLS = new Set(['sh', 'bash', 'zsh', 'dash', 'ksh', 'ash', 'fish']);
@@ -312,11 +369,153 @@ export const BUILTIN_COMMAND_RULES: ReadonlyArray<CommandRule> = [
     },
   },
   {
+    id: 'rsync-delete',
+    action: 'ask',
+    reason: 'deletes files at the destination that the source lacks',
+    matches: (cmd) =>
+      commandName(cmd.argv) === 'rsync' &&
+      cmd.argv.some((arg) => arg.startsWith('--delete')),
+  },
+  {
+    id: 'truncate',
+    action: 'ask',
+    reason: 'cuts files to a size, discarding their contents',
+    matches: (cmd) => commandName(cmd.argv) === 'truncate',
+  },
+  {
+    id: 'infra-destroy',
+    action: 'ask',
+    reason: 'destroys infrastructure or cluster resources',
+    matches(cmd) {
+      const run = program(cmd, [
+        'terraform',
+        'tofu',
+        'terragrunt',
+        'pulumi',
+        'kubectl',
+        'helm',
+      ]);
+      if (!run) {
+        return false;
+      }
+      switch (run.name) {
+        case 'kubectl':
+          return run.args.includes('delete');
+        case 'helm':
+          return run.args.includes('uninstall') || run.args.includes('delete');
+        case 'pulumi':
+          return run.args.includes('destroy');
+        default:
+          return (
+            run.args.includes('destroy') ||
+            run.args.includes('-destroy') ||
+            run.args.includes('--destroy')
+          );
+      }
+    },
+  },
+  {
+    id: 'container-prune',
+    action: 'ask',
+    reason: 'deletes containers, images, volumes or their data',
+    matches(cmd) {
+      const run = program(cmd, ['docker', 'podman']);
+      if (!run) {
+        return false;
+      }
+      const args = lower(run.args);
+      return (
+        args.includes('prune') ||
+        hasSequence(args, ['volume', 'rm']) ||
+        hasSequence(args, ['volume', 'remove'])
+      );
+    },
+  },
+  {
+    id: 'db-destructive-cli',
+    action: 'ask',
+    reason: 'drops, flushes or resets a database',
+    matches(cmd) {
+      const run = program(cmd, ['dropdb', 'redis-cli', 'prisma']);
+      if (!run) {
+        return false;
+      }
+      const args = lower(run.args);
+      switch (run.name) {
+        case 'dropdb':
+          return true;
+        case 'redis-cli':
+          return args.includes('flushall') || args.includes('flushdb');
+        default:
+          return (
+            hasSequence(args, ['migrate', 'reset']) ||
+            (hasSequence(args, ['db', 'push']) &&
+              args.includes('--force-reset'))
+          );
+      }
+    },
+  },
+  {
+    id: 'cloud-delete',
+    action: 'ask',
+    reason: 'deletes cloud storage recursively',
+    matches(cmd) {
+      const run = program(cmd, ['aws', 'gsutil', 'gcloud']);
+      if (!run) {
+        return false;
+      }
+      const args = run.args;
+      switch (run.name) {
+        case 'aws':
+          return (
+            (hasSequence(args, ['s3', 'rm']) && args.includes('--recursive')) ||
+            (hasSequence(args, ['s3', 'rb']) && args.includes('--force'))
+          );
+        case 'gsutil':
+          return (
+            args.includes('rm') &&
+            args.some((arg) => /^-[a-zA-Z]*[rR]/.test(arg))
+          );
+        default:
+          return (
+            hasSequence(args, ['storage', 'rm']) &&
+            hasFlag(args, 'rR', ['--recursive'])
+          );
+      }
+    },
+  },
+  {
     id: 'nesting-too-deep',
     action: 'ask',
     reason:
       'nests commands (bash -c, eval, $(…)) deeper than the safety gate reads, so they were not checked',
     matches: (cmd) => cmd.tooDeep === true,
+  },
+];
+
+const DESTRUCTIVE_WORDS = new Set([
+  'delete',
+  'drop',
+  'destroy',
+  'purge',
+  'truncate',
+  'wipe',
+]);
+
+function nameWords(toolName: string): Array<string> {
+  return toolName
+    .replaceAll(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .toLowerCase()
+    .split(/[^a-z0-9]+/);
+}
+
+export const BUILTIN_TOOL_RULES: ReadonlyArray<ToolRule> = [
+  {
+    id: 'destructive-tool-name',
+    action: 'ask',
+    reason: 'is a tool whose name says it deletes or destroys data',
+    matches: (toolName) =>
+      nameWords(toolName).some((word) => DESTRUCTIVE_WORDS.has(word)),
   },
 ];
 
@@ -396,10 +595,9 @@ export const BUILTIN_DEFAULTS: ReadonlyMap<string, Action> = new Map<
   string,
   Action
 >([
-  ...BUILTIN_COMMAND_RULES.map((rule): [string, Action] => [
-    rule.id,
-    rule.action,
-  ]),
+  ...[...BUILTIN_COMMAND_RULES, ...BUILTIN_TOOL_RULES].map(
+    (rule): [string, Action] => [rule.id, rule.action],
+  ),
   ...builtinPathRules({ configDir: '/', projectConfigDir: '/' }).map(
     (rule): [string, Action] => [rule.id, rule.action],
   ),

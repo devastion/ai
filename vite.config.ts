@@ -7,7 +7,6 @@ const ignoredPaths = [
   '.worktrees/**',
   '**/dist/**',
   'tools/evals/fixtures/**',
-  // Generated: the compiled Spoon and the vendored Hammerspoon 2 types.
   'integrations/hammerspoon/Pi.spoon2/init.{js,d.ts}',
   'integrations/hammerspoon/types/**',
 ];
@@ -68,12 +67,10 @@ export default defineConfig({
         rules: { 'paths/no-extensions-json': 'off' },
       },
       {
-        // Extensions ask the user through the UI kit (lint/ui.ts); the kit wraps Pi's dialogs itself.
         files: ['packages/**'],
         rules: { 'ui/no-direct-dialogs': 'error' },
       },
       {
-        // The Spoon logs to the Hammerspoon 2 console.
         files: ['integrations/hammerspoon/**'],
         rules: { 'no-console': 'off' },
       },
@@ -91,7 +88,6 @@ export default defineConfig({
     tasks: {
       'check:generated':
         'node apps/agents/scripts/gen-plugins.ts --all --check && node integrations/hammerspoon/scripts/build.ts --check',
-      // Bundled skills and prompt templates: frontmatter Pi can load, links that resolve.
       'check:resources':
         'bash skills/write-skill/scripts/validate.sh skills prompts',
       'lint:boundaries':

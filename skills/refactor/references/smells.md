@@ -16,3 +16,34 @@
 | Dead code                                                       | Misleads readers             | Delete it after confirming nothing references it                            |
 | Primitive obsession (strings or numbers standing for a concept) | Invalid values slip through  | Introduce a small type or a validated constructor                           |
 | Comment explaining unclear code                                 | Comment and code drift       | Make the code say it (extract, rename), keep comments for why               |
+
+## Evidence for a smell
+
+Before naming a smell, check the evidence it needs and the cases where the code is fine as it is:
+
+- [Bloaters](smells/bloaters.md): long function, large class, long parameter list, data clumps, primitive obsession
+- [Change preventers](smells/change-preventers.md): divergent change, shotgun surgery, parallel inheritance
+- [Couplers](smells/couplers.md): feature envy, inappropriate intimacy, message chains, middle man
+- [Dispensables](smells/dispensables.md): comments masking complexity, duplicate code, lazy element, data class,
+  dead code, speculative generality
+- [Object-orientation abusers](smells/object-orientation-abusers.md): repeated switches, temporary field, refused
+  bequest, alternative classes with different interfaces
+- [Other smells and state](smells/other-smells-and-state.md): incomplete library class, global data, mutable data
+
+## Mechanics of a transformation
+
+Before applying a transformation, follow its steps and the behaviour it must preserve:
+
+- [Functions and expressions](techniques/functions.md): extract or inline a function or variable, split phase,
+  remove dead code
+- [Conditional logic](techniques/control-flow.md): decompose or consolidate a conditional, guard clauses, polymorphism
+- [Interfaces and calls](techniques/interfaces.md): change a declaration, parameter object, remove a flag argument,
+  separate query from modifier, parameterize a function
+- [Data and encapsulation](techniques/data.md): encapsulate a variable or collection, primitive to object, derived
+  variable to query
+- [Ownership and delegation](techniques/ownership.md): move a function or field, extract or inline a class, hide a
+  delegate, remove a middle man
+- [Inheritance and substitution](techniques/inheritance.md): pull up, push down, collapse a hierarchy, superclass to
+  delegate
+- [Gradual migration](techniques/migrations.md): parallel change, branch by abstraction, for public contracts and
+  stored data that cannot move at once

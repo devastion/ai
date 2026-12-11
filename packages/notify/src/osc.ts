@@ -13,10 +13,6 @@ export function notificationSequence(title: string, body: string): string {
   return `\u001b]777;notify;${field(title)};${field(body).slice(0, MAX_BODY_LENGTH)}\u0007`;
 }
 
-/**
- * Wraps a sequence in tmux's DCS passthrough, which tmux forwards to the outer terminal when the pane's
- * `allow-passthrough` is on; tmux drops a bare OSC 777.
- */
 export function tmuxPassthrough(sequence: string): string {
   return `\u001bPtmux;${sequence.replaceAll('\u001b', '\u001b\u001b')}\u001b\\`;
 }

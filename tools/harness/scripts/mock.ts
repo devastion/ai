@@ -1,8 +1,4 @@
 #!/usr/bin/env node
-// Runs the built binary by hand without reaching a real model: starts the mock
-// model, a clean sandbox HOME wired to it, and a sink that logs every HTTP
-// request it receives (point an extension's outbound URL at it). Prints the
-// command to run, then waits for Ctrl-C and removes the sandbox.
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import {

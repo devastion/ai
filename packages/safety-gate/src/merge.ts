@@ -74,6 +74,7 @@ export function tightenProject(
   const out: JsonObject = {
     enabled: below.enabled || part.enabled === true,
     disabledRules: [...below.disabledRules],
+    toolNameExclude: [...below.toolNameExclude],
     actions: stricterMap(below.actions, part.actions, (id) =>
       BUILTIN_DEFAULTS.get(id),
     ),

@@ -159,6 +159,7 @@ A change is done when:
 
 ## Skills
 
+- `primitive-check`: before adding or changing agent behaviour, check what Pi and this repo already provide.
 - `add-extension`: adding a command, tool or event handler as a compiled-in extension (with its `extensions.json` options).
 - `build-and-verify`: after changes to the build inputs listed in its description.
 - `sync-upstream`: moving to a newer Pi release.

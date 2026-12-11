@@ -38,7 +38,6 @@ triage() {
 	done < <(awk '/^### / {h = $0} /^Match: `/ {m = $0; sub(/^Match: `/, "", m); sub(/`$/, "", m); print h "\t" m}' \
 		"$SKILL/references/troubleshooting.md")
 	[[ -n "$found" ]] || echo "(none; see references/troubleshooting.md)"
-	# Last, so the end of the output names every failed check.
 	printf -- '--- FAIL summary (%s) ---\n' "$step"
 	grep -E '^FAIL' "$log" || echo "FAIL $step"
 	exit 1

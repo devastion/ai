@@ -5,8 +5,6 @@ function isObject(value: JsonValue | undefined): value is JsonObject {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-// A project file may only turn recording or export off: it never chooses where
-// Telemetry goes (endpoint, headers) or how long it is kept.
 export function tightenProject(
   part: JsonValue,
   below: TelemetryOptions,

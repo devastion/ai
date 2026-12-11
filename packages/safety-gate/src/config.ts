@@ -121,6 +121,11 @@ export const schema = Type.Object(
       description:
         'Other tools that read files: tool name -> the input fields holding a path, checked like the path of read. The default covers the ctx_execute and ctx_index tools of context-mode. A project file can add tools, not change or remove them.',
     }),
+    toolNameExclude: Type.Array(Type.String(), {
+      default: [],
+      description:
+        'Tool names the destructive-tool-name rule skips. Tools named in commandTools, codeTools, pathTools or tools are skipped anyway. Ignored in a project file.',
+    }),
     tools: Type.Record(Type.String(), restriction, {
       default: {},
       description:

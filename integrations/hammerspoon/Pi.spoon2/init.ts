@@ -1,21 +1,16 @@
-// The Pi Spoon: receives Agent states from the hammerspoon extension (through `hs2`), lists the agents in a menu bar
-// item that focuses one on click, and keeps the Mac from idle-sleeping while any agent works or waits.
 import type { AgentPayload, PayloadState } from './payload';
 
 type AgentState = Exclude<PayloadState, 'ended'>;
 
 interface Agent extends AgentPayload {
   state: AgentState;
-  /** When the agent entered its current state (the extension's clock). */
   since: number;
-  /** When the Spoon last heard from it (this machine's clock, so a stale agent is found without trusting `at`). */
   heardAt: number;
 }
 
 const LOG = '[Pi]';
 const MINUTE_MS = 60_000;
 const SWEEP_SECONDS = 60;
-// What the menu shows per state, most urgent first.
 const STATE_ORDER: ReadonlyArray<AgentState> = [
   'waiting',
   'working',
@@ -34,20 +29,14 @@ const STATES = new Set<string>([...STATE_ORDER, 'ended']);
 const agents = new Map<string, Agent>();
 let menu: HSMenuBarItem | null = null;
 let sweeper: HSTimer | null = null;
-/** When the current awake period began, or null while the Mac may sleep. */
 let awakeSince: number | null = null;
-/** Set when the awake cap ran out; cleared once no agent is active, so the next run gets a fresh cap. */
 let capped = false;
 let warned = false;
 
 const pi = {
-  /** Which features run. Others an older config names are ignored, with one warning. */
   features: { focus: true, awake: true },
-  /** Terminal bundle ids, in order; focusing an agent activates the first one running. */
   terminals: ['com.mitchellh.ghostty'],
-  /** The longest the Spoon keeps the Mac awake in one go. */
   awakeCapMinutes: 120,
-  /** An agent not heard from for this long is dropped (a working agent re-sends its state every 5 minutes). */
   staleAfterMinutes: 30,
   handle,
   focus,
@@ -90,7 +79,6 @@ function isPayload(value: unknown): value is AgentPayload {
   );
 }
 
-/** Receives one message from the hammerspoon extension. */
 function handle(payload: unknown): void {
   if (!isPayload(payload)) {
     console.warn(`${LOG} ignored a malformed message`);
@@ -113,7 +101,6 @@ function handle(payload: unknown): void {
   refresh();
 }
 
-/** Brings the agent's terminal forward and, in tmux, switches the most recent client to its pane. */
 function focus(id: string): void {
   const agent = agents.get(id);
   if (agent === undefined) {
@@ -144,21 +131,18 @@ function focus(id: string): void {
       });
   }
   if (agent.state === 'done') {
-    // Seen: the same change the tmux status hook makes when the window is selected.
     agent.state = 'idle';
     agent.since = Date.now();
     refresh();
   }
 }
 
-/** The agents in `state`, the longest in it first. */
 function inState(state: AgentState): Array<Agent> {
   return [...agents.values()]
     .filter((agent) => agent.state === state)
     .toSorted((a, b) => a.since - b.since);
 }
 
-/** Focuses the agent that has waited longest for the user, else the one that finished last. */
 function focusWaiting(): void {
   const target = inState('waiting').at(0) ?? inState('done').at(-1);
   if (target === undefined) {
@@ -168,7 +152,6 @@ function focusWaiting(): void {
   focus(target.id);
 }
 
-/** The Spoon binds no hotkeys; this accepts the `hotkeys` option of `hs.spoons.use()` so an older config still loads. */
 function bindHotkeys(mapping: unknown): typeof pi {
   if (
     typeof mapping === 'object' &&
@@ -268,7 +251,6 @@ function refresh(): void {
   menu.show();
 }
 
-/** Starts the menu bar item (with the focus feature) and the stale-agent sweep. Safe to call twice. */
 function start(): typeof pi {
   warnUnsupported();
   if (pi.features.focus && menu === null) {
@@ -282,7 +264,6 @@ function start(): typeof pi {
   return pi;
 }
 
-/** Removes the menu bar item, stops the sweep and lets the Mac sleep. Safe to call twice. */
 function stop(): typeof pi {
   menu?.destroy();
   menu = null;
@@ -292,7 +273,6 @@ function stop(): typeof pi {
   return pi;
 }
 
-/** Releases the sleep assertion, which would otherwise outlast the config. */
 function shutdown(): void {
   setAwake(false);
 }

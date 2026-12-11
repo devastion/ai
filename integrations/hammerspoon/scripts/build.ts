@@ -1,8 +1,4 @@
 #!/usr/bin/env node
-// Compiles the Spoon's init.ts to the init.js and init.d.ts that Hammerspoon 2 loads, both committed so the Spoon works
-// straight from a clone.
-// usage: node integrations/hammerspoon/scripts/build.ts [--check]
-//        --check: fail when the committed output differs from a fresh build (part of `vp run check`)
 import {
   existsSync,
   mkdtempSync,

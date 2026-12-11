@@ -13,7 +13,7 @@ description: Carry out an approved plan or a scoped change step by step, verifyi
    2. Run the step's check. A step is done when its check passes, not when the code is written.
    3. When a check fails, find the cause before changing anything else. When the plan turns out wrong, stop and report
       the deviation with a proposed adjustment.
-3. Remove imports, variables and functions your change made unused.
+3. Run the `deslop` skill on your change, which also removes the imports, variables and functions it made unused.
 4. Run the project's full verification (its lint, type and test commands) and read the final diff for unintended
    edits.
 5. Report what changed and why, what you ran, what it established, and what remains unverified. Distinguish a passing

@@ -9,13 +9,14 @@ name. The helper: `packages/config/src/extension.ts`.
 import { Type } from 'typebox';
 import type { Static } from 'typebox';
 
-export const name = 'hello-world'; // the extensions.json key: the short package name
+export const name = 'plan-mode'; // the extensions.json key: the short package name
 
 export const schema = Type.Object(
   {
-    greeting: Type.String({
-      default: 'Hello',
-      description: 'The first word of the /hello reply.',
+    enabled: Type.Boolean({
+      default: true,
+      description:
+        'Whether the /plan command and --plan flag are available (takes effect on /reload).',
     }),
   },
   { additionalProperties: false },
@@ -23,7 +24,7 @@ export const schema = Type.Object(
 
 declare module '@devastion/config' {
   interface ExtensionConfigs {
-    'hello-world': Static<typeof schema>;
+    'plan-mode': Static<typeof schema>;
   }
 }
 ```
@@ -50,7 +51,7 @@ export default function extension(pi: ExtensionAPI): void {
   const config = defineExtensionConfig(pi, { name, schema });
   config.get(); // merged, validated, complete
   config.onChange((next, prev) => {}); // after a live reload changed the value; returns an unsubscribe function
-  config.sources(); // { greeting: 'user', ... }: the layer each top-level value came from
+  config.sources(); // { enabled: 'user', ... }: the layer each top-level value came from
   config.files(); // the files read per layer
 }
 ```

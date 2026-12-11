@@ -129,8 +129,6 @@ runMain(async () => {
   if (edit.status !== 0) {
     process.exit(edit.status ?? 1);
   }
-  // The templates cannot match the formatter for every name (it unquotes a
-  // one-word key in config.ts), so format the rendered files before checking.
   run('vp', ['fmt', target, docsPage]);
   run('vp', ['run', 'check']);
   process.stdout.write(

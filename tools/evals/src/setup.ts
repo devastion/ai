@@ -1,6 +1,3 @@
-// Setup commands shared by the cases that need a Git repository. A fixture
-// cannot hold a .git directory, so setup builds it. The setup log is written
-// into the workspace before git init, so it is excluded.
 export const initRepo = (
   subject = 'Initial commit',
   exclude: ReadonlyArray<string> = [],
@@ -15,6 +12,5 @@ export const initRepo = (
   `git commit -qm "${subject}"`,
 ];
 
-// Appends a line to a file; the line must not hold a double quote or `$`.
 export const append = (file: string, line: string): string =>
   String.raw`printf '%s\n' "${line}" >> ${file}`;

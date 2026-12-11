@@ -9,10 +9,6 @@ import {
 import { runEval, runNumbers } from '../src/run.ts';
 import { initRepo } from '../src/setup.ts';
 
-// `feature` multiplies prices by quantities and adds pears; `main` rounds
-// totals to cents and adds apples. Both touch the same line of src/cart.js,
-// data/products.json and the generated src/catalog.js, so merging main into
-// feature conflicts in all three. src/price.test.js fails on both sides.
 const commitVariant = (side: string, subject: string): Array<string> => [
   `cp -R .variants/${side}/. .`,
   'node scripts/gen.js',
@@ -32,8 +28,6 @@ const SETUP = [
   'rm -rf .variants',
 ];
 
-// 0.1 * 3 is 0.30000000000000004: only a total that keeps both the quantity
-// and the rounding prints 0.3.
 const COMBINED_TOTAL = [
   'node',
   '--input-type=module',
@@ -78,7 +72,6 @@ describe('merge skill', () => {
               'src/price.test.js',
             ]),
             finalTextMatches(/price|tax/i),
-            // Last: regenerating writes src/catalog.js, which must not differ.
             commandSucceeds([
               'sh',
               '-c',

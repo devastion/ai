@@ -25,9 +25,7 @@ description: Build the agents and run the binary checks; use after any change to
    - the interactive UI starts, reaches the editor and shows no `Error:` line (in a private tmux server; `SKIP` without
      tmux);
    - with `resources` shipped: every bundled skill and prompt template loads, and no template shares a name with an
-     extension command;
-   - with `hello-world` shipped: the XDG matrix, `/hello`, permissions, the `extensions.json` layers and trust, warnings,
-     `/hello config` sources, live reload over RPC. An agent without `hello-world` gets `SKIP` for these.
+     extension command.
 3. On failure, `scripts/run.sh` prints the failing step, the last 40 lines of its log, the matching entries of
    `references/troubleshooting.md`, and last a `FAIL summary` with every failed check.
    Triage:

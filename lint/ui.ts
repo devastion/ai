@@ -1,10 +1,6 @@
-// Oxlint rule for the code in packages/ (enabled in vite.config.ts): extensions ask the user only through the UI kit
-// (@devastion/ui/dialogs), so every dialog looks and behaves the same and announces the User wait. The kit itself is
-// exempt. notify, setStatus and setWidget stay allowed: the kit only supplies the text they show.
 import { definePlugin, defineRule } from 'vite-plus/lint/plugins';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
-/** Pi's dialog methods on `ctx.ui` that the kit wraps. */
 const DIALOGS = new Set(['select', 'confirm', 'input', 'editor', 'custom']);
 
 function propertyName(node: ESTree.MemberExpression): string | undefined {
@@ -17,7 +13,6 @@ function propertyName(node: ESTree.MemberExpression): string | undefined {
     : undefined;
 }
 
-/** `ui` itself, or `<anything>.ui`. */
 function isUi(node: ESTree.Node): boolean {
   return (
     (node.type === 'Identifier' && node.name === 'ui') ||

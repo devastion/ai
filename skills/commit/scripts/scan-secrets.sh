@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# Scans the lines a diff adds for likely secrets and prints file:line and the
-# kind of secret, never the value. Exits 1 when it finds one.
-# Usage: scan-secrets.sh [git diff arguments]   (default: --cached)
 set -euo pipefail
 
 patterns=(
@@ -16,7 +13,6 @@ patterns=(
 
 [[ $# -eq 0 ]] && set -- --cached
 
-# Emit file:line:text for every added line.
 added=$(git diff --no-color --unified=0 "$@" | awk '
   /^\+\+\+ / { file = substr($0, 7); next }
   /^@@ / { split($3, a, ","); line = substr(a[1], 2) + 0; next }

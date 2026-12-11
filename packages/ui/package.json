@@ -7,6 +7,7 @@
     "./agent-state": "./src/agent-state.ts",
     "./dialogs": "./src/dialogs.ts",
     "./display": "./src/display.ts",
+    "./overlay": "./src/overlay.ts",
     "./views": "./src/views.ts"
   },
   "devDependencies": {

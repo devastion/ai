@@ -10,21 +10,12 @@ Match: `ERR_PNPM_LOCKFILE_MISSING_DEPENDENCY|Broken lockfile`
 - Fix: keep `resolvePeersFromWorkspaceRoot: false` and `autoInstallPeers: false`; `packages/plugins` gets Pi's types from
   the root's catalog dev dependency, not its own.
 
-### XDG matrix: wrong config dir
-
-Match: `FAIL .*(resolved directories|files only in|no ~/)`
-
-- Cause: Pi code joins a path onto `getAgentDir()`/`agentDir` for data, state or cache (new upstream code the `xdg-dirs`
-  patch does not cover), or the binary read another product's environment (`PI_PACKAGE_DIR`, `PI_CODING_AGENT_DIR` from a
-  running pi session).
-- Fix: reroute the caller (fork-patch skill, id `xdg-dirs`); `scripts/verify-bin.ts` already runs every case in a clean environment.
-
 ### agent.config.ts rejected
 
 Match: `error: agent.config.ts: `
 
 - Cause: `apps/agents/scripts/resolve-config.ts` found an invalid value; the message names the field (`agents[1].configDir`,
-  `defaults.extensions[0]`, `agents[0].extensionSettings.hello-world.greeting`).
+  `defaults.extensions[0]`, `agents[0].extensionSettings.plan-mode.enabled`).
 - Fix: correct that field. Names are kebab-case and unique; `configDir` starts with `.`, has no `/`, is not `.pi`, and its
   XDG name (without the dot) is unique; every extension is a dependency of
   `packages/plugins/package.json`; `extensionSettings` keys are first-party extensions the agent ships, and pass their schema.
@@ -57,12 +48,11 @@ Match: `ERR_UNSUPPORTED_NODE_MODULES_TYPE_STRIPPING`
 
 ### Invalid extensions.json
 
-Match: `FAIL extensions\.json|invalid JSON at line|must be string; |unknown key "`
+Match: `invalid JSON at line|must be string; |unknown key "`
 
 - Cause: an `extensions.json` layer (bundled, user or project) has a value its extension's schema rejects, or a syntax
   error. The warning names the file and the JSON path (or line and column); the layer's last valid value stays in use.
-- Fix: correct the file. A `verify-bin.ts` FAIL here is a regression in `packages/config/src/extension.ts` or the
-  extension's `src/config.ts`.
+- Fix: correct the file.
 
 ### Branding not applied
 

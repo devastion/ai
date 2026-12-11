@@ -1,15 +1,12 @@
-import { statSync } from 'node:fs';
-import { extname, resolve } from 'node:path';
 import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
 import { Type } from 'typebox';
 import { CHECKERS } from '../config.ts';
-import type { CheckerName, DiagnosticsOptions } from '../config.ts';
-import { CHECKER_SPECS } from './checkers.ts';
+import type { DiagnosticsOptions } from '../config.ts';
+import { runCheckers } from './check.ts';
 import { formatReport } from './format.ts';
 import type { Diagnostic } from './parse.ts';
-import { runChecker } from './run.ts';
 import type { CheckerRun } from './run.ts';
-import { isTarget, targetFiles } from './targets.ts';
+import { targetFiles } from './targets.ts';
 
 const MAX_DETAILS = 500;
 
@@ -47,6 +44,7 @@ export function registerDiagnostics(
   pi: ExtensionAPI,
   options: () => DiagnosticsOptions,
   touched: ReadonlySet<string>,
+  settleChecked: boolean,
 ): void {
   pi.registerTool({
     name: 'diagnostics',
@@ -54,9 +52,11 @@ export function registerDiagnostics(
     description:
       'Type and lint errors (tsc, oxlint, eslint, ruff, pyright, ty) for the files you changed, as file:line:column severity rule (checker): message. Runs the project-wide checkers and keeps only the target files. Counts come first; the list is truncated, and says so.',
     promptSnippet: 'Type and lint errors for the files you changed',
-    promptGuidelines: [
-      'After changing code, run diagnostics before saying the work is done, and fix every error it reports in the files you changed.',
-    ],
+    promptGuidelines: settleChecked
+      ? []
+      : [
+          'After changing code, run diagnostics before saying the work is done, and fix every error it reports in the files you changed.',
+        ],
     parameters,
     async execute(_toolCallId, params, signal, _onUpdate, ctx) {
       const opts = options();
@@ -76,38 +76,14 @@ export function registerDiagnostics(
           } satisfies DiagnosticsDetails,
         };
       }
-      const wanted: ReadonlyArray<CheckerName> | undefined =
-        params.checkers ??
-        (opts.checkers.length > 0 ? opts.checkers : undefined);
-      const specs = CHECKER_SPECS.filter((spec) =>
-        wanted ? wanted.includes(spec.name) : spec.detect(cwd),
-      );
-      const runs: Array<CheckerRun> = [];
-      for (const spec of specs) {
-        const files = targets.filter(
-          (t) =>
-            spec.extensions.includes(extname(t)) ||
-            statSync(t, { throwIfNoEntry: false })?.isDirectory() === true,
-        );
-        if (files.length === 0) {
-          continue;
-        }
-        const argv = [
-          ...(opts.commands[spec.name] ?? spec.command(cwd)),
-          ...(spec.takesFiles ? files : []),
-        ];
-        const run = await runChecker(
-          spec.name,
-          argv,
-          cwd,
-          opts.timeoutSeconds * 1000,
-          signal,
-        );
-        run.diagnostics = run.diagnostics
-          .map((d) => ({ ...d, file: resolve(cwd, d.file) }))
-          .filter((d) => isTarget(d.file, targets));
-        runs.push(run);
-      }
+      const runs = await runCheckers({
+        cwd,
+        targets,
+        options: opts,
+        wanted: params.checkers,
+        skip: new Set(),
+        signal,
+      });
       if (runs.length === 0) {
         return {
           content: [

@@ -24,7 +24,6 @@ function report(ctx: ExtensionContext, message: string): void {
   }
 }
 
-/** Reports the first problem of each kind once per session. */
 function once(
   ctx: ExtensionContext,
   prefix: string,

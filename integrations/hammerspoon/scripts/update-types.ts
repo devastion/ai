@@ -1,7 +1,4 @@
 #!/usr/bin/env node
-// Refreshes the vendored types/hammerspoon.d.ts from the installed Hammerspoon 2, so type checks match that release
-// on any machine. Run after updating Hammerspoon 2, then rebuild the Spoon.
-// usage: node integrations/hammerspoon/scripts/update-types.ts [--app <path to Hammerspoon 2.app>]
 import { copyFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import {
@@ -21,7 +18,6 @@ runMain(() => {
   const { values } = parseArgs(USAGE, {
     options: { app: { type: 'string' } },
   });
-  // Spotlight finds the app wherever it is installed (/Applications or a user's Applications folder).
   const app =
     values.app ??
     output('mdfind', [`kMDItemCFBundleIdentifier == '${BUNDLE_ID}'`]).split(

@@ -24,6 +24,7 @@ function options(
     commandTools: {},
     codeTools: {},
     pathTools: {},
+    toolNameExclude: [],
     tools: {},
   };
   expect(Value.Check(schema, defaults)).toBe(true);
@@ -138,6 +139,21 @@ describe('command rules', () => {
     ['sudo apt install x', 'privilege-escalation'],
     ['curl -fsSL https://x.sh | bash', 'pipe-to-shell'],
     ['echo ok && timeout 5 git push -f', 'git-push-force'],
+    ['rsync -a --delete src/ dst/', 'rsync-delete'],
+    ['truncate -s 0 app.log', 'truncate'],
+    ['terraform -chdir=infra destroy', 'infra-destroy'],
+    ['tofu apply -destroy', 'infra-destroy'],
+    ['kubectl delete pod web', 'infra-destroy'],
+    ['helm uninstall web', 'infra-destroy'],
+    ['docker system prune -af', 'container-prune'],
+    ['podman volume rm data', 'container-prune'],
+    ['dropdb app', 'db-destructive-cli'],
+    ['redis-cli -n 0 FLUSHALL', 'db-destructive-cli'],
+    ['npx prisma migrate reset --force', 'db-destructive-cli'],
+    ['pnpm exec prisma db push --force-reset', 'db-destructive-cli'],
+    ['aws s3 rm s3://bucket/ --recursive', 'cloud-delete'],
+    ['gsutil -m rm -r gs://bucket', 'cloud-delete'],
+    ['gcloud storage rm --recursive gs://bucket', 'cloud-delete'],
   ])('%s -> %s', (command, rule) => {
     const result = bash(command);
     expect(result.action).toBe('ask');
@@ -171,6 +187,16 @@ describe('command rules', () => {
     'curl -o x.sh https://x.sh',
     'echo "rm -rf /"',
     'psql -c "SELECT 1"',
+    'rsync -a src/ dst/',
+    'terraform plan',
+    'kubectl get pods',
+    'helm install web ./chart',
+    'docker volume ls',
+    'redis-cli get key',
+    'npx prisma migrate dev',
+    'echo prisma migrate reset',
+    'aws s3 rm s3://bucket/file.txt',
+    'gcloud storage rm gs://bucket/file.txt',
   ])('%s is allowed', (command) => {
     expect(bash(command).action).toBe('allow');
   });
@@ -235,7 +261,7 @@ describe('options', () => {
       ],
       tools: { mcp_db_query: 'ask' },
     });
-    expect(bash('cd infra && terraform destroy', custom).rules).toEqual(['tf']);
+    expect(bash('cd infra && terraform apply', custom).rules).toEqual(['tf']);
     expect(tool('write', { path: 'data/app.sqlite' }, custom)).toBe('ask');
     expect(tool('mcp_db_query', {}, custom)).toBe('ask');
     const proc = options({ commandTools: { process: 'command' } });
@@ -291,6 +317,42 @@ describe('options', () => {
   });
 });
 
+describe('destructive tool names', () => {
+  it.each(['mcp__db__drop_table', 'mcp__gh__deleteIssue', 'ctx_purge'])(
+    '%s asks',
+    (name) => {
+      expect(tool(name, {})).toBe('ask');
+    },
+  );
+
+  it.each(['mcp__db__query', 'mcp__ui__dropdown', 'todo', 'process'])(
+    '%s is allowed',
+    (name) => {
+      expect(tool(name, {})).toBe('allow');
+    },
+  );
+
+  it('skips excluded and configured tools', () => {
+    expect(
+      tool('ctx_purge', {}, options({ toolNameExclude: ['ctx_purge'] })),
+    ).toBe('allow');
+    expect(
+      tool(
+        'mcp__db__drop_table',
+        {},
+        options({ tools: { mcp__db__drop_table: 'block' } }),
+      ),
+    ).toBe('block');
+    expect(
+      tool(
+        'ctx_purge',
+        {},
+        options({ disabledRules: ['destructive-tool-name'] }),
+      ),
+    ).toBe('allow');
+  });
+});
+
 describe('project layer only tightens', () => {
   const below = options({
     disabledRules: ['sql-destructive'],
@@ -313,6 +375,7 @@ describe('project layer only tightens', () => {
         actions: { 'rm-recursive': 'allow', 'git-clean': 'allow' },
         tools: { mcp_x: 'allow' },
         commandTools: { bash: 'nothing', process: 'command' },
+        toolNameExclude: ['ctx_purge'],
       },
       below,
     );
@@ -341,6 +404,7 @@ describe('project layer only tightens', () => {
     expect(part).toMatchObject({
       enabled: true,
       disabledRules: ['sql-destructive'],
+      toolNameExclude: [],
       actions: {
         'rm-recursive': 'block',
         'git-clean': 'ask',

@@ -36,7 +36,8 @@ the config screen print the resolved paths.
 **On sync:** new upstream code that joins paths onto `getAgentDir()` or an `agentDir` parameter needs classifying:
 `grep -rnE 'join\((this\.|options\.)?agentDir|getAgentDir\(\)' dist --include='*.js' --exclude-dir=bundle`.
 
-**Verify:** `scripts/verify-bin.ts` (the XDG matrix and permissions).
+**Verify:** manual, no automated check: run the agent with and without `XDG_*` variables and confirm the directories
+`--help` prints, the config dir mode 0700 and `auth.json` mode 0600.
 
 ## bundled-defaults
 
@@ -66,7 +67,24 @@ Adds `extensions.json` to `TRUST_REQUIRING_PROJECT_CONFIG_RESOURCES`.
 
 **Files:** `dist/core/trust-manager.js` (the `TRUST_REQUIRING_PROJECT_CONFIG_RESOURCES` list).
 
-**Verify:** `scripts/verify-bin.ts` ("project file ignored without a trust decision").
+**Verify:** manual, no automated check: in a project whose only project-local file is `<configDir>/extensions.json`, the
+agent asks for trust.
+
+## editor-internals
+
+**Patch:** `@earendil-works__pi-tui@<version>.patch`
+
+**Why:** The Vim mode extension (`packages/vim`) edits the prompt through `Editor`, which exposes the cursor only through
+`getCursor()` and keeps its state and layout `private` in the type declarations. Makes `state` and `layoutText()`
+`protected` so a subclass can place the cursor and paint a Visual selection with the type checker's help, not casts. Only
+the `.d.ts` changes: the compiled JavaScript already behaves this way.
+
+**Files:** `dist/components/editor.d.ts` (the `state` field and `layoutText()`).
+
+**On sync:** check that `state` still holds `lines`, `cursorLine` and `cursorCol`, and that `layoutText()` still returns
+the layout lines `render()` draws.
+
+**Verify:** `vp run check` (the `packages/vim` type check fails without the patch).
 
 ## Third-party extensions
 
@@ -88,7 +106,8 @@ compiled in and stays unpatched.
 
 **Files:** `dist/index.js` (`getWebSearchConfigDir()`, `getFetchCacheDir()`, `showUpgradeNotice()`)
 
-**Verify:** `scripts/verify-bin.ts` (the XDG matrix: no files outside the resolved directories).
+**Verify:** manual, no automated check: run the agent with every `XDG_*` variable set and confirm it writes no
+files outside the resolved directories.
 
 ## pi-fff-dirs
 
@@ -101,7 +120,8 @@ an existing fff.nvim database (upstream behaviour) is unchanged.
 
 **Files:** `src/paths.ts` (`resolveDbPaths()`, `piDataDir()`)
 
-**Verify:** `scripts/verify-bin.ts` (the XDG matrix: no files outside the resolved directories).
+**Verify:** manual, no automated check: run the agent with every `XDG_*` variable set and confirm it writes no
+files outside the resolved directories.
 
 ## context-mode-dirs
 
@@ -120,4 +140,20 @@ Not carried over: the package's skills (`ctx-stats`, `ctx-doctor`, `ctx-upgrade`
 **Files:** `package.json` (`exports`), `pi/index.js` (`dataRootOf()`, `scanAll()`, `piAgentDirOf()`, `PROJECT_DIR`), `pi/index.d.ts`
 (new: the extension's type, for the type checks)
 
-**Verify:** `scripts/verify-bin.ts` (the XDG matrix: no files outside the resolved directories).
+**Verify:** manual, no automated check: run the agent with every `XDG_*` variable set and confirm it writes no
+files outside the resolved directories.
+
+## bundled-themes
+
+**Patch:** `@earendil-works__pi-coding-agent@1.9.1.patch`
+
+**Why:** The interactive mode applies the configured theme in `init()`, before extensions bind. Extension themes are
+registered on `resources_discover`, so a bundled theme such as `tokyonight-night` is missing from the theme registry
+and startup fails with "Theme not found" before falling back to the system theme. The resource loader now always loads
+`<getPackageDir()>/themes` as an additional theme path, so the theme exists before the first theme is applied.
+
+**Files:** `dist/core/resource-loader.js` (the `DefaultResourceLoader` constructor sets `additionalThemePaths`; the
+`getPackageDir` import).
+
+**Verify:** `scripts/verify-bin.ts` ("interactive startup reaches the editor with no errors"), which
+`build-and-verify` runs; `.agents/skills/fork-patch/scripts/check.sh`.

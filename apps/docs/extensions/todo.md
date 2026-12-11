@@ -4,8 +4,10 @@ A todo list for multi-step work: a model-callable `todo` tool and a live widget.
 `todo` in `apps/agents/agent.config.ts`.
 
 - Entry: `src/index.ts`; the list as pure data: `src/state.ts`.
-- Options: `src/config.ts`, key `todo` in `extensions.json`: `enabled` (default `true`; when `false` the tool, the widget
-  and the `plan:approved` listener are off, takes effect on `/reload`).
+- Options: `src/config.ts`, key `todo` in `extensions.json`:
+  - `enabled` (default `true`; when `false` the tool, the widget and the `plan:approved` listener are off, takes effect
+    on `/reload`).
+  - `display` (default `overlay`): `overlay` (below) or `widget`, takes effect on `/reload`.
 
 ## The tool
 
@@ -31,6 +33,19 @@ list as it was at that point. `/tree` navigation rebuilds it.
 
 Done (`☑`) and open (`☐`) items above the editor, updated after every `todo` call and plan approval. Print and JSON mode
 (`ctx.hasUI` false) render nothing.
+
+## Overlay
+
+In the terminal UI, with `display: "overlay"` (the default), the same items show in a side panel on the right of the terminal UI instead (the UI kit's
+`openSidePanel`, which does not take keyboard focus), up to 60% of the terminal's height.
+
+| Key            | Action                                       |
+| -------------- | -------------------------------------------- |
+| `alt+t`        | switch between the side panel and the widget |
+| `ctrl+shift+k` | scroll the panel up                          |
+| `ctrl+shift+j` | scroll the panel down                        |
+
+Below 100 columns the panel hides and the widget shows. RPC mode keeps the widget.
 
 ## Event `plan:approved`
 

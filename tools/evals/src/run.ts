@@ -18,7 +18,6 @@ import type { Transcript } from './transcript.ts';
 
 export interface EvalCase {
   name: string;
-  /** The directory under `fixtures/`; defaults to `name`. */
   fixture?: string;
   prompt: string;
   setup?: ReadonlyArray<string>;

@@ -7,7 +7,6 @@ import { name, schema } from './config.ts';
 
 const TMUX_TIMEOUT_MS = 1000;
 
-// Synchronous, so writes land in order and the last one finishes before Pi exits; each takes a few milliseconds.
 function tmux(args: Array<string>): void {
   try {
     execFileSync('tmux', args, { stdio: 'ignore', timeout: TMUX_TIMEOUT_MS });

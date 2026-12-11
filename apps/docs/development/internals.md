@@ -38,8 +38,30 @@ so the source needs no comments for it. The user-facing behaviour is on each ext
 - **Tighten-only project layer** (`src/merge.ts`). A project file may add rules and make actions stricter. It may not
   turn the gate off, disable a rule, or relax an action. Arrays replace in the deep merge, so the project's rules replace
   the lower layers' list. The schema still validates them.
-- **Rule ideas** follow [cc-safety-net](https://github.com/kenryu42/cc-safety-net) (MIT, © J Liew). No code is copied.
+- **Rule ideas** follow [cc-safety-net](https://github.com/kenryu42/cc-safety-net) (MIT, © J Liew) and
+  [pi-confirm-destructive](https://github.com/spences10/my-pi/tree/main/packages/pi-confirm-destructive) (MIT, © Scott
+  Spence). No code is copied. Its git-aware deletes, `sed -i` and large-edit prompts are left out: the gate makes no git
+  calls, and they would ask too often.
 - **Limits.** No analysis of `python -c` or `node -e` code. The gate is a guard against mistakes, not a sandbox.
+- **Package runners.** `program()` in `src/rules.ts` finds a project tool behind `npx`, `pnpm exec`, `vp exec` and
+  similar, skipping only options and the runner's own step words, so `echo prisma migrate reset` stays allowed.
+- **Tool names.** `destructive-tool-name` splits a tool name into words (on `_`, `-` and camelCase) before matching,
+  so `mcp__ui__dropdown` is not `drop`. Tools the gate already reads (`commandTools`, `codeTools`, `pathTools`) or that
+  the user configured (`tools`) skip it.
+
+## Redact
+
+- **`context_with_system`, not `context`.** It runs after every `context` handler, so it also sees messages other
+  extensions add to the request. It returns nothing when no message changed and keeps unchanged messages by identity,
+  so a clean request is sent exactly as Pi built it and its cached prefix stays valid.
+- **Tree summaries** read Pi's local `entriesToSummarize` array, not the preparation object, so the handler replaces
+  the array's elements in place. Compaction reads `preparation` after the hook; the same in-place replacement covers
+  it.
+- **`!` output** is redacted per complete line, so a token is never split across two chunks. A private key block is
+  held until its `END` line. Pending text is flushed at 64 KiB and when the command ends.
+- **Order.** Environment values are replaced first, longest first, so a value that contains another is masked whole.
+- **No reversible placeholders.** oh-my-pi restores secrets in tool arguments; that needs hooks across Pi's core.
+  One-way redaction plus the write-back block works from an extension.
 
 ## Plan mode
 
@@ -125,6 +147,39 @@ so the source needs no comments for it. The user-facing behaviour is on each ext
 - **tmux passthrough.** tmux 3.8 drops a bare OSC 777 instead of forwarding it, so inside tmux the sequence goes out in
   a DCS passthrough (`ESC Ptmux;` … `ESC \`, inner escapes doubled), which tmux forwards when `allow-passthrough` is on.
 
+## Vim
+
+- **Flat text.** The engine works on the prompt as one string with a cursor offset, not on lines and columns, so word
+  motions, text objects and operators share one range model. `src/editor.ts` converts to and from Pi's line and column
+  state on every key.
+- **Own undo stack.** Normal-mode `u` and `Ctrl+R` use snapshots kept by the engine: one Normal change, or one whole
+  Insert session, is one entry. Pi's per-word undo cannot give that. Each write back with `setText` also adds an entry to Pi's own stack, so `Ctrl+-` in
+  Insert steps back through Vim edits too; the two stacks are independent.
+- **Repeating inserts.** Insert mode is Pi's own editor, so the engine never sees the typed keys. `.` replays the
+  command's keys, then inserts the net text that appeared between entering and leaving Insert.
+- **Pi's keys.** An app shortcut, an extension shortcut or `Ctrl+D` on an empty prompt goes to Pi in every mode. Pi's
+  text-editing keys do not, since in Normal mode they would edit text.
+- **Visual highlight.** The editor subclass overrides `layoutText()` and wraps the selected part of each layout line in
+  the theme's `selectedBg`, moving Pi's cursor position past the added escape codes. If the layout cannot be matched to
+  the logical lines (for example around large-paste markers) the highlight is skipped.
+- **Submit.** After `Enter` in Normal mode the editor returns to Insert and drops the Vim undo history, since the
+  prompt is empty.
+- **Fork patch.** The editor's `state` and `layoutText()` are `private` in Pi's type declarations only; the
+  `editor-internals` patch makes them `protected` rather than casting around the type checker.
+
+## Statusline
+
+- **No `~`.** Pi's footer shortens the home directory to `~`, but extensions may not read the home directory
+  (`paths/no-home-dir`). The repo root from `git rev-parse --show-toplevel` gives a short, stable name instead.
+- **Active branch only.** Pi's footer sums every entry in the session file, so tokens spent on a branch the user left
+  with `/tree` keep counting. The statusline sums `getBranch()`, which is what the current conversation cost. Entries
+  are append-only with unique ids, so the total is cached until the leaf id changes.
+- **Git.** Each read runs `rev-parse` and `status` through `pi.exec` with `--no-optional-locks` and fsmonitor off, so
+  the statusline never takes the index lock from a concurrent `git` command or starts a monitor daemon. `RepoTracker`
+  queues one follow-up read when a request arrives mid-read, so bursts of tool results cost one `git status`.
+- **Extension statuses keep their colours.** Only line breaks, tabs and repeated spaces are collapsed, as in Pi's
+  footer; the text an extension styled with `statusText` shows as it set it.
+
 ## Agent state, tmux and Hammerspoon
 
 - **One rule set** (`packages/ui/src/agent-state.ts`). Both extensions derive the Agent state through
@@ -176,6 +231,19 @@ so the source needs no comments for it. The user-facing behaviour is on each ext
   so it survives `/reload` and resume and follows branches.
 - **Widget context.** The todo extension keeps the running session's context only between start and shutdown, for the
   widget when a plan is approved.
+
+## SSH
+
+- **Tools registered at load, routed per call** (`ssh/src/index.ts`). Flags are read only at `session_start`, after the
+  tools are registered, so `read`, `write`, `edit` and `bash` are always replaced by definitions that build Pi's own
+  tool per call: with the remote operations while `--ssh` is active, else the local tool for `ctx.cwd`. Pi's renderers
+  and truncation stay.
+- **No remote `grep`, `find` or `ls`.** Pi's `grep` always runs the local `rg`, and those three are off by default;
+  `bash` on the host covers them, so they are blocked like every other local tool instead of reimplemented.
+- **An allowlist, not a blocklist** (`localTools`). Any tool not named runs locally, so a new extension's tool is
+  blocked under `--ssh` until it is known to be safe there.
+- **Writes go through stdin** (`cat > path`), not a base64 argument, so file size is not bound by the command line.
+  Paths are single-quoted for the remote shell.
 
 ## Telemetry
 

@@ -10,11 +10,9 @@ export interface PayloadContext {
   cwd: string;
   pid: number;
   env: NodeJS.ProcessEnv;
-  /** The absolute path of tmux, when it is on PATH. */
   tmuxBin: string | undefined;
 }
 
-/** The absolute path of an executable on `path` (a PATH value), if any. */
 export function findExecutable(
   name: string,
   path: string | undefined,
@@ -47,7 +45,6 @@ export function buildPayload(
     at,
   };
   const pane = context.env['TMUX_PANE'];
-  // $TMUX is "<socket path>,<server pid>,<session index>".
   const socket = context.env['TMUX']?.split(',')[0];
   if (pane && socket && context.tmuxBin !== undefined) {
     payload.tmuxPane = pane;
@@ -57,10 +54,6 @@ export function buildPayload(
   return payload;
 }
 
-/**
- * The JavaScript hs2 runs in Hammerspoon 2. The payload is embedded as JSON, which is a valid JavaScript literal, so
- * no value can break out of it. Optional calls keep it harmless when the Spoon is not loaded.
- */
 export function handleScript(payload: AgentPayload): string {
   return `hs.spoons.Pi?.handle?.(${JSON.stringify(payload)})\n`;
 }

@@ -1,6 +1,11 @@
 import { isAbsolute, relative as relativePath, resolve } from 'node:path';
 import { matchesGlob } from './glob.ts';
-import { BUILTIN_COMMAND_RULES, builtinPathRules, stricter } from './rules.ts';
+import {
+  BUILTIN_COMMAND_RULES,
+  BUILTIN_TOOL_RULES,
+  builtinPathRules,
+  stricter,
+} from './rules.ts';
 import type {
   Access,
   Action,
@@ -8,6 +13,7 @@ import type {
   PathContext,
   PathRule,
   PathSubject,
+  ToolRule,
 } from './rules.ts';
 import { analyze, commandName } from './shell.ts';
 import type { SimpleCommand } from './shell.ts';
@@ -36,6 +42,8 @@ export type ReadField = (field: string) => FieldValue;
 export interface Rules {
   commands: Array<CommandRule>;
   paths: Array<PathRule>;
+  toolRules: Array<ToolRule>;
+  toolNameExclude: ReadonlySet<string>;
   tools: Record<string, Action>;
   commandTools: Record<string, string>;
   codeTools: SafetyGateOptions['codeTools'];
@@ -47,7 +55,9 @@ export function compileRules(
   ctx: PathContext,
 ): Rules {
   const disabled = new Set(options.disabledRules);
-  const withAction = <R extends CommandRule | PathRule>(rule: R): R => ({
+  const withAction = <R extends CommandRule | PathRule | ToolRule>(
+    rule: R,
+  ): R => ({
     ...rule,
     action: options.actions[rule.id] ?? rule.action,
   });
@@ -84,6 +94,10 @@ export function compileRules(
   return {
     commands,
     paths,
+    toolRules: BUILTIN_TOOL_RULES.filter((rule) => !disabled.has(rule.id)).map(
+      withAction,
+    ),
+    toolNameExclude: new Set(options.toolNameExclude),
     tools: { ...options.tools },
     commandTools: { ...options.commandTools },
     codeTools: { ...options.codeTools },
@@ -168,6 +182,36 @@ function operands(cmd: SimpleCommand): Array<string> {
   return words;
 }
 
+function isConfigured(rules: Rules, toolName: string): boolean {
+  return (
+    toolName in rules.commandTools ||
+    toolName in rules.codeTools ||
+    toolName in rules.pathTools ||
+    toolName in rules.tools ||
+    rules.toolNameExclude.has(toolName)
+  );
+}
+
+function checkToolName(
+  rules: Rules,
+  toolName: string,
+  out: Array<Match>,
+): void {
+  if (isConfigured(rules, toolName)) {
+    return;
+  }
+  for (const rule of rules.toolRules) {
+    if (rule.action !== 'allow' && rule.matches(toolName)) {
+      out.push({
+        ruleId: rule.id,
+        action: rule.action,
+        reason: rule.reason,
+        subject: toolName,
+      });
+    }
+  }
+}
+
 function checkCommandLine(
   rules: Rules,
   ctx: GateContext,
@@ -228,6 +272,7 @@ export function evaluate(
       checkPath(rules, ctx, text(field('path')) ?? '', 'write', matches);
       break;
     default: {
+      checkToolName(rules, toolName, matches);
       const name = rules.commandTools[toolName];
       if (name !== undefined) {
         for (const command of texts(field(name))) {

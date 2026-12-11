@@ -9,6 +9,7 @@ no options, and peer-depends on `@earendil-works/pi-coding-agent` and `@earendil
 | `@devastion/ui/dialogs`     | `createDialogs(pi, source)` → `select`, `multiSelect`, `confirm`, `input`, `editor`, `wizard`           |
 | `@devastion/ui/views`       | `scrollView`: long read-only text the user scrolls and closes; `chatView`: a chat panel over an overlay |
 | `@devastion/ui/display`     | `statusText`, `widgetLines`, `keyHints`, `truncate`: text for `setStatus`, `setWidget` and hints        |
+| `@devastion/ui/overlay`     | `openSidePanel`: a side panel on the right that shows lines without taking keyboard focus               |
 | `@devastion/ui/agent-state` | `watchAgentState(pi, listener)`, `nextAgentState`: the Agent state, for showing it outside the terminal |
 
 ## Dialogs
@@ -64,6 +65,14 @@ fall back to a notification.
 - pgup/pgdn scroll the transcript, the newest turn at the bottom.
 - A chat panel is not a User wait: it does not emit `user:blocked`, since the user is asking questions of the session
   while the main agent keeps working.
+
+## Side panel
+
+`openSidePanel(ctx.ui, { title, lines, onFitChange })` opens a bordered panel anchored right (28% wide, at least 28
+columns, up to 60% of the height) that never takes keyboard focus, and returns `setLines`, `setHidden`, `scroll(rows)`
+and `close`. It hides below 100 columns and calls `onFitChange(fits)` when that flips, so the caller can
+show the same lines elsewhere. Open it only in the terminal UI (`ctx.mode === "tui"`), and `close()` it on
+`session_shutdown`. Used by the todo extension's overlay.
 
 ## Agent state
 

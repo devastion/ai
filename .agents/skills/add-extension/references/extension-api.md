@@ -16,7 +16,7 @@ Pi's types, the source of truth for event fields:
 Pitfalls found in this repo:
 
 - Print mode (`--print`) has no UI: `ctx.ui.notify` does nothing. Write to `process.stdout` when `!ctx.hasUI`
-  (`packages/hello-world/src/index.ts`).
+  (`/plan` in `packages/plan-mode/src/index.ts`).
 - Print and RPC mode exit without a model. For credential-free checks, `scripts/verify-bin.ts` sets a dummy
   `ANTHROPIC_API_KEY`; commands run before any request.
 - Never list `@earendil-works/pi-*` or `typebox` in `dependencies`: Pi provides them, and a copy would be a second Pi.

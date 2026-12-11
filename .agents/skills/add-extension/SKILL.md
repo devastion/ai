@@ -5,7 +5,8 @@ description: Scaffold a new compiled-in Pi extension package under packages/, wi
 
 # Add an extension
 
-1. Decide extension or fork patch: read `../fork-patch/references/extension-or-patch.md`. Default to an extension.
+1. Run `../primitive-check/SKILL.md`: build only what Pi and this repo lack. Then decide extension or fork patch: read
+   `../fork-patch/references/extension-or-patch.md`. Default to an extension.
 2. Pick the name: kebab-case, no prefix. The package becomes `<scope>/<name>` (`scope` in `apps/agents/agent.config.ts`), in
    `packages/<name>/`. `plugins` and `config` are reserved.
 3. Scaffold and wire it:
@@ -39,7 +40,7 @@ description: Scaffold a new compiled-in Pi extension package under packages/, wi
 
 ## Checklist
 
-- [ ] Extension, not fork patch (decision guide read)
+- [ ] Primitive check done; extension, not fork patch (decision guide read)
 - [ ] `add.ts <name>` passed (or the printed config edit made by hand)
 - [ ] `src/config.ts`: every option has a default and a description; the `ExtensionConfigs` augmentation names `<name>`
 - [ ] Options read with `defineExtensionConfig`; code follows `node_modules/@earendil-works/pi-coding-agent/docs/extensions.md`; types
