@@ -20,6 +20,7 @@ export default defineConfig({
       'hammerspoon',
       'telemetry',
       'checkpoint',
+      'answer',
     ],
     settings: {
       defaultTools: ['+tool_search'],
