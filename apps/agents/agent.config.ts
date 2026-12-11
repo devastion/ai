@@ -16,6 +16,7 @@ export default defineConfig({
       'question',
       'subagents',
       'notify',
+      'resources',
     ],
     // Pi settings shipped with the binary, below the user's and the project's settings.json (model, provider, …).
     // tool_search loads the tools of MCP servers with `"exposure": "deferred"`.

@@ -5,6 +5,7 @@ import helloWorld from '@devastion/hello-world';
 import notify from '@devastion/notify';
 import planMode from '@devastion/plan-mode';
 import question from '@devastion/question';
+import resources from '@devastion/resources';
 import safetyGate from '@devastion/safety-gate';
 import subagents from '@devastion/subagents';
 import todo from '@devastion/todo';
@@ -15,6 +16,7 @@ const plugins: Array<InlineExtension> = [
   { name: 'notify', factory: notify },
   { name: 'plan-mode', factory: planMode },
   { name: 'question', factory: question },
+  { name: 'resources', factory: resources },
   { name: 'safety-gate', factory: safetyGate },
   { name: 'subagents', factory: subagents },
   { name: 'todo', factory: todo },

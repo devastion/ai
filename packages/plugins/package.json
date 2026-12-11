@@ -11,6 +11,7 @@
     "@devastion/notify": "workspace:*",
     "@devastion/plan-mode": "workspace:*",
     "@devastion/question": "workspace:*",
+    "@devastion/resources": "workspace:*",
     "@devastion/safety-gate": "workspace:*",
     "@devastion/subagents": "workspace:*",
     "@devastion/todo": "workspace:*",

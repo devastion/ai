@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Checks the built agents (apps/agents/dist/<name>/<name>) against apps/agents/agent.config.ts. Per agent: that it runs,
 // the branding read from the output package.json, the bundled
-// settings layer, extensions.schema.json, and with hello-world: the XDG directory matrix, /hello, config file
+// settings layer, extensions.schema.json, with resources: the bundled commit skill and /commit prompt, and with hello-world: the XDG directory matrix, /hello, config file
 // permissions, the extensions.json layers (bundled, user, XDG user, trusted and untrusted project, invalid values, invalid
 // JSON, unknown keys, /hello config sources) and live reload in an RPC session (create, write, atomic replace).
 // Every case runs in a clean environment (only the variables below) with its own temporary HOME, removed on exit.
@@ -50,6 +50,7 @@ interface Agent extends ResolvedAgent {
   /** The shipped first-party extensions' config names, sorted, space-separated. */
   shipped: string;
   hello: boolean;
+  resources: boolean;
   greeting: string;
   /** Where the greeting comes from with no user files: `bundled` or `default`. */
   greetingSource: string;
@@ -216,6 +217,11 @@ function rpcSession(bin: string, home: string) {
       child.stdin.write('{"id":"state","type":"get_state"}\n');
       return answer;
     },
+    commands(): Promise<JsonObject | undefined> {
+      const answer = wait((message) => message.id === 'commands', 15_000);
+      child.stdin.write('{"id":"commands","type":"get_commands"}\n');
+      return answer;
+    },
     notified(text: string, ms: number): Promise<JsonObject | undefined> {
       return wait(
         (message) =>
@@ -241,6 +247,28 @@ async function rpcThinkingLevel(bin: string, home: string): Promise<string> {
   }
   const data = ready.data;
   return isJsonObject(data) ? String(data.thinkingLevel) : String(data);
+}
+
+/** The resources extension loads the bundled `commit` skill and `/commit` prompt template copied beside the binary. */
+async function verifyBundledResources(agent: Agent): Promise<void> {
+  if (!agent.resources) {
+    skip(`bundled resources need resources, which ${agent.name} does not ship`);
+    return;
+  }
+  const session = rpcSession(agent.bin, newHome());
+  const answer = await session.commands();
+  session.close();
+  const data = answer?.data;
+  const commands =
+    isJsonObject(data) && Array.isArray(data.commands) ? data.commands : [];
+  const loaded = commands
+    .filter(isJsonObject)
+    .map((command) => `${String(command.source)}:${String(command.name)}`);
+  check(
+    loaded.includes('prompt:commit') && loaded.includes('skill:skill:commit'),
+    'bundled resources: commit skill and /commit prompt load',
+    answer ? loaded.join('\n') : 'rpc session did not start',
+  );
 }
 
 /** Rewrites <home>/<configDir>/extensions.json three ways in an RPC session; each must be reported within 2 s. */
@@ -578,6 +606,9 @@ function describe(resolved: ResolvedAgent): Agent {
     hello: resolved.extensions.some(
       (extension) => extension.configName === 'hello-world',
     ),
+    resources: resolved.extensions.some(
+      (extension) => extension.configName === 'resources',
+    ),
     greeting: greeting === undefined ? '' : String(greeting),
     greetingSource:
       'greeting' in (resolved.extensionOverrides['hello-world'] ?? {})
@@ -640,6 +671,7 @@ async function verifyAgent(resolved: ResolvedAgent): Promise<void> {
   await verifyBundledSettings(agent);
   verifyToolSearchEnabled(agent);
   verifySchema(agent);
+  await verifyBundledResources(agent);
 
   if (!agent.hello) {
     skip(

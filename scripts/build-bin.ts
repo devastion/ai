@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Builds the agents defined in apps/agents/agent.config.ts. Resolves and validates the config, deploys @devastion/plugins
 // once, then per agent: generates its plugin manifest, compiles Pi (the installed @earendil-works/pi-coding-agent, with
-// the fork patches) and the manifest's extensions with stock Bun into apps/agents/dist/<name>/, copies Pi's assets, brands
+// the fork patches) and the manifest's extensions with stock Bun into apps/agents/dist/<name>/, copies Pi's assets and
+// the bundled resources (skills/, prompts/; read by the resources extension), brands
 // the output package.json (piConfig.name, piConfig.configDir, bin), writes defaults/settings.json,
 // defaults/extensions.json and extensions.schema.json, and renames the executable.
 // Usage: scripts/build-bin.ts [--agent <name>]... [--all]     (default: every agent)
@@ -53,6 +54,8 @@ const MIN_BUN = '1.4.2';
 /** The packages Pi provides to extensions: a copy of one inside the plugins would be a second Pi (duplicate classes and
  * registries), so they resolve to Pi's own. */
 const HOST_PACKAGES = ['@earendil-works', 'typebox'];
+/** The repo's bundled resources, copied beside each binary, where packages/resources finds them (getPackageDir()). */
+const BUNDLED_RESOURCES = ['skills', 'prompts'];
 /** The workers Pi starts, at the paths Pi's compiled executable looks them up by (relative to the common directory of
  * the entry points: config.ts resolveCodemodeWorkerSpecifier, utils/image-resize.ts), and the module each runs. */
 const WORKERS: Array<[string, string]> = [
@@ -295,6 +298,9 @@ async function main(): Promise<void> {
     );
     checkInputs(metafile);
     copyAssets(out);
+    for (const dir of BUNDLED_RESOURCES) {
+      cpSync(join(ROOT, dir), join(out, dir), { recursive: true });
+    }
 
     step(`${name}: branding, defaults and schema`);
     // Pi reads piConfig from the package.json beside the executable at startup (getPackageDir()).

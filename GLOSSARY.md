@@ -107,6 +107,18 @@ _Avoid_: command (a **Command** is user-invoked)
 A user-invoked `/name` action registered by an **Extension**.
 _Avoid_: tool
 
+**Skill**:
+Instructions the model loads when a task matches the skill's description.
+_Avoid_: workflow, playbook
+
+**Prompt template**:
+A user-invoked `/name` message that takes arguments.
+_Avoid_: prompt (alone), command (a **Command** comes from an **Extension**)
+
+**Bundled resource**:
+A **Skill** or **Prompt template** shipped with an **Agent**; a user's or trusted project's file of the same name replaces it.
+_Avoid_: built-in skill, default prompt
+
 **Background process**:
 A long-running shell command, such as a dev server or watcher, that the `process` **Tool** keeps running outside the turn until it is stopped or the session ends.
 _Avoid_: job, daemon

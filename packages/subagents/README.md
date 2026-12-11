@@ -57,4 +57,5 @@ trusted project. A later file with the same `name` replaces an earlier one. They
 description (the list the model sees) is rebuilt on `session_start`, so `/reload` shows new ones.
 
 Bundled: `scout` (read, grep, find, ls, outline; `fast`), `researcher` (tool_search, read; `fast`) and `reviewer` (read,
-grep, find, diagnostics, run_tests; `strong`: findings ordered blocking, should-fix, nit).
+grep, find, diagnostics, run_tests; `strong`: findings ordered blocking, should-fix, nit) and `committer` (bash, read;
+`fast`: one local commit by the commit skill, or a question back when the selection is unclear).

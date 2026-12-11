@@ -10,6 +10,7 @@ import type {
   ExtensionContext,
 } from '@earendil-works/pi-coding-agent';
 import { Type } from 'typebox';
+import committer from '../agents/committer.md' with { type: 'file' };
 import researcher from '../agents/researcher.md' with { type: 'file' };
 import reviewer from '../agents/reviewer.md' with { type: 'file' };
 import scout from '../agents/scout.md' with { type: 'file' };
@@ -21,7 +22,7 @@ import { runAll } from './run.ts';
 import type { Job, RunRecord } from './run.ts';
 import { childEnv, spawnChild } from './spawn.ts';
 
-const BUNDLED = [scout, researcher, reviewer];
+const BUNDLED = [scout, researcher, reviewer, committer];
 const SUBDIR = 'subagents';
 
 const parameters = Type.Object({
