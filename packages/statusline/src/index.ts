@@ -1,4 +1,6 @@
 import { defineExtensionConfig } from '@devastion/config/extension';
+import { GIT_STATUS, isGitStatusEvent } from '@devastion/tools/git-events';
+import type { GitStatusEvent } from '@devastion/tools/git-events';
 import { DEFAULT_COMPACTION_SETTINGS } from '@earendil-works/pi-coding-agent';
 import type {
   ExtensionAPI,
@@ -8,7 +10,7 @@ import { name, schema } from './config.ts';
 import { RepoTracker } from './git.ts';
 import { ASCII, UNICODE } from './glyphs.ts';
 import { statuslineRows } from './render.ts';
-import type { TurnTime } from './render.ts';
+import type { TaskProgress, TurnTime } from './render.ts';
 import { usageReader } from './usage.ts';
 
 function thinkingShown(
@@ -39,9 +41,20 @@ function compactAt(
   return Math.min(FULL_PERCENT, Math.max(MIN_COMPACT_AT, percent));
 }
 
+function taskOf(
+  event: GitStatusEvent | undefined,
+  root: string | undefined,
+): TaskProgress | undefined {
+  if (event === undefined || event.task === undefined || event.root !== root) {
+    return undefined;
+  }
+  return { slug: event.task, ahead: event.ahead, behind: event.behind };
+}
+
 export default function extension(pi: ExtensionAPI): void {
   const config = defineExtensionConfig(pi, { name, schema });
   let tracker: RepoTracker | undefined;
+  let gitEvent: GitStatusEvent | undefined;
   let requestRender: (() => void) | undefined;
   let runStartedAt: number | undefined;
   let lastRunMs: number | undefined;
@@ -69,6 +82,13 @@ export default function extension(pi: ExtensionAPI): void {
 
   config.onChange(() => requestRender?.());
 
+  pi.events.on(GIT_STATUS, (data) => {
+    if (isGitStatusEvent(data)) {
+      gitEvent = data;
+      requestRender?.();
+    }
+  });
+
   pi.on('session_start', (_event, ctx) => {
     resetTurn();
     if (ctx.mode !== 'tui' || !ctx.hasUI) {
@@ -95,6 +115,7 @@ export default function extension(pi: ExtensionAPI): void {
             {
               cwd: ctx.cwd,
               repo: repo.state,
+              task: taskOf(gitEvent, repo.state?.root),
               sessionName: pi.getSessionName(),
               branch: data.getGitBranch(),
               model: ctx.model?.id,

@@ -88,7 +88,7 @@ export default defineConfig({
     ],
   },
   test: {
-    include: ['packages/*/tests/**/*.test.ts'],
+    include: ['packages/*/tests/**/*.test.ts', 'tools/git/tests/**/*.test.ts'],
   },
   run: {
     cache: { scripts: false, tasks: true },

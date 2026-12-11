@@ -38,5 +38,10 @@
     "query": "Add tests for the count function in src/cart.js.",
     "should_trigger": false,
     "split": "validation"
+  },
+  {
+    "query": "Land this worktree's branch on main once its checks pass.",
+    "should_trigger": true,
+    "split": "train"
   }
 ]

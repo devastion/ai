@@ -34,6 +34,7 @@ integrations/        code that runs in another host program, never compiled into
                      .ts compiles to a .js and .d.ts that are generated and committed (scripts/build.ts)
 tools/harness/       @devastion/harness: mock model and clean-env sandbox; binary end-to-end suites (test/*.e2e.ts);
                      scripts/mock.ts: run a built agent by hand against the mock model
+tools/git/           @devastion/git: git library (no Pi imports): runner, parsers, cache, Task worktrees, merge, rebase, landing
 tools/evals/         @devastion/evals: behavioural evals against a real model (fixtures/, evals/*.eval.ts, history/);
                      each skill's own cases live in skills/<name>/evals/ (evals.json, triggers.json),
                      each prompt template's in prompts/evals/<template>.json

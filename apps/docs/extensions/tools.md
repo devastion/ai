@@ -168,32 +168,85 @@ types), `check.ts` (diagnostics), `format.ts`, `index.ts` (tools and command). E
 - Options: `enabled` (default `true`), `idleTimeoutSeconds`, `waitMs`, `pythonServer` (default `auto`),
   `envAllowlist` (default empty), `servers` (default empty).
 
-## `worktree`
+## `git`
 
-**Task worktrees**: one git worktree and branch per task, so agent work stays out of the checkout the user works in.
-Actions: `create`, `list` and `remove`, each but `list` with a `slug` (letters, digits, `.`, `_`, `-`).
+Git for the agent, as structured tools, so it does not drive `git` through `bash`. The library behind them is
+`tools/git` (`@devastion/git`); the tools are in `packages/tools/src/git/`. Every tool takes an optional `worktree`
+(a Task worktree slug): the operation then runs in that worktree, without moving the session.
 
-- `create` makes the branch `<branchPrefix><slug>` from the current HEAD and the worktree at
-  `<main checkout>/<dir>/<slug>`, also when called from a linked worktree. It refuses, creating nothing, when the slug
-  or branch name is invalid, `dir` leaves the main checkout, a merge or rebase is in progress, the branch or directory
-  exists, or the path is not git-ignored (the result says which line to add to `.gitignore` or `.git/info/exclude`;
-  `.git/` is a Protected path, so the tool does not write it).
-- Setup: `worktree.setup`, else `./scripts/setup.sh` when the new worktree has an executable one, else nothing. The
+Read tools, output capped to `maxOutputBytes` and `maxLines` (the result says what was cut):
+
+- `git_status`: branch, upstream, ahead and behind, staged, unstaged, untracked and conflicted files. In a Task
+  worktree it adds the task's progress against its base.
+- `git_diff`: a per-file stat, then the patch (`stat: true` for the stat only). `staged`, `revision` and `paths` narrow it.
+- `git_log`, `git_show`, `git_blame`, `git_branch`: commits, one commit, who last changed each line, local branches with
+  their upstream and the worktree each is checked out in.
+
+Write tools. None of them uses `--no-verify`, `--amend` or a force; hooks run.
+
+- `git_stage`: `stage` or `unstage` paths, or `patch` (a unified diff applied to the index with `git apply --cached`,
+  for hunks). It never changes the working tree.
+- `git_commit`: commits what is staged with the message. It refuses with nothing staged, an empty message, or a merge
+  or rebase in progress. It asks the user first (`git.commit.confirm`, default `always`; a project file cannot change
+  it), and refuses without a UI. A failing hook stops the commit and its output is returned.
+- `git_merge`: `from_base` merges the base into the Task branch (used when its commits are published); `land`
+  fast-forwards the base to the Task branch, after the user confirms; `continue` and `abort` finish or cancel a merge
+  that stopped on conflicts (`abort` asks). `land` refuses unless the base is an ancestor of the branch and the base
+  checkout is clean. If the base is checked out in a worktree, it fast-forwards there; otherwise it moves the ref
+  only if the ref still holds the value it had at the check.
+- `git_rebase`: `onto_base` replays the Task branch onto its base, with `autosquash` optional. It refuses when the
+  branch already contains the base, records a backup ref first (`git.rebase.backupRefs`, default on), and asks the
+  user before rewriting commits already on a remote. `continue` refuses while files still conflict; `skip`, `abort`
+  and `undo` ask (`undo` returns the branch to its newest backup ref).
+- A merge or rebase that stops on conflicts returns a report: the operation, each conflicted file with its kind
+  (both modified, deleted by one side, added by both), the number of conflict hunks, and the commits on each side
+  since the merge base.
+
+Task worktrees, `git_worktree`: one git worktree and branch per task, so agent work stays out of the checkout the user
+works in. The worktree is created under `dir`, which must be git-ignored.
+
+- `create` (`slug`, optional `base`, default HEAD) makes the branch `<branchPrefix><slug>` and the worktree at
+  `<main checkout>/<dir>/<slug>`, also when called from a linked worktree. It records the base in
+  `branch.<name>.taskBase`, which the other actions use. It refuses, creating nothing, when the slug or branch name is
+  invalid, `dir` leaves the main checkout, a merge or rebase is in progress, the branch or directory exists, the
+  base is not a commit, or the path is not git-ignored (the result says which line to add to `.gitignore` or
+  `.git/info/exclude`; `.git/` is a Protected path, so the tool does not write it).
+- Setup: `git.worktree.setup`, else `./scripts/setup.sh` when the new worktree has an executable one, else nothing. The
   detected script is the repo's own code, so it runs only after the user confirms (UI kit confirm) and is skipped
-  without a UI; Pi's project trust does not help here, since a repo without project config counts as trusted. It runs
-  as a nested `bash` call (`ctx.executeTool`), so the safety gate checks it like any bash command. A failed setup keeps
-  the worktree and returns the output's tail. `setup` is ignored in a project file, and runs without a question.
-- The session does not move: extensions cannot change a session's directory. The result gives the commands that start
-  the agent in the worktree, `cd <path> && <agent> --fork <session file>` (Pi's `--fork` copies this conversation, and
-  so the todo list, into a new session there) and the same without `--fork` for a fresh session. Without a session
-  file (`--no-session`) only the fresh command is given.
+  without a UI. It runs as a nested `bash` call (`ctx.executeTool`), so the safety gate checks it like any bash
+  command. A failed setup keeps the worktree and returns the output's tail. `setup` is ignored in a project file.
+- The session does not move. The result gives the commands that start the agent in the worktree,
+  `cd <path> && <agent> --fork <session file>` (Pi's `--fork` copies this conversation into a new session there) and
+  the same without `--fork` for a fresh session.
 - `list` reads `git worktree list` and keeps the worktrees directly under `dir`, each with its branch and state
-  (`clean`, `dirty` or `missing`). Nothing else is stored.
-- `remove` deletes the worktree and keeps its branch; it never pushes. When the worktree has uncommitted changes, or
-  its branch has commits on no other branch or remote (or that cannot be determined), it asks the user first (UI kit
-  confirm) and refuses without a UI. It refuses to remove the worktree the session runs in. A missing worktree is
-  pruned.
-- Options: `enabled`, `dir` (default `.worktrees`), `branchPrefix` (default empty), `setup` (default empty).
+  (`clean`, `dirty` or `missing`).
+- `status` (`slug`) reports ahead and behind the base, whether the task is clean, and the next step.
+- `finish` (`slug`, optional `checked`) runs the lifecycle and stops at the first step that needs the agent, saying
+  where to resume (call `finish` again):
+  1. a merge or rebase in progress, or uncommitted changes: stop (commit with `git_commit`);
+  2. behind the base: `from_base` when the commits are published, else a backup and `onto_base`; a conflict stops with
+     the report;
+  3. the checks: `git.finish.checks` runs through `bash` in the worktree (a failure stops); when it is empty, the agent
+     runs the checks itself and passes `checked: true`;
+  4. land: the user confirms; without a UI it stops;
+  5. remove: the worktree is removed and the branch kept; a risky removal asks the user first.
+- `remove` (`slug`) deletes the worktree and keeps its branch; it never pushes. When the worktree has uncommitted
+  changes, or its branch has commits on no other branch or remote (or that cannot be determined), it asks the user
+  first and refuses without a UI. It refuses to remove the worktree the session runs in. A missing worktree is pruned.
+
+Events, for other extensions (`@devastion/tools/git-events`): `git:repo-changed` after each write tool, with the root,
+the tool and the action; and `git:status` whenever the repository's status changes (branch, dirty, ahead, behind,
+operation and, in a Task worktree, the task slug). `edit`, `write` and `bash` results invalidate the cached status.
+The statusline shows the task's progress from `git:status` and falls back to its own tracker otherwise.
+
+Plan mode allows the six read tools. The write tools carry their own confirmations, and they bypass the `bash` safety
+gate on purpose; see [Safety gate](./safety-gate.md).
+
+Options (`git`): `enabled` (default `true`), `maxOutputBytes` (default `20000`), `maxLines` (default `400`),
+`commit.confirm` (`always` or `never`, default `always`), `rebase.backupRefs` (default `true`), `finish.checks`
+(default empty), `worktree.enabled` (default `true`), `worktree.dir` (default `.worktrees`), `worktree.branchPrefix`
+(default empty), `worktree.setup` (default empty). Project files can set none of `commit.confirm`, `finish.checks`
+or `worktree.setup`.
 
 ## Settle checks
 

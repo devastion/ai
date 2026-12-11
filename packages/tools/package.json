@@ -5,10 +5,12 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./config": "./src/config.ts"
+    "./config": "./src/config.ts",
+    "./git-events": "./src/git/events.ts"
   },
   "dependencies": {
     "@devastion/config": "workspace:*",
+    "@devastion/git": "workspace:*",
     "@devastion/ui": "workspace:*"
   },
   "devDependencies": {

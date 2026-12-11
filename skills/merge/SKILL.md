@@ -8,6 +8,12 @@ description: Merge, rebase, cherry-pick or apply a stash and resolve the resulti
 Confirm with the user before `--abort`, `reset --hard`, `checkout -- <file>`, a force push, or anything else that
 discards work. Keep hooks enabled.
 
+When the `git_status`, `git_diff`, `git_merge`, `git_rebase` and `git_stage` tools are available, use them for steps 1
+and 2 (`git_status` names the operation; a failed `git_merge from_base` or `git_rebase onto_base` returns the conflict
+report), step 5 (`git_stage` each resolved file), and step 7 (`git_merge continue` or `git_rebase continue`; `abort`
+and `skip` ask the user). Landing a Task worktree is `git_merge land`, and `git_worktree finish` runs the whole
+lifecycle, stopping where the agent must act. Without those tools, follow the bash steps below.
+
 1. Find the state. Run `git status`. If an operation is already in progress, pick it up. Otherwise start the one the
    user asked for (`git merge`, `git rebase`, `git cherry-pick`, `git stash pop`) on a clean working tree; with
    uncommitted changes, ask how to handle them first.

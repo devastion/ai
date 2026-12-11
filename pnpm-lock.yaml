@@ -730,6 +730,9 @@ importers:
       '@devastion/config':
         specifier: workspace:*
         version: link:../config
+      '@devastion/tools':
+        specifier: workspace:*
+        version: link:../tools
     devDependencies:
       '@earendil-works/pi-coding-agent':
         specifier: 'catalog:'
@@ -847,6 +850,9 @@ importers:
       '@devastion/config':
         specifier: workspace:*
         version: link:../config
+      '@devastion/git':
+        specifier: workspace:*
+        version: link:../../tools/git
       '@devastion/ui':
         specifier: workspace:*
         version: link:../ui
@@ -897,6 +903,15 @@ importers:
       '@devastion/harness':
         specifier: workspace:*
         version: link:../harness
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.11
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.10.0(@types/node@26.6.11)(@vitest/ui@5.1.2)(jiti@2.7.0)(typescript@6.0.3)(yaml@2.9.0)
+
+  tools/git:
     devDependencies:
       '@types/node':
         specifier: 'catalog:'

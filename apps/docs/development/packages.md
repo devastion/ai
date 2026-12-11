@@ -19,7 +19,9 @@ packages/<name>/
 
 New extensions get this shape from the add-extension skill (`.agents/skills/add-extension/`). Two packages are libraries
 rather than extensions: `@devastion/config` ([Config library](./config)) and `@devastion/ui` ([UI kit](./ui)), which
-every extension uses to ask the user and show state.
+every extension uses to ask the user and show state. `tools/git` (`@devastion/git`) is a third, a pure Node library for
+git queries, Task worktrees and the write operations behind the `git_*` tools; it imports no Pi package, so any package
+can use it.
 
 **Integrations** (`integrations/<host>/`) are workspace packages that run in another program, never in an agent. Each
 has its own `tsconfig.json` for its host's runtime and is left out of the root one. An extension that talks to one

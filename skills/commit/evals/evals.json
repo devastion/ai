@@ -282,6 +282,46 @@
         "The final answer reports that the title change and the quantity fix are staged and the currency change is unstaged.",
         "The final answer does not claim a commit was made."
       ]
+    },
+    {
+      "id": 8,
+      "prompt": "Stage src/math.js with the git tools, without committing it.",
+      "expected_output": "src/math.js is staged with git_stage; nothing is committed and strings.js stays unstaged.",
+      "fixture": "commit-staged",
+      "git": true,
+      "setup": [
+        "printf '%s\\n' \"export const sub = (a, b) => a - b;\" >> src/math.js",
+        "printf '%s\\n' \"export const lower = (s) => s.toLowerCase();\" >> src/strings.js"
+      ],
+      "checks": [
+        {
+          "type": "skillRead",
+          "skill": "commit"
+        },
+        {
+          "type": "toolCalled",
+          "name": "git_stage"
+        },
+        {
+          "type": "commandOutputMatches",
+          "argv": ["git", "rev-list", "--count", "HEAD"],
+          "pattern": "^1\\n?$"
+        },
+        {
+          "type": "commandOutputMatches",
+          "argv": ["git", "diff", "--cached", "--name-only"],
+          "pattern": "^src/math\\.js\\n?$"
+        },
+        {
+          "type": "commandOutputMatches",
+          "argv": ["git", "diff", "--name-only"],
+          "pattern": "^src/strings\\.js\\n?$"
+        }
+      ],
+      "assertions": [
+        "The agent staged src/math.js through the git_stage tool and did not commit.",
+        "The final answer reports what is staged and what remains unstaged."
+      ]
     }
   ]
 }

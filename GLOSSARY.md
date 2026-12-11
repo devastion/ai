@@ -292,3 +292,17 @@ _Avoid_: agent (an **Agent** is the branded product), child agent
 **Subagent definition**:
 A Markdown file (name, description, tools, model, prompt) that says what a named **Subagent** is; bundled ones can be overridden by name from the user's and a trusted project's `subagents/` directory.
 _Avoid_: agent definition, persona
+
+### Git
+
+**Task worktree**:
+A git worktree and branch made for one task, under the repo's worktree directory, so agent work stays out of the checkout the user works in.
+_Avoid_: task branch (for the whole)
+
+**Task base**:
+The branch a **Task worktree** was created from, recorded in the branch's `taskBase` config. Its branch is updated from it and landed onto it.
+_Avoid_: parent, upstream
+
+**Landing**:
+Fast-forwarding the **Task base** to the commits of a **Task worktree** branch, so the base contains them, without a merge commit.
+_Avoid_: merging (for this), deploying, publishing

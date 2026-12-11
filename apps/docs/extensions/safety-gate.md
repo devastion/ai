@@ -63,4 +63,13 @@ Rule ideas follow [cc-safety-net](https://github.com/kenryu42/cc-safety-net) (MI
 [pi-confirm-destructive](https://github.com/spences10/my-pi/tree/main/packages/pi-confirm-destructive) (MIT, © Scott
 Spence); no code is copied.
 
+## Git tools
+
+The `git_*` tools of [Tools](./tools.md#git) do not go through the `bash` gate, on purpose: they run git with argv
+(never a shell), refuse what git would refuse, and carry their own confirmations. Commits, landing on a base, aborting
+a merge or rebase, skipping a step, undoing a rebase, rewriting published commits and removing a risky worktree each
+ask the user through the UI kit, and refuse without a UI. No `git_*` tool deletes or pushes: `git_push` does not
+exist, so pushing stays a `bash` command this gate checks. A `git` command typed into `bash` is still checked by the
+rules above.
+
 <!--@include: ../.vitepress/options/safety-gate.md-->

@@ -48,5 +48,10 @@
     "query": "Stage the null check I added in src/cart.js but leave my other edits in that file unstaged.",
     "should_trigger": true,
     "split": "validation"
+  },
+  {
+    "query": "Stage src/math.js with the git tools and leave it uncommitted.",
+    "should_trigger": true,
+    "split": "train"
   }
 ]

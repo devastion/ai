@@ -32,9 +32,16 @@ export interface TurnTime {
   running: boolean;
 }
 
+export interface TaskProgress {
+  slug: string;
+  ahead: number;
+  behind: number;
+}
+
 export interface StatuslineState {
   cwd: string;
   repo: RepoState | undefined;
+  task: TaskProgress | undefined;
   sessionName: string | undefined;
   branch: string | null;
   model: string | undefined;
@@ -175,6 +182,12 @@ function branchLabel(
   const marker = operation
     ? theme.fg('warning', `${glyphs.warning} ${operation}`)
     : '';
+  const task = state.task
+    ? theme.fg(
+        'accent',
+        `task ${plain(state.task.slug)} ↑${state.task.ahead} ↓${state.task.behind}`,
+      )
+    : '';
   const dirty = withChanges ? state.repo?.dirty : undefined;
   const changes = dirty
     ? [
@@ -183,7 +196,7 @@ function branchLabel(
         dirty.untracked ? theme.fg('muted', `?${dirty.untracked}`) : '',
       ]
     : [];
-  return [name, marker, ...changes].filter(Boolean).join(' ');
+  return [name, marker, task, ...changes].filter(Boolean).join(' ');
 }
 
 function locationRow(

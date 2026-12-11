@@ -3,6 +3,7 @@ import { defineExtensionConfig } from '@devastion/config/extension';
 import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
 import { name, schema } from './config.ts';
 import { registerDiagnostics } from './diagnostics/index.ts';
+import { registerGit } from './git/index.ts';
 import { createLspCheck } from './lsp/check.ts';
 import { registerLsp } from './lsp/index.ts';
 import { LspManager } from './lsp/manager.ts';
@@ -12,7 +13,6 @@ import { registerReferences } from './references/index.ts';
 import { registerRunTests } from './run-tests/index.ts';
 import { registerSettleCheck } from './settle-check/index.ts';
 import { trackTouched } from './touched.ts';
-import { registerWorktree } from './worktree/index.ts';
 
 function isObject(value: JsonValue | undefined): value is JsonObject {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -32,10 +32,13 @@ function withoutProjectCommands(part: JsonValue): JsonValue {
       out[tool] = rest;
     }
   }
-  const worktree = part['worktree'];
-  if (isObject(worktree)) {
-    const { setup: _ignored, ...rest } = worktree;
-    out['worktree'] = rest;
+  const git = part['git'];
+  if (isObject(git)) {
+    const { commit: _commit, finish: _finish, ...others } = git;
+    const worktree = isObject(git['worktree']) ? git['worktree'] : undefined;
+    const { setup: _setup, ...worktreeRest } = worktree ?? {};
+    out['git'] =
+      worktree === undefined ? others : { ...others, worktree: worktreeRest };
   }
   const lsp = part['lsp'];
   if (isObject(lsp)) {
@@ -96,7 +99,7 @@ export default function tools(pi: ExtensionAPI): void {
   if (initial.settle_check.enabled) {
     registerSettleCheck(pi, () => config.get(), lspCheck);
   }
-  if (initial.worktree.enabled) {
-    registerWorktree(pi, () => config.get().worktree);
+  if (initial.git.enabled) {
+    registerGit(pi, () => config.get().git);
   }
 }

@@ -9,6 +9,12 @@ Follow the user's and the project's instructions on when a commit needs approval
 history as it is: no amend, rebase or force unless the user asks for that operation. Run the scripts with `bash` from
 the repository root; `<skill>` below is this skill's directory.
 
+When the `git_status`, `git_diff`, `git_stage` and `git_commit` tools are available, use them for steps 1, 2, 5 to 8 and
+10: `git_status` for the state, `git_diff` for the staged diff, `git_stage` for paths or a hunk patch, and `git_commit`
+for the commit. `git_commit` refuses with nothing staged or while a merge or rebase is in progress, runs the hooks, and
+asks the user first unless the project set it not to. Steps 3, 4 and 9 still apply; the scanners run with `bash` on
+`git diff --cached`. Without those tools, follow the bash steps below.
+
 1. Run `bash <skill>/scripts/context.sh`. It prints the branch, any merge, rebase or cherry-pick in progress, the
    staged, unstaged and untracked files, the recent subjects with a summary of their style, and where the repository
    writes down its commit conventions. Use the staged changes by default. For a named scope, also inspect matching

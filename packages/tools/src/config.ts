@@ -334,35 +334,108 @@ export const schema = Type.Object(
           'Language servers: hover, definitions and symbols as lsp_* tools, and their diagnostics in the diagnostics tool and settle checks.',
       },
     ),
-    worktree: Type.Object(
+    git: Type.Object(
       {
         enabled: Type.Boolean({
           default: true,
           description:
-            'Whether the worktree tool is offered to the model (takes effect on /reload).',
+            'Whether the git tools are offered to the model (takes effect on /reload).',
         }),
-        dir: Type.String({
-          minLength: 1,
-          default: '.worktrees',
+        maxOutputBytes: Type.Integer({
+          minimum: 1024,
+          default: 20_000,
           description:
-            'The directory, relative to the main checkout, that holds Task worktrees. It must be git-ignored; a path that leaves the main checkout is refused.',
+            'The most bytes of git output a git tool returns to the model; longer output is cut and says so.',
         }),
-        branchPrefix: Type.String({
-          default: '',
+        maxLines: Type.Integer({
+          minimum: 10,
+          default: 400,
           description:
-            'Put before the slug to name a Task worktree branch, e.g. "task/".',
+            'The most lines of git output a git tool returns to the model; longer output is cut and says so.',
         }),
-        setup: Type.String({
-          default: '',
-          description:
-            'The shell command run in a new Task worktree through the bash tool, so the safety gate checks it. Empty: scripts/setup.sh when the new worktree has an executable one, after the user confirms (skipped without a UI), else nothing. Ignored in a project file.',
-        }),
+        commit: Type.Object(
+          {
+            confirm: Type.Union(
+              [Type.Literal('always'), Type.Literal('never')],
+              {
+                default: 'always',
+                description:
+                  'always: git_commit asks the user before it commits. never: it commits without asking. Ignored in a project file.',
+              },
+            ),
+          },
+          {
+            additionalProperties: false,
+            default: {},
+            description: 'git_commit: whether the user confirms each commit.',
+          },
+        ),
+        rebase: Type.Object(
+          {
+            backupRefs: Type.Boolean({
+              default: true,
+              description:
+                'Record a backup ref (refs/<app>/backup/<branch>/<time>) before git_rebase onto_base, so undo can restore the branch.',
+            }),
+          },
+          {
+            additionalProperties: false,
+            default: {},
+            description: 'git_rebase: backups before a rebase.',
+          },
+        ),
+        finish: Type.Object(
+          {
+            checks: Type.String({
+              default: '',
+              description:
+                'The shell command that runs the project checks in a Task worktree before git_worktree finish lands it, through the bash tool. Empty: finish stops and asks the agent to run the checks and pass checked: true.',
+            }),
+          },
+          {
+            additionalProperties: false,
+            default: {},
+            description:
+              'git_worktree finish: the checks that must pass before landing.',
+          },
+        ),
+        worktree: Type.Object(
+          {
+            enabled: Type.Boolean({
+              default: true,
+              description:
+                'Whether the worktree tools (git_worktree) are offered to the model (takes effect on /reload).',
+            }),
+            dir: Type.String({
+              minLength: 1,
+              default: '.worktrees',
+              description:
+                'The directory, relative to the main checkout, that holds Task worktrees. It must be git-ignored; a path that leaves the main checkout is refused.',
+            }),
+            branchPrefix: Type.String({
+              default: '',
+              description:
+                'Put before the slug to name a Task worktree branch, e.g. "task/".',
+            }),
+            setup: Type.String({
+              default: '',
+              description:
+                'The shell command run in a new Task worktree through the bash tool, so the safety gate checks it. Empty: scripts/setup.sh when the new worktree has an executable one, after the user confirms (skipped without a UI), else nothing. Ignored in a project file.',
+            }),
+          },
+          {
+            additionalProperties: false,
+            default: {},
+            description:
+              'git_worktree: creates, lists, reports and removes Task worktrees, one git worktree and branch per task.',
+          },
+        ),
       },
       {
         additionalProperties: false,
         default: {},
         description:
-          'The worktree tool: creates, lists and removes Task worktrees, one git worktree and branch per task.',
+          'The git tools: read-only queries of the repository and Task worktrees, with output capped for the model.',
       },
     ),
   },
@@ -376,7 +449,11 @@ export type ProcessOptions = ToolsOptions['process'];
 export type OutlineOptions = ToolsOptions['outline'];
 export type ReferencesOptions = ToolsOptions['references'];
 export type SettleCheckOptions = ToolsOptions['settle_check'];
-export type WorktreeOptions = ToolsOptions['worktree'];
+export type GitOptions = ToolsOptions['git'];
+export type WorktreeOptions = ToolsOptions['git']['worktree'];
+export type CommitOptions = ToolsOptions['git']['commit'];
+export type RebaseOptions = ToolsOptions['git']['rebase'];
+export type FinishOptions = ToolsOptions['git']['finish'];
 export type LspOptions = ToolsOptions['lsp'];
 
 declare module '@devastion/config' {

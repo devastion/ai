@@ -14,7 +14,20 @@ const CONTEXT_TYPE = 'plan-mode-context';
 const STATUS = 'plan-mode';
 export const PLAN_APPROVED = 'plan:approved';
 
-const PLAN_TOOLS = ['read', 'bash', 'grep', 'find', 'ls', 'question'];
+const PLAN_TOOLS = [
+  'read',
+  'bash',
+  'grep',
+  'find',
+  'ls',
+  'question',
+  'git_status',
+  'git_diff',
+  'git_log',
+  'git_show',
+  'git_blame',
+  'git_branch',
+];
 const FALLBACK_TOOLS = ['read', 'bash', 'edit', 'write'];
 
 const CHOICES = [

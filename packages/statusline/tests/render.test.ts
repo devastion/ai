@@ -13,6 +13,7 @@ const state: StatuslineState = {
     dirty: { staged: 1, modified: 2, untracked: 3 },
     operation: undefined,
   },
+  task: undefined,
   sessionName: 'refactor',
   branch: 'main',
   model: 'claude-opus',

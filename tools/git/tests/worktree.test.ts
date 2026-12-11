@@ -15,8 +15,8 @@ import {
   planCreate,
   removalRisk,
   slugProblem,
-} from '../src/worktree/tasks.ts';
-import type { CreatePlan, TaskWorktree } from '../src/worktree/tasks.ts';
+} from '../src/index.ts';
+import type { CreatePlan, TaskWorktree } from '../src/index.ts';
 
 const OPTIONS = { dir: '.worktrees', branchPrefix: '' };
 
