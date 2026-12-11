@@ -186,6 +186,20 @@ so the source needs no comments for it. The user-facing behaviour is on each ext
   user's session metadata, so the project layer can only turn recording or export off.
 - **Options at session start.** Read once per session, so one session never switches files or collectors halfway.
 
+## Checkpoint
+
+- **Git outside `pi.exec`** (`checkpoint/src/git.ts`). Snapshots need `GIT_INDEX_FILE`, which `pi.exec` cannot set. So
+  the module runs `git` with `execFile`, and its temporary index lives in the git directory, not `os.tmpdir()`: the
+  packages may not import `node:os`, and the file is removed in a `finally`.
+- **Restore point is the leaf at turn start.** Pi emits `turn_start` before it persists the user's message, so the
+  checkpoint is keyed by the parent of that message. `/fork` before the message then lands on that entry and finds the
+  snapshot taken before the turn.
+- **Offer before the fork.** `session_before_fork` runs on the old extension instance before Pi replaces it, so the
+  offer uses the session the user is leaving. The restore therefore happens before the fork completes; a later handler
+  that cancels the fork does not undo it.
+- **Reused commits keep their date.** An unchanged tree reuses the previous commit, so a turn adds no ref. Pruning goes by
+  commit date, so a reused commit can be pruned after `retentionDays` while a newer entry still points at it.
+
 ## Resources
 
 - **Load order** (`src/index.ts`). Pi appends the bundled paths after the user's and the project's, so a skill or prompt

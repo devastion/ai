@@ -19,6 +19,7 @@ export default defineConfig({
       'tmux',
       'hammerspoon',
       'telemetry',
+      'checkpoint',
     ],
     settings: {
       defaultTools: ['+tool_search'],

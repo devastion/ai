@@ -159,6 +159,12 @@ _Avoid_: status, blocked (for _waiting_)
 Code that runs inside another host program, such as a Hammerspoon Spoon, and receives **Agent states** from an **Extension**; it is not compiled into an **Agent**.
 _Avoid_: plugin, extension (for the host-side code)
 
+### Working on the session
+
+**Checkpoint**:
+A snapshot of the project's working tree taken at the start of a turn, which the user can restore when they branch the session to that point.
+_Avoid_: stash, backup, savepoint
+
 ### Plan mode
 
 **Plan mode**:

@@ -1,4 +1,5 @@
 import type { InlineExtension } from '@earendil-works/pi-coding-agent';
+import checkpoint from '@devastion/checkpoint';
 import hammerspoon from '@devastion/hammerspoon';
 import helloWorld from '@devastion/hello-world';
 import notify from '@devastion/notify';
@@ -16,6 +17,7 @@ import contextMode from 'context-mode/pi/index.js';
 import piWebAccess from 'pi-web-access/dist/index.js';
 
 const plugins: Array<InlineExtension> = [
+  { name: 'checkpoint', factory: checkpoint },
   { name: 'hammerspoon', factory: hammerspoon },
   { name: 'hello-world', factory: helloWorld },
   { name: 'notify', factory: notify },
