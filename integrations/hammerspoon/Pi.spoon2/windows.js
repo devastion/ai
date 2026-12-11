@@ -2,6 +2,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.isInView = isInView;
+exports.isFocusedAgent = isFocusedAgent;
 exports.focusAgent = focusAgent;
 exports.syncFocusWatcher = syncFocusWatcher;
 exports.stopFocusWatcher = stopFocusWatcher;
@@ -29,16 +30,32 @@ function allTerminalBundles() {
 function terminalWindows(agent) {
     return terminalBundles(agent).flatMap((bundle) => (hs.application.matchingBundleID(bundle)?.allWindows ?? []).filter((window) => window.isStandard));
 }
-function titleMatches(title, agent) {
-    return title?.endsWith(` - ${(0, agents_1.basename)(agent.cwd)}`) ?? false;
+function folderLabel(agent) {
+    const folder = (0, agents_1.basename)(agent.cwd);
+    const shared = [...agents_1.agents.values()].some((other) => other.id !== agent.id &&
+        other.cwd !== agent.cwd &&
+        (0, agents_1.basename)(other.cwd) === folder);
+    return shared
+        ? agent.cwd.replace(/\/+$/, '').split('/').slice(-2).join('/')
+        : folder;
 }
-function isInView(agent) {
+function titleMatches(title, agent) {
+    return title?.endsWith(` - ${folderLabel(agent)}`) ?? false;
+}
+function focusedTerminal(agent) {
     const focused = hs.window.focusedWindow();
     const bundle = focused?.application?.bundleID;
     if (focused === null ||
         bundle === null ||
         bundle === undefined ||
         !terminalBundles(agent).includes(bundle)) {
+        return null;
+    }
+    return focused;
+}
+function isInView(agent) {
+    const focused = focusedTerminal(agent);
+    if (focused === null) {
         return false;
     }
     if ((0, tmux_1.isTmuxAgent)(agent)) {
@@ -46,6 +63,16 @@ function isInView(agent) {
     }
     return (titleMatches(focused.title, agent) ||
         !terminalWindows(agent).some((window) => titleMatches(window.title, agent)));
+}
+function isFocusedAgent(agent) {
+    const focused = focusedTerminal(agent);
+    if (focused === null) {
+        return false;
+    }
+    if ((0, tmux_1.isTmuxAgent)(agent)) {
+        return (0, tmux_1.paneInView)(agent, focused.title);
+    }
+    return (titleMatches(focused.title, agent) || terminalWindows(agent).length === 1);
 }
 function launchTerminal(agent) {
     const bundle = terminalBundles(agent).at(0);

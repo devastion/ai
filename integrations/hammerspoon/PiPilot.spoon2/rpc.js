@@ -51,6 +51,8 @@ class RpcProcess {
     lastPrompt = '';
     tools = [];
     errorText;
+    prefill;
+    stopping = false;
     lastActivity = Date.now();
     options;
     task = null;
@@ -110,6 +112,10 @@ class RpcProcess {
                 reject(new Error('pi is not running'));
                 return;
             }
+            if (this.stopping) {
+                reject(new Error('pi is stopping'));
+                return;
+            }
             this.sequence += 1;
             const id = `p${this.sequence}`;
             this.pending.set(id, { command: command.type, resolve, reject });
@@ -136,6 +142,11 @@ class RpcProcess {
         this.tools = [];
         return this.request({ type: 'new_session' });
     }
+    takePrefill() {
+        const prefill = this.prefill;
+        this.prefill = undefined;
+        return prefill;
+    }
     answer(id, response) {
         if (!this.dialogs.delete(id)) {
             return;
@@ -145,9 +156,10 @@ class RpcProcess {
     }
     stop(graceSeconds) {
         const task = this.task;
-        if (task === null) {
+        if (task === null || this.stopping) {
             return;
         }
+        this.stopping = true;
         task.closeInput();
         this.stopTimer = hs.timer.doAfter(graceSeconds, () => {
             if (!task.isRunning) {

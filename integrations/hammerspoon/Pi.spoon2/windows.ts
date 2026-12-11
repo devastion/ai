@@ -32,11 +32,24 @@ function terminalWindows(agent: Agent): Array<HSWindow> {
   );
 }
 
-function titleMatches(title: string | null, agent: Agent): boolean {
-  return title?.endsWith(` - ${basename(agent.cwd)}`) ?? false;
+function folderLabel(agent: Agent): string {
+  const folder = basename(agent.cwd);
+  const shared = [...agents.values()].some(
+    (other) =>
+      other.id !== agent.id &&
+      other.cwd !== agent.cwd &&
+      basename(other.cwd) === folder,
+  );
+  return shared
+    ? agent.cwd.replace(/\/+$/, '').split('/').slice(-2).join('/')
+    : folder;
 }
 
-export function isInView(agent: Agent): boolean {
+function titleMatches(title: string | null, agent: Agent): boolean {
+  return title?.endsWith(` - ${folderLabel(agent)}`) ?? false;
+}
+
+function focusedTerminal(agent: Agent): HSWindow | null {
   const focused = hs.window.focusedWindow();
   const bundle = focused?.application?.bundleID;
   if (
@@ -45,6 +58,14 @@ export function isInView(agent: Agent): boolean {
     bundle === undefined ||
     !terminalBundles(agent).includes(bundle)
   ) {
+    return null;
+  }
+  return focused;
+}
+
+export function isInView(agent: Agent): boolean {
+  const focused = focusedTerminal(agent);
+  if (focused === null) {
     return false;
   }
   if (isTmuxAgent(agent)) {
@@ -53,6 +74,19 @@ export function isInView(agent: Agent): boolean {
   return (
     titleMatches(focused.title, agent) ||
     !terminalWindows(agent).some((window) => titleMatches(window.title, agent))
+  );
+}
+
+export function isFocusedAgent(agent: Agent): boolean {
+  const focused = focusedTerminal(agent);
+  if (focused === null) {
+    return false;
+  }
+  if (isTmuxAgent(agent)) {
+    return paneInView(agent, focused.title);
+  }
+  return (
+    titleMatches(focused.title, agent) || terminalWindows(agent).length === 1
   );
 }
 

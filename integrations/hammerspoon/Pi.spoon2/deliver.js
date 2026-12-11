@@ -8,6 +8,7 @@ const log_1 = require("./log");
 const tmux_1 = require("./tmux");
 const windows_1 = require("./windows");
 const PASTE_DELAY_SECONDS = 0.3;
+const FOCUS_TIMEOUT_SECONDS = 1;
 function target() {
     return ([...agents_1.agents.values()].find((agent) => (0, windows_1.isInView)(agent)) ?? (0, agents_1.mostRecentlyHeard)());
 }
@@ -60,6 +61,10 @@ async function deliverText(text, label) {
             (0, log_1.error)(`tmux paste into ${agent.tmuxPane} failed`);
             (0, log_1.alert)(`Could not send the ${label} to ${name}`);
         }
+        return;
+    }
+    if (!(await (0, clipboard_1.waitUntil)(FOCUS_TIMEOUT_SECONDS, () => (0, windows_1.isFocusedAgent)(agent)))) {
+        (0, log_1.alert)(`Could not bring ${name} forward: not sending the ${label}`);
         return;
     }
     pasteWithKeyboard(text);

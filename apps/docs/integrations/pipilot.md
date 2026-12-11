@@ -33,23 +33,23 @@ The Spoon binds no keys by itself. Each action in `bindings` is bound through th
 
 ## Settings
 
-| Setting               | Default               | Meaning                                                                                                   |
-| --------------------- | --------------------- | --------------------------------------------------------------------------------------------------------- |
-| `features.context`    | `true`                | Attach the front app, window title, selected text and Finder selection to each prompt                     |
-| `features.ocr`        | `false`               | OCR the front window with every prompt (`promptWithOcr` does it for one prompt)                           |
-| `features.panel`      | `true`                | The streaming reply panel, at the top right of the main screen                                            |
-| `features.notify`     | `true`                | A notification when a run settles, and for `notify` requests from Pi's extensions                         |
-| `features.menu`       | `true`                | The menu bar item                                                                                         |
-| `command`             | `"pi"`                | The program to run, looked up on `path`                                                                   |
-| `args`                | `[]`                  | Extra arguments, such as `["--model", "…"]`                                                               |
-| `path`                | `/opt/homebrew/bin:…` | The `PATH` the Pi process runs with                                                                       |
-| `sessionDir`          | `null`                | Base folder for sessions, one subfolder per project root; `null` means `~/.local/state/pi-pilot/sessions` |
-| `projects`            | `[]`                  | Project roots offered when the front window is not in a repository                                        |
-| `idleShutdownMinutes` | `30`                  | An idle process is stopped after this long without activity                                               |
-| `stopGraceSeconds`    | `5`                   | How long a stopping process has to finish its work before it gets a signal                                |
-| `panelLines`          | `10`                  | Reply lines the panel shows, newest last                                                                  |
-| `panelSeconds`        | `8`                   | How long the panel stays after a run settles, unless pinned                                               |
-| `maxContextChars`     | `8000`                | Longest text taken for each context item (selection, OCR)                                                 |
+| Setting               | Default               | Meaning                                                                                                                                                               |
+| --------------------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `features.context`    | `true`                | Attach the front app, window title, selected text and Finder selection to each prompt                                                                                 |
+| `features.ocr`        | `false`               | OCR the front window with every prompt (`promptWithOcr` does it for one prompt)                                                                                       |
+| `features.panel`      | `true`                | The streaming reply panel, at the top right of the main screen                                                                                                        |
+| `features.notify`     | `true`                | A notification when a run settles, and for `notify` requests from Pi's extensions                                                                                     |
+| `features.menu`       | `true`                | The menu bar item                                                                                                                                                     |
+| `command`             | `"pi"`                | The program to run, looked up on `path`. The default is stock Pi's `pi`: set it to your agent's binary                                                                |
+| `args`                | `[]`                  | Extra arguments, such as `["--model", "…"]`                                                                                                                           |
+| `path`                | `/opt/homebrew/bin:…` | The `PATH` the Pi process runs with                                                                                                                                   |
+| `sessionDir`          | `null`                | Base folder for sessions, one subfolder per project root; `null` means `~/.local/state/pi-pilot/sessions`. The defaults name stock Pi, so set both for your own agent |
+| `projects`            | `[]`                  | Project roots offered when the front window is not in a repository                                                                                                    |
+| `idleShutdownMinutes` | `30`                  | An idle process is stopped after this long without activity                                                                                                           |
+| `stopGraceSeconds`    | `5`                   | How long a stopping process has to finish its work before it gets a signal                                                                                            |
+| `panelLines`          | `10`                  | Reply lines the panel shows, newest last                                                                                                                              |
+| `panelSeconds`        | `8`                   | How long the panel stays after a run settles, unless pinned                                                                                                           |
+| `maxContextChars`     | `8000`                | Longest text taken for each context item (selection, OCR)                                                                                                             |
 
 ## Actions
 

@@ -29,6 +29,14 @@ const SYMBOLS = {
     dead: '',
 };
 const DIALOG_METHODS = new Set(['select', 'confirm', 'input', 'editor']);
+const DEFAULT_FEATURES = {
+    context: true,
+    ocr: false,
+    panel: true,
+    notify: true,
+    menu: true,
+};
+const PANEL_COLUMNS = 56;
 const processes = new Map();
 let menu = null;
 let sweeper = null;
@@ -39,15 +47,8 @@ let hideTimer = null;
 let renderTimer = null;
 let dialogTail = Promise.resolve();
 let openAsk = null;
-let editorPrefill;
 const pilot = {
-    features: {
-        context: true,
-        ocr: false,
-        panel: true,
-        notify: true,
-        menu: true,
-    },
+    features: { ...DEFAULT_FEATURES },
     command: 'pi',
     args: [],
     path: '/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin',
@@ -82,7 +83,7 @@ const LOADER_PROPERTIES = [
     'unbindHotkeys',
 ];
 const KNOWN_SETTINGS = new Set([...Object.keys(pilot), ...LOADER_PROPERTIES]);
-const KNOWN_FEATURES = new Set(Object.keys(pilot.features));
+const KNOWN_FEATURES = new Set(Object.keys(DEFAULT_FEATURES));
 let warned = false;
 function log(message) {
     console.log(`${LOG} ${message}`);
@@ -108,6 +109,16 @@ function text(value) {
 function truncate(value, length) {
     const single = value.replaceAll(/\s+/g, ' ').trim();
     return single.length > length ? `${single.slice(0, length)}…` : single;
+}
+function featureOn(name) {
+    return pilot.features[name] ?? DEFAULT_FEATURES[name];
+}
+function wrapLine(line) {
+    const rows = [];
+    for (let start = 0; start < line.length; start += PANEL_COLUMNS) {
+        rows.push(line.slice(start, start + PANEL_COLUMNS));
+    }
+    return rows.length === 0 ? [''] : rows;
 }
 function firstLine(value) {
     return (value
@@ -135,11 +146,22 @@ function listProcesses() {
         state: process.displayState,
     }));
 }
-function busiest() {
-    return [...processes.values()]
-        .filter((process) => process.busy)
-        .toSorted((a, b) => b.lastActivity - a.lastActivity)
-        .at(0);
+async function busyTarget() {
+    const busy = [...processes.values()].filter((process) => process.busy && !process.stopping);
+    if (busy.length <= 1) {
+        return busy.at(0);
+    }
+    const front = (0, project_js_1.frontPath)();
+    const frontRoot = front === null ? null : (0, project_js_1.rootOf)(front);
+    const inFront = busy.find((process) => process.root === frontRoot);
+    if (inFront !== undefined) {
+        return inFront;
+    }
+    const picked = await ask({
+        placeholder: 'Which project?',
+        choices: busy.map((process) => process.root),
+    });
+    return busy.find((process) => process.root === picked);
 }
 function mostRecent() {
     return [...processes.values()]
@@ -149,14 +171,9 @@ function mostRecent() {
 function knownRoots() {
     return [...new Set([...pilot.projects, ...processes.keys()])];
 }
-function takePrefill() {
-    const prefill = editorPrefill;
-    editorPrefill = undefined;
-    return prefill;
-}
 function ensureProcess(root) {
     const existing = processes.get(root);
-    if (existing !== undefined) {
+    if (existing !== undefined && !existing.stopping) {
         return existing;
     }
     ensureDirectory(sessionDirFor(root));
@@ -186,7 +203,7 @@ function settled(process, aborted, hadRun) {
     if (!hadRun) {
         return;
     }
-    if (pilot.features.notify) {
+    if (featureOn('notify')) {
         const body = aborted
             ? 'Run aborted'
             : (process.errorText ?? firstLine(process.reply)) || 'Done';
@@ -200,13 +217,13 @@ function settled(process, aborted, hadRun) {
 }
 function uiRequest(process, request) {
     if (request.method === 'notify') {
-        if (pilot.features.notify) {
+        if (featureOn('notify')) {
             hs.notify.show(`Pi · ${basename(process.root)}`, text(request.message));
         }
         return;
     }
     if (request.method === 'set_editor_text') {
-        editorPrefill = text(request.text);
+        process.prefill = text(request.text);
         return;
     }
     if (DIALOG_METHODS.has(request.method)) {
@@ -288,8 +305,8 @@ async function chooseRoot(path) {
 }
 async function promptFlow(withOcr) {
     const path = (0, project_js_1.frontPath)();
-    const context = pilot.features.context
-        ? (0, project_js_1.formatContext)(await (0, project_js_1.captureContext)(withOcr || pilot.features.ocr, pilot.maxContextChars))
+    const context = featureOn('context')
+        ? (0, project_js_1.formatContext)(await (0, project_js_1.captureContext)(withOcr || featureOn('ocr'), pilot.maxContextChars))
         : '';
     const root = await chooseRoot(path);
     if (root === null) {
@@ -297,7 +314,7 @@ async function promptFlow(withOcr) {
     }
     const typed = await ask({
         placeholder: `Ask pi in ${basename(root)}`,
-        prefill: takePrefill(),
+        prefill: processes.get(root)?.takePrefill(),
     });
     if (typed === null) {
         return;
@@ -320,7 +337,7 @@ function promptWithOcrAction() {
 }
 function steerAction() {
     run(async () => {
-        const target = busiest();
+        const target = await busyTarget();
         if (target === undefined) {
             alertUser('No agent is running');
             return;
@@ -333,7 +350,7 @@ function steerAction() {
 }
 function followUpAction() {
     run(async () => {
-        const target = busiest();
+        const target = await busyTarget();
         if (target === undefined) {
             alertUser('No agent is running');
             return;
@@ -348,7 +365,7 @@ function followUpAction() {
 }
 function abortAction() {
     run(async () => {
-        const target = busiest();
+        const target = await busyTarget();
         if (target === undefined) {
             alertUser('No agent is running');
             return;
@@ -470,7 +487,7 @@ function togglePin() {
     scheduleRender();
 }
 function showPanel(process) {
-    if (!pilot.features.panel) {
+    if (!featureOn('panel')) {
         return;
     }
     cancelHide();
@@ -505,7 +522,10 @@ function scheduleRender() {
 }
 function panelText(process) {
     const header = `${basename(process.root)}  ·  ${process.displayState}${panelPinned ? '  (pinned)' : ''}`;
-    const reply = process.reply.split('\n').slice(-pilot.panelLines);
+    const reply = process.reply
+        .split('\n')
+        .flatMap(wrapLine)
+        .slice(-pilot.panelLines);
     const lines = [
         header,
         `› ${truncate(process.lastPrompt, TEXT_LENGTH)}`,
@@ -576,7 +596,7 @@ function destroyInterface() {
 }
 function start() {
     warnUnsupported();
-    if (pilot.features.menu && menu === null) {
+    if (featureOn('menu') && menu === null) {
         menu = hs.menubar.create(true);
         menu.setMenu(menuItems);
     }

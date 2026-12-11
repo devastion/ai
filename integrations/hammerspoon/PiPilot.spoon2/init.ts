@@ -36,6 +36,15 @@ const SYMBOLS: Record<DisplayState, string> = {
   dead: '',
 };
 const DIALOG_METHODS = new Set(['select', 'confirm', 'input', 'editor']);
+const DEFAULT_FEATURES = {
+  context: true,
+  ocr: false,
+  panel: true,
+  notify: true,
+  menu: true,
+};
+type Feature = keyof typeof DEFAULT_FEATURES;
+const PANEL_COLUMNS = 56;
 
 const processes = new Map<string, RpcProcess>();
 let menu: HSMenuBarItem | null = null;
@@ -47,16 +56,9 @@ let hideTimer: HSTimer | null = null;
 let renderTimer: HSTimer | null = null;
 let dialogTail: Promise<void> = Promise.resolve();
 let openAsk: { cancel: () => void } | null = null;
-let editorPrefill: string | undefined;
 
 const pilot = {
-  features: {
-    context: true,
-    ocr: false,
-    panel: true,
-    notify: true,
-    menu: true,
-  },
+  features: { ...DEFAULT_FEATURES } as Partial<typeof DEFAULT_FEATURES>,
   command: 'pi',
   args: [] as Array<string>,
   path: '/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin',
@@ -92,7 +94,7 @@ const LOADER_PROPERTIES = [
   'unbindHotkeys',
 ];
 const KNOWN_SETTINGS = new Set([...Object.keys(pilot), ...LOADER_PROPERTIES]);
-const KNOWN_FEATURES = new Set(Object.keys(pilot.features));
+const KNOWN_FEATURES = new Set(Object.keys(DEFAULT_FEATURES));
 let warned = false;
 
 function log(message: string): void {
@@ -125,6 +127,18 @@ function text(value: unknown): string {
 function truncate(value: string, length: number): string {
   const single = value.replaceAll(/\s+/g, ' ').trim();
   return single.length > length ? `${single.slice(0, length)}…` : single;
+}
+
+function featureOn(name: Feature): boolean {
+  return pilot.features[name] ?? DEFAULT_FEATURES[name];
+}
+
+function wrapLine(line: string): Array<string> {
+  const rows: Array<string> = [];
+  for (let start = 0; start < line.length; start += PANEL_COLUMNS) {
+    rows.push(line.slice(start, start + PANEL_COLUMNS));
+  }
+  return rows.length === 0 ? [''] : rows;
 }
 
 function firstLine(value: string): string {
@@ -160,11 +174,24 @@ function listProcesses(): Array<{ root: string; state: DisplayState }> {
   }));
 }
 
-function busiest(): RpcProcess | undefined {
-  return [...processes.values()]
-    .filter((process) => process.busy)
-    .toSorted((a, b) => b.lastActivity - a.lastActivity)
-    .at(0);
+async function busyTarget(): Promise<RpcProcess | undefined> {
+  const busy = [...processes.values()].filter(
+    (process) => process.busy && !process.stopping,
+  );
+  if (busy.length <= 1) {
+    return busy.at(0);
+  }
+  const front = frontPath();
+  const frontRoot = front === null ? null : rootOf(front);
+  const inFront = busy.find((process) => process.root === frontRoot);
+  if (inFront !== undefined) {
+    return inFront;
+  }
+  const picked = await ask({
+    placeholder: 'Which project?',
+    choices: busy.map((process) => process.root),
+  });
+  return busy.find((process) => process.root === picked);
 }
 
 function mostRecent(): RpcProcess | undefined {
@@ -177,15 +204,9 @@ function knownRoots(): Array<string> {
   return [...new Set([...pilot.projects, ...processes.keys()])];
 }
 
-function takePrefill(): string | undefined {
-  const prefill = editorPrefill;
-  editorPrefill = undefined;
-  return prefill;
-}
-
 function ensureProcess(root: string): RpcProcess {
   const existing = processes.get(root);
-  if (existing !== undefined) {
+  if (existing !== undefined && !existing.stopping) {
     return existing;
   }
   ensureDirectory(sessionDirFor(root));
@@ -217,7 +238,7 @@ function settled(process: RpcProcess, aborted: boolean, hadRun: boolean): void {
   if (!hadRun) {
     return;
   }
-  if (pilot.features.notify) {
+  if (featureOn('notify')) {
     const body = aborted
       ? 'Run aborted'
       : (process.errorText ?? firstLine(process.reply)) || 'Done';
@@ -232,13 +253,13 @@ function settled(process: RpcProcess, aborted: boolean, hadRun: boolean): void {
 
 function uiRequest(process: RpcProcess, request: UiRequest): void {
   if (request.method === 'notify') {
-    if (pilot.features.notify) {
+    if (featureOn('notify')) {
       hs.notify.show(`Pi · ${basename(process.root)}`, text(request.message));
     }
     return;
   }
   if (request.method === 'set_editor_text') {
-    editorPrefill = text(request.text);
+    process.prefill = text(request.text);
     return;
   }
   if (DIALOG_METHODS.has(request.method)) {
@@ -333,10 +354,10 @@ async function chooseRoot(path: string | null): Promise<string | null> {
 
 async function promptFlow(withOcr: boolean): Promise<void> {
   const path = frontPath();
-  const context = pilot.features.context
+  const context = featureOn('context')
     ? formatContext(
         await captureContext(
-          withOcr || pilot.features.ocr,
+          withOcr || featureOn('ocr'),
           pilot.maxContextChars,
         ),
       )
@@ -347,7 +368,7 @@ async function promptFlow(withOcr: boolean): Promise<void> {
   }
   const typed = await ask({
     placeholder: `Ask pi in ${basename(root)}`,
-    prefill: takePrefill(),
+    prefill: processes.get(root)?.takePrefill(),
   });
   if (typed === null) {
     return;
@@ -372,7 +393,7 @@ function promptWithOcrAction(): void {
 
 function steerAction(): void {
   run(async () => {
-    const target = busiest();
+    const target = await busyTarget();
     if (target === undefined) {
       alertUser('No agent is running');
       return;
@@ -386,7 +407,7 @@ function steerAction(): void {
 
 function followUpAction(): void {
   run(async () => {
-    const target = busiest();
+    const target = await busyTarget();
     if (target === undefined) {
       alertUser('No agent is running');
       return;
@@ -402,7 +423,7 @@ function followUpAction(): void {
 
 function abortAction(): void {
   run(async () => {
-    const target = busiest();
+    const target = await busyTarget();
     if (target === undefined) {
       alertUser('No agent is running');
       return;
@@ -540,7 +561,7 @@ function togglePin(): void {
 }
 
 function showPanel(process: RpcProcess): void {
-  if (!pilot.features.panel) {
+  if (!featureOn('panel')) {
     return;
   }
   cancelHide();
@@ -577,7 +598,10 @@ function scheduleRender(): void {
 
 function panelText(process: RpcProcess): string {
   const header = `${basename(process.root)}  ·  ${process.displayState}${panelPinned ? '  (pinned)' : ''}`;
-  const reply = process.reply.split('\n').slice(-pilot.panelLines);
+  const reply = process.reply
+    .split('\n')
+    .flatMap(wrapLine)
+    .slice(-pilot.panelLines);
   const lines = [
     header,
     `› ${truncate(process.lastPrompt, TEXT_LENGTH)}`,
@@ -653,7 +677,7 @@ function destroyInterface(): void {
 
 function start(): typeof pilot {
   warnUnsupported();
-  if (pilot.features.menu && menu === null) {
+  if (featureOn('menu') && menu === null) {
     menu = hs.menubar.create(true);
     menu.setMenu(menuItems);
   }

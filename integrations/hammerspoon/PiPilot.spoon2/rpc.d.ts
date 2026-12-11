@@ -38,6 +38,8 @@ export declare class RpcProcess {
     lastPrompt: string;
     tools: Array<string>;
     errorText: string | undefined;
+    prefill: string | undefined;
+    stopping: boolean;
     lastActivity: number;
     private readonly options;
     private task;
@@ -61,6 +63,7 @@ export declare class RpcProcess {
     steer(message: string): Promise<Json>;
     abort(): Promise<Json>;
     newSession(): Promise<Json>;
+    takePrefill(): string | undefined;
     answer(id: string, response: Json): void;
     stop(graceSeconds: number): void;
     kill(): void;

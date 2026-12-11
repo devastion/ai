@@ -1,11 +1,12 @@
 import { agents, basename, mostRecentlyHeard } from './agents';
 import type { Agent } from './agents';
-import { restoreClipboard, snapshotClipboard } from './clipboard';
+import { restoreClipboard, snapshotClipboard, waitUntil } from './clipboard';
 import { alert, error } from './log';
 import { isTmuxAgent, pasteIntoPane } from './tmux';
-import { focusAgent, isInView } from './windows';
+import { focusAgent, isFocusedAgent, isInView } from './windows';
 
 const PASTE_DELAY_SECONDS = 0.3;
+const FOCUS_TIMEOUT_SECONDS = 1;
 
 function target(): Agent | undefined {
   return (
@@ -62,6 +63,10 @@ export async function deliverText(text: string, label: string): Promise<void> {
       error(`tmux paste into ${agent.tmuxPane} failed`);
       alert(`Could not send the ${label} to ${name}`);
     }
+    return;
+  }
+  if (!(await waitUntil(FOCUS_TIMEOUT_SECONDS, () => isFocusedAgent(agent)))) {
+    alert(`Could not bring ${name} forward: not sending the ${label}`);
     return;
   }
   pasteWithKeyboard(text);

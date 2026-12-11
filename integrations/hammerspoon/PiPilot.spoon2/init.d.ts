@@ -1,13 +1,14 @@
 // Generated from init.ts by scripts/build.ts: do not edit.
 import type { DisplayState } from './rpc.js';
+declare const DEFAULT_FEATURES: {
+    context: boolean;
+    ocr: boolean;
+    panel: boolean;
+    notify: boolean;
+    menu: boolean;
+};
 declare const pilot: {
-    features: {
-        context: boolean;
-        ocr: boolean;
-        panel: boolean;
-        notify: boolean;
-        menu: boolean;
-    };
+    features: Partial<typeof DEFAULT_FEATURES>;
     command: string;
     args: Array<string>;
     path: string;

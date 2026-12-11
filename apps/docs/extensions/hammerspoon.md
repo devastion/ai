@@ -68,7 +68,7 @@ hs.spoons.use('Pi', {
   withdrawn. The Spoon checks every 5 seconds and whenever a terminal window gains focus.
 - **Focus**: in tmux, `tmux -S <socket> switch-client`, `select-window` and `select-pane` for the pane, and the terminal
   window whose title is the pane's title comes forward. Outside tmux, the window whose title is
-  `<app title> - [<name> - ]<folder>`, matched by ` - <folder>` at its end; with no match, the terminal's only window, else the terminal comes forward and an
+  `<app title> - [<name> - ]<folder>`, matched by ` - <folder>` at its end (` - <parent>/<folder>` when two agents share a folder name); with no match, the terminal's only window, else the terminal comes forward and an
   alert says so. A terminal that is not running is launched. In tmux, a window title equals the pane title only with
   `set -g set-titles on` and `set -g set-titles-string '#{pane_title}'` in `tmux.conf`; without them, the terminal comes
   forward and the pane is switched.
@@ -81,8 +81,8 @@ hs.spoons.use('Pi', {
   the Spoon leaves it alone (the menu says _held elsewhere_), and it releases only its own.
 - **Sending text** (`sendClipboard`, `captureText`): the target is the agent in view, else the one heard from last. It
   is refused while that agent is _working_ or _waiting_. The Spoon first focuses the agent (as **Focus** does). In tmux
-  the text then goes in with `load-buffer` and `paste-buffer -p` (a bracketed paste); elsewhere it pastes with ⌘V and
-  puts your clipboard back. The text lands in the agent's input; you press Enter. `sendClipboard` copies the current selection with ⌘C (after
+  the text then goes in with `load-buffer` and `paste-buffer -p` (a bracketed paste); elsewhere it brings the agent's
+  window forward, pastes with ⌘V and puts your clipboard back. If that window is not in front within a second, it refuses and alerts instead. The text lands in the agent's input; you press Enter. `sendClipboard` copies the current selection with ⌘C (after
   you release the hotkey's modifiers) and sends the clipboard when nothing is selected. `captureText` runs
   `screencapture -i` (drag a region, Esc cancels), recognises its text with `hs.ocr` and sends it; that needs Screen
   Recording permission for Hammerspoon.

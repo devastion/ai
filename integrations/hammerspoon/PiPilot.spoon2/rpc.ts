@@ -106,6 +106,8 @@ export class RpcProcess {
   lastPrompt = '';
   tools: Array<string> = [];
   errorText: string | undefined;
+  prefill: string | undefined;
+  stopping = false;
   lastActivity = Date.now();
   private readonly options: RpcOptions;
   private task: HSTask | null = null;
@@ -182,6 +184,10 @@ export class RpcProcess {
         reject(new Error('pi is not running'));
         return;
       }
+      if (this.stopping) {
+        reject(new Error('pi is stopping'));
+        return;
+      }
       this.sequence += 1;
       const id = `p${this.sequence}`;
       this.pending.set(id, { command: command.type, resolve, reject });
@@ -214,6 +220,12 @@ export class RpcProcess {
     return this.request({ type: 'new_session' });
   }
 
+  takePrefill(): string | undefined {
+    const prefill = this.prefill;
+    this.prefill = undefined;
+    return prefill;
+  }
+
   answer(id: string, response: Json): void {
     if (!this.dialogs.delete(id)) {
       return;
@@ -226,9 +238,10 @@ export class RpcProcess {
 
   stop(graceSeconds: number): void {
     const task = this.task;
-    if (task === null) {
+    if (task === null || this.stopping) {
       return;
     }
+    this.stopping = true;
     task.closeInput();
     this.stopTimer = hs.timer.doAfter(graceSeconds, () => {
       if (!task.isRunning) {
