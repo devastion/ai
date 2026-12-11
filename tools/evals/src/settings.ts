@@ -44,10 +44,14 @@ export interface JudgeSettings {
   agent?: string;
 }
 
+const DEFAULT_JUDGE_PROVIDER = 'anthropic';
+const DEFAULT_JUDGE_MODEL = 'claude-opus-5-5';
+
 export function judgeSettings(): JudgeSettings {
   const base = settings();
-  const provider = process.env.EVAL_JUDGE_PROVIDER?.trim() || base.provider;
-  const model = process.env.EVAL_JUDGE_MODEL?.trim() || base.model;
+  const provider =
+    process.env.EVAL_JUDGE_PROVIDER?.trim() || DEFAULT_JUDGE_PROVIDER;
+  const model = process.env.EVAL_JUDGE_MODEL?.trim() || DEFAULT_JUDGE_MODEL;
   const keyVar =
     process.env.EVAL_JUDGE_API_KEY_VAR ??
     (provider === base.provider
