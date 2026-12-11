@@ -155,6 +155,10 @@ _Avoid_: built-in skill, default prompt
 A long-running shell command, such as a dev server or watcher, that the `process` **Tool** keeps running outside the turn until it is stopped or the session ends.
 _Avoid_: job, daemon
 
+**Terminal session**:
+An interactive program, such as a REPL, debugger or TUI, that the `terminal` **Tool** runs in a tmux session on the **Agent**'s private tmux server, so the model can type into it and read its screen; it ends when stopped or when the session ends.
+_Avoid_: tmux session (the user's own), **Background process**
+
 **User wait**:
 A point where the **Agent** cannot go on until the user answers, such as an `ask` **Action** or a question; it is announced so notifications can reach the user.
 _Avoid_: blocked (a `block` is an **Action**)

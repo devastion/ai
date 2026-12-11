@@ -271,6 +271,30 @@ describe('options', () => {
     expect(tool('process', { action: 'logs', id: '1' }, proc)).toBe('allow');
   });
 
+  it('checks what the terminal tool starts and types like bash', () => {
+    const term = options({ commandTools: { terminal: 'input' } });
+    expect(
+      tool('terminal', { action: 'start', slug: 'py', input: 'python3' }, term),
+    ).toBe('allow');
+    expect(
+      tool(
+        'terminal',
+        { action: 'send', id: 'sh-1', input: 'git push -f' },
+        term,
+      ),
+    ).toBe('ask');
+    expect(
+      tool(
+        'terminal',
+        { action: 'send', id: 'py-1', input: "print('hi')" },
+        term,
+      ),
+    ).toBe('allow');
+    expect(tool('terminal', { action: 'read', id: 'py-1' }, term)).toBe(
+      'allow',
+    );
+  });
+
   const ctxTools = options({
     commandTools: { ctx_batch: 'commands' },
     codeTools: {

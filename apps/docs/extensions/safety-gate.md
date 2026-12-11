@@ -12,7 +12,8 @@ blocks, and the block reason tells the model to continue without the call.
   waits, it emits `user:blocked` on `pi.events` with `{ source: "safety-gate", summary }`.
 - Other tools that run shell commands are checked like `bash` when `commandTools` names their command field (a command,
   or a list of commands each checked). The default covers the `tools` extension's `process` tool, so a background `start`
-  cannot bypass the rules, and context-mode's `ctx_batch` (`commands`).
+  cannot bypass the rules, the `tmux` extension's `terminal` tool (`input`: the program `start` runs and the text `send`
+  types, so typing into a shell session is checked too), and context-mode's `ctx_batch` (`commands`).
 - Tools that run code in a language their input names are listed in `codeTools`: shell code is checked like `bash`; any
   other language asks, since the gate cannot read it (Allow this exact call for the session then covers that tool and
   language). The default covers context-mode's `ctx_execute`.

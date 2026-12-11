@@ -207,6 +207,30 @@ so the source needs no comments for it. The user-facing behaviour is on each ext
 - **Awake is idle sleep only** (`hs.power.preventSleep("systemIdle")`). A long run survives, and the display still
   sleeps and locks; the 120-minute cap bounds a forgotten agent.
 
+## Terminal tool
+
+- **A tool, not a skill.** The skill it replaced had the model repeat a socket path in every `bash` call and clean up
+  by hand. The tool keeps the sessions, polls the screen in-process and kills its server on shutdown.
+- **`-L`, not `-S`** (`packages/tmux/src/terminal/args.ts`). A named socket lives in tmux's own directory, so no path
+  is built: the extension may not read `os`/`tmpdir` (`paths/no-home-dir`), and macOS caps socket paths at 104 bytes.
+  The name holds the pid, so a Subagent, a separate process, gets its own server.
+- **`-f /dev/null`.** The user's `tmux.conf` could change the shell, the base index or the key table; the private
+  server starts from tmux's defaults so captures and key names behave the same everywhere.
+- **`-u`.** Without a UTF-8 locale (a clean environment, or `LANG` unset) tmux replaces tabs in format output with `_`
+  and escapes non-ASCII screen text; `-u` keeps `list-sessions` fields and captured screens intact.
+- **`=<id>:` targets.** tmux falls back to a prefix match for an unknown name, so `py-1` could hit `py-10`; the `=`
+  prefix makes it exact, and the manager also refuses ids it did not start.
+- **`remain-on-exit` in the same command list as `new-session`.** tmux runs the list before it handles the child's
+  exit, so even a program that exits at once keeps its last screen for `read`.
+- **Registered only when `tmux -V` succeeds**, so a host without tmux never sees a tool that always fails.
+- **Shutdown is synchronous.** `kill-server` runs with `execFileSync` on `session_shutdown` and on process `exit`,
+  since Pi may exit before an asynchronous child starts. It runs whenever a session was started, not only when the
+  manager still knows one, so a session it lost track of cannot keep the server alive.
+- **The socket file is removed by path.** tmux leaves it behind after `kill-server`, one per agent process. Its
+  directory depends on `TMUX_TMPDIR`, `TMPDIR` and the tmux build, so `new-session -P -F '#{socket_path}'` asks tmux
+  for the path instead of building it.
+- **One `input` field for the program and the typed text**, so one `commandTools` entry gates both.
+
 ## Question
 
 - **Dialogs.** The question works through the dialogs that Pi's `ctx.ui` provides, which also work over RPC.

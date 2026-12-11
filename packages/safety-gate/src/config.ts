@@ -85,9 +85,9 @@ export const schema = Type.Object(
       },
     ),
     commandTools: Type.Record(Type.String(), Type.String(), {
-      default: { process: 'command', ctx_batch: 'commands' },
+      default: { process: 'command', terminal: 'input', ctx_batch: 'commands' },
       description:
-        'Other tools whose input holds shell commands, checked like bash: tool name -> the input field (a command, or a list of commands each checked). The default covers the process tool of the tools extension (its start action) and the ctx_batch tool of context-mode. A project file can add tools, not change or remove them.',
+        'Other tools whose input holds shell commands, checked like bash: tool name -> the input field (a command, or a list of commands each checked). The default covers the process tool of the tools extension (its start action), the terminal tool of the tmux extension (the program it starts and the text it types) and the ctx_batch tool of context-mode. A project file can add tools, not change or remove them.',
     }),
     codeTools: Type.Record(
       Type.String(),
