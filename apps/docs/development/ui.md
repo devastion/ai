@@ -126,4 +126,4 @@ Where `ctx.ui.custom()` is unavailable (RPC mode), each dialog uses Pi's built-i
 ## Theme
 
 The kit styles only with the active theme's tokens (`theme.fg('accent' | 'muted' | …)`), never fixed colours, so it
-follows the theme each agent ships.
+follows whichever theme is active.

@@ -54,6 +54,8 @@ Binaries land in `apps/agents/dist/<name>/<name>`. Repo rules: `AGENTS.md`.
   frontmatter Pi can load (Pi skips a malformed skill without a warning) and relative links that resolve. It runs the
   bundled write-skill skill's `scripts/validate.sh`. Collisions with extension commands need the binary, so
   `verify-bin.ts` checks those.
+- **Skill eval files** (`vp run check:evals`). Every `skills/<name>/evals/evals.json` and `triggers.json` has the shape
+  the evals read; errors name the file and field. See [Evals](./evals#skill-cases).
 - **CI** (`.github/workflows/check.yml`). `vp run check` and `vp test` on every push and pull request. The binary
   build, the harness suites and the evals stay local.
 - **Review.** `CODING_STANDARDS.md` holds the judgement calls no check can decide; the bundled reviewer subagent and
@@ -62,7 +64,8 @@ Binaries land in `apps/agents/dist/<name>/<name>`. Repo rules: `AGENTS.md`.
   their output instead of running them. Tasks without side effects are cached on the files they read.
 - **Test suites.** The harness's end-to-end suites run the built agents (`vp run build` first), so they are not part of
   `vp test`, and they run one file at a time to keep machines responsive. The evals are never part of `vp test`,
-  `vp run check` or `vp run verify`, and cases run one at a time.
+  `vp run check` or `vp run verify`; their files run one at a time, and the cases within a file up to
+  `EVAL_CONCURRENCY` at once.
 - **Interactive UI.** Print, JSON and RPC mode skip the theme, startup messages and extensions that need
   `ctx.mode === "tui"`. `sandbox.tui(args)` (`tools/harness/src/tui.ts`) runs the agent in a private tmux server and
   returns `send(keys)`, `screen()`, `option(name)` (a tmux window option, such as `@pi_state`), `waitFor` and `settle`;

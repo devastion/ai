@@ -39,10 +39,13 @@ Notes on the parts that are not obvious:
 
 ## What `verify-bin.ts` checks
 
-Per agent, it checks that the binary runs and that:
+Per agent, it checks that `--version` runs and that:
 
 - the branding in the output `package.json` and `--help` is the agent's;
-- the bundled settings layer and `extensions.schema.json` are present;
+- the bundled `settings.json` is a settings layer, and the user's `settings.json` overrides it;
+- the interactive UI reaches the editor with no `Error:` line (in a private tmux server; skipped without tmux);
+- the bundled settings enable `tool_search`;
+- `extensions.schema.json` lists exactly the shipped extensions;
 - with `resources`: every skill and prompt template beside the binary loads, and no prompt template shares a name with
   an extension command (the command would run instead).
 

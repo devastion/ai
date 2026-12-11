@@ -152,7 +152,7 @@ A user-invoked `/name` message that takes arguments.
 _Avoid_: prompt (alone), command (a **Command** comes from an **Extension**)
 
 **Bundled resource**:
-A **Skill**, **Prompt template** or theme shipped with an **Agent**; a user's or trusted project's file of the same name replaces it.
+A **Skill** or **Prompt template** shipped with an **Agent**; a user's or trusted project's file of the same name replaces it.
 _Avoid_: built-in skill, default prompt
 
 **Background process**:

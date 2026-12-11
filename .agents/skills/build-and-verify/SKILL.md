@@ -21,7 +21,8 @@ description: Build the agents and run the binary checks; use after any change to
 2. Read the output. Each step prints `==> <step>`; logs are in `.stage/logs/<step>.log`. `scripts/verify-bin.ts` prints
    `== <agent>` and one `PASS`/`FAIL`/`SKIP` line per check:
    - `--version` runs;
-   - branding (`--help`, the output `package.json`), the bundled settings layer, `extensions.schema.json`;
+   - branding (`--help`, the output `package.json`), the bundled settings layer under the user's, `tool_search`
+     enabled, `extensions.schema.json` listing exactly the shipped extensions;
    - the interactive UI starts, reaches the editor and shows no `Error:` line (in a private tmux server; `SKIP` without
      tmux);
    - with `resources` shipped: every bundled skill and prompt template loads, and no template shares a name with an

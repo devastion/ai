@@ -55,7 +55,7 @@ The prompt appended to the Subagent's system prompt.
 ```
 
 Lookup order, lowest first: the bundled `agents/*.md` (compiled into the binary as file imports), `subagents/` in the user's
-config directory, and `subagents/` in the project's config directory (`.agent/subagents/`), the last one only in a
+config directory, and `subagents/` in the project's config directory (`%configDir%/subagents/`), the last one only in a
 trusted project. A later file with the same `name` replaces an earlier one. They are read on every call; the tool's
 description (the list the model sees) is rebuilt on `session_start`, so `/reload` shows new ones.
 

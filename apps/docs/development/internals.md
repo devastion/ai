@@ -11,8 +11,8 @@ so the source needs no comments for it. The user-facing behaviour is on each ext
 - **Half-saved files.** The store keeps the last content of each file that parsed. A file caught mid-save keeps the
   previous options instead of resetting them.
 - **Project layer.** Read only in a trusted project. An extension can pass `mergeProject` to rewrite that layer before it
-  is merged (`defineExtensionConfig`). The safety gate, the tools and telemetry use it to make their options
-  tighten-only.
+  is merged (`defineExtensionConfig`). The safety gate, the tools, redact and telemetry use it to make their
+  options tighten-only.
 - **JSON errors.** Bun's `JSON.parse` message has no position (`JSON Parse error: Expected '}'`), so the warning would
   not say where to look. `packages/config/src/json-error.ts` scans the text itself to find the first error. Lines and
   columns are 1-based.
@@ -86,6 +86,8 @@ so the source needs no comments for it. The user-facing behaviour is on each ext
   own tools.
 - **Environment** (`src/spawn.ts`). The child gets the parent's environment without the `PI_*` variables, which change
   what a run loads and where it writes. The variable that `--agent-dir` sets stays, when the Agent is named `pi`.
+  Inherited `TRACEPARENT` and `TRACESTATE` are always dropped, so a child joins only the trace of its own `subagent`
+  call (see the tool span contract under Telemetry), never one the parent was started in.
 - **Definitions** (`src/definitions.ts`). Markdown files with frontmatter (`name`, `description`, `tools`, `model`), and
   the body is the system prompt. Lookup order, lowest first: bundled, the user's `subagents/` directory, then a trusted
   project's `subagents/` directory. A later definition with the same name replaces an earlier one.

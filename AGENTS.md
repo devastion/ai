@@ -22,6 +22,7 @@ apps/docs/           @devastion/docs: the VitePress docs site, home of all docs 
   development/       setup, packages, config library, fork patches (one entry per patch id), evals
 packages/config/     @devastion/config: defineConfig, resolveAgents, defineExtensionConfig (library, knows no agents)
 packages/plugins/    @devastion/plugins: every extension as a dependency; plugins.ts is generated (do not edit)
+packages/ui/         @devastion/ui: the UI kit extensions ask the user and show state through (library, not an extension)
 packages/<name>/     one extension per package, TypeScript source, options in src/config.ts
 integrations/        code that runs in another host program, never compiled into an agent
   hammerspoon/       @devastion/hammerspoon-spoon: the Pi Spoon (Pi.spoon2/init.ts; init.js is generated and committed)
@@ -55,7 +56,7 @@ Use `vp` (Vite+) for every workspace operation; never call `pnpm`, `npm` or `npx
 | Add or remove a dependency                                    | `vp add [-D] <pkg> --filter <workspace>`, `vp remove ...`          |
 | Run a script or task                                          | `vp run <script>`, `vp run <pkg>#<script>`, `vp run -r <script>`   |
 | Run a local binary / a one-off binary                         | `vp exec <bin>` / `vp dlx <pkg>`                                   |
-| Full check (format, lint, types, generated, spoon, resources) | `vp run check` (plain `vp check` skips the last three)             |
+| Full check (format, lint, types, then every repository check) | `vp run check` (plain `vp check` runs only the first three)        |
 | Format and fix only your files                                | `vp check --fix <paths>` (bare `--fix` rewrites every file)        |
 | Unit tests (`packages/*/tests/`, not part of `check`)         | `vp test`                                                          |
 | Binary end-to-end suites (after `vp run build`)               | `vp run @devastion/harness#test:e2e [<file filter>]` (no `--`)     |

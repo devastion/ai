@@ -20,7 +20,8 @@ says otherwise.
 
 A project's files are read only after you trust the project. Some safety-related options are **tighten-only**: a project
 file can make them stricter but never loosen or replace them. The [safety gate](../extensions/safety-gate),
-[tools](../extensions/tools) and [telemetry](../extensions/telemetry) pages say which.
+[tools](../extensions/tools), [redact](../extensions/redact) and [telemetry](../extensions/telemetry) pages say
+which.
 
 ## Skills and prompt templates
 
