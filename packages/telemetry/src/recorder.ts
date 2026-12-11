@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import type { TraceContext } from './traceparent.ts';
 
 export type AttributeValue = string | number | boolean | Array<string>;
 
@@ -43,7 +44,8 @@ export interface ModelResponse {
 export type SpanSink = (span: Span) => void;
 
 export class Recorder {
-  private readonly traceId = randomBytes(16).toString('hex');
+  private readonly traceId: string;
+  private readonly parentSpanId: string | undefined;
   private session: OpenSpan | undefined;
   private run: OpenSpan | undefined;
   private turn: OpenSpan | undefined;
@@ -53,18 +55,30 @@ export class Recorder {
   private readonly sink: SpanSink;
   private readonly now: () => number;
 
-  constructor(sessionId: string, sink: SpanSink, now = Date.now) {
+  constructor(
+    sessionId: string,
+    sink: SpanSink,
+    parent?: TraceContext,
+    now = Date.now,
+  ) {
     this.sessionId = sessionId;
     this.sink = sink;
+    this.traceId = parent?.traceId ?? randomBytes(16).toString('hex');
+    this.parentSpanId = parent?.parentSpanId;
     this.now = now;
   }
 
   sessionStart(reason: string): void {
-    this.session = this.open('session', 'internal', undefined, {
-      'gen_ai.conversation.id': this.sessionId,
-      'pi.session.id': this.sessionId,
-      'pi.session.start_reason': reason,
-    });
+    this.session = {
+      ...this.open('session', 'internal', undefined, {
+        'gen_ai.conversation.id': this.sessionId,
+        'pi.session.id': this.sessionId,
+        'pi.session.start_reason': reason,
+      }),
+      ...(this.parentSpanId !== undefined && {
+        parentSpanId: this.parentSpanId,
+      }),
+    };
   }
 
   agentStart(agentName: string): void {

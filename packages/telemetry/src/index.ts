@@ -15,6 +15,7 @@ import { tightenProject } from './merge.ts';
 import { OtlpExporter, parseHeaders, tracesUrl } from './otlp.ts';
 import type { Resource } from './otlp.ts';
 import { Recorder } from './recorder.ts';
+import { parseTraceparent } from './traceparent.ts';
 
 function report(ctx: ExtensionContext, message: string): void {
   if (ctx.hasUI) {
@@ -79,14 +80,18 @@ export default function telemetry(pi: ExtensionAPI): void {
           })
         : undefined;
     const sink = exporter;
-    recorder = new Recorder(sessionId, (span) => {
-      try {
-        appendSpan(file, span, resource);
-      } catch (error) {
-        fileError(error instanceof Error ? error.message : String(error));
-      }
-      sink?.add(span);
-    });
+    recorder = new Recorder(
+      sessionId,
+      (span) => {
+        try {
+          appendSpan(file, span, resource);
+        } catch (error) {
+          fileError(error instanceof Error ? error.message : String(error));
+        }
+        sink?.add(span);
+      },
+      parseTraceparent(process.env.TRACEPARENT),
+    );
     recorder.sessionStart(event.reason);
   });
 
