@@ -12,7 +12,6 @@
     "@devastion/btw": "workspace:*",
     "@devastion/checkpoint": "workspace:*",
     "@devastion/goal": "workspace:*",
-    "@devastion/hammerspoon": "workspace:*",
     "@devastion/notify": "workspace:*",
     "@devastion/plan-mode": "workspace:*",
     "@devastion/question": "workspace:*",

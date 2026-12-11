@@ -21,7 +21,6 @@ apps/agents/         @devastion/agents: the agents and their build
 apps/docs/           @devastion/docs: the VitePress docs site, home of all docs (no READMEs in packages/, patches/, tools/)
   guide/             getting started and configuration, for users
   extensions/        one page per extension; scripts/gen-pages.ts writes the options table each page includes
-  integrations/      host programs (PiPilot)
   development/       setup (index), build, packages, config library, UI kit, internals,
                      fork patches (one entry per patch id), evals, skill evals
   glossary.md        includes GLOSSARY.md
@@ -29,9 +28,6 @@ packages/config/     @devastion/config: defineConfig, resolveAgents, defineExten
 packages/plugins/    @devastion/plugins: every extension as a dependency; plugins.ts is generated (do not edit)
 packages/ui/         @devastion/ui: the UI kit extensions ask the user and show state through (library, not an extension)
 packages/<name>/     one extension per package, TypeScript source, options in src/config.ts
-integrations/        code that runs in another host program, never compiled into an agent
-  hammerspoon/       @devastion/hammerspoon-spoon: the Pi Spoon (Pi.spoon2/) and PiPilot (PiPilot.spoon2/); each module's
-                     .ts compiles to a .js and .d.ts that are generated and committed (scripts/build.ts)
 tools/harness/       @devastion/harness: mock model and clean-env sandbox; binary end-to-end suites (test/*.e2e.ts);
                      scripts/mock.ts: run a built agent by hand against the mock model
 tools/git/           @devastion/git: git library (no Pi imports): runner, parsers, cache, Task worktrees, merge, rebase, landing
@@ -124,9 +120,7 @@ Extension options: `.agents/skills/add-extension/references/extension-config.md`
 - Extensions keep the package shape `add.ts` scaffolds (add-extension skill). Pi and `typebox` are exact peer
   dependencies: never list `@earendil-works/pi-*` or `typebox` in `dependencies`.
 - Generated files are never edited: `packages/plugins/plugins.ts` (`vp run check` fails when it is stale) and everything
-  under `apps/agents/dist/` and `.stage/`. Each Spoon module's `.js` and `.d.ts` come from its `.ts`
-  (`node integrations/hammerspoon/scripts/build.ts`; `vp run check` fails when they are stale), and
-  `integrations/hammerspoon/types/hammerspoon.d.ts` is copied from the installed app (`node integrations/hammerspoon/scripts/update-types.ts`).
+  under `apps/agents/dist/` and `.stage/`.
 - Import Pi only by its original package names (`@earendil-works/pi-*`). Never rename the fork's packages or alias
   them to the extension scope.
 - Type checks read the patched `.d.ts` of the installed Pi: run `scripts/setup.sh` before `vp run check` in a fresh clone.
@@ -167,8 +161,6 @@ A change is done when:
 - Finish a worktree only when the user asks (that request is the approval for these steps): rebase its branch onto the
   default branch, fast-forward the main checkout's default branch to it (`git merge --ff-only <feature>` there, never a
   merge commit), then `git worktree remove .worktrees/<feature>` and `git branch -d <feature>`.
-- Paths outside the repo that load from the main checkout (the Hammerspoon `init.js` loads `Pi.spoon2` from it) see a
-  worktree's changes only after its branch is merged.
 
 ## Commits
 
@@ -186,7 +178,6 @@ A change is done when:
 - `build-and-verify`: after changes to the build inputs listed in its description.
 - `sync-upstream`: moving to a newer Pi release (any `@earendil-works/pi-*` upgrade; not the generic bundled `upgrade` skill).
 - `fork-patch`: changing the installed Pi for what an extension cannot do.
-- `hammerspoon2-spoons`: changing or reviewing the Pi Spoon and PiPilot (`integrations/hammerspoon/`).
 
 ## Workflow skills
 

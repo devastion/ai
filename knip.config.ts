@@ -27,10 +27,6 @@ const config: KnipConfig = {
       entry: ['tests/**/*.test.ts'],
       ignore: ['tests/fixtures/**'],
     },
-    'integrations/hammerspoon': {
-      entry: ['Pi.spoon2/*.ts', 'PiPilot.spoon2/*.ts', 'scripts/*.ts'],
-      ignore: ['Pi.spoon2/*.js', 'PiPilot.spoon2/*.js'],
-    },
     'tools/harness': {
       entry: ['test/**/*.e2e.ts', 'scripts/*.ts'],
     },

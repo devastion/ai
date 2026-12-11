@@ -17,7 +17,6 @@ export default defineConfig({
       'redact',
       'npm:context-mode',
       'tmux',
-      'hammerspoon',
       'telemetry',
       'vim',
       'statusline',
@@ -53,6 +52,10 @@ export default defineConfig({
       websocketConnectTimeoutMs: 15_000,
       retry: { provider: { maxRetries: 0 } },
       contextMode: { excludeTools: ['subagent'] },
+    },
+    keybindings: {
+      'tui.select.up': ['up', 'ctrl+k'],
+      'tui.select.down': ['down', 'ctrl+j'],
     },
     extensionSettings: {
       subagents: {

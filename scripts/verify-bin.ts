@@ -33,6 +33,7 @@ import {
   startTui,
   TUI_SETTINGS,
 } from '../tools/harness/src/index.ts';
+import type { Tui } from '../tools/harness/src/index.ts';
 
 const USAGE = 'usage: scripts/verify-bin.ts [--agent <name>]... [--all]';
 const DIST = join(ROOT, 'apps/agents/dist');
@@ -308,30 +309,88 @@ function showsFooter(screen: string): boolean {
   return STOCK_FOOTER_CONTEXT.test(screen) || STATUSLINE_CONTEXT.test(screen);
 }
 
-async function verifyInteractiveStartup(agent: Agent): Promise<void> {
-  if (findTmux() === undefined) {
-    skip('interactive startup needs tmux, which is not on PATH');
-    return;
-  }
-  const h = newHome();
-  mkdirSync(join(h, agent.configDir), { recursive: true });
+function startAgentTui(bin: string, home: string, configDir: string): Tui {
+  mkdirSync(join(home, configDir), { recursive: true });
   writeFileSync(
-    join(h, agent.configDir, 'settings.json'),
+    join(home, configDir, 'settings.json'),
     `${JSON.stringify(TUI_SETTINGS)}\n`,
   );
-  const project = join(h, 'project');
-  mkdirSync(project);
-  const tui = startTui({
-    bin: agent.bin,
+  const project = join(home, 'project');
+  mkdirSync(project, { recursive: true });
+  return startTui({
+    bin,
     cwd: project,
     env: {
-      HOME: h,
+      HOME: home,
       PATH,
       TERM: 'xterm-256color',
       ANTHROPIC_API_KEY: 'dummy-not-a-credential',
       PI_OFFLINE: '1',
     },
   });
+}
+
+const HOTKEY_LABEL = 'Copy selection or last assistant message';
+
+async function hotkeyLine(
+  bin: string,
+  home: string,
+  configDir: string,
+): Promise<string> {
+  const tui = startAgentTui(bin, home, configDir);
+  try {
+    await tui.waitFor(showsFooter);
+    tui.send('/hotkeys', 'Enter');
+    await tui.waitFor((screen) => screen.includes(HOTKEY_LABEL));
+    const line = tui
+      .screen()
+      .split('\n')
+      .find((text) => text.includes(HOTKEY_LABEL));
+    return line?.trim() ?? '';
+  } finally {
+    tui.close();
+  }
+}
+
+async function verifyBundledKeybindings(agent: Agent): Promise<void> {
+  if (findTmux() === undefined) {
+    skip('bundled keybindings need tmux, which is not on PATH');
+    return;
+  }
+  const copy = join(tmp, `keybindings-${agent.name}`);
+  run('cp', ['-al', join(DIST, agent.name), copy]);
+  rmSync(join(copy, 'defaults/keybindings.json'));
+  writeFileSync(
+    join(copy, 'defaults/keybindings.json'),
+    '{"app.message.copy": "ctrl+shift+q"}\n',
+  );
+  const bin = join(copy, agent.name);
+  const h = newHome();
+  let line = await hotkeyLine(bin, h, agent.configDir);
+  check(
+    /ctrl\+shift\+q/i.test(line),
+    'bundled keybindings.json is a keybindings layer',
+    line,
+  );
+  writeFileSync(
+    join(h, agent.configDir, 'keybindings.json'),
+    '{"app.message.copy": "ctrl+shift+y"}\n',
+  );
+  line = await hotkeyLine(bin, h, agent.configDir);
+  check(
+    /ctrl\+shift\+y/i.test(line) && !/ctrl\+shift\+q/i.test(line),
+    'user keybindings.json overrides the bundled one',
+    line,
+  );
+  rmSync(copy, { recursive: true, force: true });
+}
+
+async function verifyInteractiveStartup(agent: Agent): Promise<void> {
+  if (findTmux() === undefined) {
+    skip('interactive startup needs tmux, which is not on PATH');
+    return;
+  }
+  const tui = startAgentTui(agent.bin, newHome(), agent.configDir);
   try {
     const ready = await tui.waitFor(showsFooter);
     const screen = await tui.settle();
@@ -423,6 +482,7 @@ async function verifyAgent(resolved: ResolvedAgent): Promise<void> {
 
   await verifyBundledSettings(agent);
   await verifyInteractiveStartup(agent);
+  await verifyBundledKeybindings(agent);
   verifyToolSearchEnabled(agent);
   verifySchema(agent);
   await verifyBundledResources(agent);

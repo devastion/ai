@@ -158,7 +158,6 @@ export default withMermaid(
             link: `/extensions/${name}`,
           })),
         },
-        sidebarSection('Integrations', 'integrations', ['pipilot']),
         sidebarSection('Development', 'development', [
           'index',
           'build',

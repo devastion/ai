@@ -294,6 +294,10 @@ async function main(): Promise<void> {
       jsonText(agent.settings),
     );
     writeFileSync(
+      join(out, 'defaults/keybindings.json'),
+      jsonText(agent.keybindings),
+    );
+    writeFileSync(
       join(out, 'defaults/extensions.json'),
       jsonText(agent.extensionOverrides),
     );

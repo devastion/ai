@@ -81,7 +81,7 @@ show the same lines elsewhere. Open it only in the terminal UI (`ctx.mode === "t
 ## Agent state
 
 `watchAgentState(pi, { start, change, stop })` derives the session's Agent state from Pi's events, for extensions
-that show it outside the terminal (`tmux`, `hammerspoon`), so every host shows the same state:
+that show it outside the terminal (`tmux`):
 
 | Event                                 | State                                                    |
 | ------------------------------------- | -------------------------------------------------------- |

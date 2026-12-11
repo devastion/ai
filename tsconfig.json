@@ -13,13 +13,5 @@
   },
   // The default include skips dot-directories; the skills' scripts live in .agents/.
   "include": ["**/*", ".agents/**/*"],
-  // The Spoon runs in Hammerspoon 2, not Node: its own tsconfig checks it (integrations/hammerspoon/scripts/build.ts).
-  "exclude": [
-    "node_modules",
-    ".stage",
-    "**/dist",
-    "integrations/hammerspoon/Pi.spoon2",
-    "integrations/hammerspoon/PiPilot.spoon2",
-    "integrations/hammerspoon/types"
-  ]
+  "exclude": ["node_modules", ".stage", "**/dist"]
 }

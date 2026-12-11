@@ -9,6 +9,7 @@ export type {
   ExtensionRef,
   ExtensionSettings,
   FirstPartyExtension,
+  PiKeybindings,
   PiSettings,
   ResolvedAgent,
   ResolvedExtension,

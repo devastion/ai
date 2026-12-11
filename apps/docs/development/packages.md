@@ -30,11 +30,6 @@ as they were. It runs the probe itself at each step (exit 0 good, 125 skip, 1–
 as `git bisect run` does) and returns the first bad commit, or `remaining` when only skipped commits are left, with
 each step's verdict.
 
-**Integrations** (`integrations/<host>/`) are workspace packages that run in another program, never in an agent. Each
-has its own `tsconfig.json` for its host's runtime and is left out of the root one. An extension that talks to one
-imports only its type entry points, which compile away: `@devastion/hammerspoon` imports `AgentPayload` from
-`@devastion/hammerspoon-spoon/payload` as a dev dependency, so the message has one definition.
-
 **Import a package only through its entry points.** Use its package name (`@devastion/config/extension`), never a
 relative path into another package (`../../config/src/merge.ts`). Code in `apps/` and `tools/` follows the same rule.
 

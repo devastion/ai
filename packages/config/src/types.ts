@@ -22,9 +22,12 @@ export type ExtensionSettings = {
 
 export type PiSettings = JsonObject;
 
+export type PiKeybindings = { [action: string]: string | Array<string> };
+
 export interface AgentOptions {
   extensions?: Array<ExtensionRef>;
   settings?: PiSettings;
+  keybindings?: PiKeybindings;
   extensionSettings?: ExtensionSettings;
 }
 
@@ -55,6 +58,7 @@ export interface ResolvedAgent {
   envAgentDir: string;
   extensions: Array<ResolvedExtension>;
   settings: PiSettings;
+  keybindings: PiKeybindings;
   extensionSettings: { [configName: string]: JsonObject };
   extensionOverrides: { [configName: string]: JsonObject };
 }

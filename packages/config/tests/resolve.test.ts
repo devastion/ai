@@ -101,6 +101,37 @@ describe('merging agents over the defaults', () => {
     });
   });
 
+  it('merges keybindings by action, an agent’s keys replacing the default’s', () => {
+    const [agent] = resolveAgents(
+      config({
+        defaults: {
+          extensions: [],
+          keybindings: {
+            'tui.select.up': ['up', 'ctrl+k'],
+            'app.exit': 'ctrl+d',
+          },
+        },
+        agents: [
+          {
+            name: 'alpha',
+            configDir: '.alpha',
+            keybindings: { 'tui.select.up': 'ctrl+p' },
+          },
+        ],
+      }),
+      context,
+    );
+    expect(agent.keybindings).toEqual({
+      'tui.select.up': 'ctrl+p',
+      'app.exit': 'ctrl+d',
+    });
+  });
+
+  it('ships no keybindings when the config sets none', () => {
+    const [agent] = resolveAgents(config(), context);
+    expect(agent.keybindings).toEqual({});
+  });
+
   it('layers extension settings over schema defaults and records only what the config sets', () => {
     const [agent] = resolveAgents(
       config({
@@ -313,6 +344,24 @@ describe('errors name the field', () => {
         }),
       ),
     ).toBe('agents[0].extensionSettings.greeter.greeting');
+  });
+
+  it.each<[string, JsonValue]>([
+    ['a number', 1],
+    ['an array holding a number', ['up', 1]],
+    ['an object', { key: 'up' }],
+  ])('rejects keys given as %s', (_label, keys) => {
+    expect(
+      errorField(withDefaults({ keybindings: { 'tui.select.up': keys } })),
+    ).toBe('defaults.keybindings.tui.select.up');
+  });
+
+  it('rejects keybindings that are not an object', () => {
+    expect(
+      errorField(
+        withAgents({ name: 'alpha', configDir: '.alpha', keybindings: [] }),
+      ),
+    ).toBe('agents[0].keybindings');
   });
 
   it('rejects an empty agents list', () => {

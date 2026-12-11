@@ -2,7 +2,11 @@ import { Value } from 'typebox/value';
 import type { TSchema } from 'typebox';
 import { deepMerge, isJsonObject, toJson } from './merge.ts';
 import type { JsonObject, JsonValue } from './merge.ts';
-import type { ResolvedAgent, ResolvedExtension } from './types.ts';
+import type {
+  PiKeybindings,
+  ResolvedAgent,
+  ResolvedExtension,
+} from './types.ts';
 
 export class ConfigError extends Error {
   readonly field: string;
@@ -24,7 +28,12 @@ const SCOPE = /^@[a-z0-9][a-z0-9._-]*$/;
 const SCOPED = /^@[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._-]*$/;
 const UNSCOPED = /^[a-z0-9][a-z0-9._-]*$/;
 const ROOT_KEYS = ['scope', 'defaults', 'agents'];
-const OPTION_KEYS = ['extensions', 'settings', 'extensionSettings'];
+const OPTION_KEYS = [
+  'extensions',
+  'settings',
+  'keybindings',
+  'extensionSettings',
+];
 const AGENT_KEYS = ['name', 'configDir', ...OPTION_KEYS];
 
 function show(value: JsonValue | undefined): string {
@@ -46,6 +55,26 @@ function array(value: JsonValue | undefined, field: string): Array<JsonValue> {
     throw new ConfigError(field, `must be an array, got ${show(value)}`);
   }
   return value;
+}
+
+function keybindings(
+  value: JsonValue | undefined,
+  field: string,
+): PiKeybindings {
+  const bindings: PiKeybindings = {};
+  for (const [action, keys] of Object.entries(object(value, field))) {
+    if (
+      typeof keys !== 'string' &&
+      !(Array.isArray(keys) && keys.every((key) => typeof key === 'string'))
+    ) {
+      throw new ConfigError(
+        `${field}.${action}`,
+        `must be a key or an array of keys, got ${show(keys)}`,
+      );
+    }
+    bindings[action] = keys;
+  }
+  return bindings;
 }
 
 function checkKeys(
@@ -209,6 +238,10 @@ export function resolveAgents(
     resolveExtension(ref, scope, context, `defaults.extensions[${i}]`),
   );
   const defaultSettings = object(defaults.settings, 'defaults.settings');
+  const defaultKeybindings = keybindings(
+    defaults.keybindings,
+    'defaults.keybindings',
+  );
   const defaultExtensionSettings = object(
     defaults.extensionSettings,
     'defaults.extensionSettings',
@@ -304,6 +337,10 @@ export function resolveAgents(
       envAgentDir: `${name.toUpperCase()}_CODING_AGENT_DIR`,
       extensions,
       settings: isJsonObject(settings) ? settings : {},
+      keybindings: {
+        ...defaultKeybindings,
+        ...keybindings(agent.keybindings, `${at}.keybindings`),
+      },
       extensionSettings,
       extensionOverrides,
     };

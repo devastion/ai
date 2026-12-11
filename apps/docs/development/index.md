@@ -36,7 +36,7 @@ than the one on `PATH`. Binaries land in `apps/agents/dist/<name>/<name>`. Repo 
 `apps/agents/agent.config.ts` is the only place the agents are defined. Its fields are declared in
 `packages/config/src/types.ts` (`Config`, `AgentOptions`, `AgentDefinition`) and validated by `resolveAgents`
 (`packages/config/src/resolve.ts`). `defaults` holds the **Shared defaults** (extensions, Pi settings in `settings`,
-extension options in `extensionSettings`) that every agent inherits unless it overrides them.
+Pi keybindings in `keybindings`, extension options in `extensionSettings`) that every agent inherits unless it overrides them.
 
 - **Extension names.** A bare name is a first-party package `<scope>/<name>`, where `scope` is set in the config;
   `<scope>/<name>` written out is the same package. A scoped name in another scope (`@other/name`) or `npm:<name>` is a
@@ -44,6 +44,9 @@ extension options in `extensionSettings`) that every agent inherits unless it ov
 - **Plugins.** Every extension must be a dependency of `@devastion/plugins`.
 - **Pi settings** shipped with the binary sit below the user's and the project's `settings.json`. `tool_search` loads the
   tools of MCP servers with `"exposure": "deferred"`.
+- **Keybindings** map a Pi action id (`tui.select.up`) to a key or a list of keys. An agent's entry replaces the
+  default's for that action. They ship as `defaults/keybindings.json`, below the user's `keybindings.json`
+  ([bundled-keybindings](./fork-patches#bundled-keybindings)).
 - **Extension options** shipped with the agent become the binary's `extensions.json` defaults.
 
 ## Checks and lint
@@ -62,12 +65,9 @@ extension options in `extensionSettings`) that every agent inherits unless it ov
   - `@devastion/plugins`, which `scripts/build-bin.ts` deploys and nothing imports;
   - test input files, which tests read as data rather than modules;
   - the task projects the evals copy for the model to work on, and the skills' eval fixtures (`skills/*/evals/files/`);
-  - the bundled skills' scripts, which agents run by path (`skills/*/scripts/*.js`);
-  - every Spoon module's `.ts` (Hammerspoon loads the compiled `.js`, which knip would otherwise resolve instead).
-- **Generated files** (`vp run check:generated`). `packages/plugins/plugins.ts` and each Spoon module's compiled `.js` and
-  `.d.ts` must match a fresh generation; the check names the command that regenerates a stale file.
-- **Spoon metadata** (`vp run check:spoon`, `integrations/hammerspoon/scripts/check-spoon.ts`). Each `spoon.json`
-  matches `integrations/hammerspoon/schema/spoon.schema.json`.
+  - the bundled skills' scripts, which agents run by path (`skills/*/scripts/*.js`).
+- **Generated files** (`vp run check:generated`). `packages/plugins/plugins.ts` must match a fresh generation; the check
+  names the command that regenerates a stale file.
 - **Bundled resources** (`vp run check:resources`). Every skill in `skills/` and prompt template in `prompts/` has
   frontmatter Pi can load (Pi skips a malformed skill without a warning) and relative links that resolve. It runs the
   bundled write-skill skill's `scripts/validate.sh`. Collisions with extension commands need the binary, so

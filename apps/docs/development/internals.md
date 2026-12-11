@@ -199,11 +199,10 @@ block wins; for `tool_result` each handler sees the previous one's changes. The 
 - **Extension statuses keep their colours.** Only line breaks, tabs and repeated spaces are collapsed, as in Pi's
   footer; the text an extension styled with `statusText` shows as it set it.
 
-## Agent state, tmux and Hammerspoon
+## Agent state and tmux
 
-- **One rule set** (`packages/ui/src/agent-state.ts`). Both extensions derive the Agent state through
-  `watchAgentState`, so the tmux status line and the menu bar never disagree. `nextAgentState` is a pure step, tested
-  apart from Pi.
+- **One rule set** (`packages/ui/src/agent-state.ts`). The tmux extension derives the Agent state through
+  `watchAgentState`, the UI kit's one rule set for it. `nextAgentState` is a pure step, tested apart from Pi.
 - **An interrupted run is idle.** Only a completed run shows _done_, so a checkmark always means finished work.
 - **Interactive only.** A Subagent inherits `$TMUX_PANE` and would overwrite its parent's state; print, JSON and RPC
   runs report nothing.
@@ -211,26 +210,6 @@ block wins; for `tool_result` each handler sees the previous one's changes. The 
   glossary calls the state _waiting_, so the mapping lives in one table.
 - **Synchronous tmux.** Each change runs `tmux` with `execFileSync` (a few milliseconds), so writes land in order and
   the final unset finishes before Pi exits.
-- **One `hs2` at a time** (`packages/hammerspoon/src/index.ts`). A promise queue keeps the Spoon's view in order; the
-  final `ended` is synchronous, since Pi may exit before an asynchronous child starts.
-- **The payload is JSON in a script.** `hs2` runs JavaScript, and JSON is a valid JavaScript literal, so no path
-  (quotes, backslashes, line breaks) can break out of it; the unit test runs the script in `node:vm` to prove it.
-- **Heartbeat.** The Spoon keeps agents only in memory and drops one unheard for 30 minutes (a crashed Pi). A working or
-  waiting agent re-sends every 5 minutes, which also rebuilds the list after a Hammerspoon reload; _done_ and _idle_
-  agents age out.
-- **Absolute paths for the Spoon.** `hs.task` needs a full executable path and does not see the shell's `PATH`, so the
-  payload carries tmux's path and the socket from `$TMUX`.
-- **The Spoon is TypeScript, its output committed.** Hammerspoon loads only `init.js`, and `init.js` loads from the
-  working tree, so it must exist straight after a clone. The beta.8 `hammerspoon.d.ts` is vendored, so type checks pass
-  without the app; it has no `HSSpoons`, so `init.d.ts` has no `declare global` block yet.
-- **Paste, not an inbox.** Text sent from the Spoon (selection, clipboard, screen text) is pasted into the agent's input
-  (tmux `paste-buffer -p`, else ⌘V with the clipboard restored), so it needs no reader in the extension and the user sees
-  it before sending. It is refused while the agent works or waits, since a paste then lands in a dialog or a running turn.
-- **Windows are found by title.** Pi titles its terminal `<APP_TITLE> - [<session name> - ]<folder>`, so the Spoon
-  matches the folder at the end of the title; no tag has to be injected into the title. `APP_TITLE` is not exported by
-  Pi, so the payload cannot carry it, and two apps in one folder in one terminal are not told apart.
-- **Awake is idle sleep only** (`hs.power.preventSleep("systemIdle")`). A long run survives, and the display still
-  sleeps and locks; the 120-minute cap bounds a forgotten agent.
 
 ## Terminal tool
 
@@ -361,7 +340,7 @@ block wins; for `tool_result` each handler sees the previous one's changes. The 
 ## Goal
 
 A goal continues at `agent_before_settle`, not at `agent_settled`. The boundary runs before Pi settles the run, so the
-continuation is one more request in the same run: notifications, tmux and Hammerspoon see one finished run, and the
+continuation is one more request in the same run: notifications and tmux see one finished run, and the
 Agent state is right throughout. Returning `continue: true` from `agent_settled` would re-prompt after the run has
 already reported itself idle, and `agent_settled` is notification-only. The boundary also sees `pendingMessages`, so a
 message the user typed during the run is not stacked under a continuation.

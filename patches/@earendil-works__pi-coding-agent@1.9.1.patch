@@ -256,6 +256,73 @@ index 98f9bc089231aff159998988faa7dd51acde5f75..dcd32be7e4a5bffb42931fb51296a9f8
      writeFileSync(path, `${JSON.stringify(records, null, 2)}\n`);
  }
  function normalizeStackPath(value) {
+diff --git a/dist/core/keybindings.d.ts b/dist/core/keybindings.d.ts
+index 1151ed784f7459f8307fe4757150a49754d393dd..7c96e9d44eb7cc892a213b04e55c0341bd78f65e 100644
+--- a/dist/core/keybindings.d.ts
++++ b/dist/core/keybindings.d.ts
+@@ -551,7 +551,13 @@ export declare function migrateKeybindingsConfig(rawConfig: Record<string, unkno
+ export declare class KeybindingsManager extends TuiKeybindingsManager {
+     private configPath;
+     private loadError;
+-    constructor(userBindings?: KeybindingsConfig, configPath?: string, loadError?: string);
++    private bundledBindings;
++    private bundledError;
++    /** bundled: a distribution's defaults (bindings and load error), below userBindings. */
++    constructor(userBindings?: KeybindingsConfig, configPath?: string, loadError?: string, bundled?: {
++        bindings: KeybindingsConfig;
++        error?: string;
++    });
+     static create(agentDir?: string): KeybindingsManager;
+     reload(): void;
+     /** Warning for a keybindings file that could not be used, or undefined when it loaded or does not exist. */
+diff --git a/dist/core/keybindings.js b/dist/core/keybindings.js
+index 1ecf01dd8c11c189d9ce9eefc9bb4d62f228868a..935279f8a4dcf26aa55e02f8d567e153c5463c6b 100644
+--- a/dist/core/keybindings.js
++++ b/dist/core/keybindings.js
+@@ -2,7 +2,7 @@ import { TUI_KEYBINDINGS, KeybindingsManager as TuiKeybindingsManager, } from "@
+ import { existsSync, readFileSync } from "fs";
+ import { join } from "path";
+ import { Compile } from "typebox/compile";
+-import { getAgentDir } from "../config.js";
++import { getAgentDir, getPackageDir } from "../config.js";
+ import { stripBom } from "../utils/text.js";
+ import { isWSL } from "../utils/wsl.js";
+ import { KeybindingValueSchema } from "./key-id-schema.js";
+@@ -300,22 +300,28 @@ function loadRawConfig(path) {
+ export class KeybindingsManager extends TuiKeybindingsManager {
+     configPath;
+     loadError;
+-    constructor(userBindings = {}, configPath, loadError) {
+-        super(KEYBINDINGS, userBindings);
++    bundledBindings;
++    bundledError;
++    /** bundled: a distribution's defaults (bindings and load error), below userBindings. */
++    constructor(userBindings = {}, configPath, loadError, bundled = { bindings: {} }) {
++        super(KEYBINDINGS, { ...bundled.bindings, ...userBindings });
+         this.configPath = configPath;
+-        this.loadError = loadError;
++        this.bundledBindings = bundled.bindings;
++        this.bundledError = bundled.error;
++        this.loadError = loadError ?? bundled.error;
+     }
+     static create(agentDir = getAgentDir()) {
+         const configPath = join(agentDir, "keybindings.json");
++        const bundled = KeybindingsManager.loadFromFile(join(getPackageDir(), "defaults", "keybindings.json"));
+         const { bindings, error } = KeybindingsManager.loadFromFile(configPath);
+-        return new KeybindingsManager(bindings, configPath, error);
++        return new KeybindingsManager(bindings, configPath, error, bundled);
+     }
+     reload() {
+         if (!this.configPath)
+             return;
+         const { bindings, error } = KeybindingsManager.loadFromFile(this.configPath);
+-        this.loadError = error;
+-        this.setUserBindings(bindings);
++        this.loadError = error ?? this.bundledError;
++        this.setUserBindings({ ...this.bundledBindings, ...bindings });
+     }
+     /** Warning for a keybindings file that could not be used, or undefined when it loaded or does not exist. */
+     getLoadError() {
 diff --git a/dist/core/models-store.js b/dist/core/models-store.js
 index 9cc01b8fd5e95a94e0ff025d92f8ab622fbe6d8d..13d458d90fb34a90195ac4bc585eb66a85396b27 100644
 --- a/dist/core/models-store.js

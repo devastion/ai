@@ -28,7 +28,7 @@ Two uses of tmux, compiled into the agents that list `tmux` in `apps/agents/agen
 | idle        | `idle`      |
 
 - Two agents in split panes of one window share the option; the last write wins. A failing tmux is ignored.
-- Why it works this way: [Extension internals](../development/internals#agent-state-tmux-and-hammerspoon).
+- Why it works this way: [Extension internals](../development/internals#agent-state-and-tmux).
 
 ## Using it in a status line
 

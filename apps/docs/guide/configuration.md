@@ -23,6 +23,14 @@ file can make them stricter but never loosen or replace them. The [safety gate](
 [tools](../extensions/tools), [redact](../extensions/redact) and [telemetry](../extensions/telemetry) pages say
 which.
 
+## Keybindings
+
+`%agent%` ships Pi keybindings that suit Vim users: `Ctrl+K` and `Ctrl+J` move up and down in lists, pickers and
+autocomplete, besides the arrow keys. While autocomplete shows, they move the selection instead of inserting a newline
+(`Ctrl+J`) or deleting to the end of the line (`Ctrl+K`); in the prompt otherwise they keep those jobs.
+`keybindings.json` in your config dir overrides them action by action, as it does Pi's defaults; `/hotkeys` lists
+the keys in use.
+
 ## Skills and prompt templates
 
 `%agent%` ships skills (listed as `/skill:<name>` in command completion) and prompt templates (`/<name>`). A skill or

@@ -59,6 +59,23 @@ parse error is reported like a global settings error, with the file's path.
 **Verify:** `scripts/verify-bin.ts` ("bundled settings.json is a settings layer", "user settings.json overrides the
 bundled one").
 
+## bundled-keybindings
+
+**Patch:** `@earendil-works__pi-coding-agent@<version>.patch`
+
+**Why:** Each agent ships default keybindings (`keybindings` in `apps/agents/agent.config.ts`, written to
+`apps/agents/dist/<name>/defaults/keybindings.json`). Pi reads only `<config dir>/keybindings.json`, and an extension
+cannot change the keybindings Pi's own components read. `KeybindingsManager.create()` reads
+`<getPackageDir()>/defaults/keybindings.json`, if it exists, below the user's file: an action the user's file sets
+replaces the bundled keys for that action. `reload()` keeps the bundled layer and its load error. A parse error in the
+bundled file is reported like one in the user's file, with the file's path, unless the user's file has its own.
+
+**Files:** `dist/core/keybindings.js` (`create()`, `reload()`, the constructor and the `bundledBindings` field) and
+`dist/core/keybindings.d.ts`.
+
+**Verify:** `scripts/verify-bin.ts` ("bundled keybindings.json is a keybindings layer", "user keybindings.json
+overrides the bundled one"); both need tmux and are skipped without it).
+
 ## project-extensions-trust
 
 **Patch:** `@earendil-works__pi-coding-agent@<version>.patch`

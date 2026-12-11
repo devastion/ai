@@ -4,7 +4,6 @@ import banner from '@devastion/banner';
 import btw from '@devastion/btw';
 import checkpoint from '@devastion/checkpoint';
 import goal from '@devastion/goal';
-import hammerspoon from '@devastion/hammerspoon';
 import notify from '@devastion/notify';
 import planMode from '@devastion/plan-mode';
 import question from '@devastion/question';
@@ -32,7 +31,6 @@ const plugins: Array<InlineExtension> = [
   { name: 'btw', factory: btw },
   { name: 'checkpoint', factory: checkpoint },
   { name: 'goal', factory: goal },
-  { name: 'hammerspoon', factory: hammerspoon },
   { name: 'notify', factory: notify },
   { name: 'plan-mode', factory: planMode },
   { name: 'question', factory: question },
