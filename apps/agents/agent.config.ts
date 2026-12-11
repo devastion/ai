@@ -22,6 +22,7 @@ export default defineConfig({
       'checkpoint',
       'answer',
       'btw',
+      'review',
     ],
     settings: {
       defaultTools: ['+tool_search'],

@@ -8,6 +8,7 @@ import notify from '@devastion/notify';
 import planMode from '@devastion/plan-mode';
 import question from '@devastion/question';
 import resources from '@devastion/resources';
+import review from '@devastion/review';
 import safetyGate from '@devastion/safety-gate';
 import subagents from '@devastion/subagents';
 import telemetry from '@devastion/telemetry';
@@ -28,6 +29,7 @@ const plugins: Array<InlineExtension> = [
   { name: 'plan-mode', factory: planMode },
   { name: 'question', factory: question },
   { name: 'resources', factory: resources },
+  { name: 'review', factory: review },
   { name: 'safety-gate', factory: safetyGate },
   { name: 'subagents', factory: subagents },
   { name: 'telemetry', factory: telemetry },

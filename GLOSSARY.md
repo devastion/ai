@@ -169,6 +169,10 @@ _Avoid_: stash, backup, savepoint
 A question the user asks beside the session, answered from its conversation without adding to it; its thread can be handed back to the session as a summary.
 _Avoid_: aside, tangent, btw (for the question itself)
 
+**Review session**:
+A branch of the session, started from its beginning, in which the model reviews one target (uncommitted changes, a base branch, a commit or a pull request) before the user returns to where they were.
+_Avoid_: review mode, code review (for the session)
+
 ### Plan mode
 
 **Plan mode**:
