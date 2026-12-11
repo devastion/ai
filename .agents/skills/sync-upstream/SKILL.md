@@ -5,7 +5,8 @@ description: Move the fork to a newer Pi release by rebasing the brand branch on
 
 # Sync with a new Pi release
 
-`brand` (vendor/pi) is based on Pi-Bolt's tree, so a sync moves to a Pi-Bolt release tag. Never push without approval.
+The brand branch (vendor/pi) is based on Pi-Bolt's tree (`docs/adr/0001-brand-branch-on-pi-bolt-tree.md`), so a sync
+moves to a Pi-Bolt release tag. Never push without approval.
 
 1. Choose the Pi tag (`https://github.com/earendil-works/pi/releases`). It needs a Pi-Bolt release that pins it.
 2. Preflight:
@@ -27,25 +28,17 @@ description: Move the fork to a newer Pi release by rebasing the brand branch on
    `git -C vendor/pi add <files> && git -C vendor/pi rebase --continue`. Classify any new upstream code that joins paths
    onto `getAgentDir()` (see the `xdg-dirs` entry).
 
-4. Bump the Pi-Bolt submodule:
-
-   ```bash
-   git -C vendor/pi-bolt fetch origin tag bolt-v<A.B.C> --no-tags
-   git -C vendor/pi-bolt checkout bolt-v<A.B.C>
-   ```
-
-5. Rebuild and verify: `.agents/skills/sync-upstream/scripts/finish.sh <X.Y.Z>`. `scripts/finish.sh` runs
-   `scripts/bump-pi-version.ts` and `../build-and-verify/scripts/run.sh`.
-6. Refresh the informational SHAs in `docs/fork-patches.md`, then run `.agents/skills/fork-patch/scripts/check.sh`.
-7. Add a row to `references/version-matrix.md`.
-8. Commit in the monorepo (submodule pointers, docs, peer versions). Ask before `git -C vendor/pi push --force-with-lease origin brand`.
+4. Finish: `.agents/skills/sync-upstream/scripts/finish.sh bolt-v<A.B.C>`. `scripts/finish.sh` checks out vendor/pi-bolt
+   at the tag, runs `scripts/bump-pi-version.ts` and `../build-and-verify/scripts/run.sh`, refreshes the SHAs in
+   `docs/fork-patches.md` (`scripts/refresh-shas.sh`), runs `../fork-patch/scripts/check.sh` and adds the row to
+   `references/version-matrix.md`. It ends with `==> sync finished`; if it lists unmapped SHAs, edit those by hand.
+5. Commit in the monorepo (submodule pointers, docs, peer versions) as `../fork-patch/references/submodule-commits.md`
+   describes. Ask before `git -C vendor/pi push --force-with-lease origin brand`.
 
 ## Checklist
 
 - [ ] `scripts/preflight.sh` passed and named the Pi-Bolt tag
 - [ ] Rebase done, conflicts resolved per `docs/fork-patches.md`
-- [ ] vendor/pi-bolt at the same tag
-- [ ] `scripts/finish.sh` passed
-- [ ] SHAs refreshed, `../fork-patch/scripts/check.sh` passed
-- [ ] `references/version-matrix.md` row added
+- [ ] `scripts/finish.sh` ended with `==> sync finished` (unmapped SHAs edited by hand)
+- [ ] Pointers and docs committed in the monorepo
 - [ ] Push approved by the user (or not pushed)

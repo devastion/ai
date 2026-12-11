@@ -6,8 +6,8 @@ description: Scaffold a new compiled-in Pi extension package under packages/, wi
 # Add an extension
 
 1. Decide extension or fork patch: read `../fork-patch/references/extension-or-patch.md`. Default to an extension.
-2. Pick the name: kebab-case, no prefix. The package becomes `<scope>/<name>` (scope from `apps/agents/agent.config.ts`,
-   `@devastion`), in `packages/<name>/`. `plugins` and `config` are reserved.
+2. Pick the name: kebab-case, no prefix. The package becomes `<scope>/<name>` (`scope` in `apps/agents/agent.config.ts`), in
+   `packages/<name>/`. `plugins` and `config` are reserved.
 3. Scaffold and wire it:
 
    ```bash
@@ -29,10 +29,8 @@ description: Scaffold a new compiled-in Pi extension package under packages/, wi
    `defineExtensionConfig(pi, { name, schema })`: never read `extensions.json` yourself (Oxlint `paths/no-extensions-json` fails).
 6. Follow the directory rules in `references/xdg-paths.md`: only the exported resolvers, files under
    `<category>/extensions/<name>/`, no `os`, `HOME`, `XDG_*` or `~/`.
-7. Keep the package shape: `exports` → `./src/index.ts` and `./config` → `./src/config.ts` (TypeScript source, no build),
-   peer dependencies `@earendil-works/pi-coding-agent` and `typebox` pinned to the fork's exact versions, dev dependency
-   `link:../../vendor/pi/packages/coding-agent`, dependency `@devastion/config` (`workspace:*`). Import Pi only by its
-   `@earendil-works/pi-*` names.
+7. Keep the package shape that `templates/extension/package.json.tmpl` scaffolded: Pi and `typebox` stay exact peer
+   dependencies, never `dependencies`. Import Pi only by its `@earendil-works/pi-*` names.
 8. Avoid `bun:ffi` and heavy run-time loading: the binary is JIT-off (`references/extension-api.md`).
 9. Run `vp run check`, then build and verify: `../build-and-verify/SKILL.md`. The build ships the extension in the agents
    that list it, and adds its schema to their `extensions.schema.json`.

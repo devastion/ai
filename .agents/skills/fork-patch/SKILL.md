@@ -31,8 +31,9 @@ description: Change the Pi fork in vendor/pi as a tracked patch on the brand bra
 5. Run `.agents/skills/fork-patch/scripts/check.sh`. `scripts/check.sh` checks whitespace, prints the diff stat against
    the base tag, and checks that every commit has a trailer and that ids and headings match both ways.
 6. Fill in the `docs/fork-patches.md` entry: why, files, commits, expected conflicts, how to verify.
-7. Build and verify: `../build-and-verify/SKILL.md`. Commit the submodule pointer and the doc in the monorepo.
-8. Ask before pushing `brand`.
+7. Build and verify: `../build-and-verify/SKILL.md`.
+8. Commit the pointer and the doc in the monorepo, and ask before pushing the brand branch:
+   `references/submodule-commits.md`.
 
 ## Checklist
 

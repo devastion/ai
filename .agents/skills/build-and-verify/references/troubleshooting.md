@@ -100,7 +100,7 @@ Match: `ERR_UNSUPPORTED_NODE_MODULES_TYPE_STRIPPING`
   `.ts`. pnpm injects a workspace package when one of its peer dependencies resolves in the consumer, as with a
   `@devastion/config` that declares peers.
 - Fix: keep `@devastion/config` without peer dependencies (Pi provides `typebox` and Pi at runtime; its dev dependencies
-  give the types), then `vp install`. The helpers run with plain `node` (AGENTS.md, exception 4); do not switch them to
+  give the types), then `vp install`. The helpers run with plain `node` (AGENTS.md, Commands, exception 4); do not switch them to
   `bun` without the user's approval.
 
 ### Invalid extensions.json

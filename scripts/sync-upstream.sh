@@ -50,15 +50,11 @@ echo "==> rebasing brand from $OLD onto $TAG"
 if ! git -C "$PI" rebase --onto "$TAG" "$OLD" brand; then
   echo "Rebase stopped on a conflict. Resolve it in vendor/pi (see \"Expected conflicts on rebase\" in docs/fork-patches.md)," >&2
   echo "then: git -C vendor/pi add <files> && git -C vendor/pi rebase --continue" >&2
+  echo "and:  .agents/skills/sync-upstream/scripts/finish.sh $TAG" >&2
   exit 1
 fi
 
-PI_TAG="$(git -C "$PI" show "$TAG:sources.json" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).pi.tag))')"
 cat << NEXT
-==> brand is now based on $TAG (Pi $PI_TAG). Next, by hand:
-  1. Check the profile exists:   git -C vendor/pi-bolt show $TAG:profiles/pi-${PI_TAG#v}/ >/dev/null
-  2. Bump the Pi-Bolt submodule: git -C vendor/pi-bolt fetch origin tag $TAG --no-tags && git -C vendor/pi-bolt checkout $TAG
-  3. Rebuild and verify:         .agents/skills/sync-upstream/scripts/finish.sh ${PI_TAG#v}
-  4. Refresh the SHAs in docs/fork-patches.md, run .agents/skills/fork-patch/scripts/check.sh
+==> brand is now based on $TAG. Next: .agents/skills/sync-upstream/scripts/finish.sh $TAG
 Nothing was pushed.
 NEXT

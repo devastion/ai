@@ -1,12 +1,9 @@
 ---
 name: build-and-verify
-description: Build the agents with Pi-Bolt and run the binary checks; use after any change to the build, extensions, apps/agents/agent.config.ts or vendor/.
+description: Build the agents and run the binary checks; use after any change to scripts/, packages/, apps/agents/, pnpm-workspace.yaml or vendor/.
 ---
 
 # Build and verify
-
-Run it after any change to `scripts/`, `packages/`, `apps/agents/` (`agent.config.ts`, `scripts/`), `pnpm-workspace.yaml`
-or `vendor/`.
 
 1. Run everything:
 
