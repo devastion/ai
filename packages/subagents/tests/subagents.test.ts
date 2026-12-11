@@ -479,6 +479,19 @@ describe('trace context of a child', () => {
     expect(env).toStrictEqual({ PATH: '/bin' });
   });
 
+  it('gives the child the new TRACEPARENT and no TRACESTATE when the parent has TRACESTATE', async () => {
+    const session = toolSpanSession();
+    session.publish('call-1', TRACEPARENT);
+
+    const [env] = await childEnvs(
+      { PATH: '/bin', TRACESTATE: 'vendor=value' },
+      session.traceparentFor('call-1'),
+      ['a'],
+    );
+
+    expect(env).toStrictEqual({ PATH: '/bin', TRACEPARENT });
+  });
+
   it('forgets the traceparent of a tool call once that call’s execution ends', () => {
     const session = toolSpanSession();
     session.publish('call-1', TRACEPARENT);

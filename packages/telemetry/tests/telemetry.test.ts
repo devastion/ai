@@ -341,6 +341,26 @@ describe('OTLP export', () => {
     expect(run.errors).toEqual(['1 spans dropped: connect ECONNREFUSED']);
   });
 
+  it('posts to the traces path of an endpoint with a query string, keeping the query at the end', async () => {
+    const targets: Array<RequestInfo | URL> = [];
+    const sender = new OtlpExporter({
+      url: tracesUrl('https://collector.example/base?api_key=x'),
+      headers: {},
+      resource,
+      scopeName: 's',
+      onError: () => {},
+      fetch: async (target) => {
+        targets.push(target);
+        return new Response(null, { status: 200 });
+      },
+    });
+    sender.add(byName(recordTurn(), 'session'));
+    await sender.shutdown();
+    expect(targets).toEqual([
+      'https://collector.example/base/v1/traces?api_key=x',
+    ]);
+  });
+
   it('counts the spans it sent', async () => {
     const run = exporter(async () => new Response(null, { status: 200 }));
     for (const span of recordTurn()) {
@@ -681,5 +701,19 @@ describe('/telemetry', () => {
       'Export    https://collector.example/v1/traces · 0 spans sent, 0 dropped, 0 failed batches',
     );
     expect(output).not.toMatch(/secret|api_key|authorization|x-env-token/);
+  });
+
+  it('shows export off when otlp is disabled even though an endpoint is set', async () => {
+    vi.stubGlobal('fetch', async () => new Response(null, { status: 200 }));
+    fixture.options.otlp = {
+      enabled: false,
+      endpoint: 'https://collector.example',
+      headers: {},
+    };
+    const session = await startSession();
+    const output = await session.showTelemetry();
+    await session.fire('session_shutdown', { reason: 'quit' });
+
+    expect(output.split('\n')).toContain('Export    off');
   });
 });
