@@ -118,8 +118,19 @@ export interface ExporterOptions {
   fetch?: typeof fetch;
 }
 
+export interface ExportCounts {
+  sent: number;
+  dropped: number;
+  failedBatches: number;
+}
+
 export class OtlpExporter {
   private queue: Array<Span> = [];
+  private readonly exported: ExportCounts = {
+    sent: 0,
+    dropped: 0,
+    failedBatches: 0,
+  };
   private sending: Promise<void> | undefined;
   private readonly timer: ReturnType<typeof setInterval>;
   private readonly options: ExporterOptions;
@@ -136,6 +147,7 @@ export class OtlpExporter {
 
   add(span: Span): void {
     if (this.queue.length >= MAX_QUEUE) {
+      this.exported.dropped++;
       this.options.onError(`queue full (${MAX_QUEUE} spans), dropping spans`);
       return;
     }
@@ -143,6 +155,10 @@ export class OtlpExporter {
     if (this.queue.length >= BATCH_SIZE) {
       this.send();
     }
+  }
+
+  counts(): ExportCounts {
+    return { ...this.exported };
   }
 
   async shutdown(timeoutMs = SHUTDOWN_FLUSH_MS): Promise<void> {
@@ -197,6 +213,7 @@ export class OtlpExporter {
           ...(signal && { signal }),
         });
         if (response.ok) {
+          this.exported.sent += batch.length;
           return;
         }
         reason = `HTTP ${response.status}`;
@@ -207,6 +224,8 @@ export class OtlpExporter {
         break;
       }
     }
+    this.exported.dropped += batch.length;
+    this.exported.failedBatches++;
     this.options.onError(`${batch.length} spans dropped: ${reason}`);
   }
 }

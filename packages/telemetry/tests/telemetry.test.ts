@@ -30,12 +30,20 @@ const fixture = vi.hoisted(() => ({
   options: {
     enabled: true,
     retentionDays: 0,
-    otlp: { enabled: false, endpoint: '', headers: {} },
+    otlp: {
+      enabled: false,
+      endpoint: '',
+      headers: {},
+    },
   },
+  sources: {} as Record<string, string>,
 }));
 
 vi.mock('@devastion/config/extension', () => ({
-  defineExtensionConfig: () => ({ get: () => fixture.options }),
+  defineExtensionConfig: () => ({
+    get: () => fixture.options,
+    sources: () => fixture.sources,
+  }),
 }));
 
 vi.mock('@earendil-works/pi-coding-agent', async (importOriginal) => ({
@@ -332,6 +340,34 @@ describe('OTLP export', () => {
     expect(run.posts).toHaveLength(2);
     expect(run.errors).toEqual(['1 spans dropped: connect ECONNREFUSED']);
   });
+
+  it('counts the spans it sent', async () => {
+    const run = exporter(async () => new Response(null, { status: 200 }));
+    for (const span of recordTurn()) {
+      run.it.add(span);
+    }
+    await run.it.shutdown();
+    expect(run.it.counts()).toEqual({ sent: 6, dropped: 0, failedBatches: 0 });
+  });
+
+  it('counts a batch dropped after the retry as dropped spans and a failed batch', async () => {
+    const run = exporter(async () => new Response(null, { status: 503 }));
+    for (const span of recordTurn()) {
+      run.it.add(span);
+    }
+    await run.it.shutdown(5000);
+    expect(run.it.counts()).toEqual({ sent: 0, dropped: 6, failedBatches: 1 });
+  });
+
+  it('counts spans dropped because the queue is full', async () => {
+    const run = exporter(async () => new Promise<Response>(() => {}));
+    const span = byName(recordTurn(), 'session');
+    for (let i = 0; i < 512 + 2048 + 3; i++) {
+      run.it.add(span);
+    }
+    expect(run.it.counts()).toEqual({ sent: 0, dropped: 3, failedBatches: 0 });
+    await run.it.shutdown(10);
+  });
 });
 
 describe('retention', () => {
@@ -411,6 +447,10 @@ interface HookEvent {
   toolCallId?: string;
   toolName?: string;
   isError?: boolean;
+  turnIndex?: number;
+  outcome?: string;
+  message?: { role: string } & Partial<ModelResponse>;
+  messages?: Array<unknown>;
 }
 
 interface FakeCtx {
@@ -423,8 +463,13 @@ type Handler = (
   ctx: FakeCtx,
 ) => Promise<void> | void;
 
+interface Command {
+  handler(args: string, ctx: FakeCtx): Promise<void> | void;
+}
+
 interface FakeApi {
   on(event: string, handler: Handler): void;
+  registerCommand(name: string, command: Command): void;
   events: ReturnType<typeof createEventBus>;
 }
 
@@ -447,11 +492,18 @@ async function writtenSpans(): Promise<Array<Span>> {
   });
 }
 
-async function runToolCall(): Promise<Array<unknown>> {
+interface Session {
+  fire(type: string, payload?: HookEvent): Promise<void>;
+  showTelemetry(): Promise<string>;
+  published: Array<unknown>;
+}
+
+async function startSession(): Promise<Session> {
   fixture.stateDir = await mkdtemp(
     join(process.env.TMPDIR ?? '/tmp', 'telemetry-'),
   );
   const handlers = new Map<string, Handler>();
+  const commands = new Map<string, Command>();
   const events = createEventBus();
   const published: Array<unknown> = [];
   events.on('telemetry:tool-span', (data) => published.push(data));
@@ -459,6 +511,9 @@ async function runToolCall(): Promise<Array<unknown>> {
     asApi({
       on: (event, handler) => {
         handlers.set(event, handler);
+      },
+      registerCommand: (name, command) => {
+        commands.set(name, command);
       },
       events,
     }),
@@ -469,7 +524,27 @@ async function runToolCall(): Promise<Array<unknown>> {
   };
   const fire = async (type: string, payload: HookEvent = {}) =>
     handlers.get(type)?.({ type, ...payload }, ctx);
+  const showTelemetry = async (): Promise<string> => {
+    const written: Array<string> = [];
+    const stdout = vi
+      .spyOn(process.stdout, 'write')
+      .mockImplementation((chunk) => {
+        written.push(String(chunk));
+        return true;
+      });
+    try {
+      await commands.get('telemetry')?.handler('', ctx);
+    } finally {
+      stdout.mockRestore();
+    }
+    return written.join('');
+  };
   await fire('session_start', { reason: 'startup' });
+  return { fire, showTelemetry, published };
+}
+
+async function runToolCall(): Promise<Array<unknown>> {
+  const { fire, published } = await startSession();
   await fire('tool_execution_start', {
     toolCallId: 'call-1',
     toolName: 'bash',
@@ -505,5 +580,106 @@ describe('tool span publishing', () => {
   it('publishes nothing when telemetry is disabled', async () => {
     fixture.options.enabled = false;
     expect(await runToolCall()).toEqual([]);
+  });
+});
+
+async function runOneTurn(session: Session): Promise<void> {
+  const { fire } = session;
+  await fire('agent_start');
+  await fire('turn_start', { turnIndex: 0 });
+  await fire('message_start', { message: { role: 'assistant' } });
+  await fire('message_end', { message: { role: 'assistant', ...RESPONSE } });
+  await fire('tool_execution_start', {
+    toolCallId: 'call-1',
+    toolName: 'bash',
+  });
+  await fire('tool_execution_end', {
+    toolCallId: 'call-1',
+    toolName: 'bash',
+    isError: false,
+  });
+  await fire('turn_end', { outcome: 'completed' });
+  await fire('agent_end', { messages: [] });
+}
+
+describe('/telemetry', () => {
+  afterEach(async () => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    await rm(fixture.stateDir, { recursive: true, force: true });
+    fixture.options.enabled = true;
+    fixture.options.otlp = { enabled: false, endpoint: '', headers: {} };
+    fixture.sources = {};
+  });
+
+  it('shows status, trace, file, export state and the totals of the spans written', async () => {
+    vi.stubEnv(
+      'TRACEPARENT',
+      '00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01',
+    );
+    const session = await startSession();
+    await runOneTurn(session);
+    const output = await session.showTelemetry();
+    const spans = await writtenSpans();
+    await session.fire('session_shutdown', { reason: 'quit' });
+
+    expect(spans.map((s) => s.name.split(' ')[0]).toSorted()).toEqual([
+      'chat',
+      'execute_tool',
+      'invoke_agent',
+      'turn',
+    ]);
+    const file = join(
+      fixture.stateDir,
+      'extensions',
+      'telemetry',
+      'session-1.jsonl',
+    );
+    expect(output).toBe(
+      [
+        'Telemetry: on',
+        'Trace     4bf92f3577b34da6a3ce929d0e0e4736 (linked to parent span 00f067aa0ba902b7)',
+        `File      ${file}`,
+        'Export    off',
+        'Session   1 runs · 1 model calls · 40 tokens in · 20 out · $0.5000 · 1 tool calls',
+        '',
+      ].join('\n'),
+    );
+  });
+
+  it.each(['user', 'project'])(
+    'names the %s layer when it turned telemetry off, and writes no file',
+    async (layer) => {
+      fixture.options.enabled = false;
+      fixture.sources = { enabled: layer };
+      const session = await startSession();
+      await runOneTurn(session);
+      const output = await session.showTelemetry();
+      await session.fire('session_shutdown', { reason: 'quit' });
+
+      expect(output).toBe(
+        `Telemetry: off (turned off in the ${layer} config)\n`,
+      );
+      expect(await readdir(fixture.stateDir)).toEqual([]);
+    },
+  );
+
+  it('shows the export endpoint without its query string or header values', async () => {
+    vi.stubGlobal('fetch', async () => new Response(null, { status: 200 }));
+    vi.stubEnv('OTEL_EXPORTER_OTLP_HEADERS', 'x-env-token=env-secret');
+    fixture.options.otlp = {
+      enabled: true,
+      endpoint: 'https://collector.example?api_key=query-secret',
+      headers: { authorization: 'Bearer header-secret' },
+    };
+    const session = await startSession();
+    await runOneTurn(session);
+    const output = await session.showTelemetry();
+    await session.fire('session_shutdown', { reason: 'quit' });
+
+    expect(output.split('\n')).toContain(
+      'Export    https://collector.example/v1/traces · 0 spans sent, 0 dropped, 0 failed batches',
+    );
+    expect(output).not.toMatch(/secret|api_key|authorization|x-env-token/);
   });
 });

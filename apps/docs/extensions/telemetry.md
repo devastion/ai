@@ -47,6 +47,30 @@ Spans are sent in batches every 5 s or at 512 spans. A failed batch is retried o
 2048 spans wait, and later ones are dropped. The first failure in a session shows one warning. Export never delays the
 agent, and the local file is written either way. At session end the queue is flushed for at most 2 s.
 
+## `/telemetry`
+
+Shows, for the current session, whether Telemetry is recording, its trace id, the local file, the export state and
+what the session has used so far. It is read-only: options are read when a session starts.
+
+```
+Telemetry: on
+Trace     4bf92f3577b34da6a3ce929d0e0e4736 (linked to parent span 00f067aa0ba902b7)
+File      <state dir>/extensions/telemetry/<session id>.jsonl
+Export    https://collector.example/v1/traces · 42 spans sent, 0 dropped, 0 failed batches
+Session   3 runs · 11 model calls · 48,210 tokens in · 3,904 out · $0.1832 · 27 tool calls
+```
+
+- **Trace**: `linked to parent span` appears only when the session joined a parent trace through `TRACEPARENT`.
+- **Export**: `off` without an endpoint, or `off (turned off in the <layer> config)` when `otlp.enabled` is false. The
+  URL is shown without its query string, and headers are never shown. Dropped counts spans dropped because the queue
+  was full or their batch failed after the retry; failed batches counts those batches.
+- **Session**: totals of the spans written so far in this session: input tokens include cache tokens, as
+  `gen_ai.usage.input_tokens` counts them, and the cost sums `pi.cost.total`. Older files are not read.
+- With `enabled: false` it shows one line, `Telemetry: off (turned off in the <layer> config)`, naming the config
+  layer (bundled, user or project) that turned it off.
+
+It opens in a scrollable view; without one it is a notification, and in print mode it goes to stdout.
+
 ## Project files
 
 A trusted project's `extensions.json` can only turn Telemetry off: `enabled: false` or `otlp.enabled: false`. It

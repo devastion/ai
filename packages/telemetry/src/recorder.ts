@@ -44,9 +44,26 @@ export interface ModelResponse {
 
 export type SpanSink = (span: Span) => void;
 
+export interface SessionTotals {
+  runs: number;
+  modelCalls: number;
+  inputTokens: number;
+  outputTokens: number;
+  cost: number;
+  toolCalls: number;
+}
+
 export class Recorder {
-  private readonly traceId: string;
-  private readonly parentSpanId: string | undefined;
+  readonly traceId: string;
+  readonly parentSpanId: string | undefined;
+  private readonly closedTotals: SessionTotals = {
+    runs: 0,
+    modelCalls: 0,
+    inputTokens: 0,
+    outputTokens: 0,
+    cost: 0,
+    toolCalls: 0,
+  };
   private session: OpenSpan | undefined;
   private run: OpenSpan | undefined;
   private turn: OpenSpan | undefined;
@@ -101,6 +118,9 @@ export class Recorder {
     this.turn = undefined;
     if (this.run && stopReason !== undefined) {
       this.run.attributes['pi.run.stop_reason'] = stopReason;
+    }
+    if (this.run) {
+      this.closedTotals.runs++;
     }
     this.close(this.run, stopReason === 'error');
     this.run = undefined;
@@ -166,6 +186,10 @@ export class Recorder {
       this.modelStartTime ?? this.turn?.startTime,
     );
     this.modelStartTime = undefined;
+    this.closedTotals.modelCalls++;
+    this.closedTotals.inputTokens += attributes['gen_ai.usage.input_tokens'];
+    this.closedTotals.outputTokens += usage.output;
+    this.closedTotals.cost += usage.cost.total;
     this.close(span, failed);
   }
 
@@ -202,7 +226,12 @@ export class Recorder {
     if (isError) {
       span.attributes['error.type'] = 'tool_error';
     }
+    this.closedTotals.toolCalls++;
     this.close(span, isError);
+  }
+
+  totals(): SessionTotals {
+    return { ...this.closedTotals };
   }
 
   sessionEnd(reason: string): void {

@@ -8,7 +8,8 @@
     "./config": "./src/config.ts"
   },
   "dependencies": {
-    "@devastion/config": "workspace:*"
+    "@devastion/config": "workspace:*",
+    "@devastion/ui": "workspace:*"
   },
   "devDependencies": {
     "@earendil-works/pi-coding-agent": "catalog:",

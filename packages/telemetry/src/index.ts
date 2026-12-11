@@ -1,5 +1,6 @@
 import { join } from 'node:path';
 import { defineExtensionConfig } from '@devastion/config/extension';
+import { scrollView } from '@devastion/ui/views';
 import {
   APP_NAME,
   getStateDir,
@@ -7,6 +8,7 @@ import {
 } from '@earendil-works/pi-coding-agent';
 import type {
   ExtensionAPI,
+  ExtensionCommandContext,
   ExtensionContext,
 } from '@earendil-works/pi-coding-agent';
 import { name, schema } from './config.ts';
@@ -15,6 +17,7 @@ import { tightenProject } from './merge.ts';
 import { OtlpExporter, parseHeaders, tracesUrl } from './otlp.ts';
 import type { Resource } from './otlp.ts';
 import { Recorder } from './recorder.ts';
+import { offLines, recordingLines, withoutQuery } from './status.ts';
 import { parseTraceparent } from './traceparent.ts';
 
 const TOOL_SPAN = 'telemetry:tool-span';
@@ -40,6 +43,20 @@ function once(
   };
 }
 
+async function showStatus(
+  ctx: ExtensionCommandContext,
+  lines: Array<string>,
+): Promise<void> {
+  const [title = '', ...rest] = lines;
+  if (!ctx.hasUI) {
+    process.stdout.write(`${lines.join('\n')}\n`);
+  } else if (rest.length === 0) {
+    ctx.ui.notify(title, 'info');
+  } else {
+    await scrollView(ctx, { title, text: rest.join('\n') });
+  }
+}
+
 export default function telemetry(pi: ExtensionAPI): void {
   const config = defineExtensionConfig(pi, {
     name,
@@ -48,10 +65,13 @@ export default function telemetry(pi: ExtensionAPI): void {
   });
   let recorder: Recorder | undefined;
   let exporter: OtlpExporter | undefined;
+  let statusLines: (() => Array<string>) | undefined;
 
   pi.on('session_start', (event, ctx) => {
     const options = config.get();
     if (!options.enabled) {
+      const turnedOffIn = config.sources().enabled;
+      statusLines = () => offLines(turnedOffIn);
       return;
     }
     const dir = join(getStateDir(), 'extensions', name);
@@ -82,7 +102,7 @@ export default function telemetry(pi: ExtensionAPI): void {
           })
         : undefined;
     const sink = exporter;
-    recorder = new Recorder(
+    const sessionRecorder = new Recorder(
       sessionId,
       (span) => {
         try {
@@ -94,7 +114,30 @@ export default function telemetry(pi: ExtensionAPI): void {
       },
       parseTraceparent(process.env.TRACEPARENT),
     );
+    recorder = sessionRecorder;
     recorder.sessionStart(event.reason);
+    const shownUrl = tracesUrl(withoutQuery(endpoint));
+    const exportTurnedOffIn = options.otlp.enabled
+      ? undefined
+      : config.sources().otlp;
+    statusLines = () =>
+      recordingLines({
+        traceId: sessionRecorder.traceId,
+        parentSpanId: sessionRecorder.parentSpanId,
+        file,
+        export: sink
+          ? { url: shownUrl, counts: sink.counts() }
+          : { turnedOffIn: exportTurnedOffIn },
+        totals: sessionRecorder.totals(),
+      });
+  });
+
+  pi.registerCommand(name, {
+    description:
+      'Show whether Telemetry is recording, its trace, file, export and session totals',
+    handler: async (_args, ctx) => {
+      await showStatus(ctx, statusLines?.() ?? offLines(undefined));
+    },
   });
 
   pi.on('agent_start', () => {
