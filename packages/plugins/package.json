@@ -20,6 +20,7 @@
     "@devastion/resources": "workspace:*",
     "@devastion/review": "workspace:*",
     "@devastion/safety-gate": "workspace:*",
+    "@devastion/session-name": "workspace:*",
     "@devastion/ssh": "workspace:*",
     "@devastion/statusline": "workspace:*",
     "@devastion/subagents": "workspace:*",

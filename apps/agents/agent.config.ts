@@ -29,6 +29,7 @@ export default defineConfig({
       'review',
       'goal',
       'system-prompt',
+      'session-name',
     ],
     settings: {
       defaultTools: ['+tool_search'],

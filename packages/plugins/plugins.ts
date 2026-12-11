@@ -12,6 +12,7 @@ import redact from '@devastion/redact';
 import resources from '@devastion/resources';
 import review from '@devastion/review';
 import safetyGate from '@devastion/safety-gate';
+import sessionName from '@devastion/session-name';
 import ssh from '@devastion/ssh';
 import statusline from '@devastion/statusline';
 import subagents from '@devastion/subagents';
@@ -39,6 +40,7 @@ const plugins: Array<InlineExtension> = [
   { name: 'resources', factory: resources },
   { name: 'review', factory: review },
   { name: 'safety-gate', factory: safetyGate },
+  { name: 'session-name', factory: sessionName },
   { name: 'ssh', factory: ssh },
   { name: 'statusline', factory: statusline },
   { name: 'subagents', factory: subagents },
