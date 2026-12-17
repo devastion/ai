@@ -34,31 +34,20 @@ export function budgetReport(pi: ExtensionAPI, ctx: ExtensionCommandContext) {
       tokens: estimate([skill.name, skill.description, skill.filePath]),
     }))
     .sort((a, b) => b.tokens - a.tokens);
-  const total = [...toolRows, ...skillRows].reduce(
-    (sum, row) => sum + row.tokens,
-    0,
-  );
+  const sum = (rows: ReadonlyArray<{ tokens: number }>) =>
+    rows.reduce((total, row) => total + row.tokens, 0);
+  const toolTotal = sum(toolRows);
+  const skillTotal = sum(skillRows);
   const profiles = profileNames.map((name) => {
     const allowed = selection(name);
-    const toolCost = tools
-      .filter((tool) => allowed(tool.name))
-      .reduce(
-        (sum, tool) =>
-          sum +
-          estimate({
-            name: tool.name,
-            description: tool.description,
-            parameters: tool.parameters,
-          }),
-        0,
-      );
+    const toolCost = sum(toolRows.filter((row) => allowed(row.name)));
     return `${name}: ~${toolCost} tool tokens`;
   });
   return [
     'Prompt budget estimate (source characters ÷ 4; not provider tokenization)',
-    `Loaded tools: ${tools.length} · ~${toolRows.reduce((sum, row) => sum + row.tokens, 0)} tokens`,
-    `Callable skills: ${callableSkills.length} · ~${skillRows.reduce((sum, row) => sum + row.tokens, 0)} tokens`,
-    `Combined estimate: ~${total} tokens`,
+    `Loaded tools: ${tools.length} · ~${toolTotal} tokens`,
+    `Callable skills: ${callableSkills.length} · ~${skillTotal} tokens`,
+    `Combined estimate: ~${toolTotal + skillTotal} tokens`,
     '',
     'Largest tools',
     ...toolRows.slice(0, 8).map((row) => `  ${row.name}: ~${row.tokens}`),

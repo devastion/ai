@@ -15,6 +15,14 @@ export default function analyticsExtension(pi: ExtensionAPI) {
       'Show local telemetry; use /stats cache [30d] for observed cache usage',
     async handler(args, ctx) {
       const command = args.trim();
+      const show = async (title: string, lines: ReadonlyArray<string>) => {
+        const text = lines.join('\n');
+        if (ctx.hasUI) {
+          await inspectText(ctx, title, text);
+        } else {
+          process.stdout.write(`${text}\n`);
+        }
+      };
       if (
         command &&
         ![
@@ -59,11 +67,7 @@ export default function analyticsExtension(pi: ExtensionAPI) {
             '',
             'Provider-reported usage only; not guaranteed savings or agent-only cache efficiency.',
           ];
-          if (ctx.hasUI) {
-            await inspectText(ctx, 'Prompt cache usage', lines.join('\n'));
-          } else {
-            process.stdout.write(`${lines.join('\n')}\n`);
-          }
+          await show('Prompt cache usage', lines);
           return;
         }
         if (command.startsWith('friction')) {
@@ -107,12 +111,7 @@ export default function analyticsExtension(pi: ExtensionAPI) {
               'Repeated failures indicate friction, not necessarily retries.',
             ];
           }
-          const text = lines.join('\n');
-          if (ctx.hasUI) {
-            await inspectText(ctx, 'Local friction', text);
-          } else {
-            process.stdout.write(`${text}\n`);
-          }
+          await show('Local friction', lines);
           return;
         }
         const summary = store.summary();
@@ -130,11 +129,7 @@ export default function analyticsExtension(pi: ExtensionAPI) {
             return `${new Date(run.timestamp).toLocaleString()} · ${label} · ${duration(run.durationMs)} · ${run.outcome}${cost}`;
           }),
         ];
-        if (!ctx.hasUI) {
-          process.stdout.write(`${lines.join('\n')}\n`);
-        } else {
-          await inspectText(ctx, 'Pi telemetry statistics', lines.join('\n'));
-        }
+        await show('Pi telemetry statistics', lines);
       } catch {
         toast(ctx, 'Could not read local telemetry statistics.', 'warning');
       }

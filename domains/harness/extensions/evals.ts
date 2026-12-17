@@ -289,23 +289,18 @@ export default function evals(pi: ExtensionAPI): void {
           return ['description', 'instructions', 'references'];
         }
       }
-      if (args[0] === 'report') {
-        return recentReports().map(({ id }) => id);
-      }
-      if (args[0] === 'compare') {
+      if (args[0] === 'report' || args[0] === 'compare') {
         return recentReports().map(({ id }) => id);
       }
       return [];
     }),
     async handler(args, ctx) {
       if (ctx.mode !== 'tui' || !ctx.hasUI) {
-        const hint =
-          '/evals requires the Pi TUI. Use the standalone `pnpm run evals` CLI.';
-        if (ctx.hasUI) {
-          toast(ctx, hint, 'info');
-        } else {
-          process.stderr.write(`${hint}\n`);
-        }
+        toast(
+          ctx,
+          '/evals requires the Pi TUI. Use the standalone `pnpm run evals` CLI.',
+          'info',
+        );
         return;
       }
       if (active) {

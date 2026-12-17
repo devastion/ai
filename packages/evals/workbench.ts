@@ -92,15 +92,10 @@ export async function runWorker(
               id = event.id;
               status = event.status;
             } else if (event?.type === 'error') {
-              switch (event.reason) {
-                case 'plan':
-                  failure ??=
-                    'The evaluation plan changed. Review it again before running.';
-                  break;
-                default:
-                  failure ??=
-                    'The evaluation runner failed. Check the saved report or use the standalone CLI.';
-              }
+              failure ??=
+                event.reason === 'plan'
+                  ? 'The evaluation plan changed. Review it again before running.'
+                  : 'The evaluation runner failed. Check the saved report or use the standalone CLI.';
             } else {
               return failOutput();
             }

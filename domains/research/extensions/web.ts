@@ -3,12 +3,11 @@ import { truncateHead } from '@earendil-works/pi-coding-agent';
 import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
 import { createParser } from 'eventsource-parser';
 import { Type } from 'typebox';
-import type { Static } from 'typebox';
 import { Check } from 'typebox/value';
 
 import { overflowEvent } from '../../../apps/pi/lib/overflow.ts';
 import { sessionMask } from '../../../apps/pi/lib/secrets.ts';
-import { cleanText } from '../../../apps/pi/lib/text.ts';
+import { cleanText as clean } from '../../../apps/pi/lib/text.ts';
 
 const timeout = 30_000;
 const maxResponseBytes = 1024 * 1024;
@@ -21,7 +20,6 @@ const readOnly = {
 };
 const question = Type.String({ maxLength: 2000, pattern: String.raw`\S` });
 const repoName = /^[A-Za-z\d][A-Za-z\d-]*\/(?!\.{1,2}$)[A-Za-z\d_.-]+$/;
-const clean = cleanText;
 
 function textResult(pi: ExtensionAPI, id: string, text: string) {
   const value = sessionMask(pi.events).mask(clean(text).trimEnd());
@@ -157,11 +155,6 @@ const exaReplySchema = Type.Union([
     { additionalProperties: true },
   ),
 ]);
-type ExaReply = Static<typeof exaReplySchema>;
-
-function isExaReply(value: unknown): value is ExaReply {
-  return Check(exaReplySchema, value);
-}
 
 async function exa(
   name: 'web_search_exa' | 'web_fetch_exa',
@@ -192,11 +185,10 @@ async function exa(
     if (!event.trim()) {
       continue;
     }
-    const parsed: unknown = JSON.parse(event);
-    if (!isExaReply(parsed)) {
+    const reply: unknown = JSON.parse(event);
+    if (!Check(exaReplySchema, reply)) {
       continue;
     }
-    const reply = parsed;
     if (reply?.id !== 1) {
       continue;
     }

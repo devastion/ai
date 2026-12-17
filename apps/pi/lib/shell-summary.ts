@@ -4,11 +4,6 @@ type ShellAction =
   | { kind: 'search'; query?: string; path?: string }
   | { kind: 'run'; command: string };
 
-interface ShellCommandSummary {
-  explored: boolean;
-  actions: ReadonlyArray<ShellAction>;
-}
-
 const CONNECTORS = new Set(['&&', '||', '|', ';']);
 const CONTROL_WORDS = new Set([
   'for',
@@ -128,11 +123,8 @@ const VALUE_FLAGS = {
   ],
 } as const;
 
-function summarizeShellCommand(command: string): ShellCommandSummary {
-  const run: ShellCommandSummary = {
-    explored: false,
-    actions: [{ kind: 'run', command }],
-  };
+function summarizeShellCommand(command: string): ReadonlyArray<ShellAction> {
+  const run: ReadonlyArray<ShellAction> = [{ kind: 'run', command }];
   if (/`|\$\(/u.test(command)) {
     return run;
   }
@@ -178,12 +170,9 @@ function summarizeShellCommand(command: string): ShellCommandSummary {
   if (actions.length === 0) {
     return run;
   }
-  return {
-    explored: true,
-    actions: actions.filter(
-      (action, index) => !sameAction(action, actions[index - 1]),
-    ),
-  };
+  return actions.filter(
+    (action, index) => !sameAction(action, actions[index - 1]),
+  );
 }
 
 const XARGS_FLAGS = ['-I', '-L', '-n', '-P', '-s', '-E', '-e', '-d'];
@@ -546,5 +535,5 @@ function actionText(action: ShellAction): string {
 }
 
 export function describeShellCommand(command: string): string {
-  return summarizeShellCommand(command).actions.map(actionText).join(', ');
+  return summarizeShellCommand(command).map(actionText).join(', ');
 }

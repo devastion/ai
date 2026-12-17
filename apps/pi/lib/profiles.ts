@@ -29,13 +29,18 @@ const core = new Set([
 const editing = new Set(['edit', 'write', 'bash']);
 const web = new Set(['github', 'web_fetch', 'web_search', 'docs_fetch']);
 
-export function selection(name: string) {
+function ownersOf(name: string) {
   const owners = new Set(profiles.get(name));
   for (const owner of owners) {
     for (const dep of packages.find((p) => p.name === owner)?.requires ?? []) {
       owners.add(dep);
     }
   }
+  return owners;
+}
+
+export function selection(name: string) {
+  const owners = ownersOf(name);
   return (tool: string) =>
     name === 'full' ||
     core.has(tool) ||
@@ -83,13 +88,7 @@ export function installProfiles(pi: ExtensionAPI) {
       .filter((tool) => options.selectedTools.includes(tool.name));
     const estimates = profileNames.map((profile) => {
       const allows = selection(profile);
-      const owners = new Set(profiles.get(profile));
-      for (const owner of owners) {
-        for (const dep of packages.find((pkg) => pkg.name === owner)
-          ?.requires ?? []) {
-          owners.add(dep);
-        }
-      }
+      const owners = ownersOf(profile);
       const visible = options.skills.filter(
         (skill) =>
           profile === 'full' || owners.has(skills.get(skill.name) ?? ''),

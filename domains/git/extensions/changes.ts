@@ -64,13 +64,7 @@ export default function changes(pi: ExtensionAPI): void {
     description:
       'Browse staged, unstaged, and untracked paths in the local worktree',
     async handler(args, ctx) {
-      const warn = (message: string) => {
-        if (ctx.hasUI) {
-          toast(ctx, message, 'warning');
-        } else {
-          process.stderr.write(`${message}\n`);
-        }
-      };
+      const warn = (message: string) => toast(ctx, message, 'warning');
       if (ctx.mode !== 'tui' || !ctx.hasUI) {
         warn('/changes requires the interactive Pi terminal.');
         return;

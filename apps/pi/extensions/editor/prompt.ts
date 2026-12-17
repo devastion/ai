@@ -712,8 +712,6 @@ export function connectPrompt(
       const action = actions[key];
       if (action === 'clear') {
         apply({ value: text.value, offset: at }, { value: '', offset: 0 });
-      } else if (action === 'transcriptSearch') {
-        leaderAction(action);
       } else if (action === 'file') {
         const before = { value: text.value, offset: at };
         begin(
@@ -762,15 +760,19 @@ export function connectPrompt(
     }
     const action = command.key;
     const mode = visualKeys.get(action);
-    if (!visual && (action === 'zt' || action === 'zb' || action === 'zz')) {
-      leaderAction(`scroll:${action}`);
-      return true;
-    }
     if (
       !visual &&
-      ['ctrl+e', 'ctrl+y', 'ctrl+d', 'ctrl+u', 'ctrl+f', 'ctrl+b'].includes(
-        action,
-      )
+      [
+        'zt',
+        'zb',
+        'zz',
+        'ctrl+e',
+        'ctrl+y',
+        'ctrl+d',
+        'ctrl+u',
+        'ctrl+f',
+        'ctrl+b',
+      ].includes(action)
     ) {
       leaderAction(`scroll:${action}`);
       return true;
@@ -951,22 +953,6 @@ export function connectPrompt(
         previousSearch = { value, direction: action === '*' ? 1 : -1 };
         cursor(text, search(text, value, at, previousSearch.direction) ?? at);
       }
-    } else if ((action === '{' || action === '}') && !visual) {
-      const boundaries = [...text.value.matchAll(/\n[ \t]*\n/gu)].map(
-        (match) => (match.index ?? 0) + match[0].length,
-      );
-      let target = at;
-      for (let count = 0; count < command.count; count++) {
-        const next =
-          action === '}'
-            ? boundaries.find((boundary) => boundary > target)
-            : boundaries.filter((boundary) => boundary < target).at(-1);
-        if (next === undefined) {
-          break;
-        }
-        target = next;
-      }
-      cursor(text, target);
     } else if (action === '~' && !visual) {
       const end = text.step(at, command.count);
       const selected = text.value.slice(at, end);

@@ -25,10 +25,6 @@ function dataDirectory() {
   return join(base, 'pi');
 }
 
-function optional(value: number | undefined) {
-  return value ?? null;
-}
-
 function numberField(row: Record<string, unknown>, key: string) {
   const value = row[key];
   return typeof value === 'number' && Number.isFinite(value) ? value : 0;
@@ -37,11 +33,6 @@ function numberField(row: Record<string, unknown>, key: string) {
 function nullableNumberField(row: Record<string, unknown>, key: string) {
   const value = row[key];
   return typeof value === 'number' && Number.isFinite(value) ? value : null;
-}
-
-function nullableStringField(row: Record<string, unknown>, key: string) {
-  const value = row[key];
-  return typeof value === 'string' ? value : null;
 }
 
 function stringField(row: Record<string, unknown>, key: string) {
@@ -117,13 +108,13 @@ export class TelemetryStore {
           run.durationMs,
           run.details?.provider ?? null,
           run.details?.model ?? null,
-          optional(run.details?.cost),
+          run.details?.cost ?? null,
           run.details?.source ?? null,
-          optional(tokens?.input),
-          optional(tokens?.output),
-          optional(tokens?.cache_read),
-          optional(tokens?.cache_write),
-          optional(tokens?.total),
+          tokens?.input ?? null,
+          tokens?.output ?? null,
+          tokens?.cache_read ?? null,
+          tokens?.cache_write ?? null,
+          tokens?.total ?? null,
           run.failureCategory ?? null,
         );
     } catch {
@@ -132,10 +123,11 @@ export class TelemetryStore {
   }
 
   summary(since: number | null = null): RunSummary {
-    const row = asRecord(
-      this.db
-        .prepare(
-          `
+    const row =
+      asRecord(
+        this.db
+          .prepare(
+            `
         SELECT COUNT(*) AS count, COALESCE(SUM(cost), 0) AS cost,
           COALESCE(SUM(input_tokens), 0) AS input,
           COALESCE(SUM(output_tokens), 0) AS output,
@@ -144,18 +136,18 @@ export class TelemetryStore {
           COALESCE(SUM(duration_ms), 0) AS durationMs, MIN(timestamp) AS since
         FROM runs WHERE (? IS NULL OR timestamp >= ?)
       `,
-        )
-        .get(since, since),
-    );
+          )
+          .get(since, since),
+      ) ?? {};
     return {
-      count: row ? numberField(row, 'count') : 0,
-      cost: row ? numberField(row, 'cost') : 0,
-      input: row ? numberField(row, 'input') : 0,
-      output: row ? numberField(row, 'output') : 0,
-      cacheRead: row ? numberField(row, 'cacheRead') : 0,
-      cacheWrite: row ? numberField(row, 'cacheWrite') : 0,
-      durationMs: row ? numberField(row, 'durationMs') : 0,
-      since: row ? nullableNumberField(row, 'since') : null,
+      count: numberField(row, 'count'),
+      cost: numberField(row, 'cost'),
+      input: numberField(row, 'input'),
+      output: numberField(row, 'output'),
+      cacheRead: numberField(row, 'cacheRead'),
+      cacheWrite: numberField(row, 'cacheWrite'),
+      durationMs: numberField(row, 'durationMs'),
+      since: nullableNumberField(row, 'since'),
     } satisfies RunSummary;
   }
 
@@ -183,11 +175,11 @@ export class TelemetryStore {
         {
           timestamp: numberField(value, 'timestamp'),
           operation,
-          label: nullableStringField(value, 'label'),
+          label: stringField(value, 'label') ?? null,
           outcome,
           durationMs: numberField(value, 'durationMs'),
-          provider: nullableStringField(value, 'provider'),
-          model: nullableStringField(value, 'model'),
+          provider: stringField(value, 'provider') ?? null,
+          model: stringField(value, 'model') ?? null,
           cost: nullableNumberField(value, 'cost'),
           input: nullableNumberField(value, 'input'),
           output: nullableNumberField(value, 'output'),
@@ -197,7 +189,7 @@ export class TelemetryStore {
   }
 
   friction(cwd: string, since?: number) {
-    const rows: unknown = this.db
+    const rows = this.db
       .prepare(
         `
       SELECT operation, outcome, COUNT(*) AS count
@@ -206,9 +198,6 @@ export class TelemetryStore {
     `,
       )
       .all(cwd, since ?? null, since ?? null);
-    if (!Array.isArray(rows)) {
-      return [];
-    }
     return rows.flatMap((row: unknown) => {
       const value = asRecord(row);
       if (!value) {
@@ -233,35 +222,34 @@ export class TelemetryStore {
     since: number,
     until = Number.MAX_SAFE_INTEGER,
   ) {
-    const rows: unknown = this.db
+    const rows = this.db
       .prepare(
         "SELECT failure_category AS category, COUNT(*) AS count FROM runs WHERE cwd = ? AND operation = 'tool' AND outcome = 'error' AND timestamp >= ? AND timestamp < ? AND failure_category IS NOT NULL GROUP BY failure_category ORDER BY count DESC, category",
       )
       .all(cwd, since, until);
-    return Array.isArray(rows)
-      ? rows.flatMap((row: unknown) => {
-          const value = asRecord(row);
-          return typeof value?.category === 'string' &&
-            typeof value.count === 'number'
-            ? [{ category: value.category, count: value.count }]
-            : [];
-        })
-      : [];
+    return rows.flatMap((row: unknown) => {
+      const value = asRecord(row);
+      return typeof value?.category === 'string' &&
+        typeof value.count === 'number'
+        ? [{ category: value.category, count: value.count }]
+        : [];
+    });
   }
 
   cacheUsage(cwd: string, since: number) {
-    const row = asRecord(
-      this.db
-        .prepare(
-          "SELECT COALESCE(SUM(input_tokens), 0) AS input, COALESCE(SUM(cache_read_tokens), 0) AS cacheRead, COALESCE(SUM(cache_write_tokens), 0) AS cacheWrite, COUNT(*) AS requests FROM runs WHERE cwd = ? AND operation = 'model.request' AND timestamp >= ? AND (input_tokens IS NOT NULL OR cache_read_tokens IS NOT NULL OR cache_write_tokens IS NOT NULL)",
-        )
-        .get(cwd, since),
-    );
+    const row =
+      asRecord(
+        this.db
+          .prepare(
+            "SELECT COALESCE(SUM(input_tokens), 0) AS input, COALESCE(SUM(cache_read_tokens), 0) AS cacheRead, COALESCE(SUM(cache_write_tokens), 0) AS cacheWrite, COUNT(*) AS requests FROM runs WHERE cwd = ? AND operation = 'model.request' AND timestamp >= ? AND (input_tokens IS NOT NULL OR cache_read_tokens IS NOT NULL OR cache_write_tokens IS NOT NULL)",
+          )
+          .get(cwd, since),
+      ) ?? {};
     return {
-      input: row ? numberField(row, 'input') : 0,
-      cacheRead: row ? numberField(row, 'cacheRead') : 0,
-      cacheWrite: row ? numberField(row, 'cacheWrite') : 0,
-      requests: row ? numberField(row, 'requests') : 0,
+      input: numberField(row, 'input'),
+      cacheRead: numberField(row, 'cacheRead'),
+      cacheWrite: numberField(row, 'cacheWrite'),
+      requests: numberField(row, 'requests'),
     };
   }
 

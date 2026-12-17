@@ -49,12 +49,8 @@ export default function permissions(pi: ExtensionAPI) {
   let pauseInterval: ReturnType<typeof setInterval> | undefined;
   let pausedUntil: number | undefined;
   function clearPause() {
-    if (pauseTimer) {
-      clearTimeout(pauseTimer);
-    }
-    if (pauseInterval) {
-      clearInterval(pauseInterval);
-    }
+    clearTimeout(pauseTimer);
+    clearInterval(pauseInterval);
     pauseTimer = undefined;
     pauseInterval = undefined;
     pausedUntil = undefined;
@@ -65,29 +61,27 @@ export default function permissions(pi: ExtensionAPI) {
     const remaining =
       pausedUntil === undefined ? 0 : Math.max(0, pausedUntil - Date.now());
     const paused = remaining > 0;
-    const active = paused ? 'off' : mode;
-    const countdown =
+    const countdown = (
       remaining >= 3_600_000
         ? [
             Math.floor(remaining / 3_600_000),
             Math.floor((remaining % 3_600_000) / 60_000),
             Math.ceil((remaining % 60_000) / 1000),
           ]
-            .map((part) => String(part).padStart(2, '0'))
-            .join(':')
         : [
             Math.floor(remaining / 60_000),
             Math.ceil((remaining % 60_000) / 1000),
           ]
-            .map((part) => String(part).padStart(2, '0'))
-            .join(':');
+    )
+      .map((part) => String(part).padStart(2, '0'))
+      .join(':');
     ctx.ui.setStatus(
       'yolo',
       paused
         ? `⏸ YOLO paused · resumes in ${countdown}`
-        : active === 'off'
+        : mode === 'off'
           ? undefined
-          : `⚠ YOLO ${active === 'all' ? 'all tools' : 'prompts'} enabled`,
+          : `⚠ YOLO ${mode === 'all' ? 'all tools' : 'prompts'} enabled`,
     );
   }
   pi.events.on(yoloQuery, (reply) => {

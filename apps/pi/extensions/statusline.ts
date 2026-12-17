@@ -149,7 +149,6 @@ export default function statusline(pi: ExtensionAPI): void {
             input: number;
             output: number;
             turns: number;
-            elapsed: number;
           }
         | undefined;
       return {
@@ -187,7 +186,6 @@ export default function statusline(pi: ExtensionAPI): void {
               input,
               output,
               turns,
-              elapsed: Math.floor((Date.now() - startedAt) / 60_000),
               percent: ctx.getContextUsage()?.percent ?? undefined,
             };
           }

@@ -130,13 +130,6 @@ function isCommandName(name: string): name is keyof typeof subCommands {
   return Object.hasOwn(subCommands, name);
 }
 
-function commandFor(name: string | undefined) {
-  if (!name || !isCommandName(name)) {
-    return undefined;
-  }
-  return subCommands[name];
-}
-
 const flags = Object.fromEntries(
   Object.values(subCommands).flatMap(({ args }: { args: ArgsDef }) =>
     Object.entries(args).flatMap(([key, { type }]) =>
@@ -156,7 +149,7 @@ export function parseCommand(args: Array<string>) {
     tokens: true,
     options: { ...flags, help: { type: 'boolean', short: 'h' } },
   });
-  const command = commandFor(name);
+  const command = name && isCommandName(name) ? subCommands[name] : undefined;
   if (values.help || args.length === 0) {
     return { command: 'help' as const, helpFor: command };
   }
@@ -193,10 +186,7 @@ export function parseCommand(args: Array<string>) {
     }
     return { command: name, target, candidate } as const;
   }
-  if (name === 'report') {
-    return { command: name, target } as const;
-  }
-  if (name === 'matrix') {
+  if (name === 'report' || name === 'matrix') {
     return { command: name, target } as const;
   }
   throw new Error('Unknown command. Run pnpm run evals --help');

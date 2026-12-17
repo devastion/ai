@@ -3,11 +3,12 @@ function read(name: string): string | undefined {
   return value ? value : undefined;
 }
 
-function integer(name: string, fallback: number, min: number, max: number) {
-  const value = read(name);
-  if (value === undefined) {
-    return fallback;
-  }
+export function integer(
+  value: string,
+  label: string,
+  min: number,
+  max: number,
+): number {
   const number = Number(value);
   if (
     !/^\d+$/.test(value) ||
@@ -15,9 +16,14 @@ function integer(name: string, fallback: number, min: number, max: number) {
     number < min ||
     number > max
   ) {
-    throw new Error(`${name} must be an integer from ${min} to ${max}`);
+    throw new Error(`${label} must be an integer from ${min} to ${max}`);
   }
   return number;
+}
+
+function envInteger(name: string, fallback: number, min: number, max: number) {
+  const value = read(name);
+  return value === undefined ? fallback : integer(value, name, min, max);
 }
 
 export function envModel(): string | undefined {
@@ -43,14 +49,14 @@ export const defaults = {
 };
 
 export function concurrency(): number {
-  return integer('EVAL_CONCURRENCY', 4, 1, 64);
+  return envInteger('EVAL_CONCURRENCY', 4, 1, 64);
 }
 
 export function sessionLimits() {
   return {
-    timeoutMs: integer('EVAL_TIMEOUT_MS', 60_000, 5000, 600_000),
+    timeoutMs: envInteger('EVAL_TIMEOUT_MS', 60_000, 5000, 600_000),
     solverTurns: 6,
-    outputTokens: integer('EVAL_MAX_OUTPUT_TOKENS', 2048, 256, 32_768),
-    maxRetries: integer('EVAL_MAX_RETRIES', 2, 0, 10),
+    outputTokens: envInteger('EVAL_MAX_OUTPUT_TOKENS', 2048, 256, 32_768),
+    maxRetries: envInteger('EVAL_MAX_RETRIES', 2, 0, 10),
   } as const;
 }

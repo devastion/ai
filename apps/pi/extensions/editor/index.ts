@@ -500,40 +500,7 @@ export default function editor(pi: ExtensionAPI) {
               );
             },
           });
-          const action = actions.find((item) => item.key === key);
-          if (action) {
-            action.run();
-          } else if (key === '?') {
-            actionContext.ui.setEditorText(
-              `Why did this fail?\\n\\n${cell.text}`,
-            );
-          } else if (key === 'e' && cell.kind === 'file') {
-            if (isSshRouted(pi.events)) {
-              toast(
-                actionContext,
-                'Local file opening is disabled for SSH workspaces.',
-                'warning',
-              );
-              return;
-            }
-            if (liveTui) {
-              void openNeovim(
-                liveTui,
-                actionContext.cwd,
-                cell.file,
-                () => liveTui !== undefined,
-              ).catch(() =>
-                toast(
-                  actionContext,
-                  'Could not open Neovim. Only non-private workspace files are allowed.',
-                  'warning',
-                ),
-              );
-            }
-          } else if (key === 'e') {
-            const action = actions.find((item) => item.key === 'e');
-            action?.run();
-          }
+          actions.find((item) => item.key === key)?.run();
         },
       });
     }

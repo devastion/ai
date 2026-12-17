@@ -1,27 +1,10 @@
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { defaults, envModel } from './config.ts';
+import { defaults, envModel, integer } from './config.ts';
 import { qualityCases, repositorySkills, triggerCases } from './fixtures.ts';
 
 export type LiveCommand = 'run' | 'triggers' | 'improve';
-function integer(
-  value: string,
-  name: string,
-  min: number,
-  max: number,
-): number {
-  const number = Number(value);
-  if (
-    !/^\d+$/.test(value) ||
-    !Number.isSafeInteger(number) ||
-    number < min ||
-    number > max
-  ) {
-    throw new Error(`--${name} must be an integer from ${min} to ${max}`);
-  }
-  return number;
-}
 
 export function liveOptions(
   command: LiveCommand,
@@ -102,9 +85,9 @@ export function liveOptions(
       skill,
       cases: triggerCases(skill, command === 'improve'),
     })),
-    repetitions: integer(repetitions, 'repetitions', 1, 25),
-    iterations: integer(iterations, 'iterations', 1, 10),
-    seed: integer(seed, 'seed', 0, 4_294_967_295),
+    repetitions: integer(repetitions, '--repetitions', 1, 25),
+    iterations: integer(iterations, '--iterations', 1, 10),
+    seed: integer(seed, '--seed', 0, 4_294_967_295),
   } as const;
 }
 

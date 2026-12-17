@@ -12,6 +12,7 @@ import { sessionMask } from '../../../apps/pi/lib/secrets.ts';
 import { displayLabel, inspectText } from '../../../apps/pi/lib/ui/index.ts';
 import { toast } from '../../../apps/pi/lib/ui/toast.ts';
 import { workspaceFingerprint } from '../../git/lib/git-changes.ts';
+import { resetOnBranch } from '../lib/command.ts';
 
 const check =
   /^(?:(?:npm|pnpm|yarn)(?: run)? (?:test|check|typecheck|lint|build|verify)(?::[\w-]+)?|(?:uv run )?pytest|(?:pnpm exec |npx )?(?:tsc|vitest|eslint|oxlint)|(?:go|cargo) (?:check|test|vet|clippy)|make (?:check|test)|git diff --check)(?:\s|$)/u;
@@ -38,9 +39,7 @@ export default function checks(pi: ExtensionAPI) {
     pending.clear();
     recent.length = 0;
   }
-  pi.on('session_start', clear);
-  pi.on('session_tree', clear);
-  pi.on('session_shutdown', clear);
+  resetOnBranch(pi, clear);
 
   function fingerprint(ctx: ExtensionContext) {
     if (!ctx.isProjectTrusted() || isSshRouted(pi.events)) {

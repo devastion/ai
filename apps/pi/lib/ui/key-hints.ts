@@ -56,12 +56,10 @@ function hintKeys(bindings: KeybindingsManager, hint: KeyHint) {
 export function hintText(
   bindings: KeybindingsManager,
   hints: ReadonlyArray<KeyHint>,
-  width = Number.POSITIVE_INFINITY,
-  theme?: Theme,
+  width: number,
+  theme: Theme,
 ): string {
-  const s = theme && styles(theme);
-  const key = (text: string) => s?.accent(text) ?? text;
-  const quiet = (text: string) => s?.meta(text) ?? text;
+  const s = styles(theme);
   const separator = ` ${glyphs().dot} `;
   return joinFitting(
     hints.flatMap((hint) => {
@@ -71,12 +69,12 @@ export function hintText(
       }
       const text =
         'text' in hint
-          ? quiet(hint.text)
-          : `${key(keys)} ${quiet(hint.action)}`;
+          ? s.meta(hint.text)
+          : `${s.accent(keys)} ${s.meta(hint.action)}`;
       return [{ text, priority: hint.priority ?? 0 }];
     }),
     width,
-    s?.chrome(separator) ?? separator,
+    s.chrome(separator),
   );
 }
 

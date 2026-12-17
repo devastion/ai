@@ -9,6 +9,20 @@ export type Span = { start: number; end: number; lastLine?: number };
 export type Shape = 'char' | 'line' | 'block';
 export type Motion = { to: number; inclusive?: boolean; linewise?: boolean };
 
+function lastAtOrBefore(sorted: ReadonlyArray<number>, offset: number) {
+  let low = 0;
+  let high = sorted.length;
+  while (low < high) {
+    const middle = (low + high) >>> 1;
+    if ((sorted[middle] ?? Infinity) <= offset) {
+      low = middle + 1;
+    } else {
+      high = middle;
+    }
+  }
+  return Math.max(0, low - 1);
+}
+
 export class Text {
   readonly cells: Array<{ index: number; segment: string }>;
   readonly starts: Array<number>;
@@ -31,17 +45,7 @@ export class Text {
   }
 
   cell(offset: number) {
-    let low = 0;
-    let high = this.starts.length;
-    while (low < high) {
-      const middle = (low + high) >>> 1;
-      if ((this.starts[middle] ?? Infinity) <= offset) {
-        low = middle + 1;
-      } else {
-        high = middle;
-      }
-    }
-    return Math.max(0, low - 1);
+    return lastAtOrBefore(this.starts, offset);
   }
 
   step(offset: number, amount: number): number {
@@ -53,17 +57,7 @@ export class Text {
   }
 
   line(offset: number) {
-    let low = 0;
-    let high = this.lines.length;
-    while (low < high) {
-      const middle = (low + high) >>> 1;
-      if ((this.lines[middle] ?? Infinity) <= offset) {
-        low = middle + 1;
-      } else {
-        high = middle;
-      }
-    }
-    return Math.max(0, low - 1);
+    return lastAtOrBefore(this.lines, offset);
   }
 
   bounds(line: number): Span {

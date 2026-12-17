@@ -7,8 +7,6 @@ const longestSequence = 4096;
 export interface BoundedStreamOptions {
   maxBytes: number;
 
-  headShare?: number;
-
   marker?: (omittedBytes: number) => string;
 }
 
@@ -102,14 +100,12 @@ export class BoundedStreamBuffer {
   private pending = '';
   private total = 0;
 
-  constructor({ maxBytes, headShare = 0.5, marker }: BoundedStreamOptions) {
+  constructor({ maxBytes, marker }: BoundedStreamOptions) {
     if (!Number.isFinite(maxBytes) || maxBytes < 1) {
       throw new RangeError('maxBytes must be a positive number.');
     }
     this.maxBytes = Math.floor(maxBytes);
-    this.headBytes = Math.floor(
-      this.maxBytes * Math.min(1, Math.max(0, headShare)),
-    );
+    this.headBytes = Math.floor(this.maxBytes / 2);
     this.tailBytes = this.maxBytes - this.headBytes;
     this.marker = marker ?? ((bytes) => `\n[${bytes} bytes omitted]\n`);
   }

@@ -151,11 +151,7 @@ export default function evidence(pi: ExtensionAPI) {
     }),
     async handler(args, ctx) {
       if (!ctx.hasUI || ctx.mode !== 'tui') {
-        if (ctx.hasUI) {
-          toast(ctx, '/evidence requires the Pi TUI.', 'warning');
-        } else {
-          process.stderr.write('/evidence requires the Pi TUI.\n');
-        }
+        toast(ctx, '/evidence requires the Pi TUI.', 'warning');
         return;
       }
       const [action, a, b, c, ...extra] = documentArgs(args);
