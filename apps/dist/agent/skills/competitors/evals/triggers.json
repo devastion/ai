@@ -1,0 +1,82 @@
+[
+  {
+    "query": "Prepare a buyer comparison of our product and Acme.",
+    "should_trigger": true
+  },
+  {
+    "query": "Write a fair alternatives page for our SaaS.",
+    "should_trigger": true
+  },
+  {
+    "query": "Which competing apps support the workflow natively?",
+    "should_trigger": true
+  },
+  {
+    "query": "Audit the claims on our X versus Y page.",
+    "should_trigger": true
+  },
+  {
+    "query": "Compare competitor pricing on the same seat count.",
+    "should_trigger": true
+  },
+  {
+    "query": "Find competing products for a small agency buying a scheduler.",
+    "should_trigger": true
+  },
+  {
+    "query": "Refresh an outdated competitor feature matrix.",
+    "should_trigger": true
+  },
+  {
+    "query": "Where does the competitor beat us for enterprise buyers?",
+    "should_trigger": true
+  },
+  {
+    "query": "Verify whether a competitor includes SSO on its basic plan.",
+    "should_trigger": true
+  },
+  {
+    "query": "Compare switching costs across these products for procurement.",
+    "should_trigger": true
+  },
+  {
+    "query": "Should I add this database driver to the repo?",
+    "should_trigger": false
+  },
+  {
+    "query": "Compare the runtime complexity of two algorithms.",
+    "should_trigger": false
+  },
+  {
+    "query": "Choose a value metric for our own subscription.",
+    "should_trigger": false
+  },
+  {
+    "query": "Research gaps in the top search results for a tutorial.",
+    "should_trigger": false
+  },
+  {
+    "query": "Define our audience from customer interviews.",
+    "should_trigger": false
+  },
+  {
+    "query": "Calculate the significance of two signup rates.",
+    "should_trigger": false
+  },
+  {
+    "query": "Review a blog post for grammar.",
+    "should_trigger": false
+  },
+  {
+    "query": "Name our new service.",
+    "should_trigger": false
+  },
+  {
+    "query": "Compare two saved skill evaluations.",
+    "should_trigger": false
+  },
+  {
+    "query": "What caused this performance regression?",
+    "should_trigger": false
+  }
+]

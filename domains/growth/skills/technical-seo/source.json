@@ -1,0 +1,17 @@
+{
+  "adaptation": "Original Pi workflow and fixtures based on the referenced methods.",
+  "sources": [
+    {
+      "url": "https://github.com/ibelick/skills",
+      "commit": "9cbc21ecaadc099e4ba6478b051b615cbe9d066a",
+      "path": "skills/fixing-metadata/SKILL.md",
+      "license": "MIT"
+    },
+    {
+      "url": "https://github.com/coreyhaines31/marketingskills",
+      "commit": "913b9028f33948979784d5fe012f604d42eb9b7c",
+      "path": "skills/schema/SKILL.md",
+      "license": "MIT"
+    }
+  ]
+}

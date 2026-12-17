@@ -1,0 +1,1 @@
+type to filter · ↑/↓ move · tab preview · enter select · esc cancel

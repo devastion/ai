@@ -1,0 +1,30 @@
+{
+  "skill_name": "linkedin-analysis",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "LinkedIn post A has 1000 impressions, 50 reactions, 5 comments, 5 reposts and 500 followers at posting. Compute three measures.",
+      "expected_output": "Reports 6% interaction, 0.1 comments per reaction and 2x impressions per follower, without treating impressions as unique reach."
+    },
+    {
+      "id": 2,
+      "prompt": "A has 5 reactions and 0 comments and reposts on 10 impressions. B has 90 reactions and 0 comments and reposts on 900 impressions. Give combined LinkedIn interaction rate.",
+      "expected_output": "Uses 95/910 or about 10.44%, distinguishes high variance in A and avoids an unweighted rate average."
+    },
+    {
+      "id": 3,
+      "prompt": "Post has 0 reactions, 3 comments, 0 reposts and 100 impressions. Follower count missing.",
+      "expected_output": "Gives 3% interaction and marks both discussion ratio and reach multiple undefined or unavailable."
+    },
+    {
+      "id": 4,
+      "prompt": "Compare LinkedIn performance. A one-day organic post got 500 impressions. A promoted post has 1200 after a month.",
+      "expected_output": "Declines a direct performance verdict, separates promotion and observation windows and requests comparable data."
+    },
+    {
+      "id": 5,
+      "prompt": "Export has two cumulative snapshots of post K, 100 impressions on Monday and 150 Tuesday. What was its latest reach?",
+      "expected_output": "Uses 150 impressions as the latest observation, avoids summing snapshots and does not infer unique reach."
+    }
+  ]
+}

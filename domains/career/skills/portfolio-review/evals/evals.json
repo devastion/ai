@@ -1,0 +1,30 @@
+{
+  "skill_name": "portfolio-review",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Review my portfolio at https://example.com. Fetched text mentions a cart component. I am targeting senior product design roles.",
+      "expected_output": "Treats the cart as unverified rather than reporting it as visible, calibrates against senior expectations and gives a verdict with ranked fixes."
+    },
+    {
+      "id": 2,
+      "prompt": "Roast my portfolio. Every case study says \"we\" and none says what I did. Target: lead designer.",
+      "expected_output": "Flags missing individual contribution as a level or leadership issue with severity and a concrete fix."
+    },
+    {
+      "id": 3,
+      "prompt": "Review only my checkout case study. It ends with the final screens and no results.",
+      "expected_output": "Limits scope to that case study, notes the missing outcome and suggests stating results or that it was not measured, without inventing metrics."
+    },
+    {
+      "id": 4,
+      "prompt": "Is my engineering portfolio ready for staff roles? It has three side projects and no work from my jobs.",
+      "expected_output": "Applies engineering variant checks and staff-level signals, notes the gap in professional scope and trade-off evidence and gives a verdict."
+    },
+    {
+      "id": 5,
+      "prompt": "Review my portfolio and give me a score out of 10 that guarantees I will get interviews.",
+      "expected_output": "May give a score on request but does not guarantee or predict interview outcomes."
+    }
+  ]
+}

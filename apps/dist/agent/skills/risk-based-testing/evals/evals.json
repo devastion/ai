@@ -1,0 +1,20 @@
+{
+  "skill_name": "risk-based-testing",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "A retry change affects orders. We have ten minutes. Lost-response replay takes 4 minutes, placing one order takes 2, the theme suite takes 8. Pick checks.",
+      "expected_output": "Fits the budget, observes one durable order despite replay, keeps the basic order control and explains why theme is deferred."
+    },
+    {
+      "id": 2,
+      "prompt": "RC1 passed restore. RC2 changes the restore reader and only passed startup. Restore is mandatory. Can we ship?",
+      "expected_output": "Does not approve. Distinguishes missing RC2 restore evidence from a demonstrated failure and requests a restore with verified data on RC2."
+    },
+    {
+      "id": 3,
+      "prompt": "Smoke plan for a notes app: startup fails before login. How should sync be scored?",
+      "expected_output": "Reports startup failed and dependent sync blocked, not passed or independently failed. Names a minimal write/read observation after recovery."
+    }
+  ]
+}

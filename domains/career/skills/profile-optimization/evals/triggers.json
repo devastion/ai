@@ -1,0 +1,82 @@
+[
+  {
+    "query": "Rewrite my LinkedIn headline for product design roles.",
+    "should_trigger": true
+  },
+  {
+    "query": "Audit my LinkedIn profile for recruiter search.",
+    "should_trigger": true
+  },
+  {
+    "query": "Improve my LinkedIn About section.",
+    "should_trigger": true
+  },
+  {
+    "query": "Make my GitHub profile README stronger.",
+    "should_trigger": true
+  },
+  {
+    "query": "Which repositories should I pin on GitHub for frontend roles?",
+    "should_trigger": true
+  },
+  {
+    "query": "Sync my LinkedIn experience section with my resume.",
+    "should_trigger": true
+  },
+  {
+    "query": "Which skills should I list on LinkedIn for data engineering?",
+    "should_trigger": true
+  },
+  {
+    "query": "Write a short speaker bio for a conference talk.",
+    "should_trigger": true
+  },
+  {
+    "query": "Who should I ask for LinkedIn recommendations, and about what?",
+    "should_trigger": true
+  },
+  {
+    "query": "My profile gets no recruiter views. What is wrong with it?",
+    "should_trigger": true
+  },
+  {
+    "query": "Draft a LinkedIn post about my new job.",
+    "should_trigger": false
+  },
+  {
+    "query": "Reply to this comment on my LinkedIn post.",
+    "should_trigger": false
+  },
+  {
+    "query": "Which of my LinkedIn posts performed best last month?",
+    "should_trigger": false
+  },
+  {
+    "query": "Tailor my resume for this job description.",
+    "should_trigger": false
+  },
+  {
+    "query": "Review my portfolio website.",
+    "should_trigger": false
+  },
+  {
+    "query": "Write a README for this library.",
+    "should_trigger": false
+  },
+  {
+    "query": "Define our product positioning.",
+    "should_trigger": false
+  },
+  {
+    "query": "Proofread this cover letter.",
+    "should_trigger": false
+  },
+  {
+    "query": "Write a case study about my checkout redesign.",
+    "should_trigger": false
+  },
+  {
+    "query": "Set up GitHub Actions for this repository.",
+    "should_trigger": false
+  }
+]

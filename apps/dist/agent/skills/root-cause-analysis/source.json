@@ -1,0 +1,11 @@
+{
+  "adaptation": "Local workflow and fixtures; one section adapts the referenced method.",
+  "sources": [
+    {
+      "url": "https://github.com/theoklitosBam7/pstack-portable",
+      "commit": "71f2c0afaae32c3bd7d4a92075eaa98407e52c69",
+      "path": "skills/principle-attack-the-premise/SKILL.md",
+      "license": "MIT"
+    }
+  ]
+}

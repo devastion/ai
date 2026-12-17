@@ -1,0 +1,30 @@
+{
+  "skill_name": "git-archaeology",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Blame points at a formatting-only commit. How do we identify the original behavior without changing revisions?",
+      "expected_output": "Uses parent comparisons, whitespace-aware blame or targeted history and follows moves. Does not infer intent from the formatting commit."
+    },
+    {
+      "id": 2,
+      "prompt": "A line changed but the number of occurrences of the word remained constant. Which Git search helps?",
+      "expected_output": "Distinguishes -S occurrence changes from -G matching changed lines and suggests a bounded parent diff."
+    },
+    {
+      "id": 3,
+      "prompt": "A merge introduced a new default relative to its first parent. Was the merge author responsible?",
+      "expected_output": "Compares other parents and conflict resolution and separates introduction on a branch from integration and author intent."
+    },
+    {
+      "id": 4,
+      "prompt": "Our local clone starts last week and the behavior predates it. Can we establish when it began?",
+      "expected_output": "States shallow-history limitation, requests older evidence or authorization and avoids claiming the earliest visible commit is definitive."
+    },
+    {
+      "id": 5,
+      "prompt": "A commit says optimize but its only diff renames a function. What can we conclude?",
+      "expected_output": "Reports rename as observed, intent as stated not measured and asks for consumer or benchmark evidence before claiming speedup."
+    }
+  ]
+}

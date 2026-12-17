@@ -1,0 +1,82 @@
+[
+  {
+    "query": "Turn this project into a portfolio case study.",
+    "should_trigger": true
+  },
+  {
+    "query": "Write a case study about my design system work.",
+    "should_trigger": true
+  },
+  {
+    "query": "Restructure my case study so the final design appears earlier.",
+    "should_trigger": true
+  },
+  {
+    "query": "Help me write up my migration project for my portfolio.",
+    "should_trigger": true
+  },
+  {
+    "query": "Expand this resume bullet into a case study.",
+    "should_trigger": true
+  },
+  {
+    "query": "Interview me to build a case study about the outage I led.",
+    "should_trigger": true
+  },
+  {
+    "query": "Write a portfolio case study for a confidential client project.",
+    "should_trigger": true
+  },
+  {
+    "query": "My case study is all process. Rewrite it around the decisions.",
+    "should_trigger": true
+  },
+  {
+    "query": "Draft an engineering case study about our search indexer.",
+    "should_trigger": true
+  },
+  {
+    "query": "What visuals should my case study include?",
+    "should_trigger": true
+  },
+  {
+    "query": "Review my whole portfolio for senior roles.",
+    "should_trigger": false
+  },
+  {
+    "query": "Tailor my resume to this posting.",
+    "should_trigger": false
+  },
+  {
+    "query": "Write a postmortem for yesterday's incident.",
+    "should_trigger": false
+  },
+  {
+    "query": "Draft a LinkedIn post about my project.",
+    "should_trigger": false
+  },
+  {
+    "query": "Write release notes for version 2.0.",
+    "should_trigger": false
+  },
+  {
+    "query": "Define my personal brand.",
+    "should_trigger": false
+  },
+  {
+    "query": "Write a customer success story for our marketing site.",
+    "should_trigger": false
+  },
+  {
+    "query": "Write an architecture decision record for the queue change.",
+    "should_trigger": false
+  },
+  {
+    "query": "Improve my LinkedIn headline.",
+    "should_trigger": false
+  },
+  {
+    "query": "Summarize this research paper.",
+    "should_trigger": false
+  }
+]

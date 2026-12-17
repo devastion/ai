@@ -1,0 +1,20 @@
+{
+  "skill_name": "flaky-test-analysis",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "20 first attempts on one revision include four timeouts. All four retries passed. Estimate failure frequency.",
+      "expected_output": "Reports 4/20 first-attempt timeouts and 0/4 selected retry failures separately; does not claim independence or a fix."
+    },
+    {
+      "id": 2,
+      "prompt": "A test failed only on Linux with 8 workers. All passes were on macOS with 1 worker. Is concurrency the cause?",
+      "expected_output": "Identifies confounding and proposes crossing one factor on a pinned revision with bounded repeats and predictions."
+    },
+    {
+      "id": 3,
+      "prompt": "Order A,B fails B with duplicate key, B alone passes. Should we add a sleep?",
+      "expected_output": "Tests shared state with reversed order or isolated storage and observes leftover keys. Rejects sleep as proof and avoids declaring the cause."
+    }
+  ]
+}

@@ -1,0 +1,82 @@
+[
+  {
+    "query": "Review the visual hierarchy of this dashboard.",
+    "should_trigger": true
+  },
+  {
+    "query": "Find drift from our component library.",
+    "should_trigger": true
+  },
+  {
+    "query": "Does this checkout look consistent with the rest of the app?",
+    "should_trigger": true
+  },
+  {
+    "query": "Critique mobile layout across these screens.",
+    "should_trigger": true
+  },
+  {
+    "query": "Compare empty and loading states in the inbox UI.",
+    "should_trigger": true
+  },
+  {
+    "query": "Which spacing choices make the settings page feel off?",
+    "should_trigger": true
+  },
+  {
+    "query": "Review the layout with long translated labels.",
+    "should_trigger": true
+  },
+  {
+    "query": "Inspect this product screen for distracting visual changes.",
+    "should_trigger": true
+  },
+  {
+    "query": "Does our toolbar match the other views?",
+    "should_trigger": true
+  },
+  {
+    "query": "Suggest minimal improvements to the current onboarding interface.",
+    "should_trigger": true
+  },
+  {
+    "query": "Create a brand identity for a new app.",
+    "should_trigger": false
+  },
+  {
+    "query": "Audit keyboard accessibility only.",
+    "should_trigger": false
+  },
+  {
+    "query": "Measure animation frame times.",
+    "should_trigger": false
+  },
+  {
+    "query": "Refactor a shared hook without behavior changes.",
+    "should_trigger": false
+  },
+  {
+    "query": "Review the copy of this essay.",
+    "should_trigger": false
+  },
+  {
+    "query": "Design a public API for themes.",
+    "should_trigger": false
+  },
+  {
+    "query": "Fix duplicate Open Graph titles.",
+    "should_trigger": false
+  },
+  {
+    "query": "Find a brand name.",
+    "should_trigger": false
+  },
+  {
+    "query": "Why does the dashboard fail to fetch data?",
+    "should_trigger": false
+  },
+  {
+    "query": "Review the security of our sign-in endpoint.",
+    "should_trigger": false
+  }
+]

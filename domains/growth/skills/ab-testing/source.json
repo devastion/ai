@@ -1,0 +1,11 @@
+{
+  "adaptation": "Original Pi instructions and synthetic evaluation cases for ab-testing based on the referenced methods.",
+  "sources": [
+    {
+      "url": "https://github.com/coreyhaines31/marketingskills",
+      "commit": "913b9028f33948979784d5fe012f604d42eb9b7c",
+      "path": "skills/ab-testing/SKILL.md",
+      "license": "MIT"
+    }
+  ]
+}

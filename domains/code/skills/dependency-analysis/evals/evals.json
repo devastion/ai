@@ -1,0 +1,30 @@
+{
+  "skill_name": "dependency-analysis",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Our plugin builds against SDK 4.2, but the application provides SDK 4.0 at runtime. Can we call a method introduced in 4.1?",
+      "expected_output": "Distinguishes build success from runtime support, checks which copy the plugin loads and recommends a compatible path or a minimum host version."
+    },
+    {
+      "id": 2,
+      "prompt": "Should we install a date library just to convert a UTC timestamp to ISO 8601? Do not change files.",
+      "expected_output": "Establishes input precision and required output, checks existing platform support, and avoids installation or a blanket recommendation without runtime details."
+    },
+    {
+      "id": 3,
+      "prompt": "A dependency is only imported from tests, but a shipped extension imports a helper from those tests at runtime. Is devDependencies correct?",
+      "expected_output": "Follows the runtime import and production installation; moves the helper or declares the runtime dependency rather than trusting folder names."
+    },
+    {
+      "id": 4,
+      "prompt": "The candidate package downloads a binary during postinstall. Our production installer disables scripts. What should the upgrade decision include?",
+      "expected_output": "Checks artifact availability, platform support, install policy and fallback before adoption. Does not silently enable scripts."
+    },
+    {
+      "id": 5,
+      "prompt": "A lockfile pins two versions of a singleton library. Should we force a global override to the newest?",
+      "expected_output": "Checks consumer paths, peer ranges and identity constraints. Does not assume the newer version is compatible with every caller."
+    }
+  ]
+}

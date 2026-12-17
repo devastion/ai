@@ -1,0 +1,11 @@
+╭─ staged: db/schema.sql ──────────────────────────────────────────── 1–9 / 9 ─╮
+│ diff --git a/db/schema.sql b/db/schema.sql                                   │
+│ --- a/db/schema.sql                                                          │
+│ +++ b/db/schema.sql                                                          │
+│ @@ -9,4 +9,3 @@ CREATE TABLE users (                                         │
+│  9     id INTEGER PRIMARY KEY,                                               │
+│ 10 - -- The address people sign in with                                      │
+│ 11 -   mail TEXT NOT NULL,                                                   │
+│ 10 +   email TEXT NOT NULL UNIQUE,                                           │
+│ 11     created_at INTEGER                                                    │
+╰─ ↑/↓ scroll · pgup/pgdn page · g/G top/end · esc close ──────────────────────╯

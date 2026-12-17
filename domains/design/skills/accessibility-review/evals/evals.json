@@ -1,0 +1,30 @@
+{
+  "skill_name": "accessibility-review",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Assess <div onclick='save()'>Save</div> for keyboard access.",
+      "expected_output": "Identifies missing native semantics, focus and keyboard activation. Suggests a native button with appropriate type and keyboard retest."
+    },
+    {
+      "id": 2,
+      "prompt": "A modal closes after deleting the opener row. Focus goes to body. What should happen?",
+      "expected_output": "Proposes a logical surviving focus target such as the next row or list heading and verifies keyboard continuity."
+    },
+    {
+      "id": 3,
+      "prompt": "A failed field turns red. The error appears in a disconnected span. Review.",
+      "expected_output": "Calls out color-only indication and missing association. Connects text to field, exposes invalid state and checks announcement."
+    },
+    {
+      "id": 4,
+      "prompt": "A button contains only an aria-hidden trash SVG. Review its name.",
+      "expected_output": "Identifies absent accessible name and proposes a contextual name on the button while keeping the decorative icon hidden."
+    },
+    {
+      "id": 5,
+      "prompt": "A scan found no issues on one URL. Can I certify all dialogs are accessible?",
+      "expected_output": "Limits the finding, requests manual keyboard and focus checks across open, close and failure states without asserting compliance."
+    }
+  ]
+}

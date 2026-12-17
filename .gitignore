@@ -1,0 +1,10 @@
+/dist/
+/apps/docs/.vitepress/cache/
+/apps/docs/.vitepress/dist/
+/node_modules/
+/apps/docs/evals/results/
+/packages/evals/results/
+/evals/results/
+.env
+.env.*
+!.env.example

@@ -1,0 +1,82 @@
+[
+  {
+    "query": "Prepare a search-informed article brief for this topic.",
+    "should_trigger": true
+  },
+  {
+    "query": "Which subtopics are missing from our guide?",
+    "should_trigger": true
+  },
+  {
+    "query": "Map search intent for this keyword in the UK.",
+    "should_trigger": true
+  },
+  {
+    "query": "Compare these three tutorials for coverage gaps.",
+    "should_trigger": true
+  },
+  {
+    "query": "Audit whether our article answers the searcher's question.",
+    "should_trigger": true
+  },
+  {
+    "query": "Interview me as the expert for a troubleshooting guide.",
+    "should_trigger": true
+  },
+  {
+    "query": "Build a topic cluster from these related queries.",
+    "should_trigger": true
+  },
+  {
+    "query": "Which original examples would improve this tutorial?",
+    "should_trigger": true
+  },
+  {
+    "query": "Find unanswered questions in competing how-to pages.",
+    "should_trigger": true
+  },
+  {
+    "query": "Research the entities and concepts our article skips.",
+    "should_trigger": true
+  },
+  {
+    "query": "Diagnose a noindex header.",
+    "should_trigger": false
+  },
+  {
+    "query": "Compare two SaaS products for a buyer.",
+    "should_trigger": false
+  },
+  {
+    "query": "Turn the finished article into a LinkedIn post.",
+    "should_trigger": false
+  },
+  {
+    "query": "Interview me for a LinkedIn story.",
+    "should_trigger": false
+  },
+  {
+    "query": "Check this existing article for spelling mistakes.",
+    "should_trigger": false
+  },
+  {
+    "query": "Rewrite my README in simple English.",
+    "should_trigger": false
+  },
+  {
+    "query": "Find the official API for this SDK version.",
+    "should_trigger": false
+  },
+  {
+    "query": "Fix broken canonical URLs.",
+    "should_trigger": false
+  },
+  {
+    "query": "Create an ideal customer profile for our app.",
+    "should_trigger": false
+  },
+  {
+    "query": "Measure the signup funnel from this article.",
+    "should_trigger": false
+  }
+]

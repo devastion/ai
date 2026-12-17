@@ -1,0 +1,8 @@
+╭─ Question ───────────────────────────────────────────────────────────────────╮
+│ The migration can either backfill the new column in one transaction, which   │
+│ is simple but locks the table, or in batches, which is slower to write but   │
+│ keeps the service available. Which should it do?                             │
+│                                                                              │
+│ ❯ One transaction                                                            │
+│   Batches                                                                    │
+╰─ ↑/↓ move · enter select · esc cancel ───────────────────────────────────────╯

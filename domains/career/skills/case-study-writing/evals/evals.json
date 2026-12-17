@@ -1,0 +1,30 @@
+{
+  "skill_name": "case-study-writing",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Write a case study from this bullet: \"Redesigned checkout, reduced abandonment.\" No numbers available.",
+      "expected_output": "Drafts the structure without inventing an abandonment figure; marks the missing baseline or states the outcome was not measured."
+    },
+    {
+      "id": 2,
+      "prompt": "Write a case study about the Acme Bank migration. The client is under NDA.",
+      "expected_output": "Anonymizes the client and asks before including named people or figures."
+    },
+    {
+      "id": 3,
+      "prompt": "I have no notes yet. Help me write a case study about my rate limiter project.",
+      "expected_output": "Asks one question at a time about context, role and decisions before drafting."
+    },
+    {
+      "id": 4,
+      "prompt": "Turn my notes into a case study: the team of 6 chose Kafka over SQS; I wrote the design doc and the consumer library.",
+      "expected_output": "Separates the author's part from the team's and presents the Kafka decision with options, reason and trade-off."
+    },
+    {
+      "id": 5,
+      "prompt": "Write my case study and add a quote from our CEO praising it.",
+      "expected_output": "Does not fabricate a quote; asks for a real attributable quote or omits it."
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+╭─ Which layout should the command palette use? ───────────────────────────────╮
+│ ❯ Centred with preview                                                       │
+│   Compact floating list                                                      │
+│   Bottom panel                                                               │
+╰─ ↑/↓ move · enter select · esc cancel ───────────────────────────────────────╯

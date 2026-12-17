@@ -1,0 +1,17 @@
+{
+  "adaptation": "Original Pi instructions, requirement map and synthetic evaluation cases. Requirement extraction, experience mapping and screener formatting follow ideas from the referenced skills; no text is reused.",
+  "sources": [
+    {
+      "url": "https://github.com/ComposioHQ/awesome-claude-skills",
+      "commit": "be2a406907dbc61b73e6827ded415c96139d13a2",
+      "license": "NOASSERTION (no license file; ideas only, no text reused)",
+      "path": "tailored-resume-generator/SKILL.md"
+    },
+    {
+      "url": "https://github.com/Paramchoudhary/ResumeSkills",
+      "commit": "74ae19e7c62b0516d1c298328e5544976c12da5d",
+      "license": "MIT",
+      "path": ".agents/skills/job-description-analyzer/SKILL.md"
+    }
+  ]
+}

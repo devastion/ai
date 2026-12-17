@@ -1,0 +1,82 @@
+[
+  {
+    "query": "Draft a LinkedIn post from these notes.",
+    "should_trigger": true
+  },
+  {
+    "query": "Interview me for a post about my last outage.",
+    "should_trigger": true
+  },
+  {
+    "query": "Write a comment under this LinkedIn article.",
+    "should_trigger": true
+  },
+  {
+    "query": "Turn my webinar into three standalone LinkedIn posts.",
+    "should_trigger": true
+  },
+  {
+    "query": "Reply to this skeptical comment on my LinkedIn update.",
+    "should_trigger": true
+  },
+  {
+    "query": "Review my unpublished LinkedIn announcement.",
+    "should_trigger": true
+  },
+  {
+    "query": "Make my LinkedIn opener more specific.",
+    "should_trigger": true
+  },
+  {
+    "query": "Turn this voice memo into a professional network post for LinkedIn.",
+    "should_trigger": true
+  },
+  {
+    "query": "Draft a repost with my perspective on the original.",
+    "should_trigger": true
+  },
+  {
+    "query": "Help me organize a story bank for LinkedIn.",
+    "should_trigger": true
+  },
+  {
+    "query": "Which published posts had the best engagement?",
+    "should_trigger": false
+  },
+  {
+    "query": "Calculate the comment ratio on LinkedIn.",
+    "should_trigger": false
+  },
+  {
+    "query": "Write my About section for a project README.",
+    "should_trigger": false
+  },
+  {
+    "query": "Learn my voice from these emails.",
+    "should_trigger": false
+  },
+  {
+    "query": "Interview a subject expert for an SEO guide.",
+    "should_trigger": false
+  },
+  {
+    "query": "Proofread this blog post.",
+    "should_trigger": false
+  },
+  {
+    "query": "Explain why tracking undercounts purchases.",
+    "should_trigger": false
+  },
+  {
+    "query": "Analyze paid social impressions in a funnel.",
+    "should_trigger": false
+  },
+  {
+    "query": "Compare our product to an alternative.",
+    "should_trigger": false
+  },
+  {
+    "query": "Find the relevant code review comment.",
+    "should_trigger": false
+  }
+]

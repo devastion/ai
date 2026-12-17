@@ -1,0 +1,29 @@
+{
+  "adaptation": "Original Pi instructions and synthetic evaluation cases for linkedin-writing based on the referenced methods.",
+  "sources": [
+    {
+      "url": "https://github.com/sergebulaev/linkedin-skills",
+      "commit": "5fee38cb1736ff6e28d6cb2360fd04239622517f",
+      "path": "skills/linkedin-interviewer/SKILL.md",
+      "license": "MIT"
+    },
+    {
+      "url": "https://github.com/sergebulaev/linkedin-skills",
+      "commit": "5fee38cb1736ff6e28d6cb2360fd04239622517f",
+      "path": "skills/linkedin-post-writer/SKILL.md",
+      "license": "MIT"
+    },
+    {
+      "url": "https://github.com/sergebulaev/linkedin-skills",
+      "commit": "5fee38cb1736ff6e28d6cb2360fd04239622517f",
+      "path": "skills/linkedin-comment-drafter/SKILL.md",
+      "license": "MIT"
+    },
+    {
+      "url": "https://github.com/sergebulaev/linkedin-skills",
+      "commit": "5fee38cb1736ff6e28d6cb2360fd04239622517f",
+      "path": "skills/linkedin-repurposer/SKILL.md",
+      "license": "MIT"
+    }
+  ]
+}

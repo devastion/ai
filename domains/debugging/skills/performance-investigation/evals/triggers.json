@@ -1,0 +1,82 @@
+[
+  {
+    "query": "Cold starts slowed down after the release. Where should we look in the startup profile?",
+    "should_trigger": true
+  },
+  {
+    "query": "Throughput doubled but 40 percent of requests now fail immediately. Do these benchmark runs show an improvement?",
+    "should_trigger": true
+  },
+  {
+    "query": "We have five pairs of latency samples. Can these establish a p99 improvement?",
+    "should_trigger": true
+  },
+  {
+    "query": "Two overlapping requests render results in the wrong order. Why are users seeing stale data?",
+    "should_trigger": false
+  },
+  {
+    "query": "Both schema readers do the same parsing but have different defaults. Can we share the parsing code?",
+    "should_trigger": false
+  },
+  {
+    "query": "Should we add a library solely to format UTC timestamps?",
+    "should_trigger": false
+  },
+  {
+    "query": "Why does p95 grow at fixed throughput when the queue fills?",
+    "should_trigger": true
+  },
+  {
+    "query": "How should we benchmark a cold cache versus steady state?",
+    "should_trigger": true
+  },
+  {
+    "query": "Can this flame graph explain the renderer slowdown?",
+    "should_trigger": true
+  },
+  {
+    "query": "Does this steady post-GC heap trend suggest retention?",
+    "should_trigger": true
+  },
+  {
+    "query": "Which overlapping spans dominate end-to-end response time?",
+    "should_trigger": true
+  },
+  {
+    "query": "Is a three percent gain meaningful given this run-to-run variance?",
+    "should_trigger": true
+  },
+  {
+    "query": "How many successful requests per second did each build serve?",
+    "should_trigger": true
+  },
+  {
+    "query": "Find the first commit that introduced a known deterministic slowdown.",
+    "should_trigger": false
+  },
+  {
+    "query": "Can cancellation leave this task holding a lock?",
+    "should_trigger": false
+  },
+  {
+    "query": "Should we adopt a new profiler dependency?",
+    "should_trigger": false
+  },
+  {
+    "query": "Where is the retry timeout configured?",
+    "should_trigger": false
+  },
+  {
+    "query": "Explain why this request returned the wrong value.",
+    "should_trigger": false
+  },
+  {
+    "query": "Draft a pull request summary for the cache changes.",
+    "should_trigger": false
+  },
+  {
+    "query": "Write a routing description for a benchmarking skill.",
+    "should_trigger": false
+  }
+]

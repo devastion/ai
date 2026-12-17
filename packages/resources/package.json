@@ -1,0 +1,12 @@
+{
+  "name": "@devastion/resources",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./discovery": "./discovery.ts",
+    "./validation": "./validation.ts"
+  },
+  "dependencies": {
+    "@earendil-works/pi-coding-agent": "1.10.0"
+  }
+}

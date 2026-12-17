@@ -1,0 +1,11 @@
+{
+  "adaptation": "Original Pi instructions, outline and synthetic evaluation cases. The section sequence and role variants follow ideas from the referenced skill; decision-focused structure and outcome labelling are local.",
+  "sources": [
+    {
+      "url": "https://github.com/Paramchoudhary/ResumeSkills",
+      "commit": "74ae19e7c62b0516d1c298328e5544976c12da5d",
+      "license": "MIT",
+      "path": ".agents/skills/portfolio-case-study-writer/SKILL.md"
+    }
+  ]
+}

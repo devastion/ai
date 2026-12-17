@@ -1,0 +1,29 @@
+{
+  "adaptation": "Original Pi instructions and synthetic evaluation cases for content-research based on the referenced methods.",
+  "sources": [
+    {
+      "url": "https://github.com/inhouseseo/superseo-skills",
+      "commit": "8c0a06793ef7ae52d5fcaf26f22f80b7ee2c73ac",
+      "path": "skills/page-audit/SKILL.md",
+      "license": "Apache-2.0"
+    },
+    {
+      "url": "https://github.com/inhouseseo/superseo-skills",
+      "commit": "8c0a06793ef7ae52d5fcaf26f22f80b7ee2c73ac",
+      "path": "skills/semantic-gap-analysis/SKILL.md",
+      "license": "Apache-2.0"
+    },
+    {
+      "url": "https://github.com/inhouseseo/superseo-skills",
+      "commit": "8c0a06793ef7ae52d5fcaf26f22f80b7ee2c73ac",
+      "path": "skills/content-brief/SKILL.md",
+      "license": "Apache-2.0"
+    },
+    {
+      "url": "https://github.com/inhouseseo/superseo-skills",
+      "commit": "8c0a06793ef7ae52d5fcaf26f22f80b7ee2c73ac",
+      "path": "skills/expert-interview/SKILL.md",
+      "license": "Apache-2.0"
+    }
+  ]
+}

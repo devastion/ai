@@ -1,0 +1,20 @@
+{
+  "skill_name": "test-coverage-analysis",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "A transfer test executes both debit and credit but only checks the HTTP status. Coverage says 100%. What is missing?",
+      "expected_output": "Classifies balances as exercised only and proposes independent before/after balances and a missing-credit counterexample."
+    },
+    {
+      "id": 2,
+      "prompt": "Our LCOV report predates a new file. That file has no records. Does it have zero coverage?",
+      "expected_output": "Calls coverage unknown, checks revision and instrumentation, and requests a matching run instead of assigning zero."
+    },
+    {
+      "id": 3,
+      "prompt": "The only test compares encode(x) to encode(x). The spec mandates little endian. Assess coverage.",
+      "expected_output": "Explains why wrong byte order still passes and proposes independent known byte vectors rather than counting a hit."
+    }
+  ]
+}

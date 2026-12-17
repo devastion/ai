@@ -1,0 +1,82 @@
+[
+  {
+    "query": "Extract design tokens into a DESIGN.md for this repo.",
+    "should_trigger": true
+  },
+  {
+    "query": "Document our theme and shared component conventions.",
+    "should_trigger": true
+  },
+  {
+    "query": "Reconstruct the visual system from this public product site.",
+    "should_trigger": true
+  },
+  {
+    "query": "Update the design guide for our dark theme.",
+    "should_trigger": true
+  },
+  {
+    "query": "Which style values belong in our persistent design documentation?",
+    "should_trigger": true
+  },
+  {
+    "query": "Create a design system reference for future coding agents.",
+    "should_trigger": true
+  },
+  {
+    "query": "Summarize the component library's visual rules in Markdown.",
+    "should_trigger": true
+  },
+  {
+    "query": "Record product-specific exceptions to the shared theme.",
+    "should_trigger": true
+  },
+  {
+    "query": "Map our existing typography and spacing scales for DESIGN.md.",
+    "should_trigger": true
+  },
+  {
+    "query": "Derive our design language from these screenshots.",
+    "should_trigger": true
+  },
+  {
+    "query": "Review this checkout page for confusing hierarchy.",
+    "should_trigger": false
+  },
+  {
+    "query": "Fix the focus trap in the dialog.",
+    "should_trigger": false
+  },
+  {
+    "query": "Invent a new brand and palette.",
+    "should_trigger": false
+  },
+  {
+    "query": "Refactor our theme provider.",
+    "should_trigger": false
+  },
+  {
+    "query": "Review the performance of animated transitions.",
+    "should_trigger": false
+  },
+  {
+    "query": "Design a public API contract.",
+    "should_trigger": false
+  },
+  {
+    "query": "Improve the SEO metadata of this site.",
+    "should_trigger": false
+  },
+  {
+    "query": "Write positioning for our product.",
+    "should_trigger": false
+  },
+  {
+    "query": "Implement a settings page from the existing DESIGN.md.",
+    "should_trigger": false
+  },
+  {
+    "query": "Why does the theme toggle crash?",
+    "should_trigger": false
+  }
+]

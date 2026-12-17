@@ -1,0 +1,50 @@
+[
+  {
+    "query": "Give me a charter to explore offline drafts.",
+    "should_trigger": true
+  },
+  {
+    "query": "Take 15 minutes to try unexpected paths through the editor.",
+    "should_trigger": true
+  },
+  {
+    "query": "What should I try next in this unscripted checkout session?",
+    "should_trigger": true
+  },
+  {
+    "query": "Explore interruption and resume in the sandbox.",
+    "should_trigger": true
+  },
+  {
+    "query": "Probe the import wizard interactively with disposable data.",
+    "should_trigger": true
+  },
+  {
+    "query": "Debrief this exploratory QA session.",
+    "should_trigger": true
+  },
+  {
+    "query": "Compare typography on two screens.",
+    "should_trigger": false
+  },
+  {
+    "query": "Choose a fixed smoke suite.",
+    "should_trigger": false
+  },
+  {
+    "query": "Bisect this import crash.",
+    "should_trigger": false
+  },
+  {
+    "query": "Write an automation script.",
+    "should_trigger": false
+  },
+  {
+    "query": "File this known defect.",
+    "should_trigger": false
+  },
+  {
+    "query": "Explain how offline storage works.",
+    "should_trigger": false
+  }
+]

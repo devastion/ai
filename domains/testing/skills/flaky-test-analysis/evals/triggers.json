@@ -1,0 +1,50 @@
+[
+  {
+    "query": "This test fails every third CI run but passes locally.",
+    "should_trigger": true
+  },
+  {
+    "query": "Our first attempt failed and two retries passed. Is this flaky?",
+    "should_trigger": true
+  },
+  {
+    "query": "Compare the green and red seeds for this spec.",
+    "should_trigger": true
+  },
+  {
+    "query": "Why is the suite unstable with parallel workers?",
+    "should_trigger": true
+  },
+  {
+    "query": "Measure flaky outcomes without counting retries twice.",
+    "should_trigger": true
+  },
+  {
+    "query": "Plan a controlled experiment for order-dependent failures.",
+    "should_trigger": true
+  },
+  {
+    "query": "Production randomly stalls.",
+    "should_trigger": false
+  },
+  {
+    "query": "The same assertion fails on every run.",
+    "should_trigger": false
+  },
+  {
+    "query": "How can we speed up CI?",
+    "should_trigger": false
+  },
+  {
+    "query": "Write a concurrency test.",
+    "should_trigger": false
+  },
+  {
+    "query": "Find the first bad build.",
+    "should_trigger": false
+  },
+  {
+    "query": "Summarize skipped tests in XML.",
+    "should_trigger": false
+  }
+]

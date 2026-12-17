@@ -1,0 +1,11 @@
+{
+  "name": "@devastion/evals-cli",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@clack/prompts": "1.9.0",
+    "@devastion/evals": "workspace:*",
+    "@earendil-works/pi-ai": "1.10.0",
+    "citty": "0.2.2"
+  }
+}

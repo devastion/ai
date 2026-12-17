@@ -1,0 +1,15 @@
+{
+  "skill_name": "product-direction",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "We're launching a shared budget app for couples; propose product vision. No customer research yet.",
+      "expected_output": "Defines a discovery conversation or clearly labeled provisional draft; does not invent customer findings, targets or approved decisions; includes useful audience, problem, outcome, principles and non-goals questions."
+    },
+    {
+      "id": 2,
+      "prompt": "Update our VOICE.md to add a humane payment-failure example without changing our approved vocabulary or confusing this with my personal style.",
+      "expected_output": "Preserves unrelated approved decisions; gives a contextual do/don't example with helpful next action; distinguishes product voice from personal style and flags any unresolved conflict."
+    }
+  ]
+}

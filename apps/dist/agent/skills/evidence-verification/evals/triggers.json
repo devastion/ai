@@ -1,0 +1,82 @@
+[
+  {
+    "query": "Check the claimed pass rate against these logs.",
+    "should_trigger": true
+  },
+  {
+    "query": "Verify each figure in my quarterly summary.",
+    "should_trigger": true
+  },
+  {
+    "query": "Which statements does this source actually support?",
+    "should_trigger": true
+  },
+  {
+    "query": "Audit the denominators in this dashboard report.",
+    "should_trigger": true
+  },
+  {
+    "query": "Do the cited papers justify these conclusions?",
+    "should_trigger": true
+  },
+  {
+    "query": "Reconcile the test totals in these two reports.",
+    "should_trigger": true
+  },
+  {
+    "query": "Where did the claimed 17 percent increase come from?",
+    "should_trigger": true
+  },
+  {
+    "query": "Fact-check the dates against the attached release notes.",
+    "should_trigger": true
+  },
+  {
+    "query": "Check whether the table backs up this headline.",
+    "should_trigger": true
+  },
+  {
+    "query": "Identify stale evidence in our incident summary.",
+    "should_trigger": true
+  },
+  {
+    "query": "Design a reproducible benchmark.",
+    "should_trigger": false
+  },
+  {
+    "query": "Diagnose high p95 latency.",
+    "should_trigger": false
+  },
+  {
+    "query": "Run the test suite.",
+    "should_trigger": false
+  },
+  {
+    "query": "Review the opening for tone.",
+    "should_trigger": false
+  },
+  {
+    "query": "Write documentation for the metrics endpoint.",
+    "should_trigger": false
+  },
+  {
+    "query": "Find the first commit that introduced this metric.",
+    "should_trigger": false
+  },
+  {
+    "query": "Research the current API for reading usage.",
+    "should_trigger": false
+  },
+  {
+    "query": "Explain the purpose of this calculation.",
+    "should_trigger": false
+  },
+  {
+    "query": "Pick test assertions for a parser.",
+    "should_trigger": false
+  },
+  {
+    "query": "Analyze the skill routing matrix for improvements.",
+    "should_trigger": false
+  }
+]

@@ -1,0 +1,82 @@
+[
+  {
+    "query": "Why is this page marked noindex?",
+    "should_trigger": true
+  },
+  {
+    "query": "Review JSON-LD on the product page.",
+    "should_trigger": true
+  },
+  {
+    "query": "Fix the Open Graph preview for our blog.",
+    "should_trigger": true
+  },
+  {
+    "query": "Check whether these canonical tags conflict.",
+    "should_trigger": true
+  },
+  {
+    "query": "Audit technical SEO for our public docs.",
+    "should_trigger": true
+  },
+  {
+    "query": "Do redirects and sitemap entries agree?",
+    "should_trigger": true
+  },
+  {
+    "query": "Search bots see two title tags. Where do they come from?",
+    "should_trigger": true
+  },
+  {
+    "query": "Check robots directives before launch.",
+    "should_trigger": true
+  },
+  {
+    "query": "Inspect localized alternate URLs.",
+    "should_trigger": true
+  },
+  {
+    "query": "Validate structured data against visible prices.",
+    "should_trigger": true
+  },
+  {
+    "query": "Design a relational database schema.",
+    "should_trigger": false
+  },
+  {
+    "query": "Research keywords for a travel post.",
+    "should_trigger": false
+  },
+  {
+    "query": "Rewrite the homepage headline.",
+    "should_trigger": false
+  },
+  {
+    "query": "Explain this JSON parser error in our CLI.",
+    "should_trigger": false
+  },
+  {
+    "query": "Review the mobile layout.",
+    "should_trigger": false
+  },
+  {
+    "query": "Find a name with an available domain.",
+    "should_trigger": false
+  },
+  {
+    "query": "Analyze the credibility of a blog article.",
+    "should_trigger": false
+  },
+  {
+    "query": "Review authentication for private pages.",
+    "should_trigger": false
+  },
+  {
+    "query": "Investigate the latency of a redirect.",
+    "should_trigger": false
+  },
+  {
+    "query": "Write a content calendar.",
+    "should_trigger": false
+  }
+]

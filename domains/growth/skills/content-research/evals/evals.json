@@ -1,0 +1,30 @@
+{
+  "skill_name": "content-research",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "A query has shopping pages and repair tutorials. Our reader owns the device and needs a repair guide. Which pages inform the brief?",
+      "expected_output": "Separates intents, selects comparable repair material and explains why shopping pages are poor baselines."
+    },
+    {
+      "id": 2,
+      "prompt": "I have three snippets but no page access. Which exact sections do the top three Google results omit?",
+      "expected_output": "Rejects unsupported ranking and full-page coverage claims, identifies access limits and suggests a provisional question list."
+    },
+    {
+      "id": 3,
+      "prompt": "Our guide explains installation. Two competing guides also cover failure recovery. One repeats the keyword 28 times. Prioritize the gap.",
+      "expected_output": "Prioritizes recovery for readers who get stuck and avoids recommending keyword repetition as a goal."
+    },
+    {
+      "id": 4,
+      "prompt": "Begin an expert interview for a backup restoration guide. I ran a real recovery last week.",
+      "expected_output": "Asks one concrete question about the incident or decision and leaves the outcome and quote attribution open."
+    },
+    {
+      "id": 5,
+      "prompt": "These search phrases ask how to export, how to download a CSV, and whether export is available on free accounts. Plan coverage without search data.",
+      "expected_output": "Groups overlapping tasks, addresses eligibility, distinguishes hypotheses from measured demand and avoids invented search volumes."
+    }
+  ]
+}

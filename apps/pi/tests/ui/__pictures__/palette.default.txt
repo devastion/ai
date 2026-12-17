@@ -1,0 +1,22 @@
+╭─ ⌕ Commands ───────────────────────────────────────────────────────── 1 / 4 ─╮
+│ > Search commands, prompts and skills…                                       │
+├──────────────────────────────────────────────────────────────────────────────┤
+│ ❯ extension vim                          │ /vim                              │
+│   Open the Vim transcript reader         │                                   │
+│   extension palette                      │ Open the Vim transcript reader    │
+│   Search and insert commands, prompts a… │                                   │
+│   prompt    review                       │ extension                         │
+│   Review the current diff for defects b… │ /workspace/agent…/editor/index.ts │
+│   skill     unslop                       │                                   │
+│   Remove AI writing patterns from a dra… │                                   │
+│                                          │                                   │
+│                                          │                                   │
+│                                          │                                   │
+│                                          │                                   │
+│                                          │                                   │
+│                                          │                                   │
+│                                          │                                   │
+│                                          │                                   │
+│                                          │                                   │
+│                                          │                                   │
+╰─ type to filter · ↑/↓ move · tab preview · enter insert · esc normal ────────╯

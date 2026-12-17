@@ -1,0 +1,11 @@
+{
+  "adaptation": "Original Pi workflow and fixtures based on the referenced methods.",
+  "sources": [
+    {
+      "url": "https://github.com/ibelick/skills",
+      "commit": "9cbc21ecaadc099e4ba6478b051b615cbe9d066a",
+      "path": "skills/improve-ui/SKILL.md",
+      "license": "MIT"
+    }
+  ]
+}

@@ -1,0 +1,82 @@
+[
+  {
+    "query": "Review tenant authorization before a record is returned.",
+    "should_trigger": true
+  },
+  {
+    "query": "Assess whether child workers receive excessive credentials.",
+    "should_trigger": true
+  },
+  {
+    "query": "What should we redact from exception telemetry?",
+    "should_trigger": true
+  },
+  {
+    "query": "Check the trust boundary around an uploaded filename.",
+    "should_trigger": true
+  },
+  {
+    "query": "Evaluate our approval defaults when configuration cannot be read.",
+    "should_trigger": true
+  },
+  {
+    "query": "Review the permissions of this read-only extension design.",
+    "should_trigger": true
+  },
+  {
+    "query": "Do our subprocess arguments and environment preserve least privilege?",
+    "should_trigger": true
+  },
+  {
+    "query": "Where should the service enforce object ownership?",
+    "should_trigger": true
+  },
+  {
+    "query": "Can this tracing policy expose sensitive user data?",
+    "should_trigger": true
+  },
+  {
+    "query": "Review the safe handling of untrusted instructions in fetched pages.",
+    "should_trigger": true
+  },
+  {
+    "query": "Design a nicer API for optional arguments.",
+    "should_trigger": false
+  },
+  {
+    "query": "Explain the normal login flow to a new contributor.",
+    "should_trigger": false
+  },
+  {
+    "query": "Measure the performance cost of request validation.",
+    "should_trigger": false
+  },
+  {
+    "query": "Find the revision that introduced permission prompts.",
+    "should_trigger": false
+  },
+  {
+    "query": "How do I stage an upgrade to a new credential format?",
+    "should_trigger": false
+  },
+  {
+    "query": "Write a test plan for date formatting.",
+    "should_trigger": false
+  },
+  {
+    "query": "Can I merge two parsers while retaining their defaults?",
+    "should_trigger": false
+  },
+  {
+    "query": "Why does logout sometimes render twice?",
+    "should_trigger": false
+  },
+  {
+    "query": "Find the published definition of an HTTP header.",
+    "should_trigger": false
+  },
+  {
+    "query": "Compare two unrelated database clients.",
+    "should_trigger": false
+  }
+]

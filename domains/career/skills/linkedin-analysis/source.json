@@ -1,0 +1,11 @@
+{
+  "adaptation": "Original Pi instructions and synthetic evaluation cases for linkedin-analysis based on the referenced methods.",
+  "sources": [
+    {
+      "url": "https://github.com/Jakeschincariol/linkedin-agent-skill",
+      "commit": "add2c23882fe79180737d242ff80a5da205eda6a",
+      "path": "skills/li-audit/SKILL.md",
+      "license": "MIT"
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "skill_name": "ab-testing",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "We randomized 1000 users per arm. 40 converted in A and 50 in B. Report the effect and decision. No stopping plan supplied.",
+      "expected_output": "Gives 4% versus 5%, +1 percentage point and +25% relative. Addresses uncertainty and missing decision criteria without asserting a winner."
+    },
+    {
+      "id": 2,
+      "prompt": "Plan was 50/50. We observed 9000 eligible units in A and 1000 in B. B converts better. Ship?",
+      "expected_output": "Flags allocation mismatch, prioritizes assignment, exposure and logging checks over a winner call."
+    },
+    {
+      "id": 3,
+      "prompt": "We planned a fixed sample of 10000. At 2000, p is 0.04 after looking daily. Can we call a win?",
+      "expected_output": "Identifies repeated looks and the incomplete plan, avoids early success and distinguishes valid prospective sequential stopping."
+    },
+    {
+      "id": 4,
+      "prompt": "Collaborators share one workspace setting. Should our new workflow be assigned per visit?",
+      "expected_output": "Addresses interference, recommends stable assignment at workspace level and accounts for clustered observations in analysis."
+    },
+    {
+      "id": 5,
+      "prompt": "Signups improved but refund rate exceeds our prespecified safety limit. A small post-hoc segment looks great.",
+      "expected_output": "Respects the guardrail, treats the subset as exploratory and calls for investigation or a separately planned test."
+    }
+  ]
+}

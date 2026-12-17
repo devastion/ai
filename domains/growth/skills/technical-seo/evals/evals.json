@@ -1,0 +1,30 @@
+{
+  "skill_name": "technical-seo",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "A public page returns 200 with X-Robots-Tag: noindex. The sitemap includes it. What matters?",
+      "expected_output": "Identifies the header as an indexing blocker and advises verifying intended indexability and deployed headers. Sitemap inclusion is insufficient."
+    },
+    {
+      "id": 2,
+      "prompt": "A crawler text extract omits all Open Graph tags. Prove the preview is broken.",
+      "expected_output": "Rejects proof from stripped text and requests actual head and public image response before a verdict."
+    },
+    {
+      "id": 3,
+      "prompt": "The canonical and og:url point at staging while production is live. Audit.",
+      "expected_output": "Checks intended production route, shared URL configuration and final tags, retaining appropriate staging exclusions."
+    },
+    {
+      "id": 4,
+      "prompt": "JSON-LD lists a product at 10 EUR. Visible price is 15 EUR. The JSON parses. Is this fine?",
+      "expected_output": "Separates syntax from conflicting claims, identifies owner or price source and recommends checking both outputs without guaranteeing rich results."
+    },
+    {
+      "id": 5,
+      "prompt": "A docs layout emits a title and each article appends another. What should we change?",
+      "expected_output": "Uses one authoritative title with a fallback and route override, checks the final head for multiple pages."
+    }
+  ]
+}

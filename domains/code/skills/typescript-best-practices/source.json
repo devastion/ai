@@ -1,0 +1,17 @@
+{
+  "adaptation": "Condensed rules and rewritten examples for this repository's style; fixtures are original.",
+  "sources": [
+    {
+      "url": "https://github.com/theoklitosBam7/pstack-portable",
+      "commit": "71f2c0afaae32c3bd7d4a92075eaa98407e52c69",
+      "path": "skills/typescript-best-practices/SKILL.md",
+      "license": "MIT"
+    },
+    {
+      "url": "https://github.com/theoklitosBam7/pstack-portable",
+      "commit": "71f2c0afaae32c3bd7d4a92075eaa98407e52c69",
+      "path": "skills/principle-type-system-discipline/SKILL.md",
+      "license": "MIT"
+    }
+  ]
+}

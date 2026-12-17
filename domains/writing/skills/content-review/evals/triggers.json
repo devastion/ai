@@ -1,0 +1,82 @@
+[
+  {
+    "query": "Where would a newcomer get lost in this tutorial?",
+    "should_trigger": true
+  },
+  {
+    "query": "Proofread this post and list errors.",
+    "should_trigger": true
+  },
+  {
+    "query": "Does the opening deliver on the headline?",
+    "should_trigger": true
+  },
+  {
+    "query": "Read this as a skeptical CTO and tell me what feels unsupported.",
+    "should_trigger": true
+  },
+  {
+    "query": "Which paragraphs repeat the same idea?",
+    "should_trigger": true
+  },
+  {
+    "query": "Critique my introduction without rewriting it.",
+    "should_trigger": true
+  },
+  {
+    "query": "Does the reader know what to do next?",
+    "should_trigger": true
+  },
+  {
+    "query": "Find awkward changes of tone in this article.",
+    "should_trigger": true
+  },
+  {
+    "query": "What would a busy reader take away from this announcement?",
+    "should_trigger": true
+  },
+  {
+    "query": "Check my essay for ambiguous pronouns and contradictions.",
+    "should_trigger": true
+  },
+  {
+    "query": "Rewrite this guide in plain English.",
+    "should_trigger": false
+  },
+  {
+    "query": "Verify the claimed conversion rate against this CSV.",
+    "should_trigger": false
+  },
+  {
+    "query": "Audit canonical URLs for our blog.",
+    "should_trigger": false
+  },
+  {
+    "query": "Review this code for race conditions.",
+    "should_trigger": false
+  },
+  {
+    "query": "Write a changelog entry.",
+    "should_trigger": false
+  },
+  {
+    "query": "Translate this copy to Bulgarian.",
+    "should_trigger": false
+  },
+  {
+    "query": "Suggest a name for my blogging tool.",
+    "should_trigger": false
+  },
+  {
+    "query": "Make this modal keyboard accessible.",
+    "should_trigger": false
+  },
+  {
+    "query": "Research which release first shipped this feature.",
+    "should_trigger": false
+  },
+  {
+    "query": "Design a randomized reader survey.",
+    "should_trigger": false
+  }
+]

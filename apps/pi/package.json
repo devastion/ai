@@ -1,0 +1,34 @@
+{
+  "name": "@devastion/pi",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./config-defaults": "./config/defaults.ts"
+  },
+  "dependencies": {
+    "@devastion/evals": "workspace:*",
+    "@devastion/resources": "workspace:*",
+    "@devastion/shared": "workspace:*",
+    "@devastion/telemetry": "workspace:*",
+    "@earendil-works/pi-ai": "1.10.0",
+    "@earendil-works/pi-coding-agent": "1.10.0",
+    "@earendil-works/pi-tui": "1.10.0",
+    "diff": "8.0.4",
+    "eventsource-parser": "4.1.3",
+    "sax": "1.8.1",
+    "typebox": "1.3.27",
+    "vscode-jsonrpc": "10.0.2"
+  },
+  "pi": {
+    "extensions": [
+      "./extensions",
+      "../../domains/*/extensions"
+    ],
+    "skills": [
+      "../../domains/*/skills"
+    ],
+    "prompts": [
+      "../../domains/*/prompts"
+    ]
+  }
+}

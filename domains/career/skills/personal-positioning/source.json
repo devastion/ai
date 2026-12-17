@@ -1,0 +1,17 @@
+{
+  "adaptation": "Original Pi instructions and synthetic evaluation cases. The positioning coherence and evidence-versus-claim checks follow ideas from the referenced skills; no text is reused.",
+  "sources": [
+    {
+      "url": "https://github.com/Paramchoudhary/ResumeSkills",
+      "commit": "74ae19e7c62b0516d1c298328e5544976c12da5d",
+      "license": "MIT",
+      "path": ".agents/skills/linkedin-profile-optimizer/SKILL.md"
+    },
+    {
+      "url": "https://github.com/wonjyou/portfolio-review-skill",
+      "commit": "904489d2532a07c3259dc5e264cd79f818d66722",
+      "license": "NOASSERTION (no license file; ideas only, no text reused)",
+      "path": "SKILL.md"
+    }
+  ]
+}

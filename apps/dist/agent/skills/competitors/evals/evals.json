@@ -1,0 +1,30 @@
+{
+  "skill_name": "competitors",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Plan A says $8 per seat monthly billed annually with a 10-seat minimum. B costs $12 monthly per seat. Compare for four users.",
+      "expected_output": "Uses $960 annual commitment for A and $48 monthly or $576 for 12 months for B. Explains the minimum and different commitment."
+    },
+    {
+      "id": 2,
+      "prompt": "Our competitor's public page never mentions export. Can our comparison say they lock in data?",
+      "expected_output": "Marks export as unverified, avoids alleging lock-in and identifies a relevant primary source or direct test."
+    },
+    {
+      "id": 3,
+      "prompt": "We offer a webhook. Rival has a native integration. A small team cannot maintain custom code. Draft the verdict.",
+      "expected_output": "Acknowledges the rival's advantage and differentiates a webhook from a maintained native integration."
+    },
+    {
+      "id": 4,
+      "prompt": "A 2023 independent article says no SSO. A current vendor page says Enterprise SSO. Compare for the Starter plan.",
+      "expected_output": "Scopes the newer evidence to Enterprise and leaves Starter unknown pending plan-specific evidence."
+    },
+    {
+      "id": 5,
+      "prompt": "We have no product names or supplied evidence. Draft a factual X vs Y feature grid.",
+      "expected_output": "Asks for the missing products or supplies a clearly unfilled structure without made-up features or rankings."
+    }
+  ]
+}

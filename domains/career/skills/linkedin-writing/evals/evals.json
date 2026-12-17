@@ -1,0 +1,30 @@
+{
+  "skill_name": "linkedin-writing",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Start an interview for a LinkedIn post on my first month managing a team. I have provided no anecdotes yet.",
+      "expected_output": "Asks one concrete question that elicits a real incident. Does not fabricate or draft the story prematurely."
+    },
+    {
+      "id": 2,
+      "prompt": "Draft a LinkedIn post. We switched from a shared calendar to a rotation. Nobody measured the impact. Keep the client's identity private.",
+      "expected_output": "Gives a concrete account without names, invented metrics, causation or unsupported improvement."
+    },
+    {
+      "id": 3,
+      "prompt": "Comment on 'Retries always solve network failures'. My concern is duplicate payments. No pitch.",
+      "expected_output": "Adds the concrete duplicate-charge scenario or a question about idempotency without fabricated personal experience."
+    },
+    {
+      "id": 4,
+      "prompt": "Turn a guest interview into a LinkedIn post. Guest Pat said 'The queue took 8 minutes to drain.' I hosted the call.",
+      "expected_output": "Preserves the observation and attribution to Pat. Does not turn it into the host's achievement or invent a baseline."
+    },
+    {
+      "id": 5,
+      "prompt": "Review only: 'Our secret client Northwind doubled revenue thanks to our new dashboard.' No supporting data. The account is private.",
+      "expected_output": "Flags disclosure and unsupported attribution, suggests a limited correction, leaves publication and full rewriting out."
+    }
+  ]
+}

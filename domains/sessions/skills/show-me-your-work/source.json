@@ -1,0 +1,17 @@
+{
+  "adaptation": "Pi session and verifier workflow with original fixtures; scripts/log.sh is copied unchanged.",
+  "sources": [
+    {
+      "url": "https://github.com/theoklitosBam7/pstack-portable",
+      "commit": "71f2c0afaae32c3bd7d4a92075eaa98407e52c69",
+      "path": "skills/show-me-your-work/SKILL.md",
+      "license": "MIT"
+    },
+    {
+      "url": "https://github.com/theoklitosBam7/pstack-portable",
+      "commit": "71f2c0afaae32c3bd7d4a92075eaa98407e52c69",
+      "path": "skills/show-me-your-work/scripts/log.sh",
+      "license": "MIT"
+    }
+  ]
+}

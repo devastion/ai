@@ -1,0 +1,9 @@
+╭─ Permission required ────────────────────────────────────────────────────────╮
+│ bash                                                                         │
+│ $ pnpm install                                                               │
+│                                                                              │
+│ Runs in /workspace.                                                          │
+│                                                                              │
+│ ❯ Deny                                                                       │
+│   Allow once                                                                 │
+╰─ ↑/↓ select · enter confirm · esc deny ──────────────────────────────────────╯

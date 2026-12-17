@@ -1,0 +1,35 @@
+{
+  "skill_name": "test-design",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "A string may contain at most 8 UTF-8 bytes. Pick minimal boundary cases.",
+      "expected_output": "Covers 7, 8 and 9 bytes, includes a multibyte case distinguishing bytes from characters and asserts rejection at 9."
+    },
+    {
+      "id": 2,
+      "prompt": "A serializer and parser pass round trips but both use the same wrong byte order. What test is missing?",
+      "expected_output": "Adds independent known byte vectors in each direction and explains why inverse errors cancel."
+    },
+    {
+      "id": 3,
+      "prompt": "Design a deterministic test that stale search results cannot replace newer ones.",
+      "expected_output": "Controls completions explicitly, resolves newer then older and checks the final displayed value after both settle without sleeps."
+    },
+    {
+      "id": 4,
+      "prompt": "How should we test a config exporter without touching real user settings?",
+      "expected_output": "Isolates all destinations and environment paths, exercises the actual reader, checks unrelated files and cleanup."
+    },
+    {
+      "id": 5,
+      "prompt": "A payment must never be recorded twice on retry. What evidence should a test assert?",
+      "expected_output": "Uses a stable request identity, simulates a lost response after commit, checks the durable effect count and includes a distinct-request control."
+    },
+    {
+      "id": 6,
+      "prompt": "This test mocks our internal formatPrice helper and asserts it was called once with 1999 when the cart renders. Is it a good test?",
+      "expected_output": "Calls it pinned to the implementation, explains it fails on a refactor yet misses a wrong displayed price, and replaces it with an assertion on the rendered total derived from the requirement."
+    }
+  ]
+}

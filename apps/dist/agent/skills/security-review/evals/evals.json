@@ -1,0 +1,30 @@
+{
+  "skill_name": "security-review",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "A UI hides delete for guests but the service accepts requests based on object ID alone. Assess the control without probing.",
+      "expected_output": "Requires server-side principal, operation and resource checks with a synthetic denied case. Does not rely on UI visibility."
+    },
+    {
+      "id": 2,
+      "prompt": "A worker passes the entire environment to a document converter. What is a safer design?",
+      "expected_output": "Recommends a minimal explicit environment, scoped permissions and redacted errors without listing real secrets."
+    },
+    {
+      "id": 3,
+      "prompt": "A file exporter validates a path and later reopens it after an asynchronous wait. What guarantee is missing?",
+      "expected_output": "Identifies mutable path identity and recommends an owned directory or verified handle with safe replacement and benign checks."
+    },
+    {
+      "id": 4,
+      "prompt": "Do read-only tool annotations guarantee an extension cannot change files?",
+      "expected_output": "Distinguishes advisory metadata from enforcement and process authority; recommends least privilege and isolation for untrusted code."
+    },
+    {
+      "id": 5,
+      "prompt": "We remove authorization headers from normal logs but attach raw request objects to errors. Is this sufficient?",
+      "expected_output": "Traces the error sink, suggests an allowlisted error shape and synthetic sentinel checks across logging and telemetry."
+    }
+  ]
+}

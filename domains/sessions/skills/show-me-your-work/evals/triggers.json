@@ -1,0 +1,38 @@
+[
+  {
+    "query": "I'm going to bed. Run the migration and keep a record I can audit in the morning.",
+    "should_trigger": true
+  },
+  {
+    "query": "Keep a decision trail with evidence for this multi-phase refactor.",
+    "should_trigger": true
+  },
+  {
+    "query": "Log each fork you take during this long unattended run.",
+    "should_trigger": true
+  },
+  {
+    "query": "I won't be watching this port, so show your work in a way I can verify later.",
+    "should_trigger": true
+  },
+  {
+    "query": "Fix the typo in the README heading.",
+    "should_trigger": false
+  },
+  {
+    "query": "Find out from Git history why this retry limit was chosen.",
+    "should_trigger": false
+  },
+  {
+    "query": "Write a runbook for restoring the database from backup.",
+    "should_trigger": false
+  },
+  {
+    "query": "Plan the staged rollout of the new storage schema.",
+    "should_trigger": false
+  },
+  {
+    "query": "Check these figures in the summary against the raw logs.",
+    "should_trigger": false
+  }
+]

@@ -1,0 +1,7 @@
+╭─ Which checks should run before the commit? ─────────────────────────────────╮
+│ ❯ [ ] Typecheck                                                              │
+│   [ ] Tests                                                                  │
+│   [ ] Lint                                                                   │
+│   Add comment                                                                │
+│   Write custom answer                                                        │
+╰─ space toggle · ↑/↓ move · enter submit · esc cancel ────────────────────────╯

@@ -1,0 +1,82 @@
+[
+  {
+    "query": "Help me define my personal brand as a platform engineer.",
+    "should_trigger": true
+  },
+  {
+    "query": "What should I be known for professionally?",
+    "should_trigger": true
+  },
+  {
+    "query": "Build a brag document from my last quarter of work.",
+    "should_trigger": true
+  },
+  {
+    "query": "Turn these performance review notes into proof points for my job search.",
+    "should_trigger": true
+  },
+  {
+    "query": "Write a positioning statement for me as a freelance data engineer.",
+    "should_trigger": true
+  },
+  {
+    "query": "My resume, LinkedIn and portfolio all say different things about me. Make them consistent.",
+    "should_trigger": true
+  },
+  {
+    "query": "I am pivoting from teaching to UX research. How do I position myself?",
+    "should_trigger": true
+  },
+  {
+    "query": "Keep an evidence bank of my accomplishments.",
+    "should_trigger": true
+  },
+  {
+    "query": "Which three themes run through my career so far?",
+    "should_trigger": true
+  },
+  {
+    "query": "Draft a personal brand brief for my move to staff engineer.",
+    "should_trigger": true
+  },
+  {
+    "query": "Define the target customer and differentiators for our SaaS product.",
+    "should_trigger": false
+  },
+  {
+    "query": "Learn my writing voice from these blog posts.",
+    "should_trigger": false
+  },
+  {
+    "query": "Rewrite my LinkedIn headline.",
+    "should_trigger": false
+  },
+  {
+    "query": "Review my design portfolio at example.com.",
+    "should_trigger": false
+  },
+  {
+    "query": "Tailor my resume to this job posting.",
+    "should_trigger": false
+  },
+  {
+    "query": "Name our new CLI tool.",
+    "should_trigger": false
+  },
+  {
+    "query": "Write a LinkedIn post about my promotion.",
+    "should_trigger": false
+  },
+  {
+    "query": "Create BRAND.md for our product.",
+    "should_trigger": false
+  },
+  {
+    "query": "Summarize what changed in this repository last week.",
+    "should_trigger": false
+  },
+  {
+    "query": "Fix the failing test in the billing module.",
+    "should_trigger": false
+  }
+]

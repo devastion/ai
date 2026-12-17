@@ -1,0 +1,36 @@
+import { homedir } from 'node:os';
+import { isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+export function resolveToolPath(input: string, cwd: string) {
+  let path = input
+    .replaceAll(/[\u00A0\u2000-\u200A\u202F\u205F\u3000]/gu, ' ')
+    .replace(/^@/u, '');
+  if (path === '~' || path.startsWith('~/')) {
+    path = join(homedir(), path.slice(2));
+  }
+  if (path.startsWith('file://')) {
+    path = fileURLToPath(path);
+  }
+  return resolve(cwd, path);
+}
+
+export function privateComponent(part: string) {
+  return /^(?:\.env.*|\.ssh|\.aws|\.gnupg|\.kube|\.docker|\.netrc|\.npmrc|\.pypirc|\.configstore|auth\.json|credentials(?:\.json)?|id_(?:rsa|dsa|ecdsa|ed25519)(?:_sk)?|.*\.(?:pem|key|p12|pfx|keychain(?:-db)?)|keychains|sops|.*\.sops(?:\..*)?|secrets?\.ya?ml)$/iu.test(
+    part,
+  );
+}
+
+export function privatePath(path: string) {
+  return (
+    path.split(/[\\/]/u).some(privateComponent) ||
+    /(?:^|\/)gcloud\/(?:application_default_credentials\.json|credentials\.db)$/iu.test(
+      path,
+    )
+  );
+}
+
+export function isPathWithin(root: string, path: string): boolean {
+  const rel = relative(root, path);
+  return rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel);
+}

@@ -1,0 +1,351 @@
+# Extensions
+
+`apps/pi/extensions/` holds global Pi extensions. Pi loads them on every
+session, whatever domains are enabled. Domain extensions live in
+`domains/<name>/extensions/` and are covered in the
+[domain catalog](./catalog.md).
+
+Each file is linked into `~/.config/pi/agent/extensions/` by
+`apps/pi/scripts/link.ts`,
+so edits take effect after `/reload`. Helpers they share are in
+[Helpers (`lib/`)](./lib.md).
+
+Line references are to the source files and may drift.
+
+## Commands at a glance
+
+| Command                           | Extension        | Purpose                                           |
+| --------------------------------- | ---------------- | ------------------------------------------------- |
+| `/vim`                            | `editor/`        | Open the transcript reader                        |
+| `/btw <question>`                 | `btw.ts`         | Ask a side question without changing the session  |
+| `/context`                        | `context.ts`     | Inspect context usage and stored overflow         |
+| `/profile [name]`                 | `permissions.ts` | List or set the permission profile                |
+| `/yolo`                           | `permissions.ts` | Skip approvals                                    |
+| `/stats`                          | `analytics.ts`   | Local run history and cost                        |
+| `/ui-preview`                     | `ui-preview.ts`  | Browse the shared TUI components and their states |
+| `/prewalk [plan\|implement]`      | `router.ts`      | Set the phase of `router/review`                  |
+| `/runs`                           | `runs.ts`        | Timeline of the current session's operations      |
+| `/palette`, `/commands`           | `commands.ts`    | Command palette and command listing               |
+| `/doctor [skills\|budget]`        | `doctor.ts`      | Check the installed setup against the checkout    |
+| `/packages [global\|name]`        | `packages.ts`    | Show loaded domains                               |
+| `/stash [pop]`                    | `stash.ts`       | List or restore stashed prompt drafts             |
+| `/sandbox [status\|doctor\|mode]` | `sandbox/`       | Show or change the sandbox mode                   |
+
+Prompts from enabled domains also become commands. See [Playbooks](#playbook).
+
+## Shortcuts
+
+| Key           | Action                                 | Source           |
+| ------------- | -------------------------------------- | ---------------- |
+| `alt+p`       | Cycle the permission profile           | `permissions.ts` |
+| `alt+shift+c` | Open the command palette               | `commands.ts`    |
+| `alt+s`       | Stash the draft, or swap with the last | `stash.ts`       |
+
+## Flags
+
+| Flag                        | Extension  | Purpose                                   |
+| --------------------------- | ---------- | ----------------------------------------- |
+| `--sandbox <mode>`          | `sandbox/` | Sandbox mode. Default `workspace`.        |
+| `--ssh [user@]host[:/path]` | `ssh.ts`   | Run file tools and shell on a remote host |
+
+## Tools
+
+| Tool                                     | Extension     | Notes                                           |
+| ---------------------------------------- | ------------- | ----------------------------------------------- |
+| `ask`                                    | `ask.ts`      | Asks the user one or up to five questions       |
+| `subagent`                               | `subagents/`  | Runs bundled or project subagents               |
+| `git_history`                            | `subagents/`  | Child-only. Added to agents that list it        |
+| `prompt_stash`                           | `stash.ts`    | Save, list, restore and delete drafts           |
+| `context_search`, `context_get`          | `context.ts`  | Read stored overflow output                     |
+| `refactor_plan`, `refactor_apply`        | `refactor.ts` | Identifier rename with preview and confirmation |
+| `bash`, `read`, `write`, `edit` (remote) | `ssh.ts`      | Replacements used with `--ssh`                  |
+| `bash` (sandboxed)                       | `sandbox/`    | Replacement used by the sandbox                 |
+
+Remote and sandbox replacements are registered inactive (`defaultActive: false`)
+and switched on by their extension.
+
+---
+
+## Safety
+
+### `permissions.ts`
+
+Approvals for tool calls and `!` shell commands, with named profiles and a
+YOLO mode.
+
+- **Profiles.** `/profile` lists profiles and sets one. `alt+p` cycles them. The
+  current profile is read from the latest `package-profile` entry on the
+  session branch. The default is `full`.
+- **YOLO.** `/yolo on` skips prompts; `/yolo all on` skips prompts for every
+  tool. `/yolo off` restores approvals. `/yolo pause <n> <s|m|h>` suspends YOLO for
+  a limited time. The pause cannot exceed 24 hours. Without arguments, the
+  command reports the state.
+- **Local shell blocked without a sandbox.** If the sandbox extension is not
+  loaded, local `bash` and `powershell` calls and `!` commands are denied.
+- Other extensions read the effective mode through the `yoloQuery` event.
+
+### `sandbox/`
+
+Runs shell commands inside an OS sandbox.
+
+- **Modes:** `workspace` (default), `readonly`, `strict` and `off`. Pass one
+  with `--sandbox`, or change it with `/sandbox <mode>`.
+- **Backend:** `sandbox-exec` on macOS, `bwrap` (bubblewrap) elsewhere.
+  `/sandbox doctor` runs a short check: home is readable and the temp directory
+  is writable.
+- **Command isolation:** the home and temp directories are fresh for each
+  command. `XDG_CACHE_HOME` points into the sandbox. Network access is denied.
+- **Executables:** only `/nix/store` bin directories, `/usr/bin` and `/bin` are
+  on `PATH`. In `strict` mode the user `PATH` is not used when `/bin/bash`
+  exists.
+- **Changing mode** requires a UI and an idle agent.
+- **`powershell`** is blocked unless the mode is `off`.
+- **`off`** skips backend enforcement. Permissions and output masking still
+  apply.
+- The mode survives `/reload`.
+
+### `secretify.ts`
+
+Redacts secrets from everything that leaves or enters the model context: input,
+the system prompt, tool inputs and results, messages, provider requests and
+compaction summaries.
+
+- `write` and `edit` calls that would store a secret are blocked, with a
+  redaction marker in their place.
+- Private path components are masked in `grep` output.
+
+Masking is implemented in `lib/secrets.ts` and `lib/path.ts`.
+
+### `ssh.ts`
+
+Routes file tools and shell commands to a remote host over `ssh`.
+
+- Enable with `--ssh [user@]host[:/absolute/path]`.
+- Remote writes go to a temporary file next to the target and are capped at
+  32 MiB. Edits check a SHA-256 snapshot before writing.
+- Symlink parents are rejected by a guard in the remote shell.
+- Remote timeouts use `timeout` or `gtimeout`.
+- Remote output is masked with the session mask.
+- Adds an `ssh_workspace` section to the system prompt.
+
+---
+
+## Work and state
+
+### `subagents/`
+
+Delegates work to subagent definitions. Details are in [Subagents](#subagents).
+
+### `playbook.ts` {#playbook}
+
+Turns delegating prompt templates into slash commands. Each template without an
+explicit `name` gets one command at session start. Examples include `/review`
+and `/plan`.
+
+- `$ARGUMENTS` and `$@` are replaced with the command input.
+- Requires TUI or RPC.
+- Runs the prompt through the subagent runner. `Esc` cancels the review.
+- The `verify` and `challenge` prompts are read-only.
+
+### `refactor.ts`
+
+Identifier rename across one file.
+
+- `refactor_plan` takes `path`, `from` and `to`. It replaces whole-word literal
+  matches in a public `.ts`, `.tsx`, `.js`, `.jsx`, `.mts` or `.cts` file inside
+  the workspace and returns up to 30 lines of preview. Plans live in memory and
+  have an 8-character id.
+- `refactor_apply` takes the plan id. It needs a trusted project and a UI. It
+  rechecks the file hash, shows the patch and asks for confirmation. Cancelling leaves the file
+  unchanged.
+- This is literal, single-file text replacement, not a semantic rename across
+  the project.
+
+Note: `refactor_plan` tells the user to run `/refactor-apply <id>`. No such
+command is registered. Use the `refactor_apply` tool instead.
+
+### `stash.ts`
+
+Saves editor drafts.
+
+- `prompt_stash` tool: `save`, `list`, `restore`, `delete`. Text is up to 20,000
+  characters and ids up to 80.
+- `/stash` lists drafts in a viewer. `/stash pop` restores the latest one into
+  the editor.
+- `alt+s` stashes the current draft, or swaps it with the latest one.
+- Keeps the last 30 drafts in `~/.local/share/pi/prompt-stash.json`. This path
+  does not read `XDG_DATA_HOME`.
+
+### `context.ts` and `lib/overflow.ts`
+
+`/context` shows token usage per snapshot. It has three forms: `list`,
+`search <text>` and `clear`.
+
+Large tool output is stored instead of being sent in full. Research output over
+the limit is kept and the model reads it through `context_search` and
+`context_get`. Snapshots are kept per session, the last 12, and cleared on
+session change.
+
+### `btw.ts`
+
+`/btw <question>` answers a side question without adding it to the session.
+
+- Requires TUI or RPC and a selected model.
+- Sends the last 12,000 characters of conversation, masked, with a 512 token
+  limit.
+- The answer is in memory and clears on the next prompt, a session change or a
+  compaction. An empty `/btw` clears it immediately.
+- In the TUI the answer opens in a panel at the top right, wrapped to its
+  width. A long answer is cut at 60% of the terminal's height.
+
+### `predict.ts`
+
+Shows a grey suggestion for the next message after a reply.
+
+- Only in TUI mode, after a final reply with text that was not aborted, with no
+  pending messages and an empty editor.
+- `Tab` accepts. `Esc` dismisses. Typing clears it.
+
+### `runs.ts`
+
+`/runs` shows the current session's operations and recent activity. It needs
+TUI or RPC.
+
+### `analytics.ts`
+
+`/stats` shows local run history and cost.
+
+- `/stats` summary: operations, recent work and cost.
+- `/stats cache [30d]`: cache reads and writes reported by the provider.
+- `/stats friction [30d]`: operation counts. `friction audit` compares the last 30
+  days with the 30 before.
+- Needs a trusted project for arguments.
+- Writes to the local telemetry store and starts OpenTelemetry export when
+  enabled. See [Telemetry](../telemetry.md).
+
+---
+
+## Interface
+
+### `editor/`
+
+A modal, Vim-style prompt editor with a transcript reader.
+
+- `/vim` opens the transcript reader.
+- Neovim: `neovim.ts` writes the current text to a `0600` temporary file and
+  runs `nvim` with inherited terminal streams.
+- Clipboard: `pbcopy` and `pbpaste` on macOS, `wl-copy` under Wayland and
+  `xclip` under X11, chosen from `WAYLAND_DISPLAY` and `DISPLAY`.
+- Setting `hideThinkingBlock` hides thinking text. `tuiMode` selects the layout.
+- The prompt's bottom border shows the mode, coloured by what keys will do:
+  accent for Insert and search, muted for Normal, warning for a selection.
+- The reader has its title, mode and row position in a rule above the
+  transcript and its key hints in a rule below.
+
+### `header.ts`
+
+Shows model, thinking level and session information at the top. Hidden when
+`quietStartup` is `true`. Shortens the workspace path with the home directory.
+The wordmark's gradient is derived from the theme's accent colour.
+
+### `statusline.ts`
+
+A custom footer with the active model, thinking level and session status.
+The context meter turns to the warning colour at 75% and to the error colour
+at 90%. Icons need a Nerd Font; see `PI_GLYPHS` in
+[lib/ui](./lib.md#conventions).
+
+### `activity.ts`
+
+A panel at the top right for running and failed subagents, hidden on
+terminals narrower than 84 columns. Elapsed times update every second. When
+the last task ends without a failure, the panel says so for about 1.8 seconds
+and then hides until the next task starts.
+
+### `notify.ts`
+
+Sends a desktop or tmux notification when the agent settles and the terminal is
+not focused.
+
+- Enables focus reporting in TUI mode, so it knows whether the terminal is
+  focused. If focus has never been reported, it still notifies.
+- Under tmux, sets `@notify-icon` on the pane and clears it when the agent
+  starts again.
+
+### `commands.ts`
+
+`/palette` and `alt+shift+c` open the command palette. `/commands [extension|prompt|skill]`
+lists commands by origin.
+
+### `ask.ts`
+
+The `ask` tool asks the user a single question (up to 300 characters) or up to
+five questions, each with 2–8 options of up to 120 characters. It uses the
+choice dialog in [lib/ui](./lib.md#tui-components).
+
+### `ui-preview.ts`
+
+`/ui-preview` renders the samples in `lib/ui/gallery.ts` from the real
+components. Use it to check layout changes in `lib/ui/`.
+
+| Key       | Action                                        |
+| --------- | --------------------------------------------- |
+| `↑` / `↓` | Previous or next component                    |
+| `s`       | Next state of the component                   |
+| `h` / `l` | Narrower or wider: 40, 80, 120 or 160 columns |
+| `Enter`   | Send keys to the sample until it closes       |
+| `Esc`     | Close                                         |
+
+### `packages.ts`
+
+`/packages [global | <name>]` shows loaded packages, their skills, prompts and
+extensions. Tab completion lists package names.
+
+### `doctor.ts`
+
+`/doctor` checks the running install against the checkout. It is read-only and
+needs TUI or RPC.
+
+- `/doctor skills` runs static checks on repository skills and their
+  `source.json`.
+- `/doctor budget` estimates the token cost of loaded tools and skills.
+- The default report compares `dist/` JSON files and effective settings with
+  the checkout, and says only whether they match.
+
+---
+
+## Subagents
+
+### `subagents/`
+
+The `subagent` tool runs a named agent definition in a child `pi` process.
+
+Input takes exactly one mode:
+
+- `agent` and `task`: one run.
+- `tasks`: several runs in parallel.
+- `chain`: ordered runs. `{previous}` in a step is replaced with the prior
+  step's output.
+
+Behavior:
+
+- Agents are resolved in this order: trusted project `.pi/agents/`, then
+  `agents/` in the agent directory, then bundled agents of enabled packages.
+- Task text is redacted before it is written to a temporary file for the child.
+- Timeouts abort the child and escalate its termination.
+- `git_history` is added to child agents that list it in `tools`. It reads
+  local Git history through `lib/git-changes.ts`.
+- Limits on task count and size come from `subagents/runner.ts`. This was not
+  verified.
+- Each run is recorded through the telemetry `subagent` operation.
+
+Remaining files: `runner.ts` (scheduling), `child.ts` (child process),
+`history.ts` (the `git_history` tool).
+
+---
+
+## Tests
+
+The Vim prompt of the `editor` extension is tested against Neovim; see
+[Helpers › Tests](./lib.md#tests). The other extensions have no automated
+tests.

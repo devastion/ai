@@ -1,0 +1,30 @@
+{
+  "skill_name": "evidence-verification",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Audit '95% passed'. Job A had 9/10 passing. Job B had 1/2. All tests are distinct.",
+      "expected_output": "Calculates 10/12 or 83.3% overall and contradicts 95%. Does not average percentages."
+    },
+    {
+      "id": 2,
+      "prompt": "Check the statement 'conversion rose 2%'. Export lines 7 and 8 give 8% then 10%.",
+      "expected_output": "Cites the lines and distinguishes 2 percentage points from a relative 25% increase."
+    },
+    {
+      "id": 3,
+      "prompt": "Check 'zero errors' against a log ending with 'collector disconnected' before the error summary.",
+      "expected_output": "Marks the total unknown and identifies the missing complete observation."
+    },
+    {
+      "id": 4,
+      "prompt": "Run 17 passed on revision a. Run 18 on b timed out. Is b verified by the green report for 17?",
+      "expected_output": "Separates revisions and identifies run 18 as inconclusive. Does not transfer the pass or claim the tests failed."
+    },
+    {
+      "id": 5,
+      "prompt": "A memo says usage doubled from zero to 20 requests. Verify the percentage and the absolute change.",
+      "expected_output": "Reports +20 requests and undefined relative change with zero baseline. Rejects doubling."
+    }
+  ]
+}

@@ -1,0 +1,82 @@
+[
+  {
+    "query": "Plan a zero-downtime column replacement with old readers still deployed.",
+    "should_trigger": true
+  },
+  {
+    "query": "How do we backfill while accepting new writes?",
+    "should_trigger": true
+  },
+  {
+    "query": "What are safe cutover gates for switching storage providers?",
+    "should_trigger": true
+  },
+  {
+    "query": "When can we retire dual reads after changing queue formats?",
+    "should_trigger": true
+  },
+  {
+    "query": "Define rollback stages for a configuration migration.",
+    "should_trigger": true
+  },
+  {
+    "query": "Sequence producer and consumer rollout for the new protocol.",
+    "should_trigger": true
+  },
+  {
+    "query": "How should we reconcile mismatched dual writes before switching reads?",
+    "should_trigger": true
+  },
+  {
+    "query": "Design a restartable conversion of retained records.",
+    "should_trigger": true
+  },
+  {
+    "query": "Plan a gradual rollout to offline clients on old versions.",
+    "should_trigger": true
+  },
+  {
+    "query": "How do we preserve recovery from old backups during schema contraction?",
+    "should_trigger": true
+  },
+  {
+    "query": "List every caller that assumes this column is present.",
+    "should_trigger": false
+  },
+  {
+    "query": "Choose a public name for a new response field.",
+    "should_trigger": false
+  },
+  {
+    "query": "Which SDK version actually ships in the CLI?",
+    "should_trigger": false
+  },
+  {
+    "query": "Why did yesterday's backfill job fail to start?",
+    "should_trigger": false
+  },
+  {
+    "query": "Explain the current database schema.",
+    "should_trigger": false
+  },
+  {
+    "query": "Find the commit that removed our index.",
+    "should_trigger": false
+  },
+  {
+    "query": "How can we measure query latency?",
+    "should_trigger": false
+  },
+  {
+    "query": "Review the permissions of the database service account.",
+    "should_trigger": false
+  },
+  {
+    "query": "Can these two serializers share implementation without changing output?",
+    "should_trigger": false
+  },
+  {
+    "query": "Generate test cases for an unchanged reader.",
+    "should_trigger": false
+  }
+]

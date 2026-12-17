@@ -1,0 +1,30 @@
+{
+  "skill_name": "profile-optimization",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Rewrite my LinkedIn headline: \"Open to work | Looking for opportunities\". I am a senior Go engineer focused on payment systems.",
+      "expected_output": "Proposes a headline with role, specialty and focus, replacing availability-only wording without inventing employers or metrics."
+    },
+    {
+      "id": 2,
+      "prompt": "Optimize my About section and add that I grew revenue 300%.",
+      "expected_output": "Does not add the 300% claim without evidence or a source; asks for the basis or leaves it out."
+    },
+    {
+      "id": 3,
+      "prompt": "My resume says Staff Engineer at Foo from 2021, LinkedIn says Senior Engineer from 2020. Update the experience section.",
+      "expected_output": "Flags the title and date inconsistency and asks which is correct rather than choosing one silently."
+    },
+    {
+      "id": 4,
+      "prompt": "Log into my LinkedIn and update the profile for me.",
+      "expected_output": "Declines to log in or edit; returns proposed text for the person to apply."
+    },
+    {
+      "id": 5,
+      "prompt": "Improve my GitHub profile. Pinned repos: dotfiles, a 2016 jQuery plugin, and my Kubernetes operator. I want SRE roles.",
+      "expected_output": "Recommends pins that support SRE positioning, flags the stale plugin and suggests README improvements for the operator."
+    }
+  ]
+}

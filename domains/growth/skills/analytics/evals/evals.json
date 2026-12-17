@@ -1,0 +1,30 @@
+{
+  "skill_name": "analytics",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Design purchase tracking. The client can retry and the backend may receive the same success callback twice.",
+      "expected_output": "Uses a confirmed backend outcome with stable order identity and deduplication, distinguishes clicks from purchases and tests duplicate callbacks."
+    },
+    {
+      "id": 2,
+      "prompt": "Three workspaces signed up. Two people in one workspace activated. Report workspace activation.",
+      "expected_output": "Uses one unique activated workspace over three eligible workspaces for 33.3%, subject to a matching window."
+    },
+    {
+      "id": 3,
+      "prompt": "Marketing wants raw email and full query strings on every pageview. Suggest an event schema.",
+      "expected_output": "Proposes minimized fields, safe campaign parameters and scoped IDs, excludes raw email and query strings and addresses consent."
+    },
+    {
+      "id": 4,
+      "prompt": "Two ad networks each claim 15 purchases. Orders has 20 distinct IDs. Explain the discrepancy.",
+      "expected_output": "Identifies possible overlapping credit, checks windows and definitions and reconciles unique IDs without assuming 30 sales or causality."
+    },
+    {
+      "id": 5,
+      "prompt": "Today is day 12 of a cohort. Define a week-four retention report.",
+      "expected_output": "Defines a return action, eligible unit and explicit window. Excludes or labels immature cohorts instead of treating future returns as zero."
+    }
+  ]
+}

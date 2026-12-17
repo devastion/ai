@@ -1,0 +1,6 @@
+╭─ Select a model ───────────────────────────────────────────────────── 1 / 2 ─╮
+│ > Filter…                                                                    │
+├──────────────────────────────────────────────────────────────────────────────┤
+│ ❯ feature/a-very-long-branch-name-that…  A description that is also much to… │
+│   漢字かな交じり文                       全角の説明                          │
+╰─ ↑/↓ move · pgup/pgdn page · enter select · esc cancel ──────────────────────╯

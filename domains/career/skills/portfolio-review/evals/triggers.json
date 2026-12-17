@@ -1,0 +1,82 @@
+[
+  {
+    "query": "Review my design portfolio before I apply to senior roles.",
+    "should_trigger": true
+  },
+  {
+    "query": "Roast my portfolio: https://example.com.",
+    "should_trigger": true
+  },
+  {
+    "query": "Is my portfolio ready for a staff engineer job search?",
+    "should_trigger": true
+  },
+  {
+    "query": "Give hiring-manager feedback on this portfolio PDF.",
+    "should_trigger": true
+  },
+  {
+    "query": "What is wrong with my portfolio homepage?",
+    "should_trigger": true
+  },
+  {
+    "query": "Critique just my onboarding case study for a lead role.",
+    "should_trigger": true
+  },
+  {
+    "query": "Does my portfolio position me well for B2B agency clients?",
+    "should_trigger": true
+  },
+  {
+    "query": "Review my About page and contact section on my portfolio site.",
+    "should_trigger": true
+  },
+  {
+    "query": "Would a recruiter forward my portfolio?",
+    "should_trigger": true
+  },
+  {
+    "query": "Check whether my portfolio reads as mid-level or senior.",
+    "should_trigger": true
+  },
+  {
+    "query": "Write a case study about my search redesign.",
+    "should_trigger": false
+  },
+  {
+    "query": "Audit our product dashboard for visual consistency.",
+    "should_trigger": false
+  },
+  {
+    "query": "Check our signup form for accessibility issues.",
+    "should_trigger": false
+  },
+  {
+    "query": "Tailor my resume for this role.",
+    "should_trigger": false
+  },
+  {
+    "query": "Rewrite my LinkedIn About section.",
+    "should_trigger": false
+  },
+  {
+    "query": "Review this pull request.",
+    "should_trigger": false
+  },
+  {
+    "query": "Define my personal brand statement.",
+    "should_trigger": false
+  },
+  {
+    "query": "Build a portfolio website with Astro.",
+    "should_trigger": false
+  },
+  {
+    "query": "Review the onboarding flow of our mobile app.",
+    "should_trigger": false
+  },
+  {
+    "query": "Proofread my blog post.",
+    "should_trigger": false
+  }
+]

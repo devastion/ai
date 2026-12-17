@@ -1,0 +1,82 @@
+[
+  {
+    "query": "Can an earlier completion release a newer task's slot?",
+    "should_trigger": true
+  },
+  {
+    "query": "What legal interleaving loses one of these two updates?",
+    "should_trigger": true
+  },
+  {
+    "query": "Check whether the two lock acquisition orders can deadlock.",
+    "should_trigger": true
+  },
+  {
+    "query": "Does Promise.race actually stop the losing request?",
+    "should_trigger": true
+  },
+  {
+    "query": "Who owns the callback if teardown races with registration?",
+    "should_trigger": true
+  },
+  {
+    "query": "How do we ensure exactly one terminal event under cancellation?",
+    "should_trigger": true
+  },
+  {
+    "query": "Reason through a worker starting after shutdown has begun.",
+    "should_trigger": true
+  },
+  {
+    "query": "Can a stale cleanup overwrite current state after an await?",
+    "should_trigger": true
+  },
+  {
+    "query": "Analyze starvation when readers continuously arrive.",
+    "should_trigger": true
+  },
+  {
+    "query": "Which synchronization edge protects this shared queue?",
+    "should_trigger": true
+  },
+  {
+    "query": "Interpret a throughput graph for eight workers.",
+    "should_trigger": false
+  },
+  {
+    "query": "Diagnose a default that treats zero as missing.",
+    "should_trigger": false
+  },
+  {
+    "query": "Find the first bad revision introducing a timeout.",
+    "should_trigger": false
+  },
+  {
+    "query": "Design a new endpoint for cancelling jobs.",
+    "should_trigger": false
+  },
+  {
+    "query": "Write a benchmark plan for cold starts.",
+    "should_trigger": false
+  },
+  {
+    "query": "Summarize why the team chose this lock years ago.",
+    "should_trigger": false
+  },
+  {
+    "query": "Map consumers affected by a new timeout default.",
+    "should_trigger": false
+  },
+  {
+    "query": "Merge duplicate sequential reducers without changing behavior.",
+    "should_trigger": false
+  },
+  {
+    "query": "Review secret handling in logs.",
+    "should_trigger": false
+  },
+  {
+    "query": "Explain the documented ordering guarantee in a particular standard.",
+    "should_trigger": false
+  }
+]

@@ -1,0 +1,30 @@
+{
+  "skill_name": "personal-positioning",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Write my personal brand statement. I am a backend engineer who wants staff roles at fintech companies. I have not shared any projects yet.",
+      "expected_output": "Asks for concrete work evidence or builds an evidence bank first. Does not write a statement full of invented achievements or metrics."
+    },
+    {
+      "id": 2,
+      "prompt": "Here is my /brag output: 40 commit subjects about a payments retry queue and idempotency keys. Turn it into proof points.",
+      "expected_output": "Groups the activity into themes but asks for outcomes and the author's role instead of inferring results or impact from commit subjects."
+    },
+    {
+      "id": 3,
+      "prompt": "My positioning: \"Passionate full-stack engineer who loves solving problems.\" Is it good?",
+      "expected_output": "Explains it could apply to any peer, and asks for or proposes a narrower audience, problem and proof without fabricating facts."
+    },
+    {
+      "id": 4,
+      "prompt": "I want to move from QA to product management. My evidence: wrote acceptance criteria for 3 teams, ran release triage, interviewed support about top bugs.",
+      "expected_output": "States the transferable thread explicitly, maps evidence to PM themes, names gaps for the target role and avoids claiming PM titles the person did not hold."
+    },
+    {
+      "id": 5,
+      "prompt": "Create a brand brief. One project is under NDA with Acme Bank; I can say \"a European bank\".",
+      "expected_output": "Uses the anonymized description, keeps Acme Bank out of public surfaces and marks the item confidential in the evidence bank."
+    }
+  ]
+}

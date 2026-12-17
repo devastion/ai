@@ -1,0 +1,82 @@
+[
+  {
+    "query": "Tailor my resume to this job description.",
+    "should_trigger": true
+  },
+  {
+    "query": "Which of my experiences match this posting?",
+    "should_trigger": true
+  },
+  {
+    "query": "Rewrite my CV bullets for this data analyst role.",
+    "should_trigger": true
+  },
+  {
+    "query": "Make my resume pass applicant tracking systems for this job.",
+    "should_trigger": true
+  },
+  {
+    "query": "What are the must-have requirements in this posting, and do I meet them?",
+    "should_trigger": true
+  },
+  {
+    "query": "Reorder my resume for a frontend role at this company.",
+    "should_trigger": true
+  },
+  {
+    "query": "What gaps does my resume have for this job?",
+    "should_trigger": true
+  },
+  {
+    "query": "Write a resume summary aimed at this specific position.",
+    "should_trigger": true
+  },
+  {
+    "query": "Adapt my resume for a career switch into this product role.",
+    "should_trigger": true
+  },
+  {
+    "query": "Map this job posting to my evidence bank.",
+    "should_trigger": true
+  },
+  {
+    "query": "Rewrite my LinkedIn About section.",
+    "should_trigger": false
+  },
+  {
+    "query": "Write a portfolio case study.",
+    "should_trigger": false
+  },
+  {
+    "query": "Define my long-term personal brand.",
+    "should_trigger": false
+  },
+  {
+    "query": "Review my portfolio website.",
+    "should_trigger": false
+  },
+  {
+    "query": "Compare these two job offers.",
+    "should_trigger": false
+  },
+  {
+    "query": "Prepare me for the interview with these questions.",
+    "should_trigger": false
+  },
+  {
+    "query": "Write a job description for a backend engineer.",
+    "should_trigger": false
+  },
+  {
+    "query": "Proofread this email to my manager.",
+    "should_trigger": false
+  },
+  {
+    "query": "Generate a cover letter template for any job.",
+    "should_trigger": false
+  },
+  {
+    "query": "Parse this CSV of applicants.",
+    "should_trigger": false
+  }
+]

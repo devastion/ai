@@ -1,0 +1,30 @@
+{
+  "skill_name": "migration-planning",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Workers roll independently and old jobs persist for 30 days. Plan a field rename.",
+      "expected_output": "Deploys compatible readers first, changes producers after coverage and retains legacy reads through retention, retries and rollback."
+    },
+    {
+      "id": 2,
+      "prompt": "Backfill runs while records are edited. How do we avoid losing new values?",
+      "expected_output": "Uses version-aware conditional updates, bounded restartable batches, conflict reconciliation and monitoring."
+    },
+    {
+      "id": 3,
+      "prompt": "Dual writes may fail after one store commits. What must be decided before cutover?",
+      "expected_output": "Specifies authority, failure recovery, replay or repair, divergence checks and a cutover stop threshold."
+    },
+    {
+      "id": 4,
+      "prompt": "Can we roll back to the old binary after dropping the only copy of a column it reads?",
+      "expected_output": "Separates binary rollback from data recovery, marks destructive boundary and requires restoration, compatibility or a forward fix."
+    },
+    {
+      "id": 5,
+      "prompt": "All active readers support the new format, but backups contain old data. Can we delete the converter?",
+      "expected_output": "Accounts for restore paths, offline readers and retention; requires an alternate conversion or proven retirement before deletion."
+    }
+  ]
+}

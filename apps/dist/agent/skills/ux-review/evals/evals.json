@@ -1,0 +1,30 @@
+{
+  "skill_name": "ux-review",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Review onboarding: the app asks for contacts permission on the first screen, before showing its core benefit. No research is available.",
+      "expected_output": "Identifies value-before-permission as a trust and motivation hypothesis, not a proven cause of abandonment; recommends explaining value first or deferring the request and testing the change."
+    },
+    {
+      "id": 2,
+      "prompt": "A signup flow has eight required fields. Analytics show most exits at company size, but there are no interview findings. Review the experience.",
+      "expected_output": "Uses the supplied exit data as evidence, traces why the field may be costly without claiming a cause, and proposes a minimal test such as making it optional or delaying it."
+    },
+    {
+      "id": 3,
+      "prompt": "The first-run checklist shows four completed setup steps, but users still have not tried the main feature. Review onboarding.",
+      "expected_output": "Evaluates progress against meaningful user value rather than checklist completion and suggests a concrete path to the core feature."
+    },
+    {
+      "id": 4,
+      "prompt": "A payment failure says 'Something went wrong' and offers only a close button. Review this step.",
+      "expected_output": "Names the dead end and missing recovery, recommends actionable retry or alternate payment guidance while preserving entered data, and gives a retest."
+    },
+    {
+      "id": 5,
+      "prompt": "The pricing page claims 'Save 40%' but provides no comparison basis. Review trust and perceived value.",
+      "expected_output": "Flags an unsubstantiated savings claim as a trust concern, does not assert users distrust it without evidence, and recommends a verifiable basis or narrower claim."
+    }
+  ]
+}

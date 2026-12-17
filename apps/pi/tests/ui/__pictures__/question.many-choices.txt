@@ -1,0 +1,24 @@
+╭─ Pick a prompt ───────────────────────────────────────────────────── 1 / 40 ─╮
+│ ❯ prompt 1                                                                   ┃
+│   prompt 2                                                                   ┃
+│   prompt 3                                                                   ┃
+│   prompt 4                                                                   ┃
+│   prompt 5                                                                   ┃
+│   prompt 6                                                                   ┃
+│   prompt 7                                                                   ┃
+│   prompt 8                                                                   ┃
+│   prompt 9                                                                   ┃
+│   prompt 10                                                                  ┃
+│   prompt 11                                                                  ┃
+│   prompt 12                                                                  ┃
+│   prompt 13                                                                  │
+│   prompt 14                                                                  │
+│   prompt 15                                                                  │
+│   prompt 16                                                                  │
+│   prompt 17                                                                  │
+│   prompt 18                                                                  │
+│   prompt 19                                                                  │
+│   prompt 20                                                                  │
+│   prompt 21                                                                  │
+│   prompt 22                                                                  │
+╰─ ↑/↓ move · enter select · esc cancel ───────────────────────────────────────╯

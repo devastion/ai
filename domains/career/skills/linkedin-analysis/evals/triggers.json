@@ -1,0 +1,82 @@
+[
+  {
+    "query": "Which of these published LinkedIn posts generated discussion?",
+    "should_trigger": true
+  },
+  {
+    "query": "Analyze this LinkedIn analytics CSV.",
+    "should_trigger": true
+  },
+  {
+    "query": "What did my best performing LinkedIn posts have in common?",
+    "should_trigger": true
+  },
+  {
+    "query": "Rank my LinkedIn content by engagement per impression.",
+    "should_trigger": true
+  },
+  {
+    "query": "Did carousels outperform text posts on my LinkedIn account?",
+    "should_trigger": true
+  },
+  {
+    "query": "Calculate the reach multiple for these LinkedIn posts.",
+    "should_trigger": true
+  },
+  {
+    "query": "Compare last month's LinkedIn posts with this month.",
+    "should_trigger": true
+  },
+  {
+    "query": "Why did this published LinkedIn post get fewer reactions?",
+    "should_trigger": true
+  },
+  {
+    "query": "Which LinkedIn posts deserve a follow-up based on the export?",
+    "should_trigger": true
+  },
+  {
+    "query": "Compute the LinkedIn comment to reaction ratios.",
+    "should_trigger": true
+  },
+  {
+    "query": "Review an unpublished LinkedIn draft.",
+    "should_trigger": false
+  },
+  {
+    "query": "Write a reply to this LinkedIn comment.",
+    "should_trigger": false
+  },
+  {
+    "query": "Improve my voice profile.",
+    "should_trigger": false
+  },
+  {
+    "query": "Set up UTM tracking for LinkedIn ads.",
+    "should_trigger": false
+  },
+  {
+    "query": "Design an experiment for signup conversion.",
+    "should_trigger": false
+  },
+  {
+    "query": "Check the numbers in my incident report.",
+    "should_trigger": false
+  },
+  {
+    "query": "Repurpose a webinar into a LinkedIn post.",
+    "should_trigger": false
+  },
+  {
+    "query": "Find missing events in the checkout funnel.",
+    "should_trigger": false
+  },
+  {
+    "query": "Calculate a service error rate.",
+    "should_trigger": false
+  },
+  {
+    "query": "Compare competitors' product positioning.",
+    "should_trigger": false
+  }
+]

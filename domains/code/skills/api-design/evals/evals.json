@@ -1,0 +1,30 @@
+{
+  "skill_name": "api-design",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "A new endpoint needs to distinguish omitted nickname, explicit null, and an empty string. Define the contract.",
+      "expected_output": "Gives distinct documented semantics or explicitly rejects ambiguous values, defines runtime validation and shows caller examples."
+    },
+    {
+      "id": 2,
+      "prompt": "Design an API taking exactly one of a file path or in-memory bytes.",
+      "expected_output": "Uses mutually exclusive modes, rejects both and neither at runtime and names the error before side effects."
+    },
+    {
+      "id": 3,
+      "prompt": "A create call times out after the server may have committed. How should clients retry?",
+      "expected_output": "Defines unknown outcome, scoped idempotency or lookup, concurrent duplicate behavior and conflicting key reuse."
+    },
+    {
+      "id": 4,
+      "prompt": "Our stream may be cancelled during delivery. What must its contract say?",
+      "expected_output": "Specifies ownership, terminal signal, already delivered data, in-flight work and cleanup guarantees."
+    },
+    {
+      "id": 5,
+      "prompt": "A public function returns false for both missing input and a temporary backend outage. Is this enough?",
+      "expected_output": "Distinguishes caller actions, models absence versus retryable failure and addresses existing callers before changing behavior."
+    }
+  ]
+}

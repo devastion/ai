@@ -1,0 +1,28 @@
+{
+  "name": "@devastion/evals",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./analysis": "./analysis.ts",
+    "./config": "./config.ts",
+    "./fixtures": "./fixtures.ts",
+    "./improve": "./improve.ts",
+    "./live": "./live.ts",
+    "./options": "./options.ts",
+    "./pi": "./pi.ts",
+    "./quality": "./quality.ts",
+    "./report": "./report.ts",
+    "./runner": "./runner.ts",
+    "./triggers": "./triggers.ts",
+    "./workbench": "./workbench.ts",
+    "./worker": "./worker.ts"
+  },
+  "dependencies": {
+    "@devastion/resources": "workspace:*",
+    "@devastion/shared": "workspace:*",
+    "@devastion/telemetry": "workspace:*",
+    "@earendil-works/pi-coding-agent": "1.10.0",
+    "@opentelemetry/api": "1.10.0",
+    "typebox": "1.3.27"
+  }
+}

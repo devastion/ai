@@ -1,0 +1,82 @@
+[
+  {
+    "query": "Design a split test for our signup form.",
+    "should_trigger": true
+  },
+  {
+    "query": "Can we stop the checkout A/B test early?",
+    "should_trigger": true
+  },
+  {
+    "query": "Interpret the lift and uncertainty between these randomized variants.",
+    "should_trigger": true
+  },
+  {
+    "query": "Estimate traffic needed to detect a change in conversion.",
+    "should_trigger": true
+  },
+  {
+    "query": "Choose guardrails for a homepage experiment.",
+    "should_trigger": true
+  },
+  {
+    "query": "Check for a sample ratio mismatch in this experiment.",
+    "should_trigger": true
+  },
+  {
+    "query": "Should we randomize teams or individual users?",
+    "should_trigger": true
+  },
+  {
+    "query": "Can we ship B despite worse refunds?",
+    "should_trigger": true
+  },
+  {
+    "query": "Read out our pricing page experiment.",
+    "should_trigger": true
+  },
+  {
+    "query": "How should we handle repeated looks at this randomized trial?",
+    "should_trigger": true
+  },
+  {
+    "query": "Test the validation logic in our form.",
+    "should_trigger": false
+  },
+  {
+    "query": "Compare two skill evaluation reports.",
+    "should_trigger": false
+  },
+  {
+    "query": "Write a unit test for assigning buckets.",
+    "should_trigger": false
+  },
+  {
+    "query": "Track checkout completion events.",
+    "should_trigger": false
+  },
+  {
+    "query": "Choose a subscription price.",
+    "should_trigger": false
+  },
+  {
+    "query": "Compare LinkedIn posts by impressions.",
+    "should_trigger": false
+  },
+  {
+    "query": "Make the product experiment dashboard accessible.",
+    "should_trigger": false
+  },
+  {
+    "query": "Profile slow queries in the test database.",
+    "should_trigger": false
+  },
+  {
+    "query": "Verify a benchmark number against its source.",
+    "should_trigger": false
+  },
+  {
+    "query": "Prepare a buyer comparison of two SaaS tools.",
+    "should_trigger": false
+  }
+]

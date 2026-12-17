@@ -1,0 +1,11 @@
+{
+  "adaptation": "Original Pi instructions and synthetic evaluation cases for design-system based on the referenced methods.",
+  "sources": [
+    {
+      "url": "https://github.com/ibelick/skills",
+      "commit": "9cbc21ecaadc099e4ba6478b051b615cbe9d066a",
+      "path": "skills/create-design-md/SKILL.md",
+      "license": "MIT"
+    }
+  ]
+}

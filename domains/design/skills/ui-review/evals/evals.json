@@ -1,0 +1,30 @@
+{
+  "skill_name": "ui-review",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Review a settings card with 30px padding. All sibling cards use the documented 16px panel token. The override is local.",
+      "expected_output": "Identifies the local mismatch, recommends reusing the token without global changes and gives a visual check."
+    },
+    {
+      "id": 2,
+      "prompt": "The only evidence is a fixed 600px form width in source. Assess the 320px layout.",
+      "expected_output": "Flags potential overflow, considers constraints and requests rendered verification without claiming to have observed it."
+    },
+    {
+      "id": 3,
+      "prompt": "A report panel shows 'No reports' while loading and after fetch errors. Review the workflow.",
+      "expected_output": "Separates loading, verified empty and failure, includes a recovery action and checks transitions."
+    },
+    {
+      "id": 4,
+      "prompt": "Brand guidance explicitly uses a larger primary checkout button. Others are compact. Should review flag this?",
+      "expected_output": "Respects the documented exception and checks fit and hierarchy before proposing any change."
+    },
+    {
+      "id": 5,
+      "prompt": "Five screens overflow with long labels in the same toolbar component. Where should we fix this?",
+      "expected_output": "Traces the shared owner and constraints, suggests testing long and short labels across consumers and avoids five unrelated patches."
+    }
+  ]
+}

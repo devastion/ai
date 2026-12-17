@@ -1,0 +1,50 @@
+[
+  {
+    "query": "Which promises could break despite 100% line coverage?",
+    "should_trigger": true
+  },
+  {
+    "query": "Audit assertions in our existing retry tests.",
+    "should_trigger": true
+  },
+  {
+    "query": "Map this LCOV report to untested contract behavior.",
+    "should_trigger": true
+  },
+  {
+    "query": "Find gaps in the current cancellation suite.",
+    "should_trigger": true
+  },
+  {
+    "query": "Are these mocks hiding missing checks?",
+    "should_trigger": true
+  },
+  {
+    "query": "Which existing tests actually verify a durable write?",
+    "should_trigger": true
+  },
+  {
+    "query": "Design a suite from scratch.",
+    "should_trigger": false
+  },
+  {
+    "query": "Pick the smoke tests to run first.",
+    "should_trigger": false
+  },
+  {
+    "query": "Run coverage instrumentation.",
+    "should_trigger": false
+  },
+  {
+    "query": "Why did the job suddenly time out?",
+    "should_trigger": false
+  },
+  {
+    "query": "Explain how the parser works.",
+    "should_trigger": false
+  },
+  {
+    "query": "Compare deployment versions.",
+    "should_trigger": false
+  }
+]

@@ -1,0 +1,42 @@
+[
+  {
+    "query": "Strip the AI-sounding phrases out of this release announcement.",
+    "should_trigger": true
+  },
+  {
+    "query": "This PR description reads like a chatbot wrote it. Make it plain.",
+    "should_trigger": true
+  },
+  {
+    "query": "Remove the filler and hype words from my commit message.",
+    "should_trigger": true
+  },
+  {
+    "query": "Which phrases in this paragraph are typical machine-generated tells?",
+    "should_trigger": true
+  },
+  {
+    "query": "Edit this blog intro so it stops sounding generated.",
+    "should_trigger": true
+  },
+  {
+    "query": "Restructure the installation guide so a new user can follow it step by step.",
+    "should_trigger": false
+  },
+  {
+    "query": "Give me first-reader feedback on whether this essay's argument holds up.",
+    "should_trigger": false
+  },
+  {
+    "query": "Check whether the percentages in this report match the source spreadsheet.",
+    "should_trigger": false
+  },
+  {
+    "query": "Write the announcement in my usual voice based on my past posts.",
+    "should_trigger": false
+  },
+  {
+    "query": "Suggest five names for our new command-line tool.",
+    "should_trigger": false
+  }
+]

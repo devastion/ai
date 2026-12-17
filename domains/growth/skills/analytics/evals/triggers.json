@@ -1,0 +1,82 @@
+[
+  {
+    "query": "Define the activation metric for a workspace product.",
+    "should_trigger": true
+  },
+  {
+    "query": "Audit why the signup funnel undercounts conversions.",
+    "should_trigger": true
+  },
+  {
+    "query": "Write a tracking plan for an onboarding flow.",
+    "should_trigger": true
+  },
+  {
+    "query": "Specify analytics events and properties for checkout.",
+    "should_trigger": true
+  },
+  {
+    "query": "How should we deduplicate purchase events?",
+    "should_trigger": true
+  },
+  {
+    "query": "Reconcile ad platform conversions with product analytics.",
+    "should_trigger": true
+  },
+  {
+    "query": "Set conventions for UTM campaign tagging.",
+    "should_trigger": true
+  },
+  {
+    "query": "Measure week four retention for new accounts.",
+    "should_trigger": true
+  },
+  {
+    "query": "Why does the dashboard count more orders than the backend?",
+    "should_trigger": true
+  },
+  {
+    "query": "Review identity stitching for anonymous and signed-in visitors.",
+    "should_trigger": true
+  },
+  {
+    "query": "Trace the parent span in Pi telemetry.",
+    "should_trigger": false
+  },
+  {
+    "query": "Analyze posts in this LinkedIn export.",
+    "should_trigger": false
+  },
+  {
+    "query": "Is the A/B test ready to stop?",
+    "should_trigger": false
+  },
+  {
+    "query": "Set subscription tiers for our new app.",
+    "should_trigger": false
+  },
+  {
+    "query": "Review the wording on the signup button.",
+    "should_trigger": false
+  },
+  {
+    "query": "Benchmark ingestion throughput.",
+    "should_trigger": false
+  },
+  {
+    "query": "Implement login session expiry.",
+    "should_trigger": false
+  },
+  {
+    "query": "Compare the pricing of two competitors.",
+    "should_trigger": false
+  },
+  {
+    "query": "Diagnose a race in a background worker.",
+    "should_trigger": false
+  },
+  {
+    "query": "Research buyer pain points.",
+    "should_trigger": false
+  }
+]

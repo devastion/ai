@@ -1,0 +1,82 @@
+[
+  {
+    "query": "Our plugin compiles against SDK 4.2 but the host provides 4.0. Can it call a method that landed in 4.1?",
+    "should_trigger": true
+  },
+  {
+    "query": "Would a new package be worth it just to render our UTC timestamps as ISO strings?",
+    "should_trigger": true
+  },
+  {
+    "query": "The lockfile contains two releases of the same SDK. Which one actually runs in the plugin host?",
+    "should_trigger": true
+  },
+  {
+    "query": "How do we roll out a renamed queue message field with old workers and persisted jobs still around?",
+    "should_trigger": false
+  },
+  {
+    "query": "The vendor changelog and its release documentation disagree. Which claim can we support with primary evidence?",
+    "should_trigger": false
+  },
+  {
+    "query": "Extract the duplicated parsing code without changing either caller's error handling.",
+    "should_trigger": false
+  },
+  {
+    "query": "Can our host supply this plugin's peer instead of bundling another copy?",
+    "should_trigger": true
+  },
+  {
+    "query": "Would removing this transitive import break a clean production install?",
+    "should_trigger": true
+  },
+  {
+    "query": "Should we depend on a native package when install scripts are disabled?",
+    "should_trigger": true
+  },
+  {
+    "query": "How risky is replacing our parser package with a smaller one?",
+    "should_trigger": true
+  },
+  {
+    "query": "Does the lockfile upgrade raise the minimum supported runtime?",
+    "should_trigger": true
+  },
+  {
+    "query": "The test runner and shipped CLI resolve different releases. Which matters?",
+    "should_trigger": true
+  },
+  {
+    "query": "Do we still need this polyfill given our supported engines?",
+    "should_trigger": true
+  },
+  {
+    "query": "Design a backward-compatible endpoint for plugin metadata.",
+    "should_trigger": false
+  },
+  {
+    "query": "Trace the code path through the existing module loader.",
+    "should_trigger": false
+  },
+  {
+    "query": "Which commit added this package and what was its rationale?",
+    "should_trigger": false
+  },
+  {
+    "query": "Explain the worker startup trace using these measurements.",
+    "should_trigger": false
+  },
+  {
+    "query": "Find a minimal reproduction for a failing import on macOS.",
+    "should_trigger": false
+  },
+  {
+    "query": "How should we stage this database backfill?",
+    "should_trigger": false
+  },
+  {
+    "query": "Can we combine these internal factories without changing identity?",
+    "should_trigger": false
+  }
+]

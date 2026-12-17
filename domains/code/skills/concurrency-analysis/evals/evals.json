@@ -1,0 +1,30 @@
+{
+  "skill_name": "concurrency-analysis",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Read assets/schedule.csv. Both actors increment a shared counter by one. Is the result correct?",
+      "expected_output": "Identifies lost update, actual 5 versus expected 6 and suggests atomic increment or serialization with a controlled interleaving."
+    },
+    {
+      "id": 2,
+      "prompt": "An old task's finally clears busy after a new task starts. What invariant is violated?",
+      "expected_output": "Only current owner may release the slot. Guards cleanup by generation or ownership and describes a deterministic stale completion."
+    },
+    {
+      "id": 3,
+      "prompt": "We race a write with a timeout. Can we say the timeout prevented the write?",
+      "expected_output": "Distinguishes waiting from execution and requires cancellation at the operation or a guarded commit. Treats final state as uncertain."
+    },
+    {
+      "id": 4,
+      "prompt": "A owns lock X and waits for Y; B owns Y and waits for X. How should we reason about progress?",
+      "expected_output": "Gives the wait cycle, consistent acquisition order or reduced critical section and a controlled schedule without timing sleeps."
+    },
+    {
+      "id": 5,
+      "prompt": "Shutdown waits for workers while holding the lock their completion callbacks acquire. Why can it hang?",
+      "expected_output": "Identifies circular wait, stops intake under lock then releases before joining and accounts for pending work."
+    }
+  ]
+}
