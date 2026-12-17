@@ -144,7 +144,7 @@ export default function predict(pi: ExtensionAPI) {
     }
 
     const model = ctx.modelRegistry.find(selected.provider, selected.id);
-    const excerpts = recentConversation(ctx);
+    const excerpts = recentConversation(ctx, pi.events);
     if (!model || !excerpts.some(({ role }) => role === 'user')) {
       return;
     }

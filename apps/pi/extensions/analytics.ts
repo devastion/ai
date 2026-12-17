@@ -142,12 +142,15 @@ export default function analyticsExtension(pi: ExtensionAPI) {
     const { attachSessionTelemetry } =
       await import('@devastion/telemetry/session');
     try {
-      const { TelemetryStore } = await import('@devastion/telemetry/store');
-      store = new TelemetryStore();
-      close = attachSessionTelemetry(pi, ctx.sessionManager, {
-        store,
-        session: ctx.sessionManager,
-      });
+      const { storeEnabled, TelemetryStore } =
+        await import('@devastion/telemetry/store');
+      if (storeEnabled()) {
+        store = new TelemetryStore();
+        close = attachSessionTelemetry(pi, ctx.sessionManager, {
+          store,
+          session: ctx.sessionManager,
+        });
+      }
     } catch {
       store = undefined;
     }

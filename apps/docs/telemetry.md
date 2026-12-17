@@ -23,6 +23,16 @@ Only three operations are written:
 | tool call (`pi.tool.execute`)                   | `tool`          | `packages/telemetry/session.ts` |
 | subagent dispatch (`harness.subagent.dispatch`) | `subagent`      | `packages/telemetry/session.ts` |
 
+Model calls that extensions make themselves (`/btw`, `predict` and `/commit`)
+are recorded as `model.request` too, through `traceModel` in
+`apps/pi/lib/model.ts`.
+
+A `subagent` row carries the child's summed tokens and cost. The child process
+runs with `PI_TELEMETRY_STORE=0`, so it writes no rows of its own and its usage
+is counted once. As a result, `/stats cache` and `/stats friction` do not see a
+child's individual model requests or tool errors. Commands the child runs inherit
+`PI_TELEMETRY_STORE=0` and `TRACEPARENT`, so a nested `pi` also skips the store.
+
 The `runs` table records each operation with its outcome and cost. Two columns
 matter for reports:
 
@@ -59,6 +69,19 @@ the standard `OTEL_*` variables.
 | `OTEL_SERVICE_NAME`                                  | set by the SDK | Service name on exported data.               |
 
 Export is flushed on shutdown, with a 1.5 second cap.
+
+Subagent children continue the parent's trace. The runner passes the dispatch
+span's context to the child in `TRACEPARENT` and `TRACESTATE`, the
+OpenTelemetry environment carrier, and the child's spans nest under
+`harness.subagent.dispatch`. A Pi process started with `TRACEPARENT` set does
+the same. The dispatch span records the child's totals as
+`pi.subagent.cost.usd` and `pi.subagent.usage.total_tokens`, not `pi.cost.usd`,
+because the child's own model spans in the same trace already carry that.
+
+| Variable             | Default | Effect                                                 |
+| -------------------- | ------- | ------------------------------------------------------ |
+| `PI_TELEMETRY_STORE` | `1`     | `0` stops writing to the local store. Set on children. |
+| `TRACEPARENT`        | unset   | W3C trace context to continue. Set on children.        |
 
 ### Local collector
 

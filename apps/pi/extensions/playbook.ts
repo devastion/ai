@@ -241,7 +241,9 @@ export default function playbook(pi: ExtensionAPI): void {
               return undefined;
             });
           }
-          const context = brief.inherit ? recentConversation(ctx) : [];
+          const context = brief.inherit
+            ? recentConversation(ctx, pi.events)
+            : [];
           const task = [
             '# Playbook delegation',
             brief.body.replaceAll(/\$ARGUMENTS\b|\$@/gu, () => args),

@@ -23,6 +23,8 @@ import { sshRoutingQuery } from '../lib/events.ts';
 import { checkUserBash, yoloQuery } from '../lib/permissions.ts';
 import type { YoloMode } from '../lib/permissions.ts';
 import { maskedBash, sessionMask } from '../lib/secrets.ts';
+import { displayLabel } from '../lib/ui/display-label.ts';
+import { styles } from '../lib/ui/style.ts';
 
 function quote(value: string) {
   return `'${value.replaceAll("'", String.raw`'\''`)}'`;
@@ -482,11 +484,8 @@ export default function sshExtension(pi: ExtensionAPI) {
     );
     workspace = await connection;
     if (ctx.mode === 'tui' && ctx.hasUI) {
-      const label = `${workspace.destination}:${workspace.cwd}`.replaceAll(
-        /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu,
-        '?',
-      );
-      ctx.ui.setStatus('ssh', ctx.ui.theme.fg('accent', `SSH: ${label}`));
+      const label = displayLabel(`${workspace.destination}:${workspace.cwd}`);
+      ctx.ui.setStatus('ssh', styles(ctx.ui.theme).accent(`SSH: ${label}`));
     }
   });
 }

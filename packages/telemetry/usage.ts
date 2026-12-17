@@ -5,6 +5,10 @@ export type Assistant = Extract<
   MessageEndEvent['message'],
   { role: 'assistant' }
 >;
+export type UsageCounts = Pick<
+  Assistant['usage'],
+  'input' | 'output' | 'cacheRead' | 'cacheWrite' | 'totalTokens'
+> & { cost: Pick<Assistant['usage']['cost'], 'total' | 'totalFromProvider'> };
 export type CostSource = 'estimated' | 'provider_reported';
 export type Cost = { value: number; source: CostSource };
 
@@ -43,7 +47,7 @@ export function failureCategory(tool: string, result: unknown) {
   return 'other';
 }
 
-export function observedCost(usage: Assistant['usage']): Cost | undefined {
+export function observedCost(usage: UsageCounts): Cost | undefined {
   const { total, totalFromProvider } = usage.cost;
   if (
     !Number.isFinite(total) ||
@@ -58,7 +62,7 @@ export function observedCost(usage: Assistant['usage']): Cost | undefined {
   };
 }
 
-export function observedTokens(usage: Assistant['usage']) {
+export function observedTokens(usage: UsageCounts) {
   return {
     input: tokenCount(usage.input),
     output: tokenCount(usage.output),

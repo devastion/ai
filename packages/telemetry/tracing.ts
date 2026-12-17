@@ -1,4 +1,10 @@
-import { ROOT_CONTEXT, SpanStatusCode, trace } from '@opentelemetry/api';
+import {
+  defaultTextMapGetter,
+  defaultTextMapSetter,
+  ROOT_CONTEXT,
+  SpanStatusCode,
+  trace,
+} from '@opentelemetry/api';
 import type {
   Attributes,
   Context,
@@ -7,9 +13,11 @@ import type {
   SpanOptions,
   Tracer,
 } from '@opentelemetry/api';
+import { W3CTraceContextPropagator } from '@opentelemetry/core';
 
 import { createMetrics } from './metrics.ts';
-import type { observedTokens } from './usage.ts';
+import { observedCost, observedTokens } from './usage.ts';
+import type { UsageCounts } from './usage.ts';
 
 export type RunTokens = ReturnType<typeof observedTokens>;
 
@@ -36,6 +44,25 @@ export type Operation =
   | 'harness.permission.check'
   | 'harness.safety.check'
   | 'harness.evaluation.run';
+
+const propagator = new W3CTraceContextPropagator();
+
+// A child process started with TRACEPARENT (the OpenTelemetry environment
+// carrier) continues its parent's trace instead of starting a new root.
+export function environmentContext(env = process.env): Context {
+  return propagator.extract(
+    ROOT_CONTEXT,
+    { traceparent: env.TRACEPARENT, tracestate: env.TRACESTATE },
+    defaultTextMapGetter,
+  );
+}
+
+export function injectContext(
+  context: Context,
+  carrier: Record<string, unknown>,
+) {
+  propagator.inject(context, carrier, defaultTextMapSetter);
+}
 
 export function observe<T>(fn: () => T): T | undefined {
   try {
@@ -173,19 +200,31 @@ export function startSubagent(
   if (!telemetry || !span) {
     return {
       context: parent ?? ROOT_CONTEXT,
-      end: (_outcome?: Outcome, _cost?: number) => {},
+      end: (_outcome?: Outcome, _usage?: UsageCounts) => {},
     };
   }
   observe(() => telemetry.metrics.activeSubagents.add(1, {}, span.context));
   return {
     context: span.context,
-    end: (outcome?: Outcome, cost?: number) =>
+    end: (outcome?: Outcome, usage?: UsageCounts) => {
+      const cost = usage && observe(() => observedCost(usage));
+      const tokens = usage && observe(() => observedTokens(usage));
       span.end(
         outcome,
-        () => telemetry.metrics.activeSubagents.add(-1, {}, span.context),
+        (_seconds, active) => {
+          telemetry.metrics.activeSubagents.add(-1, {}, span.context);
+          // Distinct names: the child's own spans in this trace already carry
+          // pi.cost.usd, so summing that attribute must not count it twice.
+          active.setAttributes({
+            'pi.subagent.cost.usd': cost?.value,
+            'pi.subagent.cost.source': cost?.source,
+            'pi.subagent.usage.total_tokens': tokens?.total || undefined,
+          });
+        },
         undefined,
-        undefined,
-        { cost },
-      ),
+        tokens,
+        { cost: cost?.value, source: cost?.source },
+      );
+    },
   };
 }

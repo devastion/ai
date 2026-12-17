@@ -15,7 +15,8 @@ import {
 import type { SubagentOutcome, SubagentResult } from '../../lib/events.ts';
 import { sessionMask } from '../../lib/secrets.ts';
 import { validAgentName } from '../../lib/subagent-agents.ts';
-import { recordChildUsage } from '../../lib/usage.ts';
+import { addUsage, recordChildUsage } from '../../lib/usage.ts';
+import type { UsageTotals } from '../../lib/usage.ts';
 import type { Task } from './child.ts';
 import { runChild } from './child.ts';
 
@@ -70,6 +71,7 @@ async function run(
   ): Promise<SubagentResult> {
     let id: string | undefined;
     let outcome: SubagentOutcome = 'ok';
+    let usage: UsageTotals | undefined;
     try {
       const input =
         previous === undefined
@@ -82,12 +84,25 @@ async function run(
           sandbox,
           mask: sessionMask(events).mask,
         },
-        (message, agent) => recordChildUsage(appendUsage, agent, message),
+        (message, agent) => {
+          usage = addUsage(
+            usage,
+            recordChildUsage(appendUsage, agent, message),
+          );
+        },
         ctx,
         signal,
         () => {
           id = randomUUID();
-          events.emit(subagentStarted, { id, toolCallId, name: task.agent });
+          // Telemetry fills the carrier with the dispatch span's trace context.
+          const carrier: Record<string, unknown> = {};
+          events.emit(subagentStarted, {
+            id,
+            toolCallId,
+            name: task.agent,
+            carrier,
+          });
+          return carrier;
         },
       );
       return { agent: task.agent, status: 'ok', text };
@@ -97,7 +112,7 @@ async function run(
       return { agent: task.agent, status: 'error', error: errorText(error) };
     } finally {
       if (id) {
-        events.emit(subagentFinished, { id, outcome });
+        events.emit(subagentFinished, { id, outcome, usage });
       }
     }
   }

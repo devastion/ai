@@ -192,7 +192,7 @@ session change.
 
 - Requires TUI or RPC and a selected model.
 - Sends the last 12,000 characters of conversation, masked, with a 512 token
-  limit.
+  limit. The call is recorded as a telemetry `model.request`.
 - The answer is in memory and clears on the next prompt, a session change or a
   compaction. An empty `/btw` clears it immediately.
 - In the TUI the answer opens in a panel at the top right, wrapped to its
@@ -337,7 +337,10 @@ Behavior:
   local Git history through `lib/git-changes.ts`.
 - Limits on task count and size come from `subagents/runner.ts`. This was not
   verified.
-- Each run is recorded through the telemetry `subagent` operation.
+- Each run is recorded through the telemetry `subagent` operation, with the
+  child's summed tokens and cost. The child gets the dispatch span's trace
+  context in `TRACEPARENT` and does not write to the local store. Review
+  children run with `--no-extensions` plus `analytics`.
 
 Remaining files: `runner.ts` (scheduling), `child.ts` (child process),
 `history.ts` (the `git_history` tool).

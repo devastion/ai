@@ -3,6 +3,7 @@ import type {
   UsageRecord,
 } from '@earendil-works/pi-coding-agent';
 import { Type } from 'typebox';
+import type { Static } from 'typebox';
 import { Check } from 'typebox/value';
 
 const tokens = Type.Integer({ minimum: 0 });
@@ -54,12 +55,51 @@ export function recordUsage(
   }
 }
 
+type ChildUsage = Static<typeof childMessage>['usage'];
+export type UsageTotals = Pick<
+  ChildUsage,
+  'input' | 'output' | 'cacheRead' | 'cacheWrite' | 'totalTokens'
+> & { cost: { total: number; totalFromProvider: boolean } };
+
 export function recordChildUsage(
   pi: Pick<ExtensionAPI, 'appendUsage'>,
   agent: string,
   message: unknown,
-) {
-  if (Check(childMessage, message)) {
-    recordUsage(pi, 'subagent', message, agent);
+): ChildUsage | undefined {
+  if (!Check(childMessage, message)) {
+    return undefined;
   }
+  recordUsage(pi, 'subagent', message, agent);
+  return message.usage;
+}
+
+// A sum is provider-reported only when every priced part of it was; an
+// unpriced part (zero and not reported) adds nothing and does not count.
+export function addUsage(
+  total: UsageTotals | undefined,
+  usage: ChildUsage | undefined,
+): UsageTotals | undefined {
+  if (!usage) {
+    return total;
+  }
+  const unpriced = (cost: { total: number; totalFromProvider?: boolean }) =>
+    cost.total === 0 && !cost.totalFromProvider;
+  const fromProvider = usage.cost.totalFromProvider === true;
+  let reported = fromProvider;
+  if (total && !unpriced(total.cost)) {
+    reported = unpriced(usage.cost)
+      ? total.cost.totalFromProvider
+      : total.cost.totalFromProvider && fromProvider;
+  }
+  return {
+    input: (total?.input ?? 0) + usage.input,
+    output: (total?.output ?? 0) + usage.output,
+    cacheRead: (total?.cacheRead ?? 0) + usage.cacheRead,
+    cacheWrite: (total?.cacheWrite ?? 0) + usage.cacheWrite,
+    totalTokens: (total?.totalTokens ?? 0) + usage.totalTokens,
+    cost: {
+      total: (total?.cost.total ?? 0) + usage.cost.total,
+      totalFromProvider: reported,
+    },
+  };
 }

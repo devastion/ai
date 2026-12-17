@@ -5,7 +5,7 @@ import type {
 import { createNoopMeter, ProxyTracerProvider } from '@opentelemetry/api';
 
 import { attachPiTelemetry } from './pi-adapter.ts';
-import { createTelemetry, observe } from './tracing.ts';
+import { createTelemetry, environmentContext, observe } from './tracing.ts';
 import type { Completion, Outcome, RunTokens, Telemetry } from './tracing.ts';
 import { safeName } from './usage.ts';
 
@@ -170,7 +170,11 @@ function connect(pi: Pick<ExtensionAPI, 'on' | 'events'>) {
       };
     },
   };
-  return { sinks, telemetry, detach: attachPiTelemetry(pi, telemetry) };
+  return {
+    sinks,
+    telemetry,
+    detach: attachPiTelemetry(pi, telemetry, environmentContext()),
+  };
 }
 
 export function attachSessionTelemetry(

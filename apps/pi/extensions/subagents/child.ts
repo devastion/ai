@@ -32,12 +32,33 @@ const reviewTools = new Set(['read', 'grep', 'find', 'ls']);
 const recordLimit = 16 * 1024 * 1024;
 const outputLimit = 32 * 1024;
 const truncation = '\n[Subagent output truncated.]';
+const traceparent = /^[\da-f]{2}-[\da-f]{32}-[\da-f]{16}-[\da-f]{2}$/u;
+const tracestate = /^[\u0020-\u007e]{1,512}$/u;
+
+type TraceCarrier = Record<string, unknown>;
+
+// The parent records the child's usage on its dispatch row, so the child skips
+// its local store and only continues the parent's trace for OpenTelemetry.
+export function childEnvironment(carrier: TraceCarrier): NodeJS.ProcessEnv {
+  const env: NodeJS.ProcessEnv = { ...process.env, PI_TELEMETRY_STORE: '0' };
+  delete env.TRACEPARENT;
+  delete env.TRACESTATE;
+  const parent = carrier.traceparent;
+  if (typeof parent === 'string' && traceparent.test(parent)) {
+    env.TRACEPARENT = parent;
+    const state = carrier.tracestate;
+    if (typeof state === 'string' && tracestate.test(state)) {
+      env.TRACESTATE = state;
+    }
+  }
+  return env;
+}
 
 function launch(
   task: Task,
   ctx: ExtensionContext,
   signal: AbortSignal,
-  onLaunch: () => void,
+  onLaunch: () => TraceCarrier,
 ) {
   signal.throwIfAborted();
   let cwd: string;
@@ -88,7 +109,7 @@ function launch(
     args.push('--thinking', thinking);
   }
   if (task.review) {
-    args.push('--no-extensions');
+    args.push('--no-extensions', '-e', extensionPath('analytics'));
   }
 
   args.push(
@@ -157,8 +178,13 @@ function launch(
       path,
     );
     const grouped = process.platform !== 'win32';
-    onLaunch();
-    const child = spawn('pi', args, { cwd, detached: grouped, stdio: 'pipe' });
+    const env = childEnvironment(onLaunch());
+    const child = spawn('pi', args, {
+      cwd,
+      env,
+      detached: grouped,
+      stdio: 'pipe',
+    });
     return { child, cleanup, grouped };
   } catch {
     cleanup();
@@ -279,7 +305,7 @@ export async function runChild(
   appendUsage: (message: unknown, agent: string) => void,
   ctx: ExtensionContext,
   signal: AbortSignal,
-  onLaunch: () => void,
+  onLaunch: () => TraceCarrier,
 ) {
   const { child, cleanup, grouped } = launch(task, ctx, signal, onLaunch);
   const mask = task.mask ?? redact;

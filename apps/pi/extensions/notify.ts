@@ -3,11 +3,12 @@ import { basename } from 'node:path';
 
 import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
 
+import { glyphs } from '../lib/ui/tokens.ts';
+
 const FOCUS_REPORTING_ON = '\u001b[?1004h';
 const FOCUS_REPORTING_OFF = '\u001b[?1004l';
 const FOCUS_IN = '\u001b[I';
 const FOCUS_OUT = '\u001b[O';
-const COMPLETE_ICON = '✓';
 
 function write(sequence: string): void {
   try {
@@ -73,6 +74,6 @@ export default function notify(pi: ExtensionAPI): void {
       return;
     }
     run('notify', ['Ready for input', `Pi: ${project}`]);
-    setTmuxIcon(COMPLETE_ICON);
+    setTmuxIcon(glyphs().check);
   });
 }

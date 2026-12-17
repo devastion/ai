@@ -30,11 +30,13 @@ function tokenAttributes(tokens: RunTokens) {
   };
 }
 
+export type ModelExtension = 'btw' | 'commit' | 'predict';
+
 export function startModel(
   telemetry: Telemetry,
   modelId?: string,
   parent?: Context,
-  extension?: 'commit' | 'predict',
+  extension?: ModelExtension,
 ) {
   const activity = observe(() =>
     telemetry.start('pi.model.generate', parent, {

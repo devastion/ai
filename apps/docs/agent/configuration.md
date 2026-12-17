@@ -104,5 +104,6 @@ Keep critical rules in runtime controls, such as the
 | --------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------- |
 | `PI_CODING_AGENT_DIR` | `apps/pi/scripts/build.ts`, screenshots | Pi agent directory. The link step ignores it and always targets `~/.config/pi/agent`.             |
 | `PI_TELEMETRY`        | `packages/telemetry/sdk.ts`             | `0` turns telemetry off.                                                                          |
+| `PI_TELEMETRY_STORE`  | `packages/telemetry/store.ts`           | `0` stops writing to the local telemetry store. Set on subagent children.                         |
 | `PI_LENS_CONFIG_PATH` | `apps/pi/scripts/build.ts`              | Path of the pi-lens config, guarded by the build.                                                 |
 | `PI_GLYPHS`           | `apps/pi/lib/ui/tokens.ts`              | Glyph set of the TUI: `nerd` (default), `unicode` or `ascii`. See [lib/ui](./lib.md#conventions). |

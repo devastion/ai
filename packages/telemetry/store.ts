@@ -25,6 +25,12 @@ function dataDirectory() {
   return join(base, 'pi');
 }
 
+// Subagent children set this so their usage is recorded once, on the parent's
+// dispatch row, instead of again as separate model and tool rows.
+export function storeEnabled(): boolean {
+  return process.env.PI_TELEMETRY_STORE !== '0';
+}
+
 function numberField(row: Record<string, unknown>, key: string) {
   const value = row[key];
   return typeof value === 'number' && Number.isFinite(value) ? value : 0;
