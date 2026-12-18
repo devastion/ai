@@ -25,8 +25,7 @@ the global append prompt, so enforce critical restrictions in runtime controls.
 - Never edit `~/.config/pi/agent` or `dist/agent` by hand. Edit the source in
   `~/Projects/ai/apps/pi` (`config/`, `extensions/`, `instructions/` and
   `scripts/`), plus `~/Projects/ai/domains/<name>/` for domain resources.
-  Domain requirements are defined in `domains/registry.ts`; enabled domains are
-  selected in `apps/pi/config/domains.ts`.
+  Domain requirements and activation are defined in `domains/registry.ts`.
 - For package or instruction changes, run `pnpm run build --resources-only`.
   Link only when asked: `pnpm run link:pi -- --resources-only`. After linking,
   use `/reload` then `/packages`.

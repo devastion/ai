@@ -94,7 +94,7 @@ for (const resource of checkedResources()) {
   }
 }
 
-const pattern = '.agents/skills/**/SKILL.md';
+const pattern = '.pi/skills/**/SKILL.md';
 for (const entry of globSync(pattern, { cwd: root, withFileTypes: true })) {
   if (entry.isFile()) {
     lintFrontmatter(resolve(root, entry.parentPath, entry.name), [

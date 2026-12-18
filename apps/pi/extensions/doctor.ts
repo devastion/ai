@@ -1,5 +1,5 @@
 import { realpathSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 
 import { discoverResources, entryPoint } from '@devastion/resources/discovery';
@@ -25,8 +25,8 @@ import { inspectSkills } from '../lib/skill-checks.ts';
 import { agentNames, resolveAgent } from '../lib/subagent-agents.ts';
 import { displayLabel, inspectText } from '../lib/ui/index.ts';
 import { toast } from '../lib/ui/toast.ts';
+import { agentExportDir as exportDir } from '../lib/workspace.ts';
 
-const exportDir = resolve(import.meta.dirname, '../../../dist/agent');
 const jsonLimit = 1024 * 1024;
 type Source = SlashCommandInfo['sourceInfo'];
 

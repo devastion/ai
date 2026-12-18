@@ -67,10 +67,21 @@ export async function qualityEval(
             : { cwd, files: [...staged.assets] };
       const flipped = index % 2 !== 0;
 
-      const [first, second] = await Promise.all([
+      const pair = await Promise.allSettled([
         run('solver', item.prompt, flipped ? withoutInput : withInput),
         run('solver', item.prompt, flipped ? withInput : withoutInput),
       ]);
+      const outcome = (arm: PromiseSettledResult<Outcome>): Outcome =>
+        arm.status === 'fulfilled'
+          ? arm.value
+          : {
+              status: 'error',
+              error: 'Solver failed',
+              durationMs: 0,
+              reads: [],
+            };
+      const first = outcome(pair[0]);
+      const second = outcome(pair[1]);
       if (!started(first) && !started(second)) {
         return;
       }
@@ -81,6 +92,11 @@ export async function qualityEval(
         withoutSkill: flipped ? first : second,
       };
       slots[index] = result;
+      const failedArm = pair.find((arm) => arm.status === 'rejected');
+      if (failedArm) {
+        result.error = 'Incomplete answer pair';
+        throw failedArm.reason;
+      }
       if (
         first.status !== 'ok' ||
         second.status !== 'ok' ||

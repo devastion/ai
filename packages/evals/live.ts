@@ -15,6 +15,7 @@ import { concurrency } from './config.ts';
 import { improveEval, splitCases } from './improve.ts';
 import type { LiveOptions } from './options.ts';
 import { stageSkills } from './pi.ts';
+import type { Workspace } from './pi.ts';
 import { qualityEval } from './quality.ts';
 import type { QualityResult } from './quality.ts';
 import {
@@ -58,33 +59,73 @@ function planRun(options: LiveOptions, count: number) {
   };
 }
 
-export function prepareRun(options: LiveOptions) {
+function runBudget(options: LiveOptions) {
   const planned = options.suites.reduce(
     (sum, { cases }) => sum + cases.length,
     0,
   );
   const plan = planRun(options, planned);
-  const approval = createHash('sha256')
-    .update(JSON.stringify([options, plan, limits]))
-    .digest('hex');
-  return { planned, plan, approval, budget: planLine(options.model, plan) };
+  return { planned, plan, budget: planLine(options.model, plan) };
 }
 
-async function inOrder<T, R>(
+function stage(options: LiveOptions) {
+  return stageSkills(
+    options.command === 'run'
+      ? options.suites.map(({ skill }) => skill)
+      : options.skills,
+  );
+}
+
+function approvalFor(options: LiveOptions, workspace: Workspace) {
+  const hash = createHash('sha256').update(
+    JSON.stringify([options, runBudget(options).plan, limits, concurrency()]),
+  );
+  for (const { skill, text, assets, references } of workspace.skills.values()) {
+    hash.update(JSON.stringify([skill.name, text]));
+    for (const path of [...assets, ...references].sort()) {
+      hash.update(JSON.stringify(relative(workspace.cwd, path)));
+      hash.update(createHash('sha256').update(readFileSync(path)).digest());
+    }
+  }
+  return hash.digest('hex');
+}
+
+export function prepareRun(options: LiveOptions) {
+  const workspace = stage(options);
+  try {
+    return { ...runBudget(options), approval: approvalFor(options, workspace) };
+  } finally {
+    workspace.close();
+  }
+}
+
+export class PlanChanged extends Error {}
+
+export async function collectSuites<T, R>(
   items: ReadonlyArray<T>,
-  task: (item: T) => Promise<Array<R>>,
-): Promise<Array<R>> {
-  const settled = await Promise.allSettled(items.map(task));
+  output: Array<R>,
+  task: (item: T, results: Array<R>) => Promise<void>,
+): Promise<void> {
+  const groups = items.map((): Array<R> => []);
+  const settled = await Promise.allSettled(
+    items.map(async (item, index) => {
+      const group = groups[index];
+      if (group) {
+        await task(item, group);
+      }
+    }),
+  );
+  for (const group of groups) {
+    output.push(...group);
+  }
   const failed = settled.find((result) => result.status === 'rejected');
   if (failed) {
     throw failed.reason;
   }
-  return settled.flatMap((result) =>
-    result.status === 'fulfilled' ? result.value : [],
-  );
 }
 
 type RunView = {
+  approval: string;
   progress: (message: string) => void;
   report: (id: string, status: 'complete' | 'incomplete' | 'cancelled') => void;
 };
@@ -94,7 +135,12 @@ export async function live(
   confirm?: () => Promise<boolean | undefined>,
   view?: RunView,
 ): Promise<number> {
-  const { planned, plan, budget } = prepareRun(options);
+  const { planned, plan, budget } = runBudget(options);
+  const approval = view
+    ? view.approval
+    : confirm
+      ? prepareRun(options).approval
+      : undefined;
   if (confirm) {
     process.stdout.write(
       `\n${options.command}: ${options.suites.length} skill(s), ${planned} case(s)\n`,
@@ -113,7 +159,8 @@ export async function live(
   return withSpanAsync(
     telemetry,
     'harness.evaluation.run',
-    (parent) => runEvaluation(options, planned, plan, telemetry, parent, view),
+    (parent) =>
+      runEvaluation(options, planned, plan, telemetry, parent, view, approval),
     {
       outcome: (code) => {
         if (code === 130) {
@@ -132,6 +179,7 @@ async function runEvaluation(
   telemetry: Telemetry | undefined,
   parent: Context,
   view: RunView | undefined,
+  approval: string | undefined,
 ): Promise<number> {
   const interrupt = watchInterrupt();
   const { signal } = interrupt;
@@ -188,15 +236,18 @@ async function runEvaluation(
       const workspace = withSpan(
         telemetry,
         'harness.skill.resolve',
-        () =>
-          stageSkills(
-            options.command === 'run'
-              ? options.suites.map(({ skill }) => skill)
-              : options.skills,
-          ),
+        () => stage(options),
         { parent, signal },
       );
       try {
+        if (
+          approval !== undefined &&
+          approvalFor(options, workspace) !== approval
+        ) {
+          throw new PlanChanged(
+            'Evaluation inputs changed. Review the plan again.',
+          );
+        }
         for (const {
           skill,
           text,
@@ -250,26 +301,23 @@ async function runEvaluation(
         status();
         switch (options.command) {
           case 'run':
-            quality.push(
-              ...(await inOrder(options.suites, async (suite) => {
-                const results: Array<QualityResult> = [];
-                await qualityEval(
-                  workspace,
-                  run,
-                  suite,
-                  results,
-                  signal,
-                  options.component,
-                );
-                return results;
-              })),
+            await collectSuites(options.suites, quality, (suite, results) =>
+              qualityEval(
+                workspace,
+                run,
+                suite,
+                results,
+                signal,
+                options.component,
+              ),
             );
             break;
           case 'triggers':
-            triggers.push(
-              ...(await inOrder(options.suites, async ({ skill, cases }) => {
-                const results: Array<TriggerResult> = [];
-                await triggerEval(
+            await collectSuites(
+              options.suites,
+              triggers,
+              ({ skill, cases }, results) =>
+                triggerEval(
                   workspace,
                   run,
                   {
@@ -279,9 +327,7 @@ async function runEvaluation(
                     signal,
                   },
                   results,
-                );
-                return results;
-              })),
+                ),
             );
             break;
           case 'improve': {
@@ -289,14 +335,21 @@ async function runEvaluation(
             if (!suite) {
               throw new Error('Improve requires one evaluation suite');
             }
-            const result = await improveEval(workspace, run, {
-              skill: suite.skill.name,
-              cases: suite.cases,
-              seed: options.seed,
-              repetitions: options.repetitions,
-              iterations: options.iterations,
-              signal,
-            });
+            const result = await improveEval(
+              workspace,
+              run,
+              {
+                skill: suite.skill.name,
+                cases: suite.cases,
+                seed: options.seed,
+                repetitions: options.repetitions,
+                iterations: options.iterations,
+                signal,
+              },
+              (partial) => {
+                evaluation = improvementSections(partial);
+              },
+            );
             evaluation = improvementSections(result);
             break;
           }
@@ -305,6 +358,9 @@ async function runEvaluation(
         workspace.close();
       }
     } catch (error) {
+      if (error instanceof PlanChanged) {
+        throw error;
+      }
       failure = { error, setup };
     } finally {
       clearInterval(progress);
@@ -322,8 +378,8 @@ async function runEvaluation(
     const { summary, sections } = evaluation;
     const finished =
       evaluation.incomplete || failure ? 'incomplete' : 'complete';
-    const status = signal.aborted ? 'cancelled' : finished;
-    if (status === 'cancelled') {
+    const execution = signal.aborted ? 'cancelled' : finished;
+    if (execution === 'cancelled') {
       summary.push(
         setup
           ? 'Interrupted before starting any cases'
@@ -336,12 +392,12 @@ async function runEvaluation(
           : 'Execution stopped due to a runner error',
       );
     }
-    const report = (view ? saveResults : saveReport)({
+    const { path: report, status } = (view ? saveResults : saveReport)({
       version: 1,
       command: options.command,
       model: options.model,
       startedAt,
-      status,
+      status: execution,
       summary,
       sections,
       settings: {
@@ -364,6 +420,11 @@ async function runEvaluation(
           : null),
       },
     });
+    if (status !== execution) {
+      summary.push(
+        'Case metadata exceeds the analysis limit. See results.full.json.',
+      );
+    }
     if (view) {
       view.report(report, status);
     } else {

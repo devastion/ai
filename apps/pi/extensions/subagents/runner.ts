@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { stripVTControlCharacters } from 'node:util';
 
+import type { DispatchStart, DispatchEnd } from '@devastion/shared/events';
 import type {
   ExtensionAPI,
   ExtensionContext,
@@ -84,10 +85,10 @@ async function run(
           sandbox,
           mask: sessionMask(events).mask,
         },
-        (message, agent) => {
+        (message, agent, compaction) => {
           usage = addUsage(
             usage,
-            recordChildUsage(appendUsage, agent, message),
+            recordChildUsage(appendUsage, agent, message, compaction),
           );
         },
         ctx,
@@ -101,7 +102,7 @@ async function run(
             toolCallId,
             name: task.agent,
             carrier,
-          });
+          } satisfies DispatchStart);
           return carrier;
         },
       );
@@ -112,7 +113,11 @@ async function run(
       return { agent: task.agent, status: 'error', error: errorText(error) };
     } finally {
       if (id) {
-        events.emit(subagentFinished, { id, outcome, usage });
+        events.emit(subagentFinished, {
+          id,
+          outcome,
+          usage,
+        } satisfies DispatchEnd);
       }
     }
   }
@@ -159,6 +164,7 @@ export function createRunner(
   events: ExtensionAPI['events'],
   appendUsage: Pick<ExtensionAPI, 'appendUsage'>,
 ) {
+  let draining: Promise<void> | undefined;
   let active:
     | { done: Promise<Array<SubagentResult>>; cancel: () => void }
     | undefined;
@@ -170,6 +176,9 @@ export function createRunner(
       caller?: AbortSignal,
       toolCallId?: string,
     ) {
+      if (draining) {
+        throw new Error('Subagent runner is shutting down.');
+      }
       if (active) {
         throw new Error('A subagent invocation is already active.');
       }
@@ -209,9 +218,14 @@ export function createRunner(
       active = { done, cancel };
       return active;
     },
-    async shutdown() {
+    shutdown() {
+      draining ??=
+        active?.done.then(
+          () => {},
+          () => {},
+        ) ?? Promise.resolve();
       active?.cancel();
-      await active?.done.catch(() => {});
+      return draining;
     },
   };
 }

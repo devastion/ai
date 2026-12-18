@@ -28,18 +28,15 @@ import { clipboard } from './clipboard.ts';
 import { Registers } from './keys.ts';
 import type { Register } from './keys.ts';
 import { installLiveCells } from './live-cells.ts';
+import { installLiveTranscript } from './live-transcript.ts';
 import { openNeovim } from './neovim.ts';
 import { connectPrompt } from './prompt.ts';
 import type { ReaderShortcut } from './prompt.ts';
 import { connectReader, ReaderHistory } from './reader-mode.ts';
 import { Reader } from './reader.ts';
-import { createTranscript, messageKey } from './transcript.ts';
-import type { Message, PartialTool } from './transcript.ts';
+import { createTranscript } from './transcript.ts';
 
 export default function editor(pi: ExtensionAPI) {
-  const live = new Map<string, Message>();
-  const tools = new Map<string, PartialTool>();
-  const streamIds = new Set<string>();
   const histories = new Map<string | null, ReaderHistory>();
   let history = new ReaderHistory();
   let registers = new Registers();
@@ -47,8 +44,6 @@ export default function editor(pi: ExtensionAPI) {
   let editing = false;
   let restoreLiveCells: (() => void) | undefined;
   let liveTui: TuiAltScreen | undefined;
-  const turnTimes = new Map<string, number>();
-  let turnStartedAt: number | undefined;
   let draft:
     | {
         prompt: PromptEditor;
@@ -331,65 +326,8 @@ export default function editor(pi: ExtensionAPI) {
     }
   }
 
-  function clearLive() {
-    live.clear();
-    tools.clear();
-  }
-
-  pi.on('message_update', ({ message }, ctx) => {
-    if (ctx.mode === 'tui') {
-      const key = messageKey(message);
-      live.set(key, message);
-      streamIds.add(key);
-      refresh();
-    }
-  });
-  pi.on('message_end', ({ message }, ctx) => {
-    if (ctx.mode === 'tui') {
-      const key = messageKey(message);
-      const hadPartialTool =
-        message.role === 'toolResult' && tools.delete(message.toolCallId);
-      if (live.has(key) || hadPartialTool) {
-        live.set(key, message);
-      }
-      refresh();
-    }
-  });
-  pi.on(
-    'tool_execution_start',
-    ({ toolCallId, toolName, parentToolCallId }, ctx) => {
-      if (ctx.mode === 'tui' && !parentToolCallId) {
-        tools.set(toolCallId, {
-          id: toolCallId,
-          name: toolName,
-          result: undefined,
-        });
-        refresh();
-      }
-    },
-  );
-  pi.on(
-    'tool_execution_update',
-    ({ toolCallId, toolName, partialResult, parentToolCallId }, ctx) => {
-      if (ctx.mode === 'tui' && !parentToolCallId) {
-        const result: unknown = partialResult;
-        tools.set(toolCallId, { id: toolCallId, name: toolName, result });
-        refresh();
-      }
-    },
-  );
-  pi.on('turn_start', ({ timestamp }) => {
-    turnStartedAt = timestamp;
-  });
-  pi.on('turn_end', ({ message }) => {
-    if (turnStartedAt !== undefined && message.role === 'assistant') {
-      turnTimes.set(messageKey(message), Date.now() - turnStartedAt);
-    }
-  });
-  pi.on('agent_end', () => {
-    clearLive();
-    refresh();
-  });
+  const { live, tools, streamIds, turnTimes, clearLive } =
+    installLiveTranscript(pi, refresh);
   pi.on('session_tree', ({ oldLeafId, newLeafId }) => {
     branchVersion++;
     overlay?.close();
@@ -403,9 +341,6 @@ export default function editor(pi: ExtensionAPI) {
     registers = new Registers();
     overlay?.close();
     clearLive();
-    streamIds.clear();
-    turnTimes.clear();
-    turnStartedAt = undefined;
     restoreLiveCells?.();
     restoreLiveCells = undefined;
     liveTui = undefined;

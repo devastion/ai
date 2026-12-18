@@ -18,4 +18,5 @@ raw Git objects, run code, edit files or delegate.
 
 Separate introduction, movement and subsequent changes. Cite revisions and
 paths for each claim; distinguish documented intent from inference. For a
-bisect log use `regression-isolation` to account for skips and uncertainty.
+bisect log, list skipped revisions and report every remaining candidate if
+the log does not establish a unique first bad commit.

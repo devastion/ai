@@ -1,8 +1,13 @@
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
+  envDir: false,
   test: {
-    include: ['apps/pi/tests/**/*.test.ts', 'packages/**/*.test.ts'],
+    include: [
+      'apps/**/*.test.ts',
+      'domains/**/*.test.ts',
+      'packages/**/*.test.ts',
+    ],
     environment: 'node',
 
     env: { PI_GLYPHS: 'nerd' },

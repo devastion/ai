@@ -27,7 +27,7 @@ Line references are to the source files and may drift.
 | `/runs`                           | `runs.ts`        | Timeline of the current session's operations      |
 | `/palette`, `/commands`           | `commands.ts`    | Command palette and command listing               |
 | `/doctor [skills\|budget]`        | `doctor.ts`      | Check the installed setup against the checkout    |
-| `/packages [global\|name]`        | `packages.ts`    | Show loaded domains                               |
+| `/packages [global\|name]`        | `packages.ts`    | Show configured domains                           |
 | `/stash [pop]`                    | `stash.ts`       | List or restore stashed prompt drafts             |
 | `/sandbox [status\|doctor\|mode]` | `sandbox/`       | Show or change the sandbox mode                   |
 
@@ -45,7 +45,7 @@ Prompts from enabled domains also become commands. See [Playbooks](#playbook).
 
 | Flag                        | Extension  | Purpose                                   |
 | --------------------------- | ---------- | ----------------------------------------- |
-| `--sandbox <mode>`          | `sandbox/` | Sandbox mode. Default `workspace`.        |
+| `--sandbox <mode>`          | `sandbox/` | Sandbox mode. Default `off`.              |
 | `--ssh [user@]host[:/path]` | `ssh.ts`   | Run file tools and shell on a remote host |
 
 ## Tools
@@ -76,43 +76,39 @@ YOLO mode.
 - **Profiles.** `/profile` lists profiles and sets one. `alt+p` cycles them. The
   current profile is read from the latest `package-profile` entry on the
   session branch. The default is `full`.
-- **YOLO.** `/yolo on` skips prompts; `/yolo all on` skips prompts for every
-  tool. `/yolo off` restores approvals. `/yolo pause <n> <s|m|h>` suspends YOLO for
+- **YOLO.** `/yolo on` skips permission prompts. `/yolo all on` is a compatibility alias. Neither bypasses hard denials or a tool's own confirmation. `/yolo off` restores approvals. `/yolo pause <n> <s|m|h>` suspends YOLO for
   a limited time. The pause cannot exceed 24 hours. Without arguments, the
   command reports the state.
 - **Local shell blocked without a sandbox.** If the sandbox extension is not
   loaded, local `bash` and `powershell` calls and `!` commands are denied.
+- Local model Bash and `!` commands are checked with Pi's configured `shellCommandPrefix`. SSH model Bash does not add that prefix. Approval previews escape control characters.
 - Other extensions read the effective mode through the `yoloQuery` event.
 
 ### `sandbox/`
 
-Runs shell commands inside an OS sandbox.
+Local Bash runs without OS sandboxing by default.
 
-- **Modes:** `workspace` (default), `readonly`, `strict` and `off`. Pass one
+- **Modes:** `workspace`, `readonly`, `strict` and `off` (default). Pass one
   with `--sandbox`, or change it with `/sandbox <mode>`.
-- **Backend:** `sandbox-exec` on macOS, `bwrap` (bubblewrap) elsewhere.
+- **Backend:** `sandbox-exec` on macOS, `bwrap` (bubblewrap) on Linux. An unavailable backend in an isolated mode blocks execution instead of falling back to `off`.
   `/sandbox doctor` runs a short check: home is readable and the temp directory
   is writable.
-- **Command isolation:** the home and temp directories are fresh for each
+- **Isolated modes:** `workspace` permits project writes except protected paths. `readonly` mounts the project read-only. `strict` narrows executable access and protects the Pi application from writes. In these modes the home and temp directories are fresh for each
   command. `XDG_CACHE_HOME` points into the sandbox. Network access is denied.
 - **Executables:** only `/nix/store` bin directories, `/usr/bin` and `/bin` are
   on `PATH`. In `strict` mode the user `PATH` is not used when `/bin/bash`
   exists.
 - **Changing mode** requires a UI and an idle agent.
 - **`powershell`** is blocked unless the mode is `off`.
-- **`off`** skips backend enforcement. Permissions and output masking still
-  apply.
+- **`off`** shows an unsandboxed warning. There is no OS-level filesystem, network or environment isolation. Permission checks and output masking still apply.
 - The mode survives `/reload`.
 
 ### `secretify.ts`
 
-Redacts secrets from everything that leaves or enters the model context: input,
-the system prompt, tool inputs and results, messages, provider requests and
-compaction summaries.
+Masks recognized credential patterns in input, messages, tool results, provider requests and compaction summaries. Pattern matching cannot detect every secret.
 
-- `write` and `edit` calls that would store a secret are blocked, with a
-  redaction marker in their place.
-- Private path components are masked in `grep` output.
+- Tool calls with sensitive or masked arguments are blocked rather than executing altered input.
+- `grep` masks lines from private paths and drops the unfiltered text from truncation metadata.
 
 Masking is implemented in `lib/secrets.ts` and `lib/path.ts`.
 
@@ -122,7 +118,7 @@ Routes file tools and shell commands to a remote host over `ssh`.
 
 - Enable with `--ssh [user@]host[:/absolute/path]`.
 - Remote writes go to a temporary file next to the target and are capped at
-  32 MiB. Edits check a SHA-256 snapshot before writing.
+  32 MiB. Edits verify the read snapshot. Writes capture a digest or absence after authorization, before entering the write queue. Both use `sha256sum` or `shasum` for existing files and hold a `<target>.pi-write-lock` directory across verification and replacement. This only serializes cooperating writers. Check for an active upload before clearing an interrupted writer's lock.
 - Symlink parents are rejected by a guard in the remote shell.
 - Remote timeouts use `timeout` or `gtimeout`.
 - Remote output is masked with the session mask.
@@ -138,9 +134,7 @@ Delegates work to subagent definitions. Details are in [Subagents](#subagents).
 
 ### `playbook.ts` {#playbook}
 
-Turns delegating prompt templates into slash commands. Each template without an
-explicit `name` gets one command at session start. Examples include `/review`
-and `/plan`.
+Templates with `subagents` frontmatter, such as `/challenge`, dispatch directly and display results without another parent turn. `/review`, `/plan`, `/audit`, `/blast-radius`, `/repro` and `/no-comments` stay in the parent session so it can resolve scope, coordinate agents or request approval.
 
 - `$ARGUMENTS` and `$@` are replaced with the command input.
 - Requires TUI or RPC.
@@ -154,15 +148,10 @@ Identifier rename across one file.
 - `refactor_plan` takes `path`, `from` and `to`. It replaces whole-word literal
   matches in a public `.ts`, `.tsx`, `.js`, `.jsx`, `.mts` or `.cts` file inside
   the workspace and returns up to 30 lines of preview. Plans live in memory and
-  have an 8-character id.
-- `refactor_apply` takes the plan id. It needs a trusted project and a UI. It
-  rechecks the file hash, shows the patch and asks for confirmation. Cancelling leaves the file
-  unchanged.
+  expire after five minutes. Only the eight most recent plans are retained.
+- Call `refactor_apply` with `planId` to review the full patch. Each attempt consumes the plan, even if cancelled. Both tools require a trusted local project, and applying also requires a UI, the built-in local editor and local edit authorization. Pi's file mutation queue serializes the final exact-byte check and replacement. Switching branches or ending the session invalidates pending plans.
 - This is literal, single-file text replacement, not a semantic rename across
   the project.
-
-Note: `refactor_plan` tells the user to run `/refactor-apply <id>`. No such
-command is registered. Use the `refactor_apply` tool instead.
 
 ### `stash.ts`
 
@@ -298,8 +287,7 @@ components. Use it to check layout changes in `lib/ui/`.
 
 ### `packages.ts`
 
-`/packages [global | <name>]` shows loaded packages, their skills, prompts and
-extensions. Tab completion lists package names.
+`/packages [global | <name>]` shows configured domains, skills, prompts, agents and extensions in this checkout. Tab completion lists domain names.
 
 ### `doctor.ts`
 
@@ -309,7 +297,7 @@ needs TUI or RPC.
 - `/doctor skills` runs static checks on repository skills and their
   `source.json`.
 - `/doctor budget` estimates the token cost of loaded tools and skills.
-- The default report compares `dist/` JSON files and effective settings with
+- The default report compares `dist/agent/` JSON files and effective settings with
   the checkout, and says only whether they match.
 
 ---
@@ -330,17 +318,15 @@ Input takes exactly one mode:
 Behavior:
 
 - Agents are resolved in this order: trusted project `.pi/agents/`, then
-  `agents/` in the agent directory, then bundled agents of enabled packages.
-- Task text is redacted before it is written to a temporary file for the child.
+  `agents/` in the agent directory, then bundled agents of enabled domains. Bundled definitions are limited to known read-only tools. Custom project and profile definitions retain their declared capabilities outside restricted reviews, subject to runtime policy and available extensions.
+- The masked task goes over stdin. The child prompt uses a private temporary file and includes project context only for trusted projects. Children load explicitly selected extensions and inherit an allowlist of system, provider, telemetry and selected tool variables, not the full parent environment. Custom providers or MCP tools that depend on automatic extension discovery may be unavailable.
 - Timeouts abort the child and escalate its termination.
 - `git_history` is added to child agents that list it in `tools`. It reads
-  local Git history through `lib/git-changes.ts`.
-- Limits on task count and size come from `subagents/runner.ts`. This was not
-  verified.
+  local Git history through `packages/shared/git-workspace.ts`.
+- Each dispatch supports up to eight tasks, four at a time, with a 64 KiB task limit and a ten-minute deadline.
 - Each run is recorded through the telemetry `subagent` operation, with the
   child's summed tokens and cost. The child gets the dispatch span's trace
-  context in `TRACEPARENT` and does not write to the local store. Review
-  children run with `--no-extensions` plus `analytics`.
+  context in `TRACEPARENT` and does not write to the local store.
 
 Remaining files: `runner.ts` (scheduling), `child.ts` (child process),
 `history.ts` (the `git_history` tool).
@@ -350,5 +336,4 @@ Remaining files: `runner.ts` (scheduling), `child.ts` (child process),
 ## Tests
 
 The Vim prompt of the `editor` extension is tested against Neovim; see
-[Helpers › Tests](./lib.md#tests). The other extensions have no automated
-tests.
+[Helpers › Tests](./lib.md#tests) for the UI, security and integration suites.

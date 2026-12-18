@@ -3,7 +3,7 @@
 Telemetry has two parts. Both are in `packages/telemetry/` and are wired into Pi through
 the `analytics` extension (`apps/pi/extensions/analytics.ts`).
 
-1. **Local store.** Records each model request, tool call and subagent run in a
+1. **Local store.** Records model requests, compactions, tool calls and subagent runs in a
    SQLite database on your machine. `/stats` reads it.
 2. **OpenTelemetry export.** Sends traces and metrics to an OTLP endpoint, such
    as the local collector in `packages/telemetry/collector.yaml`.
@@ -15,19 +15,22 @@ Telemetry is on by default. Set `PI_TELEMETRY=0` to turn it off.
 The database is `telemetry.sqlite` in `$XDG_DATA_HOME/pi/`. When `XDG_DATA_HOME`
 is unset, it is `~/.local/share/pi/`.
 
-Only three operations are written:
+The store records four operations:
 
 | Operation                                       | Recorded as     | Source                          |
 | ----------------------------------------------- | --------------- | ------------------------------- |
 | model call (`pi.model.generate`)                | `model.request` | `packages/telemetry/session.ts` |
 | tool call (`pi.tool.execute`)                   | `tool`          | `packages/telemetry/session.ts` |
+| compaction (`pi.session.compact`)               | `compaction`    | `packages/telemetry/session.ts` |
 | subagent dispatch (`harness.subagent.dispatch`) | `subagent`      | `packages/telemetry/session.ts` |
 
 Model calls that extensions make themselves (`/btw`, `predict` and `/commit`)
 are recorded as `model.request` too, through `traceModel` in
 `apps/pi/lib/model.ts`.
 
-A `subagent` row carries the child's summed tokens and cost. The child process
+A `subagent` row sums the child's reported assistant usage, successful compactions and appended usage records, including records received during cancellation. Dispatch totals survive a failed parent ledger append. Compactions without model identity count toward dispatch totals but not the per-model ledger. The parent task cost metric covers its own model requests and compactions, not child dispatches.
+
+The parent drains child work before closing telemetry. The child process
 runs with `PI_TELEMETRY_STORE=0`, so it writes no rows of its own and its usage
 is counted once. As a result, `/stats cache` and `/stats friction` do not see a
 child's individual model requests or tool errors. Commands the child runs inherit

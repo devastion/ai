@@ -3,9 +3,13 @@ import { readFileSync } from 'node:fs';
 import { parseFrontmatter } from '@earendil-works/pi-coding-agent';
 
 import { domains } from '../../domains/registry.ts';
+import type { DomainDefinition } from '../../domains/registry.ts';
 import { discoverResources, entryPoint } from './discovery.ts';
 
-export function checkedResources(resources = discoverResources()) {
+export function checkedResources(
+  resources = discoverResources(),
+  definitions: ReadonlyArray<DomainDefinition> = domains,
+) {
   for (const resource of resources) {
     const { kind, name, owner } = resource;
     if (kind === 'extensions') {
@@ -46,9 +50,9 @@ export function checkedResources(resources = discoverResources()) {
       }
       if (
         target.owner !== owner &&
-        !domains
+        !definitions
           .find((domain) => domain.name === owner)
-          ?.requires.includes(target.owner)
+          ?.requires.some((name) => name === target.owner)
       ) {
         throw new Error(
           `Declare ${target.owner} as a dependency of ${owner} for ${file}`,

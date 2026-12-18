@@ -28,6 +28,7 @@ test('dispatches /verify to the verifier with a read-only brief', async () => {
       settingsManager,
       additionalExtensionPaths: [extensionPath('playbook')],
       additionalPromptTemplatePaths: [
+        join(import.meta.dirname, '../../../../domains/code/prompts'),
         join(
           import.meta.dirname,
           '../../../../domains/testing/prompts/verify.md',
@@ -70,6 +71,24 @@ test('dispatches /verify to the verifier with a read-only brief', async () => {
     });
     try {
       await session.bindExtensions({ mode: 'tui' });
+      const commands = resourceLoader
+        .getExtensions()
+        .extensions.flatMap((extension) => [...extension.commands.keys()]);
+      expect(commands).toContain('challenge');
+      for (const name of [
+        'plan',
+        'audit',
+        'review',
+        'no-comments',
+        'blast-radius',
+      ]) {
+        expect(commands).not.toContain(name);
+        expect(
+          resourceLoader
+            .getPrompts()
+            .prompts.some((prompt) => prompt.name === name),
+        ).toBe(true);
+      }
       const brief = 'README.md links to the setup guide';
       await session.prompt(`/verify ${brief}`);
 

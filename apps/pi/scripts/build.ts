@@ -21,8 +21,12 @@ import { configDefaults } from '@devastion/pi/config-defaults';
 import { checkedResources } from '@devastion/resources/validation';
 import { CONFIG_DIR_NAME, getAgentDir } from '@earendil-works/pi-coding-agent';
 
-const outputSegments = ['dist', 'agent'];
-const distDir = join(import.meta.dirname, '..', '..', ...outputSegments);
+import {
+  agentExportDir as distDir,
+  outputSegments,
+  workspaceRoot,
+} from '../lib/workspace.ts';
+
 const sourceDir = join(import.meta.dirname, '..');
 
 function canonicalPath(path: string): string {
@@ -51,7 +55,7 @@ function lensConfigExists(path: string): boolean {
   }
 }
 
-function liveConfigPaths(): Set<string> {
+function liveConfigPaths(outputDirectory: string): Set<string> {
   const home = homedir();
   const defaultDir = join(home, CONFIG_DIR_NAME, 'agent');
   const configuredAgentDir = process.env.PI_CODING_AGENT_DIR;
@@ -73,12 +77,21 @@ function liveConfigPaths(): Set<string> {
       ? lensInAgent
       : lensDefault);
 
+  // Only direct links installed by the linker intentionally point into this export.
+  const defaults = [...configDefaults().keys()]
+    .map((name) => resolve(agentDir, name))
+    .filter(
+      (link) =>
+        !(
+          lstatSync(link, { throwIfNoEntry: false })?.isSymbolicLink() &&
+          readlinkSync(link) === join(outputDirectory, basename(link))
+        ),
+    );
   return new Set(
     [
-      resolve(agentDir, 'settings.json'),
+      ...defaults,
       resolve(CONFIG_DIR_NAME, 'settings.json'),
-      resolve(sourceDir, '../..', CONFIG_DIR_NAME, 'settings.json'),
-      resolve(agentDir, 'keybindings.json'),
+      resolve(workspaceRoot, CONFIG_DIR_NAME, 'settings.json'),
       resolve(configuredAgentDir ?? defaultDir, 'pi-fff.json'),
       resolve(mcpAgentDir, 'mcp-adapter.json'),
       resolve(agentDir, 'prompt-template-model.json'),
@@ -88,7 +101,7 @@ function liveConfigPaths(): Set<string> {
 }
 
 function writeArtifact(relativePath: string, contents: Buffer): void {
-  let directory = join(import.meta.dirname, '..', '..');
+  let directory = workspaceRoot;
   const parts = relativePath.split('/');
   for (const part of [...outputSegments, ...parts.slice(0, -1)]) {
     directory = join(directory, part);
@@ -171,12 +184,17 @@ function collectArtifacts(resourcesOnly: boolean): Map<string, Buffer> {
 
 function guardLiveConfig(directory: string, paths: Iterable<string>): void {
   const outputDirectory = canonicalPath(directory);
-  const livePaths = new Set(
-    [...liveConfigPaths()].filter(
-      (path) =>
-        path !== outputDirectory && !path.startsWith(`${outputDirectory}/`),
-    ),
-  );
+  const profile = canonicalPath(resolve(getAgentDir()));
+  if (
+    profile === outputDirectory ||
+    profile.startsWith(`${outputDirectory}/`) ||
+    outputDirectory.startsWith(`${profile}/`)
+  ) {
+    throw new Error(
+      'The export and active agent directories must not overlap.',
+    );
+  }
+  const livePaths = liveConfigPaths(outputDirectory);
   const missingLivePaths = new Set(
     livePaths
       .values()

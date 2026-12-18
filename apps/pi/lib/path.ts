@@ -1,5 +1,5 @@
 import { homedir } from 'node:os';
-import { isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export function resolveToolPath(input: string, cwd: string) {
@@ -30,7 +30,4 @@ export function privatePath(path: string) {
   );
 }
 
-export function isPathWithin(root: string, path: string): boolean {
-  const rel = relative(root, path);
-  return rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel);
-}
+export { isPathWithin } from '@devastion/shared/path';

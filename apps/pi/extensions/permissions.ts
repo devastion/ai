@@ -2,7 +2,7 @@ import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
 
 import { completeArgs } from '../lib/completions.ts';
 import { isSshRouted, sandboxMode, sshWorkspace } from '../lib/events.ts';
-import { denial, yoloQuery } from '../lib/permissions.ts';
+import { denial, effectiveBash, yoloQuery } from '../lib/permissions.ts';
 import type { YoloMode } from '../lib/permissions.ts';
 import { installProfiles, profileNames } from '../lib/profiles.ts';
 import { sessionMask } from '../lib/secrets.ts';
@@ -81,7 +81,7 @@ export default function permissions(pi: ExtensionAPI) {
         ? `⏸ YOLO paused · resumes in ${countdown}`
         : mode === 'off'
           ? undefined
-          : `⚠ YOLO ${mode === 'all' ? 'all tools' : 'prompts'} enabled`,
+          : '⚠ YOLO prompts enabled',
     );
   }
   pi.events.on(yoloQuery, (reply) => {
@@ -91,12 +91,17 @@ export default function permissions(pi: ExtensionAPI) {
       ]);
     }
   });
-  pi.on('session_start', (_event, ctx) => status(ctx));
+  let modelPrefix: string | undefined;
+  pi.on('session_start', (_event, ctx) => {
+    modelPrefix = pi.getSettings().shellCommandPrefix;
+    status(ctx);
+  });
   pi.on('session_shutdown', () => {
     clearPause();
   });
   pi.registerCommand('yolo', {
-    description: 'Toggle permission checks: on, all, off, or pause <duration>',
+    description:
+      'Skip approval prompts: on, off, or pause <duration>. Hard denials still apply.',
     getArgumentCompletions: completeArgs((args) => {
       const valid = ['on', 'off', 'pause', 'all'];
       if (args[0] === 'all') {
@@ -125,7 +130,8 @@ export default function permissions(pi: ExtensionAPI) {
       const duration = scope ? tokens.slice(2) : tokens.slice(1);
       if ((action === 'on' || action === 'off') && duration.length === 0) {
         clearPause();
-        mode = action === 'off' ? 'off' : scope ? 'all' : 'prompts';
+        // Keep the legacy `all on` spelling without implying broader permissions.
+        mode = action === 'off' ? 'off' : 'prompts';
       } else if (
         action === 'pause' &&
         duration.length === 2 &&
@@ -193,7 +199,11 @@ export default function permissions(pi: ExtensionAPI) {
     const currentMode = pausedUntil && Date.now() < pausedUntil ? 'off' : mode;
     const reason = await denial(
       toolName,
-      input,
+      toolName === 'bash' &&
+        remote === undefined &&
+        typeof input.command === 'string'
+        ? { ...input, command: effectiveBash(input.command, modelPrefix) }
+        : input,
       ctx,
       remote,
       sessionMask(pi.events).mask,

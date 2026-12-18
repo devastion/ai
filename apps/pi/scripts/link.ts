@@ -10,10 +10,14 @@ import {
   symlinkSync,
 } from 'node:fs';
 import { homedir } from 'node:os';
-import { basename, dirname, join, resolve, sep } from 'node:path';
+import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { parseArgs } from 'node:util';
 
+import { configDefaults } from '@devastion/pi/config-defaults';
 import { discoverResources } from '@devastion/resources/discovery';
+import { getAgentDir } from '@earendil-works/pi-coding-agent';
+
+import { agentExportDir, workspaceRoot } from '../lib/workspace.ts';
 
 const {
   values: {
@@ -30,9 +34,10 @@ const {
     extension: { type: 'string', multiple: true },
   },
 });
-const root = resolve(import.meta.dirname, '../..');
-const source = realpathSync.native(join(root, 'dist', 'agent'));
-const profile = join(homedir(), '.config', 'pi', 'agent');
+const source = unlink ? agentExportDir : realpathSync.native(agentExportDir);
+const profile = process.env.PI_CODING_AGENT_DIR
+  ? resolve(getAgentDir())
+  : join(homedir(), '.config', 'pi', 'agent');
 const resources = discoverResources();
 const modules = resources.filter(
   (item) =>
@@ -109,11 +114,14 @@ function syncFile(from: string, to: string, remove: boolean, legacy?: string) {
   }
 }
 
-function syncDirectory(from: string, to: string, remove: boolean) {
-  if (!lstatSync(from, { throwIfNoEntry: false })?.isDirectory()) {
-    if (!remove) {
-      conflict(from, 'missing export directory, run the build first');
-    }
+function syncDirectory(
+  from: string,
+  to: string,
+  remove: boolean,
+  current: string,
+) {
+  if (!remove && !lstatSync(from, { throwIfNoEntry: false })?.isDirectory()) {
+    conflict(from, 'missing export directory, run the build first');
     return;
   }
   if (
@@ -123,35 +131,48 @@ function syncDirectory(from: string, to: string, remove: boolean) {
   ) {
     return;
   }
-  for (const entry of readdirSync(from, { withFileTypes: true })) {
+  for (const entry of readdirSync(current, { withFileTypes: true })) {
     const input = join(from, entry.name);
     const output = join(to, entry.name);
     if (entry.isDirectory()) {
-      syncDirectory(input, output, remove);
-    } else if (entry.isFile()) {
-      syncFile(input, output, remove);
+      syncDirectory(input, output, remove, join(current, entry.name));
+    } else if (entry.isFile() && !entry.name.endsWith('.test.ts')) {
+      if (!remove && !lstatSync(input, { throwIfNoEntry: false })?.isFile()) {
+        conflict(input, 'missing export, run the build first');
+      } else {
+        syncFile(input, output, remove);
+      }
     }
   }
 }
 
 function syncProfile(target: string) {
-  for (const entry of readdirSync(source, { withFileTypes: true })) {
+  for (const directory of [
+    source,
+    join(workspaceRoot, 'apps/pi'),
+    join(workspaceRoot, 'domains'),
+  ]) {
     if (
-      resourcesOnly &&
-      !['AGENTS.md', 'APPEND_SYSTEM.md'].includes(entry.name)
+      directory === target ||
+      directory.startsWith(`${target}${sep}`) ||
+      target.startsWith(`${directory}${sep}`)
     ) {
-      continue;
+      throw new Error(
+        'The profile must not overlap the export or resource sources.',
+      );
     }
-    if (['agents', 'prompts', 'skills', 'extensions'].includes(entry.name)) {
-      continue;
-    }
-    const from = join(source, entry.name);
-    const to = join(target, entry.name);
-    if (entry.isDirectory()) {
-      syncDirectory(from, to, Boolean(unlink));
-    }
-    if (entry.isFile()) {
-      syncFile(from, to, Boolean(unlink));
+  }
+  const names = [
+    'AGENTS.md',
+    'APPEND_SYSTEM.md',
+    ...(resourcesOnly ? [] : configDefaults().keys()),
+  ];
+  for (const name of names) {
+    const from = join(source, name);
+    if (unlink || lstatSync(from, { throwIfNoEntry: false })?.isFile()) {
+      syncFile(from, join(target, name), Boolean(unlink));
+    } else {
+      conflict(from, 'missing export, run the build first');
     }
   }
   for (const resource of [
@@ -174,23 +195,78 @@ function syncProfile(target: string) {
       const legacy =
         owner === 'global'
           ? undefined
-          : join(root, 'apps', 'pi', 'packages', owner, 'extensions', file);
+          : join(
+              workspaceRoot,
+              'apps',
+              'pi',
+              'packages',
+              owner,
+              'extensions',
+              file,
+            );
       syncFile(path, to, remove, legacy);
       continue;
     }
     const parent = join(source, kind);
     const from = join(parent, file);
-    if (!lstatSync(parent, { throwIfNoEntry: false })?.isDirectory()) {
-      if (!remove) {
-        conflict(parent, 'missing export directory, run the build first');
-      }
+    if (
+      !remove &&
+      !lstatSync(parent, { throwIfNoEntry: false })?.isDirectory()
+    ) {
+      conflict(parent, 'missing export directory, run the build first');
     } else if (kind === 'skills') {
-      syncDirectory(from, to, remove);
+      syncDirectory(from, to, remove, path);
     } else if (remove || lstatSync(from, { throwIfNoEntry: false })?.isFile()) {
       syncFile(from, to, remove);
     } else {
       conflict(from, 'missing export, run the build first');
     }
+  }
+  // An old link can still load retired code. Report only links pointing at this checkout.
+  const active = new Map(
+    resources.map(({ kind, path }) => [join(kind, basename(path)), path]),
+  );
+  function inspect(dir: string) {
+    if (!lstatSync(dir, { throwIfNoEntry: false })?.isDirectory()) {
+      return;
+    }
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const file = join(dir, entry.name);
+      if (
+        entry.isDirectory() &&
+        relative(target, file).startsWith(`skills${sep}`)
+      ) {
+        inspect(file);
+      }
+      if (!entry.isSymbolicLink()) {
+        continue;
+      }
+      const key = relative(target, file);
+      const [kind, name, ...rest] = key.split(sep);
+      if (!kind || !name) {
+        continue;
+      }
+      const current = active.get(join(kind, name));
+      const link = readlinkSync(file);
+      const retired =
+        kind === 'extensions'
+          ? !current &&
+            (link === join(workspaceRoot, 'apps/pi/extensions', name) ||
+              ((link.startsWith(join(workspaceRoot, 'domains') + sep) ||
+                link.startsWith(
+                  join(workspaceRoot, 'apps/pi/packages') + sep,
+                )) &&
+                link.endsWith(`/extensions/${name}`)))
+          : link === join(source, key) &&
+            (!current ||
+              !lstatSync(join(current, ...rest), { throwIfNoEntry: false }));
+      if (retired) {
+        conflict(file, 'stale checkout link, review and remove manually');
+      }
+    }
+  }
+  for (const kind of ['extensions', 'skills', 'agents', 'prompts']) {
+    inspect(join(target, kind));
   }
 }
 
@@ -200,13 +276,5 @@ if (unlink) {
     syncProfile(realpathSync.native(profile));
   }
 } else if (ensureDirectory(profile)) {
-  const target = realpathSync.native(profile);
-  if (
-    source === target ||
-    source.startsWith(`${target}${sep}`) ||
-    target.startsWith(`${source}${sep}`)
-  ) {
-    throw new Error('The export and profile directories must not overlap.');
-  }
-  syncProfile(target);
+  syncProfile(realpathSync.native(profile));
 }

@@ -32,7 +32,7 @@ describe('keys only the prompt has', () => {
     expect(run.state).toBe(draft);
   });
 
-  test.fails('<Space><Space> opens the command palette', async () => {
+  test('<Space><Space> opens the command palette', async () => {
     expect((await vim(draft, '<Space><Space>')).actions).toEqual(['palette']);
   });
 

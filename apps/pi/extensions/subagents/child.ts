@@ -9,7 +9,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 
-import { extensionPath } from '@devastion/resources/discovery';
+import { extensionPath as resolveExtension } from '@devastion/resources/discovery';
 import { asRecord } from '@devastion/shared/json';
 import type { ExtensionContext } from '@earendil-works/pi-coding-agent';
 import { loadProjectContextFiles } from '@earendil-works/pi-coding-agent';
@@ -39,10 +39,87 @@ type TraceCarrier = Record<string, unknown>;
 
 // The parent records the child's usage on its dispatch row, so the child skips
 // its local store and only continues the parent's trace for OpenTelemetry.
-export function childEnvironment(carrier: TraceCarrier): NodeJS.ProcessEnv {
-  const env: NodeJS.ProcessEnv = { ...process.env, PI_TELEMETRY_STORE: '0' };
-  delete env.TRACEPARENT;
-  delete env.TRACESTATE;
+export function childEnvironment(
+  carrier: TraceCarrier,
+  tools: ReadonlyArray<string> = [],
+): NodeJS.ProcessEnv {
+  const env: NodeJS.ProcessEnv = { PI_TELEMETRY_STORE: '0' };
+  const allowed = [
+    'PATH',
+    'HOME',
+    'TMPDIR',
+    'TMP',
+    'TEMP',
+    'LANG',
+    'LC_ALL',
+    'USER',
+    'SHELL',
+    'XDG_CONFIG_HOME',
+    'XDG_CACHE_HOME',
+    'PI_CODING_AGENT_DIR',
+    'SSL_CERT_FILE',
+    'SSL_CERT_DIR',
+    'NODE_EXTRA_CA_CERTS',
+    'HTTPS_PROXY',
+    'HTTP_PROXY',
+    'NO_PROXY',
+    'PI_TELEMETRY',
+    'OTEL_SDK_DISABLED',
+    'OTEL_METRICS_EXPORTER',
+    'OTEL_TRACES_EXPORTER',
+    'OTEL_EXPORTER_OTLP_PROTOCOL',
+    'OTEL_EXPORTER_OTLP_TRACES_PROTOCOL',
+    'OTEL_EXPORTER_OTLP_METRICS_PROTOCOL',
+    'OTEL_EXPORTER_OTLP_METRICS_ENDPOINT',
+    'OTEL_EXPORTER_OTLP_METRICS_HEADERS',
+    'OTEL_EXPORTER_OTLP_ENDPOINT',
+    'OTEL_EXPORTER_OTLP_TRACES_ENDPOINT',
+    'OTEL_EXPORTER_OTLP_HEADERS',
+    'OTEL_EXPORTER_OTLP_TRACES_HEADERS',
+    'OTEL_SERVICE_NAME',
+    'ANTHROPIC_OAUTH_TOKEN',
+    'AWS_BEARER_TOKEN_BEDROCK',
+    'AWS_REGION',
+    'AWS_DEFAULT_REGION',
+    'AZURE_OPENAI_ENDPOINT',
+    'AZURE_OPENAI_API_KEY',
+    ...[
+      'ANTHROPIC',
+      'OPENAI',
+      'DEEPSEEK',
+      'GEMINI',
+      'MISTRAL',
+      'GROQ',
+      'CEREBRAS',
+      'XAI',
+      'OPENROUTER',
+      'AI_GATEWAY',
+      'ZAI',
+      'OPENCODE',
+      'FIREWORKS',
+      'TOGETHER',
+      'KIMI',
+      'MINIMAX',
+      'NVIDIA',
+    ].map((name) => `${name}_API_KEY`),
+    ...(tools.includes('web_search') || tools.includes('web_fetch')
+      ? ['EXA_API_KEY']
+      : []),
+    ...(tools.includes('docs_fetch') ? ['CONTEXT7_API_KEY'] : []),
+    ...(tools.includes('github')
+      ? ['GH_TOKEN', 'GITHUB_TOKEN', 'GH_CONFIG_DIR']
+      : []),
+  ];
+  for (const key of allowed) {
+    const value = process.env[key];
+    if (value !== undefined) {
+      env[key] = value;
+    }
+  }
+  // Do not turn telemetry on by dropping an SDK configuration we do not forward.
+  if (process.env.OTEL_CONFIG_FILE) {
+    env.PI_TELEMETRY = '0';
+  }
   const parent = carrier.traceparent;
   if (typeof parent === 'string' && traceparent.test(parent)) {
     env.TRACEPARENT = parent;
@@ -71,6 +148,8 @@ function launch(
     throw new Error('Subagent working directory is unavailable.');
   }
   const agent = resolveAgent(task.agent, ctx, cwd);
+  const extensionPath = (name: string) =>
+    resolveExtension(name, agent.resources);
   const tools = agent.tools.filter((name) => {
     if (
       ['lsp_definition', 'lsp_references', 'lsp_hover', 'lsp_symbols'].includes(
@@ -108,11 +187,10 @@ function launch(
   if (thinking) {
     args.push('--thinking', thinking);
   }
-  if (task.review) {
-    args.push('--no-extensions', '-e', extensionPath('analytics'));
-  }
-
   args.push(
+    '--no-extensions',
+    '-e',
+    extensionPath('analytics'),
     '-e',
     extensionPath('permissions'),
     '-e',
@@ -156,7 +234,11 @@ function launch(
   for (const skill of agent.skills) {
     args.push('--skill', skill);
   }
-  const context = loadProjectContextFiles({ cwd, agentDir: agent.agentDir })
+  const context = (
+    agent.trusted
+      ? loadProjectContextFiles({ cwd, agentDir: agent.agentDir })
+      : []
+  )
     .filter(({ path }) => dirname(path) !== agent.agentDir)
     .map(({ path, content }) => `## ${path}\n\n${content}`);
   const prompt = context.length
@@ -178,7 +260,7 @@ function launch(
       path,
     );
     const grouped = process.platform !== 'win32';
-    const env = childEnvironment(onLaunch());
+    const env = childEnvironment(onLaunch(), tools);
     const child = spawn('pi', args, {
       cwd,
       env,
@@ -205,9 +287,9 @@ function clip(text: string, mask: typeof redact): string {
       ) + truncation;
 }
 
-function jsonOutput(
+export function jsonOutput(
   mask: typeof redact,
-  recordUsage: (message: unknown) => void,
+  recordUsage: (message: unknown, compaction?: boolean) => void,
 ) {
   const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
   let parts: Array<Buffer> = [];
@@ -228,6 +310,15 @@ function jsonOutput(
     }
     if (event.type === 'agent_settled') {
       settled = event.aborted === false;
+    }
+    if (event.type === 'compaction_end' && event.aborted === false) {
+      recordUsage(asRecord(event.result)?.usage, true);
+    }
+    if (
+      event.type === 'entry_appended' &&
+      asRecord(event.entry)?.type === 'usage'
+    ) {
+      recordUsage(event.entry);
     }
     if (event.type !== 'message_end') {
       return;
@@ -302,15 +393,15 @@ function jsonOutput(
 
 export async function runChild(
   task: Task,
-  appendUsage: (message: unknown, agent: string) => void,
+  appendUsage: (message: unknown, agent: string, compaction?: boolean) => void,
   ctx: ExtensionContext,
   signal: AbortSignal,
   onLaunch: () => TraceCarrier,
 ) {
   const { child, cleanup, grouped } = launch(task, ctx, signal, onLaunch);
   const mask = task.mask ?? redact;
-  const output = jsonOutput(mask, (message) =>
-    appendUsage(message, task.agent),
+  const output = jsonOutput(mask, (message, compaction) =>
+    appendUsage(message, task.agent, compaction),
   );
   let failure: string | undefined;
   let escalation: ReturnType<typeof setTimeout> | undefined;
@@ -354,7 +445,7 @@ export async function runChild(
         fail('Could not drain Pi child diagnostics.'),
       );
       child.stdout.on('data', (chunk: Buffer) => {
-        if (!failure && !signal.aborted) {
+        if (!failure) {
           try {
             output.push(chunk);
           } catch {
@@ -377,6 +468,14 @@ export async function runChild(
     return output.finish();
   } finally {
     clearTimeout(escalation);
+    // The group leader can close its pipes before a descendant honors TERM.
+    if (escalation && grouped && child.pid) {
+      try {
+        process.kill(-child.pid, 'SIGKILL');
+      } catch {
+        /* The group already exited. */
+      }
+    }
     signal.removeEventListener('abort', stop);
     cleanup();
   }

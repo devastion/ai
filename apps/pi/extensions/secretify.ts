@@ -1,3 +1,4 @@
+import { asRecord } from '@devastion/shared/json';
 import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
 
 import { privatePath } from '../lib/path.ts';
@@ -28,21 +29,36 @@ export default function secretify(pi: ExtensionAPI) {
     }
   });
 
-  pi.on('tool_call', ({ toolName, input }) => {
-    if (
-      (toolName === 'write' || toolName === 'edit') &&
-      redactionMarker.test(JSON.stringify(input))
-    ) {
-      return {
-        block: true,
-        reason: 'Edit contains a redaction marker. Modify only unmasked lines.',
-      };
+  pi.on('tool_call', ({ input }) => {
+    try {
+      const serialized = JSON.stringify(input);
+      if (
+        !redactionMarker.test(serialized) &&
+        JSON.stringify(redactData(input)) === serialized
+      ) {
+        return;
+      }
+    } catch {
+      return { block: true, reason: 'Cannot safely inspect tool arguments.' };
     }
+    return {
+      block: true,
+      reason:
+        'Tool arguments contain sensitive or masked values. Use only unmasked input.',
+    };
   });
 
   pi.on('tool_result', ({ toolName, content, details, structuredContent }) => {
     try {
       if (toolName === 'grep') {
+        // Pi duplicates the unfiltered text in byte-truncation metadata.
+        const info = asRecord(details);
+        const truncation = asRecord(info?.truncation);
+        if (truncation && 'content' in truncation) {
+          const counts = { ...truncation };
+          delete counts.content;
+          details = { ...info, truncation: counts };
+        }
         content = content.map((part) =>
           part.type === 'text'
             ? {
@@ -72,20 +88,73 @@ export default function secretify(pi: ExtensionAPI) {
 
   pi.on('message_end', ({ message }) => {
     if (
+      message.role === 'assistant' ||
       message.role === 'user' ||
       message.role === 'custom' ||
       message.role === 'toolResult'
     ) {
       try {
-        return { message: redactData(message) };
+        const masked = redactData(message);
+        if (message.role === 'assistant' && masked.role === 'assistant') {
+          for (const [index, part] of masked.content.entries()) {
+            const source = message.content[index];
+            if (part.type === 'toolCall' && source?.type === 'toolCall') {
+              part.id = source.id;
+              if (source.thoughtSignature !== undefined) {
+                part.thoughtSignature = source.thoughtSignature;
+              }
+              if (
+                JSON.stringify(part.arguments) !==
+                JSON.stringify(source.arguments)
+              ) {
+                part.argumentsError = 'Sensitive arguments withheld.';
+              }
+            }
+          }
+        }
+        return { message: masked };
       } catch {
-        return {
-          message: {
-            ...message,
-            content: [{ type: 'text', text: withheld }],
-            details: {},
-          },
-        };
+        const { role, timestamp } = message;
+        const content = [{ type: 'text' as const, text: withheld }];
+        switch (role) {
+          case 'toolResult':
+            return {
+              message: {
+                role,
+                timestamp,
+                content,
+                toolCallId: message.toolCallId,
+                toolName: message.toolName,
+                isError: true,
+              },
+            };
+          case 'assistant':
+            return {
+              message: {
+                role,
+                timestamp,
+                content,
+                api: message.api,
+                provider: message.provider,
+                model: message.model,
+                usage: message.usage,
+                stopReason: 'error',
+                errorMessage: withheld,
+              },
+            };
+          case 'custom':
+            return {
+              message: {
+                role,
+                timestamp,
+                content,
+                customType: message.customType,
+                display: message.display,
+              },
+            };
+          case 'user':
+            return { message: { role, timestamp, content } };
+        }
       }
     }
   });

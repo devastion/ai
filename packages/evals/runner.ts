@@ -179,12 +179,27 @@ export function promptRunner(
     const { promise: interrupted, reject } = Promise.withResolvers<never>();
     const abort = () => reject(signal.reason);
     try {
-      active = await withSpanAsync(
+      signal.throwIfAborted();
+      signal.addEventListener('abort', abort, { once: true });
+      const initializing = withSpanAsync(
         tracing?.telemetry,
         'harness.context.assemble',
         () => isolatedSession(workspace, runtime, model, input, tracing),
         { parent: tracing?.parent, signal },
       );
+      try {
+        active = await Promise.race([initializing, interrupted]);
+      } catch (error) {
+        // Pi initialization is not abortable. Dispose any late session without prompting it.
+        void initializing
+          .then((late) => {
+            late.closeTelemetry?.();
+            late.session.dispose();
+          })
+          .catch(() => {});
+        throw error;
+      }
+      signal.throwIfAborted();
       const { session } = active;
       session.agent.streamFunction = (requestModel, context, options) => {
         signal.throwIfAborted();
@@ -203,7 +218,6 @@ export function promptRunner(
         });
       };
       signal.throwIfAborted();
-      signal.addEventListener('abort', abort, { once: true });
       await Promise.race([
         session.prompt(prompt, { expandPromptTemplates: false }),
         interrupted,

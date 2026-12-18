@@ -1,13 +1,13 @@
 ---
 description: Audit a bounded subsystem for correctness, security and operational risk.
 argument-hint: '<subsystem and optional concern>'
-subagents: [architect, security-reviewer, reviewer]
-inherit_context: true
 ---
 
 # Audit a subsystem
 
 Boundary: $@
+
+If no subsystem was supplied, ask for a boundary before delegating.
 
 Establish assets, expected load and entry points. Trace normal operation, partial
 failure, cancellation and recovery. Load `security-review` for trust boundaries.

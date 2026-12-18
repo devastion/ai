@@ -2,12 +2,13 @@ import { lstatSync, realpathSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { posix } from 'node:path';
 
+import { cleanTargets } from '@devastion/shared/git-workspace';
 import type { ExtensionContext } from '@earendil-works/pi-coding-agent';
 
-import { cleanTargets } from '../../../domains/git/lib/git-changes.ts';
 import type { SshWorkspace } from './events.ts';
 import { isPathWithin, privatePath, resolveToolPath } from './path.ts';
 import { redact } from './secrets.ts';
+import { segments, executable } from './shell-policy.ts';
 import { confirmOverlay } from './ui/confirm-dialog.ts';
 
 type Decision = { action: 'block' | 'ask'; reason: string } | undefined;
@@ -96,138 +97,7 @@ function gitRule(args: Array<string>): Decision {
   }
 }
 
-function segments(command: string) {
-  type Redirect = { path: string; write: boolean };
-  const result: Array<{
-    words: Array<string>;
-    redirects: Array<Redirect>;
-    end: string;
-  }> = [];
-  let words: Array<string> = [];
-  let redirects: Array<Redirect> = [];
-  let quote = '';
-  let word = '';
-  let redirect = '';
-  let started = false;
-  function flush() {
-    if (started) {
-      if (redirect) {
-        redirects.push({ path: word, write: redirect === '>' });
-      } else {
-        words.push(word);
-      }
-      word = '';
-      redirect = '';
-      started = false;
-    }
-  }
-  for (let i = 0; i < command.length; i++) {
-    const c = command.charAt(i);
-    const next = command[i + 1];
-    if (quote !== "'" && c === '\\') {
-      if (!next) {
-        return;
-      }
-      if (next !== '\n') {
-        word += next;
-        started = true;
-      }
-      i++;
-    } else if (quote !== "'" && (c === '`' || (c === '$' && next === '('))) {
-      return;
-    } else if (quote) {
-      if (c === quote) {
-        quote = '';
-      } else {
-        word += c;
-      }
-    } else if (c === '"' || c === "'") {
-      quote = c;
-      started = true;
-    } else if (c === '#' && !started) {
-      const end = command.indexOf('\n', i);
-      i = end < 0 ? command.length : end - 1;
-    } else if (';&|()\n'.includes(c)) {
-      flush();
-      if (redirect) {
-        return;
-      }
-      result.push({ words, redirects, end: c });
-      words = [];
-      redirects = [];
-    } else if (c === '>' || c === '<') {
-      flush();
-      if (c === '<' && next === '<') {
-        return;
-      }
-      redirect = c;
-      if (next === '>' || next === '&') {
-        i++;
-      }
-    } else if (/\s/u.test(c)) {
-      flush();
-    } else {
-      word += c;
-      started = true;
-    }
-  }
-  flush();
-  if (!quote && !redirect) {
-    result.push({ words, redirects, end: '' });
-    return result;
-  }
-}
-
-function executable(words: Array<string>) {
-  let i = 0;
-  let privileged = false;
-  while (i < words.length) {
-    const word = words[i++] ?? '';
-    if (/^[A-Za-z_]\w*=/u.test(word)) {
-      continue;
-    }
-    const name = posix.basename(word).toLowerCase();
-    if (
-      ![
-        'command',
-        'exec',
-        'env',
-        'sudo',
-        'doas',
-        'nohup',
-        'time',
-        'xargs',
-        'timeout',
-        'if',
-        'then',
-        'else',
-        'do',
-        '!',
-        '{',
-      ].includes(name)
-    ) {
-      return { name, args: words.slice(i), privileged };
-    }
-    privileged ||= name === 'sudo' || name === 'doas';
-    while (words[i]?.startsWith('-')) {
-      if (
-        ['-u', '-g', '-C', '-n', '-I', '--user', '--chdir'].includes(
-          words[i] ?? '',
-        ) &&
-        !(name === 'sudo' && words[i] === '-n')
-      ) {
-        i++;
-      }
-      i++;
-    }
-    if (name === 'timeout') {
-      i++;
-    }
-  }
-  return { name: '', args: [], privileged };
-}
-
-export function decide(
+function evaluatePermission(
   tool: string,
   input: Record<string, unknown>,
   cwd: string,
@@ -523,8 +393,21 @@ export function decide(
   }
 }
 
-export type YoloMode = 'off' | 'prompts' | 'all';
+export type YoloMode = 'off' | 'prompts';
+
+// Pi prepends this to local model commands and all user Bash commands.
+// Only the policy copy changes here; Pi still executes the original input.
+export function effectiveBash(command: string, prefix?: string) {
+  return prefix ? `${prefix}\n${command}` : command;
+}
 export const yoloQuery = 'permissions:yolo:query';
+
+export function reviewText(value: string) {
+  return JSON.stringify(value).replaceAll(
+    /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu,
+    (char) => `\\u{${char.codePointAt(0)?.toString(16)}}`,
+  );
+}
 
 export async function denial(
   tool: string,
@@ -537,7 +420,7 @@ export async function denial(
 ) {
   const paths = new Set<string>();
   const targets = new Set<string>();
-  let rule = decide(tool, input, ctx.cwd, remote, paths, targets);
+  let rule = evaluatePermission(tool, input, ctx.cwd, remote, paths, targets);
   if (batch && targets.size && rule?.action !== 'block') {
     for (const active of batch.pending.values()) {
       if ([...targets].some((path) => active.has(path))) {
@@ -556,7 +439,10 @@ export async function denial(
       !(await cleanTargets(
         ctx.cwd,
         paths,
-        ctx.signal ?? AbortSignal.timeout(5000),
+        AbortSignal.any([
+          AbortSignal.timeout(5000),
+          ...(ctx.signal ? [ctx.signal] : []),
+        ]),
       )))
   ) {
     rule = ask('Overwrite dirty, untracked, ignored or unverifiable files.');
@@ -567,10 +453,7 @@ export async function denial(
   if (rule.action === 'ask' && ctx.hasUI && !ctx.signal?.aborted) {
     try {
       const subject = String(shells.has(tool) ? input.command : input.path);
-      const preview = mask(subject).replaceAll(
-        /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu,
-        ' ',
-      );
+      const preview = reviewText(mask(subject));
       if (preview.length > 800) {
         return `Blocked: request too long to review safely. Split it into smaller operations. ${rule.reason}`;
       }

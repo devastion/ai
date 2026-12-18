@@ -1,3 +1,4 @@
+import { subagentDrain } from '@devastion/shared/events';
 import type {
   ExtensionAPI,
   ExtensionContext,
@@ -71,10 +72,16 @@ export default function subagents(pi: ExtensionAPI): void {
       request.result = Promise.reject(new Error(errorText(error)));
     }
   });
-  pi.on('session_shutdown', () => {
+  const offDrain = pi.events.on(subagentDrain, (reply) => {
+    if (typeof reply === 'function') {
+      Reflect.apply(reply, undefined, [runner.shutdown()]);
+    }
+  });
+  pi.on('session_shutdown', async () => {
     context = undefined;
     unsubscribe();
-    return runner.shutdown();
+    await runner.shutdown();
+    offDrain();
   });
   pi.registerTool({
     name: 'subagent',

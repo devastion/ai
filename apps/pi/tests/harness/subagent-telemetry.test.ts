@@ -1,7 +1,11 @@
 import { expect, test, vi } from 'vitest';
 
-import { childEnvironment } from '../../extensions/subagents/child.ts';
-import { addUsage } from '../../lib/usage.ts';
+import {
+  childEnvironment,
+  jsonOutput,
+} from '../../extensions/subagents/child.ts';
+import { addUsage, recordChildUsage } from '../../lib/usage.ts';
+import type { UsageTotals } from '../../lib/usage.ts';
 
 const traceparent = '00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01';
 
@@ -22,6 +26,63 @@ function usage(total: number, totalFromProvider?: boolean) {
     },
   };
 }
+
+test('ledger failure cannot invalidate valid output or lose dispatch totals', () => {
+  const appendUsage = vi.fn(() => {
+    throw new Error('ledger unavailable');
+  });
+  let total: UsageTotals | undefined;
+  const parser = jsonOutput(
+    (text) => text,
+    (message, compaction) => {
+      total = addUsage(
+        total,
+        recordChildUsage({ appendUsage }, 'reviewer', message, compaction),
+      );
+    },
+  );
+  const message = {
+    role: 'assistant',
+    provider: 'test',
+    model: 'offline',
+    usage: usage(0.25),
+    stopReason: 'stop',
+    content: [{ type: 'text', text: 'done' }],
+  };
+  const records = [
+    { type: 'agent_start' },
+    { type: 'message_end', message },
+    { type: 'turn_end', message },
+    { type: 'compaction_end', aborted: false, result: { usage: usage(0.125) } },
+    { type: 'compaction_end', aborted: true, result: { usage: usage(1) } },
+    { type: 'entry_appended', entry: { ...message, type: 'usage' } },
+    { type: 'agent_settled', aborted: false },
+  ];
+  const bytes = Buffer.from(
+    records.map((record) => JSON.stringify(record) + '\n').join(''),
+  );
+  for (const chunk of [bytes.subarray(0, 51), bytes.subarray(51)]) {
+    parser.push(chunk);
+  }
+  expect(parser.finish()).toBe('done');
+  expect(total).toMatchObject({ totalTokens: 54, cost: { total: 0.625 } });
+  expect(appendUsage).toHaveBeenCalledTimes(2);
+});
+
+test('child environment excludes application values, preload flags and unused tool credentials', () => {
+  vi.stubEnv('UNRELATED_APPLICATION_VALUE', 'test');
+  vi.stubEnv('NODE_OPTIONS', 'test');
+  vi.stubEnv('PI_TELEMETRY', '0');
+  vi.stubEnv('EXA_API_KEY', 'test');
+  const env = childEnvironment({});
+  expect(env.UNRELATED_APPLICATION_VALUE).toBeUndefined();
+  expect(env.NODE_OPTIONS).toBeUndefined();
+  expect(env.PI_TELEMETRY).toBe('0');
+  expect(env.EXA_API_KEY).toBeUndefined();
+  expect(childEnvironment({}, ['web_search']).EXA_API_KEY === 'test').toBe(
+    true,
+  );
+});
 
 test('sums child usage across messages', () => {
   const total = addUsage(

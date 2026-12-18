@@ -1,8 +1,6 @@
 ---
 description: Find what a change could break beyond its diff and prove the fact its safety depends on.
 argument-hint: '[diff scope, branch or change]'
-subagents: [explorer]
-inherit_context: true
 ---
 
 # Check the blast radius
@@ -11,6 +9,8 @@ Change: $@
 
 Apply `change-impact`, loading it if not already present. Establish what the
 change now does differently, including what the diff does not spell out.
+Give `explorer` the scoped diff and ask it to trace affected consumers.
+Run any authorized checks yourself.
 
 Find the one fact the change is safe because of and spend the time there,
 not on a long list of possibilities. Look where a symbol search stops: the

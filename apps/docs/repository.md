@@ -9,14 +9,14 @@
 | `apps/pi/`            | Pi configuration, extensions and installation scripts. See [Agent directory](./agent/index.md). |
 | `apps/evals/`         | Evaluation CLI and interactive setup.                                                           |
 | `apps/docs/`          | This VitePress site.                                                                            |
-| `packages/shared/`    | Shared JSON and event primitives.                                                               |
+| `packages/shared/`    | Shared JSON, events, path containment and local Git operations.                                 |
 | `domains/`            | Domain resource bundles and dependency registry.                                                |
 | `packages/resources/` | Resource discovery and validation.                                                              |
 | `packages/evals/`     | Evaluation engine, fixtures and reports.                                                        |
 | `packages/telemetry/` | Local store and OpenTelemetry export.                                                           |
 | `scripts/`            | Repository lint and screenshot scripts; build and link live under `apps/pi/scripts/`.           |
 | `.pi/skills/`         | Skills for working on this repository. Not built or evaluated.                                  |
-| `.github/workflows/`  | CI workflow for the docs site.                                                                  |
+| `.github/workflows/`  | Repository checks and documentation deployment.                                                 |
 | `package.json`        | Root scripts, tooling and Node/pnpm versions.                                                   |
 | `pnpm-workspace.yaml` | Workspace members and dependency installation policy.                                           |
 
@@ -34,7 +34,7 @@
 | Script                            | Purpose                                                 |
 | --------------------------------- | ------------------------------------------------------- |
 | `pnpm run build`                  | Export resources and Pi configuration to `dist/agent/`. |
-| `pnpm run build:link`             | Build and link into `~/.config/pi/agent`.               |
+| `pnpm run build:link`             | Build and link the selected Pi profile.                 |
 | `pnpm run refresh`                | Build, link, lint and format-check.                     |
 | `pnpm run evals`                  | Run the evaluation CLI in `apps/evals/`.                |
 | `pnpm run screenshots [scenario]` | Regenerate terminal screenshots.                        |
@@ -44,10 +44,10 @@
 | `pnpm run lint:check`             | Run resource validation, Oxlint and format checks.      |
 | `pnpm run knip`                   | Find unused code and dependencies.                      |
 
-Workspace packages can be selected with pnpm filters, for example:
+To run one test group or build the docs:
 
 ```sh
-pnpm --filter @devastion/telemetry run test
+pnpm run test packages/telemetry
 pnpm --filter @devastion/ai-docs run build
 ```
 
@@ -59,12 +59,18 @@ pnpm run test
 pnpm run lint:check
 ```
 
-Run `pnpm run knip` after removing code or dependencies.
+Also run `pnpm run knip` and `pnpm run build --resources-only`.
+
+## CI
+
+On pull requests and pushes to `main`, `.github/workflows/test.yml` checks for tracked `dist/` or `node_modules/` files, installs from the frozen lockfile and runs type checking, resource and catalog validation, lint, formatting, Vitest, Knip and the resource-only build. It fails if those steps leave unexpected source changes. The workflow never links a live Pi profile.
+
+`.github/workflows/docs.yml` builds and deploys the site to GitHub Pages on relevant changes to `main` or manual dispatch.
 
 ## Configuration notes
 
 - TypeScript is strict, ESM, bundler-resolved and `noEmit`; `.ts` import extensions are allowed.
-- Vitest covers test files in `apps/pi/tests/` and `packages/`.
+- Vitest discovers `*.test.ts` under `apps/`, `domains/` and `packages/` without loading environment files.
 - Formatting and linting are configured centrally at the repository root.
 - Documentation CI builds `apps/docs/` and deploys `apps/docs/.vitepress/dist`.
 
@@ -72,6 +78,6 @@ Run `pnpm run knip` after removing code or dependencies.
 
 - `dist/agent/` is the Pi build output; do not edit it by hand.
 - `apps/docs/.vitepress/cache/` and `apps/docs/.vitepress/dist/` are generated.
-- `/node_modules/` is installed dependency output.
+- `node_modules/` directories contain installed dependencies, including in workspaces.
 - Evaluation results are written under `apps/docs/evals/results/`.
 - `.env` and `.env.*` are ignored, except `.env.example`.

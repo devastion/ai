@@ -4,8 +4,7 @@ import {
 } from '@devastion/resources/discovery';
 import type { Resource } from '@devastion/resources/discovery';
 
-import { domains } from '../../../domains/registry.ts';
-import { enabledDomains } from '../config/domains.ts';
+import { domains, enabledDomains } from '../../../domains/registry.ts';
 
 const enabled = new Set<string>(enabledDomains);
 const groups = [

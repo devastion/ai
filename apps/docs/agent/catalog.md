@@ -3,8 +3,7 @@
 What each domain contains: skills, prompt commands, agents, and extensions.
 Resource rules and file formats are in [Domains](./packages.md).
 
-Prompts appear as `/name` commands. Their arguments are shown in brackets.
-Agents are read-only unless noted.
+Prompts appear as `/name` commands. Templates with `subagents` frontmatter delegate directly. Other templates run in the parent session, which can delegate read-only work and review the results before acting.
 
 ## Status
 
@@ -72,24 +71,24 @@ posts from exports or metrics; ships `scripts/metrics.py`), `linkedin-writing`
 
 **Prompts:**
 
-| Prompt                                           | Purpose                                                                                                                                 |
-| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `/audit <subsystem and concern>`                 | Audit a bounded subsystem for correctness, security and operational risk. Delegates to `architect`, `security-reviewer` and `reviewer`. |
-| `/blast-radius [diff, branch or change]`         | Find what a change could break beyond its diff. Delegates to `explorer`.                                                                |
-| `/challenge <proposal and constraints>`          | Fresh critique of a proposal and simpler alternatives. Delegates to `critic`.                                                           |
-| `/cleanup [directory, package or feature]`       | Find removable code, with evidence for each deletion.                                                                                   |
-| `/compare <options, goal and constraints>`       | Compare alternatives against project constraints.                                                                                       |
-| `/contracts <module, interface or path>`         | Separate guarantees from accidental behavior.                                                                                           |
-| `/impact <proposed change or diff scope>`        | Map affected consumers and compatibility risks. Delegates to `explorer`.                                                                |
-| `/no-comments [files or diff]`                   | Delete narrating comments and reshape the code that needed them. Delegates to `comment-sicko`.                                          |
-| `/plan <outcome and constraints>`                | Plan the smallest complete change without editing. Delegates to `architect`.                                                            |
-| `/review [staged, working tree, range or patch]` | Review a patch for regressions. Delegates to `reviewer`.                                                                                |
-| `/simplify <file, symbol or scope>`              | Remove unnecessary complexity while preserving behavior. The only engineering prompt that edits files.                                  |
-| `/trace [behavior or starting point]`            | Follow an input or state change to its result. Delegates to `explorer`.                                                                 |
-| `/understand [area or question]`                 | Explain how a subsystem fits together, without changing it. Delegates to `explorer`.                                                    |
-| `/upgrade <package and version>`                 | Assess an upgrade against the resolved version and real consumers.                                                                      |
+| Prompt                                           | Purpose                                                                                                              |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| `/audit <subsystem and concern>`                 | Audit a bounded subsystem for correctness, security and operational risk. The parent coordinates specialist reviews. |
+| `/blast-radius [diff, branch or change]`         | Map downstream impact in the parent session.                                                                         |
+| `/challenge <proposal and constraints>`          | Fresh critique of a proposal and simpler alternatives. Delegates to `critic`.                                        |
+| `/cleanup [directory, package or feature]`       | Find removable code, with evidence for each deletion.                                                                |
+| `/compare <options, goal and constraints>`       | Compare alternatives against project constraints.                                                                    |
+| `/contracts <module, interface or path>`         | Separate guarantees from accidental behavior.                                                                        |
+| `/impact <proposed change or diff scope>`        | Map affected consumers and compatibility risks. Delegates to `explorer`.                                             |
+| `/no-comments [files or diff]`                   | The parent reviews comment findings and handles approved edits.                                                      |
+| `/plan <outcome and constraints>`                | Plan the smallest complete change without editing.                                                                   |
+| `/review [staged, working tree, range or patch]` | The parent scopes the patch and coordinates review.                                                                  |
+| `/simplify <file, symbol or scope>`              | Remove unnecessary complexity while preserving behavior.                                                             |
+| `/trace [behavior or starting point]`            | Follow an input or state change to its result. Delegates to `explorer`.                                              |
+| `/understand [area or question]`                 | Explain how a subsystem fits together, without changing it. Delegates to `explorer`.                                 |
+| `/upgrade <package and version>`                 | Assess an upgrade against the resolved version and real consumers.                                                   |
 
-**Agents (8):**
+**Agents (6):**
 
 | Agent               | Thinking | Purpose                                                   |
 | ------------------- | -------- | --------------------------------------------------------- |
@@ -141,8 +140,7 @@ Failure diagnosis and reproduction, performance investigations and regression is
 - `commit.ts`: `/commit` proposes a message for staged changes and commits them
   when asked. Needs a trusted project.
 
-**lib:** `git-changes.ts` provides shared helpers used by `qa`, `workflow`,
-`apps/pi/lib/permissions.ts` and the `git_history` tool.
+**lib:** `git-changes.ts` handles diffs and changed lines. `commit-plan.ts` validates proposals. Local Git execution, history, clean-target checks and workspace fingerprints live in `packages/shared/git-workspace.ts`.
 
 ## growth
 
@@ -197,8 +195,11 @@ Requires `code` and `git`.
 | `/release-check [candidate and criteria]`        | Recommend ship or hold from the evidence.             |
 | `/smoke [build, feature and time budget]`        | Check the core user journey.                          |
 
-**Extensions** (all use the same guards: UI required, trusted local non-SSH
-project, single line, at most 2000 characters):
+**Agents:** `test-designer`, `verifier`.
+
+**Extensions:**
+
+- `checks.ts`: `/checks` reports whether recent local Bash validations are still current.
 
 - `coverage-report.ts`: `/coverage-report` reads LCOV and lists uncovered
   changed lines against HEAD.
@@ -241,12 +242,11 @@ primary sources, with citations. Tools: `read`, `web_search`, `web_fetch`,
 **Skills:** `skill-authoring` (writing and testing skills; ships
 `scripts/balance.py`).
 
-**Prompts:** `/correct` turns a recurring agent mistake into a check;
-`/probe` plans skill evaluations or interprets existing reports.
+**Prompts:** `/correct` turns a recurring agent mistake into a check; `/distill` proposes a reusable instruction; `/sharpen` narrows a task; `/probe` plans skill evaluations or interprets existing reports.
 
 **Agents:** `eval-analyst` interprets saved skill evaluation reports.
 
-**Extensions:** `/evals` browses reports and evaluates resource behavior.
+**Extensions:** `evals.ts`: `/evals` browses reports and evaluates resource behavior.
 
 ## sessions
 
@@ -259,11 +259,9 @@ ships `scripts/log.sh`).
 | ------------------------------- | --------------------------------------------------------------------- |
 | `/bro`                          | Restate the last reply in plain words.                                |
 | `/catchup [focus]`              | Summarize changes since your last message and list pending decisions. |
-| `/distill [lesson]`             | Turn a repeatable lesson into a proposed reusable instruction.        |
 | `/handoff [focus or recipient]` | Write a continuation brief for a fresh session.                       |
 | `/in-your-own-words [topic]`    | Restate the goal to confirm understanding.                            |
 | `/retro [task]`                 | Review the session for avoidable work and reusable lessons.           |
-| `/sharpen [task or prompt]`     | Make a task deeper rather than bigger.                                |
 
 **Extensions:** `recall.ts`: `/recall <text>` or `/recall --recent` searches
 earlier sessions in the current directory.

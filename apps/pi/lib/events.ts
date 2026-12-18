@@ -35,7 +35,7 @@ export function isSshRouted(events: EventBus): boolean {
 export const checkSummariesQuery = 'harness:checks:query';
 
 export { subagentFinished, subagentStarted } from '@devastion/shared/events';
-export type SubagentOutcome = 'ok' | 'error' | 'cancelled';
+export type { SubagentOutcome } from '@devastion/shared/events';
 
 export const playbookReview = 'harness:playbook:review';
 

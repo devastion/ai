@@ -3,14 +3,15 @@ import { defineConfig } from 'knip/config';
 export default defineConfig({
   workspaces: {
     '.': {
-      project: [
-        'scripts/**/*.ts',
-        'domains/**/*.ts',
-        'apps/pi/scripts/**/*.ts',
-      ],
+      entry: ['scripts/{build,link}.ts', 'domains/*/extensions/**/*.ts'],
+      project: ['scripts/**/*.ts', 'domains/**/*.ts'],
+      // The screenshot renderer loads the font directly from its file path.
+      ignoreDependencies: ['@fontsource/maple-mono'],
+      ignoreBinaries: ['ast-grep'],
     },
     'apps/pi': {
       entry: ['config/**/*.ts', 'extensions/**/*.ts'],
+      ignoreBinaries: ['nvim'],
       project: ['**/*.ts'],
     },
     'apps/evals': { project: ['**/*.ts'] },

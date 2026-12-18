@@ -1,7 +1,17 @@
-import { subagentFinished, subagentStarted } from '@devastion/shared/events';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import {
+  subagentDrain,
+  subagentFinished,
+  subagentStarted,
+} from '@devastion/shared/events';
 import {
   createEventBus,
+  DefaultResourceLoader,
   SessionManager,
+  SettingsManager,
 } from '@earendil-works/pi-coding-agent';
 import { createNoopMeter, trace } from '@opentelemetry/api';
 import type { Tracer } from '@opentelemetry/api';
@@ -65,6 +75,61 @@ const usage = {
   cost: { total: 0.25, totalFromProvider: true },
 };
 
+test.for([true, false])(
+  'drains usage once on shutdown (runner first: %s)',
+  async (runnerFirst, { onTestFinished }) => {
+    const cwd = mkdtempSync(join(tmpdir(), 'drain-'));
+    onTestFinished(() => rmSync(cwd, { recursive: true, force: true }));
+    const events = createEventBus();
+    const runs: Array<StoredRun> = [];
+    const session = SessionManager.inMemory(cwd);
+    const loader = new DefaultResourceLoader({
+      cwd,
+      agentDir: join(cwd, 'agent'),
+      settingsManager: SettingsManager.inMemory(),
+      eventBus: events,
+      extensionFactories: [
+        (pi) => {
+          attachSessionTelemetry(pi, session, {
+            session,
+            store: { record: (run) => runs.push(run) },
+          });
+        },
+      ],
+    });
+    await loader.reload({ resolveProjectTrust: async () => false });
+    const { errors, extensions } = loader.getExtensions();
+    expect(errors).toEqual([]);
+    const shutdown = extensions
+      .find((ext) => ext.path.startsWith('<inline:'))
+      ?.handlers.get('session_shutdown')?.[0];
+    if (!shutdown) {
+      throw new Error('Missing telemetry shutdown hook');
+    }
+    events.emit(subagentStarted, { id: 'a', name: 'reviewer' });
+    let done: Promise<void> | undefined;
+    const drain = () =>
+      (done ??= Promise.resolve().then(() => {
+        events.emit(subagentFinished, { id: 'a', outcome: 'cancelled', usage });
+      }));
+    events.on(subagentDrain, (reply) => {
+      if (typeof reply === 'function') {
+        Reflect.apply(reply, undefined, [drain()]);
+      }
+    });
+    if (runnerFirst) {
+      await drain();
+    }
+    await shutdown();
+    await drain();
+    expect(runs).toHaveLength(1);
+    expect(runs[0]).toMatchObject({
+      outcome: 'cancelled',
+      details: { cost: 0.25 },
+    });
+  },
+);
+
 test('records summed child usage on the subagent row', () => {
   const { events, runs, detach } = harness();
   events.emit(subagentStarted, { id: 'a', name: 'reviewer', carrier: {} });
@@ -87,19 +152,30 @@ test('records summed child usage on the subagent row', () => {
   });
 });
 
-test('ignores malformed usage instead of recording partial totals', () => {
-  const { events, runs, detach } = harness();
-  events.emit(subagentStarted, { id: 'a', name: 'reviewer' });
-  events.emit(subagentFinished, {
-    id: 'a',
-    outcome: 'error',
-    usage: { ...usage, output: -1 },
-  });
-  detach();
+test.for([-1, 1.5, Number.MAX_SAFE_INTEGER + 1, undefined])(
+  'ignores malformed usage without losing completion (%s)',
+  (value) => {
+    const { events, runs, detach } = harness();
+    events.emit(subagentStarted, { id: 'a', name: 'reviewer' });
+    events.emit(subagentFinished, {
+      id: 'a',
+      outcome: 'error',
+      usage:
+        value === undefined
+          ? {
+              ...usage,
+              get output(): number {
+                throw new Error('unreadable');
+              },
+            }
+          : { ...usage, output: value },
+    });
+    detach();
 
-  expect(runs[0]).toMatchObject({ outcome: 'error', tokens: undefined });
-  expect(runs[0]?.details?.cost).toBeUndefined();
-});
+    expect(runs[0]).toMatchObject({ outcome: 'error', tokens: undefined });
+    expect(runs[0]?.details?.cost).toBeUndefined();
+  },
+);
 
 test('parents the child on the dispatch span', () => {
   vi.stubEnv('TRACEPARENT', '');

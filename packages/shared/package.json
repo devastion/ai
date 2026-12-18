@@ -4,7 +4,9 @@
   "type": "module",
   "exports": {
     "./events": "./events.ts",
-    "./json": "./json.ts"
+    "./git-workspace": "./git-workspace.ts",
+    "./json": "./json.ts",
+    "./path": "./path.ts"
   },
   "dependencies": {}
 }

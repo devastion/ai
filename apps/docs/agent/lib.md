@@ -1,6 +1,6 @@
 # Helpers (`lib/`)
 
-`apps/pi/lib/` holds helpers shared by global extensions, package extensions,
+`apps/pi/lib/` holds helpers shared by global extensions, domain extensions,
 scripts and evals. `apps/pi/lib/ui/` holds the TUI components.
 
 Import components from their own file. The `lib/ui/index.ts` barrel exports
@@ -8,35 +8,36 @@ only `displayLabel`, `statusRow` and the `inspect*` functions.
 
 ## Core helpers
 
-| Module               | Purpose                                                                                      | Main exports                                                                                                             |
-| -------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `bounded-stream.ts`  | Keeps the start and end of a long output stream within a byte budget.                        | `BoundedStreamBuffer`                                                                                                    |
-| `budget.ts`          | Estimates the token cost of loaded tools and skills for `/doctor budget`.                    | `budgetReport`                                                                                                           |
-| `command-palette.ts` | Opens the command palette overlay.                                                           | `openCommandPalette`                                                                                                     |
-| `completions.ts`     | Argument completion for slash commands.                                                      | `completeArgs`                                                                                                           |
-| `discovery.ts`       | Scans `domains/` and `apps/pi/extensions/`. Validates names, symlinks and `requires`.        | `discoverResources`, `entryPoint`, `extensionPath`, `resourceKinds`                                                      |
-| `document.ts`        | Reads a named project document and parses its arguments.                                     | `readDocument`, `documentArgs`                                                                                           |
-| `events.ts`          | Typed event-bus names and request helpers for sandbox, SSH, checks, subagents and playbooks. | `sandboxMode`, `sshWorkspace`, `isSshRouted`, `subagentStarted`, `subagentFinished`, `playbookReview`, `observeRpcInput` |
-| `json.ts`            | Type guard and safe JSON object reader.                                                      | `isRecord`, `asRecord`, `readJsonObject`                                                                                 |
-| `model.ts`           | Traced extension model calls, one-shot text requests and masked recent conversation.         | `traceModel`, `requestText`, `recentConversation`                                                                        |
-| `overflow.ts`        | Stores large tool output and registers `context_search` and `context_get`.                   | `installOverflow`, `overflowEvent`                                                                                       |
-| `package-report.ts`  | Builds the `/packages` report.                                                               | `packageReport`                                                                                                          |
-| `path.ts`            | Resolves tool paths, checks containment and masks private path components.                   | `resolveToolPath`, `isPathWithin`, `privatePath`                                                                         |
-| `permissions.ts`     | Approval decisions, denial prompts, `!` command checks and YOLO state.                       | `decide`, `denial`, `checkUserBash`, `yoloQuery`                                                                         |
-| `profiles.ts`        | Named permission profiles.                                                                   | `profileNames`, `currentProfile`, `installProfiles`                                                                      |
-| `secrets.ts`         | Redacts credential-like text and data. Masks session output.                                 | `redact`, `redactData`, `sessionMask`, `maskedBash`                                                                      |
-| `shell-summary.ts`   | Describes a read-only shell command in words. For display, never for permission decisions.   | `describeShellCommand`                                                                                                   |
-| `skill-checks.ts`    | Static checks of repository skills and `source.json`, for `/doctor skills`.                  | `inspectSkills`                                                                                                          |
-| `stash.ts`           | Stores and restores prompt drafts.                                                           | `stashDraft`, `listStashedDrafts`, `consumeStashedDraft`, `swapStashedDraft`                                             |
-| `subagent-agents.ts` | Finds and resolves subagent definitions.                                                     | `agentNames`, `resolveAgent`, `validAgentName`                                                                           |
-| `text.ts`            | Duration formatting and text cleanup.                                                        | `formatDuration`, `cleanText`                                                                                            |
+| Module                            | Purpose                                                                                      | Main exports                                                                                                             |
+| --------------------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `bounded-stream.ts`               | Keeps the start and end of a long output stream within a byte budget.                        | `BoundedStreamBuffer`                                                                                                    |
+| `budget.ts`                       | Estimates the token cost of loaded tools and skills for `/doctor budget`.                    | `budgetReport`                                                                                                           |
+| `command-palette.ts`              | Opens the command palette overlay.                                                           | `openCommandPalette`                                                                                                     |
+| `completions.ts`                  | Argument completion for slash commands.                                                      | `completeArgs`                                                                                                           |
+| `packages/resources/discovery.ts` | Scans `domains/` and `apps/pi/extensions/`. Validates names, symlinks and `requires`.        | `discoverResources`, `entryPoint`, `extensionPath`, `resourceKinds`                                                      |
+| `document.ts`                     | Reads a named project document and parses its arguments.                                     | `readDocument`, `documentArgs`                                                                                           |
+| `events.ts`                       | Typed event-bus names and request helpers for sandbox, SSH, checks, subagents and playbooks. | `sandboxMode`, `sshWorkspace`, `isSshRouted`, `subagentStarted`, `subagentFinished`, `playbookReview`, `observeRpcInput` |
+| `packages/shared/json.ts`         | Type guard and safe JSON object reader.                                                      | `isRecord`, `asRecord`, `readJsonObject`                                                                                 |
+| `model.ts`                        | Traced extension model calls, one-shot text requests and masked recent conversation.         | `traceModel`, `requestText`, `recentConversation`                                                                        |
+| `overflow.ts`                     | Stores large tool output and registers `context_search` and `context_get`.                   | `installOverflow`, `overflowEvent`                                                                                       |
+| `package-report.ts`               | Builds the `/packages` report.                                                               | `packageReport`                                                                                                          |
+| `path.ts`                         | Resolves tool paths, checks containment and masks private path components.                   | `resolveToolPath`, `isPathWithin`, `privatePath`                                                                         |
+| `permissions.ts`                  | Approval decisions, denial prompts, `!` command checks and YOLO state.                       | `effectiveBash`, `denial`, `checkUserBash`, `yoloQuery`                                                                  |
+| `profiles.ts`                     | Tool and skill visibility profiles, not authorization.                                       | `profileNames`, `selection`, `installProfiles`                                                                           |
+| `secrets.ts`                      | Redacts credential-like text and data. Masks session output.                                 | `redact`, `redactData`, `sessionMask`, `maskedBash`                                                                      |
+| `shell-summary.ts`                | Describes a read-only shell command in words. For display, never for permission decisions.   | `describeShellCommand`                                                                                                   |
+| `skill-checks.ts`                 | Static checks of repository skills and `source.json`, for `/doctor skills`.                  | `inspectSkills`                                                                                                          |
+| `stash.ts`                        | Stores and restores prompt drafts.                                                           | `stashDraft`, `listStashedDrafts`, `consumeStashedDraft`, `swapStashedDraft`                                             |
+| `subagent-agents.ts`              | Finds and resolves subagent definitions.                                                     | `agentNames`, `resolveAgent`, `validAgentName`                                                                           |
+| `text.ts`                         | Duration formatting and text cleanup.                                                        | `formatDuration`, `cleanText`                                                                                            |
 
 Notes:
 
-- `discovery.ts` is the source of truth for resource scanning. The build and
-  the link step use it, through `scripts/resources.ts`.
+- Build and link use `packages/resources/discovery.ts` with `domains/registry.ts`.
+- `shell-policy.ts` parses for enforcement. `shell-display.ts` only supports display summaries.
+- `rename.ts` holds single-use plans and queues exact replacements. `ssh-transport.ts` handles SSH execution and transfer checks.
 - `subagent-agents.ts` looks for agents in trusted project `.pi/agents/`, then
-  the agent directory's `agents/`, then enabled bundled packages.
+  the agent directory's `agents/`, then enabled domains.
 - `subagent-agents.ts` refuses the names `subagent`, `subagents_enable` and
   `bg_wait` as delegation tools inside an agent definition.
 - `permissions.ts` and `secrets.ts` are used by most extensions that touch
@@ -51,7 +52,7 @@ status line, dialogs and viewers share one look.
 
 | Module             | Exports                                                                       | Purpose                                                                           |
 | ------------------ | ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `tokens.ts`        | `glyphs`, `glyphSet`, `breakpoints`, `usageLevels`                            | Every glyph the UI draws, in three sets, and the shared thresholds.               |
+| `tokens.ts`        | `glyphs`, `breakpoints`, `usageLevels`                                        | Every glyph the UI draws, in three sets, and the shared thresholds.               |
 | `style.ts`         | `styles`, `statusMark`, `usageTone`, `gradient`                               | Theme colours by meaning: title, identity, accent, secondary facts and borders.   |
 | `layout.ts`        | `fit`, `pad`, `center`, `spread`, `middle`, `joinFitting`, `split`, `columns` | Width arithmetic. Each function returns text that fits the width it was given.    |
 | `frame.ts`         | `frame`, `ruleLine`, `innerWidth`, `ruleRoom`, `divider`, `frameRows`         | The rounded box, the bracket and the labelled rule.                               |
@@ -123,10 +124,7 @@ Add a sample for a new component or state. The tests render the same samples.
 
 ## Tests
 
-Tests live in `apps/pi/tests/` and cover two things: the `lib/ui/` components
-and the Vim prompt in `extensions/editor/`. Test files import the code under
-test from `tests/harness/` only, which Oxlint enforces, so a refactor has one
-file to follow.
+`apps/pi/tests/` covers installation, permissions, local and simulated remote writes, delegation, telemetry and the editor. The table focuses on the UI and Vim fixtures.
 
 | File                    | Checks                                                                                                                                                                                                                       |
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

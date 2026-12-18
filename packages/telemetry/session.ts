@@ -12,6 +12,7 @@ import { safeName } from './usage.ts';
 const tracked = new Map([
   ['pi.model.generate', 'model.request'],
   ['pi.tool.execute', 'tool'],
+  ['pi.session.compact', 'compaction'],
   ['harness.subagent.dispatch', 'subagent'],
 ]);
 
@@ -123,7 +124,6 @@ function connect(pi: Pick<ExtensionAPI, 'on' | 'events'>) {
         outcome: Outcome,
         finished: number,
         tokens?: RunTokens,
-        details?: Completion,
       ) => {
         for (const end of ends) {
           observe(() => end?.(outcome, finished, tokens));
@@ -163,7 +163,7 @@ function connect(pi: Pick<ExtensionAPI, 'on' | 'events'>) {
         finishLocal,
         end(outcome = 'ok', record, endTime, tokens, details) {
           const finished = endTime ?? performance.now();
-          finishLocal(outcome, finished, tokens, details);
+          finishLocal(outcome, finished, tokens);
           recordRun(outcome, finished, tokens, details);
           activity.end(outcome, record, endTime, tokens, details);
         },

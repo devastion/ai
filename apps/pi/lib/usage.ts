@@ -1,3 +1,4 @@
+import type { DispatchEnd } from '@devastion/shared/events';
 import type {
   ExtensionAPI,
   UsageRecord,
@@ -56,20 +57,26 @@ export function recordUsage(
 }
 
 type ChildUsage = Static<typeof childMessage>['usage'];
-export type UsageTotals = Pick<
-  ChildUsage,
-  'input' | 'output' | 'cacheRead' | 'cacheWrite' | 'totalTokens'
-> & { cost: { total: number; totalFromProvider: boolean } };
+export type UsageTotals = NonNullable<DispatchEnd['usage']>;
 
 export function recordChildUsage(
   pi: Pick<ExtensionAPI, 'appendUsage'>,
   agent: string,
   message: unknown,
+  compaction = false,
 ): ChildUsage | undefined {
+  if (compaction) {
+    // Pi emits no model identity for compactions. Count them only in the dispatch.
+    return Check(childMessage.properties.usage, message) ? message : undefined;
+  }
   if (!Check(childMessage, message)) {
     return undefined;
   }
-  recordUsage(pi, 'subagent', message, agent);
+  try {
+    recordUsage(pi, 'subagent', message, agent);
+  } catch {
+    // The parent ledger is best-effort; retain the dispatch totals and answer.
+  }
   return message.usage;
 }
 

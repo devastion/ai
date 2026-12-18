@@ -1,8 +1,8 @@
+import { readLocalHistory } from '@devastion/shared/git-workspace';
 import { truncateHead } from '@earendil-works/pi-coding-agent';
 import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
 import { Type } from 'typebox';
 
-import { readLocalHistory } from '../../../../domains/git/lib/git-changes.ts';
 import { cleanText } from '../../lib/text.ts';
 
 export default function history(pi: ExtensionAPI): void {
@@ -25,7 +25,10 @@ export default function history(pi: ExtensionAPI): void {
       const result = await readLocalHistory(
         ctx.cwd,
         path,
-        signal ?? AbortSignal.timeout(10_000),
+        AbortSignal.any([
+          AbortSignal.timeout(10_000),
+          ...(signal ? [signal] : []),
+        ]),
       ).catch(() => {
         throw new Error('Could not read local file history.');
       });

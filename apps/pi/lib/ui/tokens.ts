@@ -1,4 +1,4 @@
-export type GlyphSet = 'nerd' | 'unicode' | 'ascii';
+type GlyphSet = 'nerd' | 'unicode' | 'ascii';
 
 export interface Glyphs {
   readonly set: GlyphSet;
@@ -158,7 +158,7 @@ const ascii: Glyphs = {
 
 const sets: Readonly<Record<GlyphSet, Glyphs>> = { nerd, unicode, ascii };
 
-export function glyphSet(
+function glyphSet(
   env: Readonly<Record<string, string | undefined>> = process.env,
 ): GlyphSet {
   const requested = env['PI_GLYPHS']?.trim().toLowerCase();

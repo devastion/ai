@@ -21,6 +21,23 @@ jobs:
         with:
           node-version: 26.15.0
           cache: pnpm
+      - name: Reject tracked generated files and dependencies
+        run: |
+          tracked=$(git ls-files ':(glob)**/dist/**' ':(glob)**/node_modules/**')
+          if [ -n "$tracked" ]; then
+            printf 'Unexpected tracked paths:\n%s\n' "$tracked"
+            exit 1
+          fi
       - run: pnpm install --frozen-lockfile
       - run: pnpm run typecheck
+      - run: pnpm run lint:check
       - run: pnpm run test
+      - run: pnpm run knip
+      - run: pnpm run build --resources-only
+      - name: Verify the source tree is clean
+        run: |
+          changes=$(git status --porcelain --untracked-files=all)
+          if [ -n "$changes" ]; then
+            printf 'Unexpected changes:\n%s\n' "$changes"
+            exit 1
+          fi

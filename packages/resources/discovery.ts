@@ -1,8 +1,8 @@
 import { lstatSync, readdirSync } from 'node:fs';
 import { basename, join } from 'node:path';
 
-import { enabledDomains } from '../../apps/pi/config/domains.ts';
-import { domains } from '../../domains/registry.ts';
+import { domains, enabledDomains } from '../../domains/registry.ts';
+import type { DomainDefinition } from '../../domains/registry.ts';
 
 export const resourceKinds = [
   'skills',
@@ -66,16 +66,59 @@ function scan(
   });
 }
 
-export function discoverResources(
-  root = join(import.meta.dirname, '../..'),
-): Array<Resource> {
-  const base = join(root, 'domains');
-  const definitions = new Map<string, (typeof domains)[number]>(
-    domains.map((item) => [item.name, item]),
-  );
-  if (definitions.size !== domains.length) {
+export interface DomainConfig {
+  domains: ReadonlyArray<DomainDefinition>;
+  enabledDomains: ReadonlyArray<string>;
+}
+
+function domainGraph(config: DomainConfig) {
+  const definitions = new Map(config.domains.map((item) => [item.name, item]));
+  if (definitions.size !== config.domains.length) {
     throw new Error('Duplicate domain name');
   }
+  const enabled = new Set(config.enabledDomains);
+  if (enabled.size !== config.enabledDomains.length) {
+    throw new Error('Duplicate enabled domain');
+  }
+  for (const name of enabled) {
+    if (!definitions.has(name)) {
+      throw new Error(`Unknown enabled domain: ${name}`);
+    }
+  }
+  const visiting = new Set<string>();
+  const visited = new Set<string>();
+  function visit(domain: DomainDefinition) {
+    if (visited.has(domain.name)) {
+      return;
+    }
+    if (visiting.has(domain.name)) {
+      throw new Error(
+        `Circular domain dependency: ${[...visiting, domain.name].join(' -> ')}`,
+      );
+    }
+    visiting.add(domain.name);
+    for (const name of domain.requires) {
+      const dependency = definitions.get(name);
+      if (!dependency || (enabled.has(domain.name) && !enabled.has(name))) {
+        throw new Error(`Domain ${domain.name} requires ${name}`);
+      }
+      visit(dependency);
+    }
+    visiting.delete(domain.name);
+    visited.add(domain.name);
+  }
+  for (const domain of config.domains) {
+    visit(domain);
+  }
+  return { definitions, enabled };
+}
+
+export function discoverResources(
+  root = join(import.meta.dirname, '../..'),
+  config: DomainConfig = { domains, enabledDomains },
+): Array<Resource> {
+  const base = join(root, 'domains');
+  const { definitions, enabled: enabledDomainNames } = domainGraph(config);
   for (const entry of entries(base)) {
     if (entry.isDirectory() && !definitions.has(entry.name)) {
       throw new Error(`Unregistered domain: ${entry.name}`);
@@ -87,8 +130,7 @@ export function discoverResources(
     'global',
     true,
   );
-  const enabledDomainNames: ReadonlySet<string> = new Set(enabledDomains);
-  for (const { name, requires } of domains) {
+  for (const { name } of config.domains) {
     const dir = join(base, name);
     const enabled = enabledDomainNames.has(name);
     if (
@@ -96,15 +138,6 @@ export function discoverResources(
       !lstatSync(dir, { throwIfNoEntry: false })?.isDirectory()
     ) {
       throw new Error(`Invalid or missing domain: ${name}`);
-    }
-    for (const dependency of requires) {
-      if (
-        !definitions.has(dependency) ||
-        dependency === name ||
-        (enabled && !enabledDomainNames.has(dependency))
-      ) {
-        throw new Error(`Domain ${name} requires ${dependency}`);
-      }
     }
     for (const kind of resourceKinds) {
       resources.push(...scan(join(dir, kind), kind, name, enabled));
@@ -134,8 +167,11 @@ export function entryPoint({ kind, path }: Resource): string {
   return path;
 }
 
-export function extensionPath(name: string): string {
-  const resource = discoverResources().find(
+export function extensionPath(
+  name: string,
+  resources = discoverResources(),
+): string {
+  const resource = resources.find(
     (item) => item.enabled && item.kind === 'extensions' && item.name === name,
   );
   if (!resource) {

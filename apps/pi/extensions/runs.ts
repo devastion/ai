@@ -1,3 +1,4 @@
+import { drainSubagents } from '@devastion/shared/events';
 import {
   attachSessionTelemetry,
   RunTimeline,
@@ -23,7 +24,8 @@ export default function runs(pi: ExtensionAPI): void {
     timeline = new RunTimeline();
     close = attachSessionTelemetry(pi, ctx.sessionManager, { timeline });
   });
-  pi.on('session_shutdown', () => {
+  pi.on('session_shutdown', async () => {
+    await drainSubagents(pi.events);
     close?.();
     close = undefined;
     timeline = undefined;

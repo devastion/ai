@@ -20,6 +20,7 @@ import {
 } from '@earendil-works/pi-coding-agent';
 
 import { isPathWithin } from './path.ts';
+import { agentExportDir } from './workspace.ts';
 
 function bundledDirectories(
   resources: Array<Resource>,
@@ -35,6 +36,21 @@ function bundledDirectories(
 
 const namePattern = /^[a-z\d][a-z\d_-]{0,63}$/iu;
 const literalTool = /^[a-z\d_][a-z\d_.:-]*$/iu;
+const bundledTools = new Set([
+  'read',
+  'grep',
+  'find',
+  'ls',
+  'lsp_definition',
+  'lsp_references',
+  'lsp_hover',
+  'lsp_symbols',
+  'git_history',
+  'web_search',
+  'web_fetch',
+  'docs_fetch',
+  'github',
+]);
 const delegationTools = new Set(['subagent', 'subagents_enable', 'bg_wait']);
 const thinkingLevels = [
   'off',
@@ -260,6 +276,15 @@ export function resolveAgent(name: string, ctx: ExtensionContext, cwd: string) {
   const { description, model, thinking, systemPromptMode } = frontmatter;
   const tools = list(frontmatter.tools);
   const skills = list(frontmatter.skills);
+  const bundled =
+    selected.path === join(agentExportDir, 'agents', `${name}.md`) ||
+    resources.some(
+      (resource) =>
+        resource.kind === 'agents' && resource.path === selected.path,
+    );
+  if (bundled && tools?.some((tool) => !bundledTools.has(tool))) {
+    throw new Error('Bundled agents may only use read-only tools.');
+  }
   if (
     typeof description !== 'string' ||
     !description.trim() ||
@@ -291,5 +316,6 @@ export function resolveAgent(name: string, ctx: ExtensionContext, cwd: string) {
     systemPromptMode,
     tools,
     skills: skillPaths(skills, agentDir, roots, resources),
+    resources,
   };
 }

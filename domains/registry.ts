@@ -3,7 +3,7 @@ export interface DomainDefinition {
   requires: ReadonlyArray<string>;
 }
 
-export const domains: ReadonlyArray<DomainDefinition> = [
+export const domains = [
   { name: 'career', requires: ['design', 'writing'] },
   { name: 'code', requires: [] },
   { name: 'debugging', requires: ['code', 'testing'] },
@@ -16,6 +16,19 @@ export const domains: ReadonlyArray<DomainDefinition> = [
   { name: 'sessions', requires: [] },
   { name: 'testing', requires: ['code', 'git'] },
   { name: 'writing', requires: [] },
-] as const;
+] as const satisfies ReadonlyArray<DomainDefinition>;
 
-export type DomainName = (typeof domains)[number]['name'];
+type DomainName = (typeof domains)[number]['name'];
+
+export const enabledDomains = [
+  'code',
+  'debugging',
+  'design',
+  'git',
+  'harness',
+  'product',
+  'research',
+  'sessions',
+  'testing',
+  'writing',
+] as const satisfies ReadonlyArray<DomainName>;

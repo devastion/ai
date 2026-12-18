@@ -4,7 +4,7 @@ import type {
   ExtensionContext,
 } from '@earendil-works/pi-coding-agent';
 
-import { domains as packages } from '../../../domains/registry.ts';
+import { domains } from '../../../domains/registry.ts';
 import { toast } from './ui/toast.ts';
 
 const profiles = new Map<string, Array<string>>([
@@ -32,7 +32,8 @@ const web = new Set(['github', 'web_fetch', 'web_search', 'docs_fetch']);
 function ownersOf(name: string) {
   const owners = new Set(profiles.get(name));
   for (const owner of owners) {
-    for (const dep of packages.find((p) => p.name === owner)?.requires ?? []) {
+    for (const dep of domains.find((domain) => domain.name === owner)
+      ?.requires ?? []) {
       owners.add(dep);
     }
   }
@@ -55,7 +56,7 @@ export function selection(name: string) {
     (owners.size > 0 && name !== 'review' && tool === 'subagent');
 }
 
-export function currentProfile(ctx: ExtensionContext) {
+function currentProfile(ctx: ExtensionContext) {
   const last = ctx.sessionManager
     .getBranch()
     .findLast((entry) => entry.type === 'custom' && entry.customType === key);

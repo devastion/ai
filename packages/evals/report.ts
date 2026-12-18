@@ -154,6 +154,7 @@ function escapeHtml(text: string): string {
   return text.replaceAll(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
 }
 
+const reportLimit = 64 * 1024 * 1024;
 const runId = /^[a-zA-Z0-9][a-zA-Z0-9_-]*$/;
 
 function resultsDirectory() {
@@ -210,7 +211,7 @@ export function readReport(id: string) {
     throw new Error('Run directory must not be a symlink');
   }
   const filePath = join(dir, 'results.json');
-  const input = readJsonObject(filePath, 64 * 1024 * 1024);
+  const input = readJsonObject(filePath, reportLimit);
   if (input.state !== 'read') {
     throw new Error('Missing, invalid, or oversized results file');
   }
@@ -281,22 +282,61 @@ ${matrices ? `<h2>Selection matrices</h2><pre style="white-space:pre;overflow:au
   return file;
 }
 
-export function saveResults(report: Report): string {
+export function reportFiles(report: Report, limit = reportLimit) {
+  const full = `${JSON.stringify(report, null, 2)}\n`;
+  if (Buffer.byteLength(full) <= limit) {
+    return { results: full, status: report.status };
+  }
+  const notice =
+    'Large report: full evidence is in results.full.json. Model answers, file reads and grading explanations are omitted here.';
+  const compact = `${JSON.stringify(
+    { ...report, summary: [notice, ...report.summary] },
+    (key, value: unknown) => {
+      if (
+        key === 'answer' ||
+        (key === 'evidence' && typeof value === 'string')
+      ) {
+        return '[see results.full.json]';
+      }
+      if (key === 'reads' && Array.isArray(value)) {
+        return [];
+      }
+      return value;
+    },
+  )}\n`;
+  if (Buffer.byteLength(compact) <= limit) {
+    return { results: compact, full, status: report.status };
+  }
+  const summaryOnly: Report = {
+    ...report,
+    model: report.model.slice(0, 512),
+    status: report.status === 'cancelled' ? 'cancelled' : 'incomplete',
+    settings: {},
+    summary: [
+      'Summary only: case metadata exceeds the analysis limit. See results.full.json.',
+      ...report.summary.slice(0, 2).map((line) => line.slice(0, 1024)),
+    ],
+    sections: [],
+  };
+  const results = `${JSON.stringify(summaryOnly)}\n`;
+  return { results, full, status: summaryOnly.status };
+}
+
+export function saveResults(report: Report) {
   mkdirSync(resultsRoot, { recursive: true, mode: 0o700 });
   const id = randomUUID();
   const dir = join(resultsDirectory(), id);
   mkdirSync(dir, { mode: 0o700 });
-  writeFileSync(
-    join(dir, 'results.json'),
-    `${JSON.stringify(report, null, 2)}\n`,
-    {
-      flag: 'wx',
-      mode: 0o600,
-    },
-  );
-  return id;
+  const { results, full, status } = reportFiles(report);
+  const options = { flag: 'wx', mode: 0o600 };
+  if (full) {
+    writeFileSync(join(dir, 'results.full.json'), full, options);
+  }
+  writeFileSync(join(dir, 'results.json'), results, options);
+  return { path: id, status };
 }
 
-export function saveReport(report: Report): string {
-  return regenerateReport(saveResults(report));
+export function saveReport(report: Report) {
+  const { path, status } = saveResults(report);
+  return { path: regenerateReport(path), status };
 }

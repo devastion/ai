@@ -49,7 +49,7 @@ harness and browses saved reports. See [Domain catalog › harness](./agent/cata
 ## Fixtures
 
 Each skill keeps its cases next to `SKILL.md`. The formats are described in
-[Packages › Skills](./agent/packages.md#skills).
+[Domains › Layout](./agent/packages.md#layout).
 
 - `evals.json` drives `run`. Each case's `prompt` is answered with and without
   the skill. A grader model checks each answer against `expected_output` and
@@ -105,7 +105,7 @@ The parent passes only an allowlist of variables: `PATH`, `TMPDIR`, `EVAL_*`,
 `*_API_KEY`, `HF_TOKEN`, `COPILOT_GITHUB_TOKEN`, Anthropic auth tokens, AWS
 Bedrock and region settings, Google Cloud project and location, and
 `AZURE_OPENAI_RESOURCE_NAME`. The worker re-derives the plan and refuses to run
-if it no longer matches the approved one. The parent sends SIGTERM on cancel or
+if the options, session budget, limits, concurrency, staged instructions, assets or references differ from the approved snapshot. The parent sends SIGTERM on cancel or
 deadline, then SIGKILL after 5 seconds.
 
 ## Settings
@@ -129,9 +129,8 @@ They do not write to the local telemetry store. See [Telemetry](./telemetry.md).
 
 Saved runs go to `apps/docs/evals/results/<id>/`:
 
-- `results.json` (schema version 1) is written for every run.
-- `report.html` is written by standalone runs. Runs started from Pi save only
-  `results.json`. Create the HTML later with `pnpm run evals report <id>`.
+- `results.json` uses schema version 1. If the report exceeds 64 MiB, `results.full.json` preserves the full evidence and `results.json` contains a labeled summary without answers, read lists or grading explanations. If even the case metadata exceeds the limit, the summary omits cases and the run reports incomplete unless cancelled.
+- Standalone runs also write `report.html`. For runs started from Pi, create HTML later with `pnpm run evals report <id>`. The viewer and comparison commands use `results.json`, not the full archive.
 
 Use the id with `report`, `compare` and `matrix`. The results directory must not
 be a symlink.

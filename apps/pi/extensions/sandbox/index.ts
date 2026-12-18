@@ -8,7 +8,11 @@ import { createBashToolDefinition } from '@earendil-works/pi-coding-agent';
 import { completeArgs } from '../../lib/completions.ts';
 import { isSshRouted, sandboxQuery } from '../../lib/events.ts';
 import type { SandboxState } from '../../lib/events.ts';
-import { checkUserBash, yoloQuery } from '../../lib/permissions.ts';
+import {
+  checkUserBash,
+  effectiveBash,
+  yoloQuery,
+} from '../../lib/permissions.ts';
 import type { YoloMode } from '../../lib/permissions.ts';
 import { maskedBash, sessionMask } from '../../lib/secrets.ts';
 import { toast } from '../../lib/ui/toast.ts';
@@ -30,9 +34,9 @@ export default function sandbox(pi: ExtensionAPI) {
   const shutdown = new AbortController();
   pi.registerFlag('sandbox', {
     type: 'string',
-    default: 'workspace',
+    default: 'off',
     description:
-      'Local Bash sandbox: workspace (default), readonly, strict or off',
+      'Local Bash sandbox: workspace, readonly, strict or off (default)',
   });
   pi.events.on(sandboxQuery, (reply) => {
     if (typeof reply === 'function') {
@@ -128,7 +132,7 @@ export default function sandbox(pi: ExtensionAPI) {
       yolo = value;
     });
     await checkUserBash(
-      command,
+      effectiveBash(command, pi.getSettings().shellCommandPrefix),
       ctx,
       undefined,
       sessionMask(pi.events).mask,

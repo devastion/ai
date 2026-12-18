@@ -1,5 +1,0 @@
-step,actor,event,value
-1,A,read,4
-2,B,read,4
-3,B,write,5
-4,A,write,5

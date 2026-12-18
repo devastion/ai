@@ -34,7 +34,6 @@
   },
   "devDependencies": {
     "@cloudflare/oxlint-config": "0.3.0",
-    "@devastion/pi": "workspace:*",
     "@devastion/resources": "workspace:*",
     "@fontsource/maple-mono": "5.3.1",
     "@types/node": "26.6.12",

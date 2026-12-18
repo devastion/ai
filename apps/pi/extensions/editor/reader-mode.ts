@@ -5,12 +5,8 @@ import type { Cell } from './cells.ts';
 import type { Clipboard } from './clipboard.ts';
 import { Keys } from './keys.ts';
 import type { Register, Registers } from './keys.ts';
-import {
-  modalKey,
-  operationRange,
-  printable,
-  registerValue,
-} from './prompt.ts';
+import { operationRange, registerValue } from './operations.ts';
+import { modalKey, printable } from './prompt.ts';
 import type { Reader } from './reader.ts';
 import { search, Text } from './text.ts';
 import type { Shape, Span } from './text.ts';

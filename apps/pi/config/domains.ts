@@ -1,12 +1,2 @@
-export const enabledDomains = [
-  'code',
-  'debugging',
-  'design',
-  'git',
-  'harness',
-  'product',
-  'research',
-  'sessions',
-  'testing',
-  'writing',
-] as const;
+// Compatibility for checkouts importing the former Pi-specific config.
+export { enabledDomains } from '../../../domains/registry.ts';

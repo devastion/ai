@@ -15,7 +15,7 @@ async function main() {
   if (mode !== 'run' && mode !== 'triggers' && mode !== 'improve') {
     throw new Error('Invalid worker mode');
   }
-  const [{ liveOptions }, { live, prepareRun }] = await Promise.all([
+  const [{ liveOptions }, { live, PlanChanged }] = await Promise.all([
     import('./options.ts'),
     import('./live.ts'),
   ]);
@@ -26,14 +26,22 @@ async function main() {
     repetitions: mode === 'run' ? undefined : option,
     component: mode === 'run' ? option : undefined,
   });
-  if (prepareRun(options).approval !== approval) {
+  if (!approval) {
+    throw new Error('Missing evaluation approval');
+  }
+  try {
+    return await live(options, undefined, {
+      approval,
+      progress: (text) => send({ type: 'progress', text }),
+      report: (id, status) => send({ type: 'report', id, status }),
+    });
+  } catch (error) {
+    if (!(error instanceof PlanChanged)) {
+      throw error;
+    }
     send({ type: 'error', reason: 'plan' });
     return 1;
   }
-  return live(options, undefined, {
-    progress: (text) => send({ type: 'progress', text }),
-    report: (id, status) => send({ type: 'report', id, status }),
-  });
 }
 
 if (import.meta.main) {

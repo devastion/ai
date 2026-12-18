@@ -124,6 +124,7 @@ export async function improveEval(
     iterations: number;
     signal: AbortSignal;
   },
+  onPartial?: (report: Improvement) => void,
 ): Promise<Improvement> {
   const staged = workspace.skills.get(options.skill);
   if (!staged) {
@@ -252,6 +253,11 @@ export async function improveEval(
       report.reason = 'Cancelled before completing comparison';
     }
     return report;
+  } catch (error) {
+    report.reason = 'Interrupted before completing comparison';
+    report.recommendation = original.description;
+    onPartial?.(report);
+    throw error;
   } finally {
     writeFileSync(original.filePath, staged.text);
     staged.skill = original;

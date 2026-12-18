@@ -26,8 +26,10 @@ function field(
 }
 
 function count(record: Record<string, unknown>, key: string) {
-  const value = record[key];
-  return typeof value === 'number' && Number.isFinite(value) && value >= 0
+  const value = property(record, key);
+  return typeof value === 'number' &&
+    (key === 'total' ? Number.isFinite(value) : Number.isSafeInteger(value)) &&
+    value >= 0
     ? value
     : undefined;
 }
@@ -35,7 +37,7 @@ function count(record: Record<string, unknown>, key: string) {
 // The payload crosses the shared event bus, so read only well-formed totals.
 function usageField(data: unknown): UsageCounts | undefined {
   const usage = asRecord(property(data, 'usage'));
-  const cost = asRecord(usage?.cost);
+  const cost = asRecord(property(usage, 'cost'));
   if (!usage || !cost) {
     return undefined;
   }
@@ -61,7 +63,10 @@ function usageField(data: unknown): UsageCounts | undefined {
     cacheRead,
     cacheWrite,
     totalTokens,
-    cost: { total, totalFromProvider: cost.totalFromProvider === true },
+    cost: {
+      total,
+      totalFromProvider: property(cost, 'totalFromProvider') === true,
+    },
   };
 }
 
@@ -99,7 +104,12 @@ export function observeSubagents(
         ) {
           const dispatch = active.get(id);
           active.delete(id);
-          dispatch?.end(outcome, usageField(data));
+          if (dispatch) {
+            dispatch.end(
+              outcome,
+              observe(() => usageField(data)),
+            );
+          }
         }
       });
     }),

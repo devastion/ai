@@ -11,7 +11,7 @@ export default defineConfig({
       title: 'AI workspace',
       base: '/ai/',
       description:
-        'A guide to the Pi configuration and packages in @devastion/ai.',
+        'A guide to the Pi configuration and domains in @devastion/ai.',
       themeConfig: {
         nav: [
           { text: 'Overview', link: '/' },

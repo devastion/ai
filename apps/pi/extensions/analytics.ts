@@ -1,3 +1,4 @@
+import { drainSubagents } from '@devastion/shared/events';
 import type { TelemetryStore } from '@devastion/telemetry/store';
 import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
 
@@ -164,6 +165,7 @@ export default function analyticsExtension(pi: ExtensionAPI) {
         });
         const off = pi.on('session_shutdown', async ({ reason }) => {
           if (reason === 'quit') {
+            await drainSubagents(pi.events);
             await flushTelemetry();
           }
         });
@@ -177,7 +179,8 @@ export default function analyticsExtension(pi: ExtensionAPI) {
     } catch {
       // Telemetry is optional; a failed setup must not block the session.
     }
-    pi.on('session_shutdown', () => {
+    pi.on('session_shutdown', async () => {
+      await drainSubagents(pi.events);
       close?.();
       close = undefined;
       store?.close();

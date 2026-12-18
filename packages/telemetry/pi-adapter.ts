@@ -1,3 +1,4 @@
+import { drainSubagents } from '@devastion/shared/events';
 import type {
   AgentActivityOutcome,
   ExtensionAPI,
@@ -9,7 +10,12 @@ import { startModel } from './model.ts';
 import { observeSubagents } from './subagents.ts';
 import { observe, outcomeKey } from './tracing.ts';
 import type { Activity, Outcome, Telemetry } from './tracing.ts';
-import { failureCategory, observedCost, safeName } from './usage.ts';
+import {
+  failureCategory,
+  observedCost,
+  observedTokens,
+  safeName,
+} from './usage.ts';
 import type { Cost, CostSource } from './usage.ts';
 
 const maxToolCalls = 256;
@@ -258,10 +264,18 @@ export function attachPiTelemetry(
     }),
     pi.on('session_compact', (event) => {
       observe(() => {
-        if (event.compactionEntry.usage) {
-          addCost(observedCost(event.compactionEntry.usage));
+        const { usage } = event.compactionEntry;
+        const cost = usage && observedCost(usage);
+        if (cost) {
+          addCost(cost);
         }
-        compaction?.end();
+        compaction?.end(
+          'ok',
+          undefined,
+          undefined,
+          usage && observedTokens(usage),
+          { cost: cost?.value, source: cost?.source },
+        );
         compaction = undefined;
       });
     }),
@@ -269,7 +283,8 @@ export function attachPiTelemetry(
       compaction?.end(event.aborted ? 'cancelled' : 'error');
       compaction = undefined;
     }),
-    pi.on('session_shutdown', () => {
+    pi.on('session_shutdown', async () => {
+      await drainSubagents(pi.events);
       detach();
     }),
   ];

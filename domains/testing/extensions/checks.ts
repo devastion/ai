@@ -1,3 +1,4 @@
+import { workspaceFingerprint } from '@devastion/shared/git-workspace';
 import { asRecord } from '@devastion/shared/json';
 import type {
   ExtensionAPI,
@@ -11,7 +12,6 @@ import {
 import { sessionMask } from '../../../apps/pi/lib/secrets.ts';
 import { displayLabel, inspectText } from '../../../apps/pi/lib/ui/index.ts';
 import { toast } from '../../../apps/pi/lib/ui/toast.ts';
-import { workspaceFingerprint } from '../../git/lib/git-changes.ts';
 import { resetOnBranch } from '../lib/command.ts';
 
 const check =

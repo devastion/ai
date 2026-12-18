@@ -1,16 +1,15 @@
 import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
 
-import { domains as packages } from '../../../domains/registry.ts';
+import { domains } from '../../../domains/registry.ts';
 import { packageReport } from '../lib/package-report.ts';
 import { displayLabel, inspectText } from '../lib/ui/index.ts';
 import { toast } from '../lib/ui/toast.ts';
 
 export default function packageCommand(pi: ExtensionAPI): void {
   pi.registerCommand('packages', {
-    description:
-      'List configured packages or inspect one with /packages <name>',
+    description: 'List configured domains or inspect one with /packages <name>',
     getArgumentCompletions(prefix) {
-      return ['global', ...packages.map((pkg) => pkg.name)]
+      return ['global', ...domains.map((domain) => domain.name)]
         .filter((name) => name.startsWith(prefix.trim()))
         .map((name) => ({ value: name, label: name }));
     },
@@ -22,7 +21,7 @@ export default function packageCommand(pi: ExtensionAPI): void {
         const message =
           error instanceof Error
             ? displayLabel(error.message)
-            : 'Package discovery failed';
+            : 'Domain discovery failed';
         if (ctx.hasUI) {
           toast(ctx, message, 'error');
         } else {
@@ -35,7 +34,7 @@ export default function packageCommand(pi: ExtensionAPI): void {
       if (!ctx.hasUI) {
         process.stderr.write(`${text}\n`);
       } else if (ctx.mode === 'tui' && report) {
-        await inspectText(ctx, 'Pi packages', report);
+        await inspectText(ctx, 'Pi domains', report);
       } else {
         toast(ctx, text, report ? 'info' : 'warning');
       }
