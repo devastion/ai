@@ -42,7 +42,6 @@ export class TextInputDialog implements Component, Focusable {
             initial: options.initial ?? '',
             title: displayLabel(options.title),
             height: options.height,
-            multiline: true,
             done: options.done,
             redraw: options.redraw,
           })

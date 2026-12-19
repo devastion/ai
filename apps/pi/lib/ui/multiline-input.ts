@@ -1,5 +1,5 @@
 import type { Theme } from '@earendil-works/pi-coding-agent';
-import { Editor } from '@earendil-works/pi-tui';
+import { Editor, stripTerminalSequences } from '@earendil-works/pi-tui';
 import type {
   Component,
   Focusable,
@@ -9,6 +9,7 @@ import type {
 
 import { frame, innerWidth } from './frame.ts';
 import { hintText } from './key-hints.ts';
+import type { KeyHint } from './key-hints.ts';
 import { styles } from './style.ts';
 import { glyphs } from './tokens.ts';
 
@@ -25,29 +26,25 @@ interface MultilineInputOptions {
   initial: string;
   title: string;
   height: () => number;
-  multiline: boolean;
   done: (value: string | undefined) => void;
   redraw: () => void;
 }
 
+// The editor draws its scroll position in its own borders. Those borders are dropped and the position is shown in the frame, so the layout stays the same whatever the length.
+const moreNote = /([↑↓]) (\d+) more/u;
+
 export class MultilineInput implements Component, Focusable {
   readonly capturesViewportInput = true;
-  readonly editor: Editor;
+  private readonly editor: Editor;
   private readonly options: MultilineInputOptions;
   private maxChars: number | undefined;
 
   constructor(options: MultilineInputOptions) {
     this.options = options;
     const s = styles(options.theme);
-    const g = glyphs();
     this.editor = new Editor(options.tui, {
-      borderColor: (text) =>
-        s.chrome(
-          text
-            .replaceAll('─', g.rule)
-            .replaceAll('↑', g.arrow.up)
-            .replaceAll('↓', g.arrow.down),
-        ),
+      // The borders are stripped in render, so this colour is never drawn.
+      borderColor: s.chrome,
       selectList: {
         selectedPrefix: (text) => s.accent(text),
         selectedText: (text) => s.accent(text),
@@ -58,7 +55,6 @@ export class MultilineInput implements Component, Focusable {
     });
     this.editor.setPaddingX(1);
     this.editor.focused = true;
-    this.editor.disableSubmit = !options.multiline;
     this.editor.setText(options.initial);
     this.editor.onSubmit = (text) => {
       if (
@@ -105,36 +101,51 @@ export class MultilineInput implements Component, Focusable {
           ),
       });
     }
+    const g = glyphs();
+    const s = styles(theme);
     const editorRows = this.editor.render(widthAvailable);
-    const visibleRows =
-      editorRows.length > bodyRows
-        ? editorRows.slice(1, -1).slice(0, bodyRows)
-        : editorRows;
+    const visibleRows = editorRows.slice(1, -1).slice(0, bodyRows);
+    const scroll = [editorRows[0], editorRows.at(-1)]
+      .map((row) => moreNote.exec(stripTerminalSequences(row ?? '')))
+      .flatMap((found) =>
+        found
+          ? [`${found[1] === '↑' ? g.arrow.up : g.arrow.down} ${found[2]} more`]
+          : [],
+      );
     const used = graphemeLength(this.getValue());
+    const limit = this.maxChars;
+    const overBy = limit === undefined ? 0 : used - limit;
     const count =
-      this.maxChars === undefined
+      limit === undefined
         ? ''
-        : styles(theme).tone(
-            used > this.maxChars
-              ? 'error'
-              : used >= this.maxChars * 0.9
-                ? 'warning'
-                : 'muted',
-            `${used}/${this.maxChars}`,
+        : s.tone(
+            overBy > 0 ? 'error' : used >= limit * 0.9 ? 'warning' : 'muted',
+            `${used}/${limit}`,
           );
+    const badge = [...scroll.map((note) => s.meta(note)), count]
+      .filter(Boolean)
+      .join(s.chrome(` ${g.dot} `));
+    const cancel: KeyHint = {
+      binding: 'tui.select.cancel',
+      action: 'cancel',
+      priority: 2,
+    };
     return frame(theme, width, visibleRows, {
       title,
-      badge: count,
+      badge,
       footer: (room) =>
         hintText(
           keys,
-          [
-            ...(this.options.multiline
-              ? [{ binding: 'tui.input.newLine', action: 'newline' } as const]
-              : []),
-            { binding: 'tui.input.submit', action: 'submit', priority: 2 },
-            { binding: 'tui.select.cancel', action: 'cancel', priority: 2 },
-          ],
+          overBy > 0
+            ? [
+                { text: `${overBy} characters over the limit`, priority: 3 },
+                cancel,
+              ]
+            : [
+                { binding: 'tui.input.newLine', action: 'newline' },
+                { binding: 'tui.input.submit', action: 'submit', priority: 2 },
+                cancel,
+              ],
           room,
           theme,
         ),
@@ -142,26 +153,20 @@ export class MultilineInput implements Component, Focusable {
   }
 
   handleInput(data: string) {
-    const { keys, done, redraw, multiline } = this.options;
+    const { keys, done, redraw } = this.options;
     if (keys.matches(data, 'tui.select.cancel')) {
       done(undefined);
       return;
     }
-    const newline = data === '\n' || keys.matches(data, 'tui.input.newLine');
+    // Over the limit, Enter must not reach the editor, which would clear the text.
     if (
-      !newline &&
+      !keys.matches(data, 'tui.input.newLine') &&
+      data !== '\n' &&
       keys.matches(data, 'tui.input.submit') &&
       this.maxChars !== undefined &&
       graphemeLength(this.getValue()) > this.maxChars
     ) {
       redraw();
-      return;
-    }
-    if (!multiline && keys.matches(data, 'tui.input.submit')) {
-      const value = this.getValue();
-      if (value.trim()) {
-        done(value);
-      }
       return;
     }
     this.editor.handleInput(data);

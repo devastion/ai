@@ -28,12 +28,12 @@ export interface FrameOptions {
   scroll?: ScrollWindow & { first: number };
 }
 
-const narrowest = { box: 7, bracket: 9 } as const;
+const minimumWidth = { box: 7, bracket: 9 } as const;
 const chromeCells = { box: 4, bracket: 6 } as const;
 
 export function innerWidth(width: number, variant: FrameVariant = 'box') {
   const size = Math.max(0, Math.floor(width));
-  return size < narrowest[variant] ? size : size - chromeCells[variant];
+  return size < minimumWidth[variant] ? size : size - chromeCells[variant];
 }
 
 export const frameRows = 2;
@@ -51,7 +51,7 @@ export function frame(
   const { variant = 'box' } = options;
   const g = glyphs();
   const s = styles(theme);
-  if (size < narrowest[variant]) {
+  if (size < minimumWidth[variant]) {
     return body.map((row) =>
       row === divider ? s.chrome(g.rule.repeat(size)) : pad(row, size),
     );

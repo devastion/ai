@@ -72,6 +72,13 @@ const terminal = {
   setProgramStatus() {},
 };
 
+export { keys, theme };
+export { sliceCells } from '../../lib/ui/layout.ts';
+export { Picker } from '../../lib/ui/picker.ts';
+export { occurrences } from '../../lib/ui/search.ts';
+export { table } from '../../lib/ui/table.ts';
+export { taskRows } from '../../lib/ui/task-rows.ts';
+
 export const title = ({ name, state }: Sample) => `${name} / ${state}`;
 
 export function build(sample: Sample, rows = 24) {

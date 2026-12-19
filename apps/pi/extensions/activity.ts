@@ -2,10 +2,8 @@ import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
 
 import { subagentFinished, subagentStarted } from '../lib/events.ts';
 import { displayLabel } from '../lib/ui/display-label.ts';
-import { frame, innerWidth } from '../lib/ui/frame.ts';
 import { hud } from '../lib/ui/overlay.ts';
-import { styles } from '../lib/ui/style.ts';
-import { taskRows } from '../lib/ui/task-rows.ts';
+import { activityFrame } from '../lib/ui/task-rows.ts';
 import type { TaskRow } from '../lib/ui/task-rows.ts';
 
 const lingerMs = 1800;
@@ -132,19 +130,7 @@ export default function activity(pi: ExtensionAPI): void {
             if (!visible.length) {
               return [];
             }
-            const running = visible.filter(
-              ({ status }) => status === 'running',
-            ).length;
-            return frame(
-              theme,
-              width,
-              taskRows(theme, innerWidth(width), visible, now),
-              {
-                title: 'Activity',
-                badge: running ? `${running} running` : '',
-                footer: styles(theme).meta('/runs for details'),
-              },
-            );
+            return activityFrame(theme, width, visible, now);
           },
           invalidate() {},
         };

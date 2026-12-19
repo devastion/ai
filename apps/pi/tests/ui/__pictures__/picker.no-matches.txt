@@ -2,4 +2,4 @@
 │ > zzz                                                                        │
 ├──────────────────────────────────────────────────────────────────────────────┤
 │ No matching items.                                                           │
-╰─ ↑/↓ move · pgup/pgdn page · enter select · esc cancel ──────────────────────╯
+╰─ ↑/↓ move · pgup/pgdn page · esc cancel ─────────────────────────────────────╯

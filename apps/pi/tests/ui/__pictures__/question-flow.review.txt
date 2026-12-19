@@ -1,0 +1,5 @@
+╭─ Review your answers ────────────────────────────────────────────────────────╮
+│   Which layout should the command palette use?: Centred with preview         │
+│   Which checks should run before the commit?: Typecheck                      │
+│ ❯ Submit answers                                                             │
+╰─ ↑/↓ move · enter select · esc cancel · ? keys ──────────────────────────────╯

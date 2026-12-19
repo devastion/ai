@@ -5,6 +5,7 @@ import type {
 } from '@earendil-works/pi-coding-agent';
 import { TuiAltScreen } from '@earendil-works/pi-tui';
 
+import { contextTokens } from '../../config/models.ts';
 import { openCommandPalette } from '../../lib/command-palette.ts';
 import { isSshRouted } from '../../lib/events.ts';
 import { sessionMask } from '../../lib/secrets.ts';
@@ -683,7 +684,7 @@ export default function editor(pi: ExtensionAPI) {
               toast(
                 ctx,
                 usage
-                  ? `${usage.tokens ?? 'Unknown'} / ${usage.contextWindow} tokens`
+                  ? `${usage.tokens ?? 'Unknown'} / ${contextTokens(ctx.model?.provider ?? '', ctx.model?.id ?? '') ?? usage.contextWindow} tokens`
                   : 'Context usage unavailable.',
                 'info',
               );

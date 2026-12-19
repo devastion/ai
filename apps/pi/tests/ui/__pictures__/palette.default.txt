@@ -19,4 +19,4 @@
 │                                          │                                   │
 │                                          │                                   │
 │                                          │                                   │
-╰─ type to filter · ↑/↓ move · tab preview · enter insert · esc normal ────────╯
+╰─ type to filter · ↑/↓ move · tab preview · enter insert · esc close ─────────╯

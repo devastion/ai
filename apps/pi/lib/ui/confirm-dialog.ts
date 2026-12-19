@@ -12,7 +12,7 @@ import { overlay, overlaySizes } from './overlay.ts';
 import { styles } from './style.ts';
 import { glyphs } from './tokens.ts';
 
-const narrowest = 24;
+const minimumWidth = 24;
 
 export interface ConfirmAnswer {
   value: string;
@@ -73,6 +73,9 @@ export class ConfirmDialog implements Component {
   private get safe(): ConfirmAnswer {
     return this.answers[0] ?? { value: 'deny', label: 'Deny' };
   }
+  private reviewLabel(): string {
+    return `${keyName(this.options.keys, 'tui.select.pageDown') ?? 'pgdn'} to review the rest`;
+  }
   invalidate() {
     this.linesWidth = -1;
   }
@@ -102,17 +105,18 @@ export class ConfirmDialog implements Component {
     const s = styles(theme);
     const marker = glyphs().marker;
     const inner = innerWidth(width);
-    const answerLabels = this.answers.map(({ label }) => label);
-    const wrappedAnswers = answerLabels.map((label) =>
-      wrapTextWithAnsi(label, Math.max(1, inner - 2)),
-    );
-    const answerRowCount = wrappedAnswers.reduce(
-      (total, rows) => total + rows.length,
-      0,
-    );
+    const rowsOf = (labels: ReadonlyArray<string>) =>
+      labels.reduce(
+        (total, label) =>
+          total + wrapTextWithAnsi(label, Math.max(1, inner - 2)).length,
+        0,
+      );
+    const answerRowCount = rowsOf(this.answers.map(({ label }) => label));
+    // A page that is not the last shows a different pair of rows, which must fit too.
+    const pagedRowCount = rowsOf([this.safe.label, this.reviewLabel()]);
     const capacity =
-      height() - frameRows - 2 - Math.max(2, answerRowCount);
-    if (capacity < 1 || width < narrowest) {
+      height() - frameRows - 2 - Math.max(answerRowCount, pagedRowCount);
+    if (capacity < 1 || width < minimumWidth) {
       this.pages = 0;
       this.restart('');
       return frame(
@@ -139,10 +143,7 @@ export class ConfirmDialog implements Component {
 
     const visibleLabels = last
       ? this.answers.map(({ label }) => label)
-      : [
-          this.safe.label,
-          `${keyName(keybindings, 'tui.select.pageDown') ?? 'pgdn'} to review the rest`,
-        ];
+      : [this.safe.label, this.reviewLabel()];
     const visibleRows = visibleLabels.map((label) =>
       wrapTextWithAnsi(label, Math.max(1, inner - 2)),
     );
@@ -175,16 +176,26 @@ export class ConfirmDialog implements Component {
             },
           ]
         : [];
-    const hints: ReadonlyArray<KeyHint> = [
-      ...paging,
-      { binding: ['tui.select.up', 'tui.select.down'], action: 'select' },
-      { binding: 'tui.select.confirm', action: 'confirm', priority: 3 },
-      {
-        binding: 'tui.select.cancel',
-        action: this.safe.label.toLowerCase(),
-        priority: 3,
-      },
-    ];
+    // Before the last page, Enter and Esc both give the safe answer, so one hint is enough.
+    const hints: ReadonlyArray<KeyHint> = last
+      ? [
+          ...paging,
+          { binding: ['tui.select.up', 'tui.select.down'], action: 'select' },
+          { binding: 'tui.select.confirm', action: 'confirm', priority: 3 },
+          {
+            binding: 'tui.select.cancel',
+            action: this.safe.label.toLowerCase(),
+            priority: 3,
+          },
+        ]
+      : [
+          ...paging,
+          {
+            binding: 'tui.select.cancel',
+            action: this.safe.label.toLowerCase(),
+            priority: 3,
+          },
+        ];
     return frame(
       theme,
       width,

@@ -11,7 +11,7 @@ import {
 } from '@earendil-works/pi-tui';
 import { diffWordsWithSpace } from 'diff';
 
-import { hardWrap } from './layout.ts';
+import { hardWrap, sliceCells } from './layout.ts';
 import { markRow } from './search.ts';
 import type { Mark } from './search.ts';
 
@@ -246,7 +246,7 @@ export function styleDiff(
 
       for (const [start, end] of changes.get(line) ?? []) {
         styled +=
-          sliceByColumn(base, column, start - column) +
+          sliceCells(base, column, start - column) +
           theme.style(sliceByColumn(text, start, end - start), {
             fg: tones[kind],
             inverse: true,
@@ -256,7 +256,7 @@ export function styleDiff(
       return {
         line,
         styled: column
-          ? styled + sliceByColumn(base, column, visibleWidth(text) - column)
+          ? styled + sliceCells(base, column, visibleWidth(text) - column)
           : base,
       };
     });
@@ -330,7 +330,7 @@ export function diffLayout(
         theme,
         text.length > longestStyled
           ? theme.fg(tones[kind], row)
-          : sliceByColumn(styled, column, cells),
+          : sliceCells(styled, column, cells),
         row,
         start,
         lineMarks,

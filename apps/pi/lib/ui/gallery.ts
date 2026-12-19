@@ -14,20 +14,22 @@ import { hintText } from './key-hints.ts';
 import { keyValueRows } from './key-value.ts';
 import type { KeyValue } from './key-value.ts';
 import { fit } from './layout.ts';
-import { listRows } from './list.ts';
 import { meter } from './meter.ts';
 import { Palette } from './palette.ts';
 import { Picker } from './picker.ts';
+import { QuestionFlow } from './question-flow.ts';
+import type { FlowQuestion } from './question-flow.ts';
+import { outcomeText, runColumns } from './run-rows.ts';
 import { statusRow } from './status-row.ts';
 import { statusMark, styles, usageTone } from './style.ts';
 import { table } from './table.ts';
-import type { TableColumn } from './table.ts';
-import { taskRows } from './task-rows.ts';
+import { activityFrame } from './task-rows.ts';
 import type { TaskRow } from './task-rows.ts';
 import { TextViewer } from './text-viewer.ts';
 import type { TextFormat } from './text-viewer.ts';
 import { noticeBlock } from './toast.ts';
 import { glyphs } from './tokens.ts';
+import { WrappedList } from './wrapped-list.ts';
 
 interface SampleEnv {
   theme: Theme;
@@ -268,34 +270,20 @@ function permission(
     });
 }
 
-const runColumns: ReadonlyArray<TableColumn> = [
-  { header: 'OPERATION', width: 'flex' },
-  { header: 'STATUS', width: 14 },
-  { header: 'TIME', width: 8, align: 'right' },
-];
-
 function runRows(theme: Theme): Array<Array<string>> {
   return [
-    ['tool.bash', `${statusMark(theme, 'running', 2000)} running`, '4.2 s'],
-    [
-      'model.request.claude-sonnet',
-      `${statusMark(theme, 'done')} ok`,
-      '12.3 s',
-    ],
-    ['tool.read', `${statusMark(theme, 'cancelled')} cancelled`, '0.1 s'],
-    ['tool.edit', `${statusMark(theme, 'failed')} error`, '210 ms'],
-    [
-      'subagent.reviewer',
-      `${statusMark(theme, 'skipped')} not executed`,
-      '0 ms',
-    ],
+    ['tool.bash', outcomeText(theme, 'running', 2000), '4.2 s'],
+    ['model.request.claude-sonnet', outcomeText(theme, 'ok'), '12.3 s'],
+    ['tool.read', outcomeText(theme, 'cancelled'), '0.1 s'],
+    ['tool.edit', outcomeText(theme, 'error'), '210 ms'],
+    ['subagent.reviewer', outcomeText(theme, 'not_executed'), '0 ms'],
   ];
 }
 
 function detailRows(theme: Theme): Array<KeyValue> {
   const dot = glyphs().dot;
   return [
-    { key: 'status', value: `${statusMark(theme, 'done')} ok` },
+    { key: 'status', value: outcomeText(theme, 'ok') },
     { key: 'duration', value: '12.3 s' },
     {
       key: 'tokens',
@@ -336,19 +324,7 @@ const subagents: ReadonlyArray<TaskRow> = [
 ];
 
 function activitySample(tasks: ReadonlyArray<TaskRow>): Sample['build'] {
-  return still((width, { theme }) => {
-    const running = tasks.filter(({ status }) => status === 'running').length;
-    return frame(
-      theme,
-      width,
-      taskRows(theme, innerWidth(width), tasks, clock),
-      {
-        title: 'Activity',
-        badge: running ? `${running} running` : '',
-        footer: styles(theme).meta('/runs for details'),
-      },
-    );
-  });
+  return still((width, { theme }) => activityFrame(theme, width, tasks, clock));
 }
 
 const usage = [12.5, 78, 96.4];
@@ -370,29 +346,62 @@ function meters(theme: Theme, width: number): Array<string> {
 }
 
 function listSample(
-  options: { checked?: boolean; stacked?: boolean; empty?: boolean } = {},
+  options: { checked?: boolean; empty?: boolean } = {},
 ): Sample['build'] {
-  return still((width, { theme }) =>
-    frame(
+  return still((width, { theme }) => {
+    const list = new WrappedList();
+    list.select(1);
+    const result = list.render(
+      theme,
+      innerWidth(width),
+      models.map(({ label, description }, index) => ({
+        label,
+        description,
+        ...(options.checked ? { checked: index === 1 } : null),
+      })),
+      8,
+    );
+    return frame(
       theme,
       width,
-      listRows(theme, innerWidth(width), {
-        items: options.empty
-          ? []
-          : models.map(({ label, description }, index) => ({
-              label,
-              description,
-              ...(options.checked ? { checked: index === 1 } : null),
-            })),
-        selected: 1,
-        offset: 0,
-        rows: 8,
-        ...(options.stacked ? { stacked: true } : null),
-        empty: 'No matching items.',
-      }),
-      { title: 'Models' },
-    ),
-  );
+      options.empty ? [styles(theme).meta('No matching items.')] : result.lines,
+      {
+        title: 'Models',
+        scroll: { first: 0, ...result.scroll },
+      },
+    );
+  });
+}
+
+const flowQuestions: ReadonlyArray<FlowQuestion> = [
+  {
+    question: 'Which layout should the command palette use?',
+    options: ['Centred with preview', 'Compact floating list', 'Bottom panel'],
+  },
+  {
+    question: 'Which checks should run before the commit?',
+    options: ['Typecheck', 'Tests', 'Lint'],
+  },
+];
+
+// Each answer is given after a render, since a choice ignores Enter until its row has been drawn.
+function flow(answers: number): Sample['build'] {
+  return ({ theme, keys, tui, rows, redraw, done }) => {
+    const component = new QuestionFlow({
+      questions: flowQuestions,
+      theme,
+      keys,
+      tui,
+      height: rows,
+      redraw,
+      done,
+    });
+    for (let index = 0; index < answers; index++) {
+      component.render(60);
+      component.handleInput('\r');
+    }
+    return component;
+  };
 }
 
 export const samples: ReadonlyArray<Sample> = [
@@ -403,6 +412,30 @@ export const samples: ReadonlyArray<Sample> = [
       const s = styles(theme);
       const g = glyphs();
       const inner = innerWidth(width);
+      const list = new WrappedList();
+      list.select(1);
+      const result = list.render(
+        theme,
+        inner,
+        [
+          {
+            mark: statusMark(theme, 'done'),
+            label: 'explorer',
+            description: '8.2 s',
+          },
+          {
+            mark: statusMark(theme, 'running'),
+            label: 'reviewer',
+            description: '21.4 s',
+          },
+          {
+            mark: statusMark(theme, 'failed'),
+            label: 'investigator',
+            description: '14.1 s',
+          },
+        ],
+        4,
+      );
       return frame(
         theme,
         width,
@@ -417,28 +450,7 @@ export const samples: ReadonlyArray<Sample> = [
           divider,
           ...meters(theme, inner),
           divider,
-          ...listRows(theme, inner, {
-            items: [
-              {
-                mark: statusMark(theme, 'done'),
-                label: 'explorer',
-                description: '8.2 s',
-              },
-              {
-                mark: statusMark(theme, 'running'),
-                label: 'reviewer',
-                description: '21.4 s',
-              },
-              {
-                mark: statusMark(theme, 'failed'),
-                label: 'investigator',
-                description: '14.1 s',
-              },
-            ],
-            selected: 1,
-            offset: 0,
-            rows: 3,
-          }),
+          ...result.lines,
         ],
         {
           title: 'Design language',
@@ -457,7 +469,7 @@ export const samples: ReadonlyArray<Sample> = [
               room,
               theme,
             ),
-          scroll: { first: 6, rows: 3, offset: 3, total: 9 },
+          scroll: { first: 6, ...result.scroll },
         },
       );
     }),
@@ -690,7 +702,6 @@ export const samples: ReadonlyArray<Sample> = [
   { name: 'Activity', state: 'Overflow', build: activitySample(subagents) },
   { name: 'List', state: 'Default', build: listSample() },
   { name: 'List', state: 'Checked', build: listSample({ checked: true }) },
-  { name: 'List', state: 'Stacked', build: listSample({ stacked: true }) },
   { name: 'List', state: 'Empty', build: listSample({ empty: true }) },
   {
     name: 'Question',
@@ -735,6 +746,9 @@ export const samples: ReadonlyArray<Sample> = [
       ['One transaction', 'Batches'],
     ),
   },
+  { name: 'Question flow', state: 'First question', build: flow(0) },
+  { name: 'Question flow', state: 'Second question', build: flow(1) },
+  { name: 'Question flow', state: 'Review', build: flow(2) },
   {
     name: 'Permission',
     state: 'Default',
@@ -922,6 +936,16 @@ export const samples: ReadonlyArray<Sample> = [
     name: 'Text viewer',
     state: 'Diff hunk 2 of 3',
     build: viewer('staged: src/routes.ts', routes, 'diff', ']]'),
+  },
+  {
+    name: 'Text viewer',
+    state: 'Search typing',
+    build: viewer('Report', report, 'plain', '/wra'),
+  },
+  {
+    name: 'Text viewer',
+    state: 'Key help',
+    build: viewer('Report', report, 'plain', '?'),
   },
   ...(['info', 'warning', 'error'] as const).map((level): Sample => ({
     name: 'Notice',

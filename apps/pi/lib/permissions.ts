@@ -608,6 +608,10 @@ export async function denial(
   if (rule.action === 'ask' && ctx.hasUI && !ctx.signal?.aborted) {
     try {
       const subject = String(shells.has(tool) ? input.command : input.path);
+      // The preview would show a redacted subject, so the user could approve text they never saw.
+      if (mask(subject) !== subject) {
+        return 'Blocked: the command or path contains secret-like text that the approval preview would redact. No action was taken.';
+      }
       const preview = reviewText(mask(subject));
       const options = {
         signal: ctx.signal,

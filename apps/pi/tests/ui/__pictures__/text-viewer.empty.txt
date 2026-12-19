@@ -1,3 +1,3 @@
 ╭─ Report ─────────────────────────────────────────────────────────────────────╮
 │ Nothing to show.                                                             │
-╰─ ↑/↓ scroll · pgup/pgdn page · g/G top/end · / search · esc close ───────────╯
+╰─ ↑/↓ scroll · pgup/pgdn page · g/G top/end · / search · esc close · ? keys ──╯

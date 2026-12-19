@@ -10,9 +10,17 @@ import type {
 import { displayLabel } from './display-label.ts';
 import { divider, frame, frameRows, innerWidth } from './frame.ts';
 import { hintText, printableKey } from './key-hints.ts';
+import type { KeyHint } from './key-hints.ts';
+import { matchRanges } from './search.ts';
 import { styles } from './style.ts';
 import { inputRow, textInput } from './text-input.ts';
 import { WrappedList } from './wrapped-list.ts';
+
+// Kept by the caller across openings, so a browser can come back to the same filter and row.
+export interface PickerMemory {
+  query: string;
+  selected: number;
+}
 
 export interface PickerOptions {
   title: string;
@@ -25,53 +33,12 @@ export interface PickerOptions {
   done: (value: string | undefined) => void;
 
   match?: 'substring' | 'fuzzy';
+  memory?: PickerMemory;
 }
 
 const headRows = 2;
 
-const mostItems = 12;
-
-// pi-tui's fuzzy match hides its positions, so highlights take the exact substring or the in-order characters.
-function matchRanges(
-  query: string,
-  text: string,
-): Array<[start: number, end: number]> {
-  const lower = text.toLowerCase();
-  const ranges: Array<readonly [number, number]> = [];
-  for (const token of query
-    .toLowerCase()
-    .trim()
-    .split(/[\s/]+/u)
-    .filter(Boolean)) {
-    const at = lower.indexOf(token);
-    if (at >= 0) {
-      ranges.push([at, at + token.length]);
-      continue;
-    }
-    const found: Array<readonly [number, number]> = [];
-    let from = 0;
-    for (const char of token) {
-      const index = lower.indexOf(char, from);
-      if (index < 0) {
-        found.length = 0;
-        break;
-      }
-      found.push([index, index + char.length]);
-      from = index + char.length;
-    }
-    ranges.push(...found);
-  }
-  const merged: Array<[start: number, end: number]> = [];
-  for (const [start, end] of ranges.toSorted((a, b) => a[0] - b[0])) {
-    const last = merged.at(-1);
-    if (last && start <= last[1]) {
-      last[1] = Math.max(last[1], end);
-    } else {
-      merged.push([start, end]);
-    }
-  }
-  return merged;
-}
+const mostRows = 12;
 
 export class Picker implements Component, Focusable {
   readonly capturesViewportInput = true;
@@ -79,11 +46,14 @@ export class Picker implements Component, Focusable {
   private readonly input;
   private readonly list = new WrappedList();
   private readonly items: ReadonlyArray<SelectItem>;
-  private page = 1;
 
   constructor(options: PickerOptions) {
     this.options = options;
     this.input = textInput(options.theme, 'Filter');
+    if (options.memory) {
+      this.input.setValue(options.memory.query);
+      this.list.select(options.memory.selected);
+    }
 
     this.items = options.items.map(({ value, label, description }) => ({
       value,
@@ -119,37 +89,58 @@ export class Picker implements Component, Focusable {
     );
   }
 
+  private finish(value: string | undefined): void {
+    const { memory, done } = this.options;
+    if (memory) {
+      memory.query = this.input.getValue();
+      memory.selected = this.list.selected;
+    }
+    done(value);
+  }
+
   render(width: number): ReadonlyArray<string> {
     const { theme, keybindings, title, height } = this.options;
     const inner = innerWidth(width);
     const items = this.matches();
-    this.page = Math.max(
+    const page = Math.max(
       1,
-      Math.min(mostItems, Math.floor(height()) - frameRows - headRows),
+      Math.min(mostRows, Math.floor(height()) - frameRows - headRows),
     );
-    const selected = this.list.selected;
-    const result = this.list.render(
+    const query = this.input.getValue();
+    const listed = this.list.render(
       theme,
       inner,
-      items.map(({ label, description }) => {
-        const query = this.input.getValue();
-        return {
-          label,
-          description,
-          ...(this.options.match === 'fuzzy' && query.trim()
-            ? {
-                marks: {
-                  label: matchRanges(query, label),
-                  description: description
-                    ? matchRanges(query, description)
-                    : [],
-                },
-              }
-            : null),
-        };
-      }),
-      this.page,
+      items.map(({ label, description }) => ({
+        label,
+        description,
+        ...(this.options.match === 'fuzzy' && query.trim()
+          ? {
+              highlights: {
+                label: matchRanges(query, label),
+                description: description ? matchRanges(query, description) : [],
+              },
+            }
+          : null),
+      })),
+      page,
     );
+    const hints: ReadonlyArray<KeyHint> = [
+      { binding: ['tui.select.up', 'tui.select.down'], action: 'move' },
+      {
+        binding: ['tui.select.pageUp', 'tui.select.pageDown'],
+        action: 'page',
+      },
+      ...(items.length
+        ? [
+            {
+              binding: 'tui.select.confirm',
+              action: 'select',
+              priority: 2,
+            } as const,
+          ]
+        : []),
+      { binding: 'tui.select.cancel', action: 'cancel', priority: 2 },
+    ];
     return frame(
       theme,
       width,
@@ -157,42 +148,30 @@ export class Picker implements Component, Focusable {
         inputRow(this.input, inner),
         divider,
         ...(items.length
-          ? result.lines
+          ? listed.lines
           : [styles(theme).meta('No matching items.')]),
       ],
       {
         title: displayLabel(title),
-        badge: items.length ? `${selected + 1} / ${items.length}` : '',
-        footer: (room) =>
-          hintText(
-            keybindings,
-            [
-              { binding: ['tui.select.up', 'tui.select.down'], action: 'move' },
-              {
-                binding: ['tui.select.pageUp', 'tui.select.pageDown'],
-                action: 'page',
-              },
-              { binding: 'tui.select.confirm', action: 'select', priority: 2 },
-              { binding: 'tui.select.cancel', action: 'cancel', priority: 2 },
-            ],
-            room,
-            theme,
-          ),
+        badge: items.length
+          ? `${this.list.selected + 1} / ${items.length}`
+          : '',
+        footer: (room) => hintText(keybindings, hints, room, theme),
         scroll: {
           first: headRows,
-          ...(items.length ? result.scroll : { rows: 0, offset: 0, total: 0 }),
+          ...(items.length ? listed.scroll : { rows: 0, offset: 0, total: 0 }),
         },
       },
     );
   }
 
   handleInput(data: string): void {
-    const { keybindings, requestRender, done } = this.options;
+    const { keybindings, requestRender } = this.options;
     const items = this.matches();
 
     const typed = printableKey(data) !== undefined;
     if (!typed && keybindings.matches(data, 'tui.select.cancel')) {
-      done(undefined);
+      this.finish(undefined);
       return;
     }
     if (
@@ -207,7 +186,7 @@ export class Picker implements Component, Focusable {
     if (!typed && keybindings.matches(data, 'tui.select.confirm')) {
       const item = items[this.list.selected];
       if (item) {
-        done(item.value);
+        this.finish(item.value);
       }
       return;
     }

@@ -2,4 +2,4 @@
 │ ❯ Centred with preview                                                       │
 │   Compact floating list                                                      │
 │   Bottom panel                                                               │
-╰─ ↑/↓ move · enter select · esc cancel ───────────────────────────────────────╯
+╰─ ↑/↓ move · enter select · esc cancel · ? keys ──────────────────────────────╯

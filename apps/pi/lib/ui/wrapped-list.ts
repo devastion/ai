@@ -1,26 +1,98 @@
 import type { Theme } from '@earendil-works/pi-coding-agent';
-import { visibleWidth, wrapTextWithAnsi } from '@earendil-works/pi-tui';
+import {
+  matchesKey,
+  visibleWidth,
+  wrapTextWithAnsi,
+} from '@earendil-works/pi-tui';
 import type { KeybindingsManager } from '@earendil-works/pi-tui';
 
 import { printableKey } from './key-hints.ts';
-import { ListCursor } from './list.ts';
+import { fit } from './layout.ts';
+import { scrollOffset } from './scroll.ts';
+import { markRow } from './search.ts';
+import type { Mark, Range } from './search.ts';
 import { styles } from './style.ts';
 import { glyphs } from './tokens.ts';
 
-type Range = readonly [start: number, end: number];
+export class ListCursor {
+  selected = 0;
+  offset = 0;
 
-interface Item {
+  clamp(total: number, rows: number): void {
+    this.selected = Math.max(0, Math.min(this.selected, total - 1));
+    this.offset = scrollOffset(this.offset, this.selected, rows, total);
+  }
+
+  reset(): void {
+    this.selected = 0;
+    this.offset = 0;
+  }
+
+  move(delta: number, total: number): void {
+    this.selected = Math.max(
+      0,
+      Math.min(Math.max(0, total - 1), this.selected + delta),
+    );
+  }
+
+  navigate(
+    keys: KeybindingsManager,
+    data: string,
+    total: number,
+    page: number,
+    typing = false,
+  ): boolean {
+    const key = printableKey(data);
+    if (typing && key !== undefined) {
+      return false;
+    }
+    const step = Math.max(1, page);
+    let delta: number;
+    if (!typing && (key === 'g' || matchesKey(data, 'home'))) {
+      delta = -total;
+    } else if (!typing && (key === 'G' || matchesKey(data, 'end'))) {
+      delta = total;
+    } else if (keys.matches(data, 'tui.select.up')) {
+      delta = -1;
+    } else if (keys.matches(data, 'tui.select.down')) {
+      delta = 1;
+    } else if (keys.matches(data, 'tui.select.pageUp')) {
+      delta = -step;
+    } else if (keys.matches(data, 'tui.select.pageDown')) {
+      delta = step;
+    } else {
+      return false;
+    }
+    this.move(delta, total);
+    return true;
+  }
+}
+
+export interface WrappedItem {
   label: string;
   description?: string;
+
+  // A fixed glyph or cell run before the label, such as a status or source column.
+  mark?: string;
+
   checked?: boolean;
+
   quiet?: boolean;
-  marks?: {
+
+  // Clips each line to one row instead of wrapping it, for lists where a row is an item.
+  truncate?: boolean;
+
+  // Ranges to highlight in the label or description, as in a filter's matches.
+  highlights?: {
     label?: ReadonlyArray<Range>;
     description?: ReadonlyArray<Range>;
   };
 }
 
-function placed(text: string, cells: number) {
+function placed(text: string, cells: number, truncate = false) {
+  if (truncate) {
+    return [{ row: fit(text, cells), from: 0 }];
+  }
   let cursor = 0;
   return wrapTextWithAnsi(text, cells).map((row) => {
     const found = text.indexOf(row, cursor);
@@ -30,29 +102,10 @@ function placed(text: string, cells: number) {
   });
 }
 
-// Marked and plain segments are painted side by side, so a highlight never ends the row's colour.
-function painted(
-  row: string,
-  from: number,
-  paint: (text: string) => string,
+function toMarks(
   ranges: ReadonlyArray<Range> | undefined,
-  mark: (text: string) => string,
-): string {
-  if (!ranges?.length) {
-    return paint(row);
-  }
-  let out = '';
-  let at = 0;
-  for (const [start, end] of ranges) {
-    const a = Math.max(start - from, at);
-    const b = Math.min(end - from, row.length);
-    if (b <= a) {
-      continue;
-    }
-    out += paint(row.slice(at, a)) + mark(row.slice(a, b));
-    at = b;
-  }
-  return out + paint(row.slice(at));
+): Array<Mark> | undefined {
+  return ranges?.map(([start, end]) => ({ start, end, current: false }));
 }
 
 // Selection follows whole items; the offset is a physical rendered row.
@@ -81,6 +134,11 @@ export class WrappedList {
 
   get selected() {
     return this.cursor.selected;
+  }
+
+  select(index: number): void {
+    this.cursor.selected = index;
+    this.follow = true;
   }
 
   revealSelected(): void {
@@ -138,7 +196,7 @@ export class WrappedList {
   render(
     theme: Theme,
     width: number,
-    items: ReadonlyArray<Item>,
+    items: ReadonlyArray<WrappedItem>,
     rows: number,
     intro: ReadonlyArray<string> = [],
   ) {
@@ -148,49 +206,66 @@ export class WrappedList {
     const lines = [...intro];
     this.rows = Math.max(1, rows);
     this.cursor.clamp(items.length, 1);
+    const highlight = (text: string) =>
+      theme.style(text, { fg: 'accent', bold: true });
     this.starts = items.map(
-      ({ label, description, checked, quiet, marks }, index) => {
+      (
+        { label, description, checked, quiet, mark, highlights, truncate },
+        index,
+      ) => {
         const start = lines.length;
         const chosen = index === this.selected;
         const box =
           checked === undefined ? '' : `${checked ? g.box.on : g.box.off} `;
         const marker = chosen ? g.marker : ' '.repeat(visibleWidth(g.marker));
-        const prefix = `${marker} ${box}`;
+        const lead = `${marker} ${box}`;
+        const prefix = `${lead}${mark ? `${mark} ` : ''}`;
         const gutter = visibleWidth(prefix) + 2 <= width ? prefix : '';
         const indent = ' '.repeat(visibleWidth(gutter));
         const cells = Math.max(1, width - visibleWidth(indent));
+        // A description sits under the marker, not under the mark column.
+        const under = gutter ? ' '.repeat(visibleWidth(lead)) : '';
+        const describedCells = Math.max(1, width - visibleWidth(under));
         const paint = chosen
           ? s.accent
           : quiet
             ? s.meta
             : (text: string) => text;
-        const highlight = (text: string) =>
-          theme.style(text, { fg: 'accent', bold: true });
-        if (marks) {
-          for (const [i, { row, from }] of placed(label, cells).entries()) {
-            lines.push(
-              paint(i ? indent : gutter) +
-                painted(row, from, paint, marks.label, highlight),
-            );
-          }
-        } else {
-          for (const [i, line] of wrapTextWithAnsi(label, cells).entries()) {
-            lines.push(paint((i ? indent : gutter) + line));
-          }
+        for (const [i, { row, from }] of placed(
+          label,
+          cells,
+          truncate,
+        ).entries()) {
+          lines.push(
+            paint(i ? indent : gutter) +
+              markRow(
+                theme,
+                paint(row),
+                row,
+                from,
+                toMarks(highlights?.label),
+                highlight,
+              ),
+          );
         }
         if (description) {
           const tone = chosen ? s.accent : s.meta;
-          if (marks) {
-            for (const { row, from } of placed(description, cells)) {
-              lines.push(
-                tone(indent) +
-                  painted(row, from, tone, marks.description, highlight),
-              );
-            }
-          } else {
-            for (const line of wrapTextWithAnsi(description, cells)) {
-              lines.push(tone(indent + line));
-            }
+          for (const { row, from } of placed(
+            description,
+            describedCells,
+            truncate,
+          )) {
+            lines.push(
+              tone(under) +
+                markRow(
+                  theme,
+                  tone(row),
+                  row,
+                  from,
+                  toMarks(highlights?.description),
+                  highlight,
+                ),
+            );
           }
         }
         return start;

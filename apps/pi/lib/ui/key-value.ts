@@ -9,7 +9,7 @@ export interface KeyValue {
   value: string;
 }
 
-const narrowest = 12;
+const stackBelow = 12;
 const keyShare = 0.4;
 
 export function keyValueRows(
@@ -22,7 +22,7 @@ export function keyValueRows(
     return [];
   }
   const s = styles(theme);
-  if (size < narrowest) {
+  if (size < stackBelow) {
     return rows.map(({ key, value }) =>
       fit(`${s.meta(`${key}:`)} ${value}`, size),
     );

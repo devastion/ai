@@ -6,6 +6,7 @@ import type { SelectItem } from '@earendil-works/pi-tui';
 
 import { overlay, overlaySizes } from './overlay.ts';
 import { Picker } from './picker.ts';
+import type { PickerMemory } from './picker.ts';
 import { TextViewer } from './text-viewer.ts';
 import type { TextFormat } from './text-viewer.ts';
 
@@ -45,8 +46,10 @@ export async function* inspectChoices(
   items: ReadonlyArray<SelectItem>,
   signal?: AbortSignal,
 ) {
+  // The filter and row survive a round trip through the text view, so closing the text returns to the same place.
+  const memory: PickerMemory = { query: '', selected: 0 };
   while (!signal?.aborted) {
-    const value = await inspectPick(ctx, title, items);
+    const value = await inspectPick(ctx, title, items, { memory, signal });
     if (value === undefined || signal?.aborted) {
       return;
     }
@@ -58,16 +61,25 @@ export function inspectPick(
   ctx: ExtensionContext,
   title: string,
   items: ReadonlyArray<SelectItem>,
-  { match }: { match?: 'substring' | 'fuzzy' } = {},
+  {
+    match,
+    memory,
+    signal,
+  }: {
+    match?: 'substring' | 'fuzzy';
+    memory?: PickerMemory;
+    signal?: AbortSignal;
+  } = {},
 ) {
   return overlay<string | undefined>(
     ctx,
-    { size: overlaySizes.picker, fallback: undefined },
+    { size: overlaySizes.picker, fallback: undefined, signal },
     ({ theme, keys, rows, redraw }, done) =>
       new Picker({
         title,
         items,
         match,
+        memory,
         keybindings: keys,
         theme,
         height: rows,

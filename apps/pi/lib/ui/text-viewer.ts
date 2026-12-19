@@ -16,13 +16,14 @@ import type {
 import { diffLayout, parseDiff, styleDiff } from './diff.ts';
 import { displayLabel } from './display-label.ts';
 import { frame, frameRows, innerWidth } from './frame.ts';
+import { helpRequested, keyHelp } from './key-help.ts';
 import { hintText, printableKey } from './key-hints.ts';
 import type { KeyHint } from './key-hints.ts';
 import { fit } from './layout.ts';
 import { findMatches, markRow } from './search.ts';
 import type { Mark, Match } from './search.ts';
 import { styles } from './style.ts';
-import { textInput } from './text-input.ts';
+import { inputRow, textInput } from './text-input.ts';
 import { glyphs } from './tokens.ts';
 
 export type TextFormat = 'plain' | 'diff' | 'markdown';
@@ -85,7 +86,10 @@ export class TextViewer implements Component {
   private rows: ReadonlyArray<string> = [];
   private places: ReadonlyArray<Place> = [];
   private query = '';
+  // While typing, the query is applied as each key arrives; Esc puts back the one that was in effect.
   private typing = false;
+  private before = '';
+  private help = false;
   private matches: ReadonlyArray<Match> = [];
   private current = -1;
   private jump = false;
@@ -214,26 +218,18 @@ export class TextViewer implements Component {
     this.wrapWidth = -1;
   }
 
-  private hints(): Array<KeyHint> {
-    const g = glyphs();
-    if (this.typing) {
-      return [
-        {
-          text: `/${displayLabel(this.input.getValue())}${g.caret}`,
-          priority: 3,
-        },
-        { binding: 'tui.select.confirm', action: 'search', priority: 2 },
-        { binding: 'tui.select.cancel', action: 'cancel', priority: 2 },
-      ];
+  private status(): string {
+    if (!this.matches.length) {
+      return this.input.getValue() ? 'no matches' : '';
     }
+    return `${this.current + 1} of ${this.matches.length}`;
+  }
+
+  private hints(): Array<KeyHint> {
     const found: Array<KeyHint> = this.query
       ? [
           {
-            text: `/${displayLabel(this.query)}  ${
-              this.matches.length
-                ? `${this.current + 1} of ${this.matches.length}`
-                : 'no matches'
-            }`,
+            text: `/${displayLabel(this.query)}  ${this.status() || 'no matches'}`,
             priority: 3,
           },
         ]
@@ -256,6 +252,7 @@ export class TextViewer implements Component {
         action: this.query ? 'clear' : 'close',
         priority: 2,
       },
+      { key: '?', action: 'keys', priority: -1 },
     ];
   }
 
@@ -274,6 +271,9 @@ export class TextViewer implements Component {
 
     const framed = height > frameRows;
     const inner = framed ? innerWidth(width) : width;
+    if (framed && this.help) {
+      return keyHelp(theme, width, keybindings, this.hints()).slice(0, height);
+    }
     this.wrap(inner);
     if (this.jump) {
       this.jump = false;
@@ -296,18 +296,39 @@ export class TextViewer implements Component {
     const end = Math.min(total, this.offset + this.pageRows);
     const range = total ? `${this.offset + 1}${g.range}${end} / ${total}` : '';
     const hunks = this.hunkRows();
-    const at = hunks.findLastIndex((row) => row <= this.offset);
+    // The last hunk is the current one once the view can scroll no further, since the last one may start below any reachable offset.
+    const reachable = Math.max(0, total - this.pageRows);
+    const at =
+      this.offset > 0 && this.offset >= reachable
+        ? hunks.length - 1
+        : hunks.findLastIndex((row) => row <= this.offset);
     return frame(
       theme,
       width,
       total ? body : [styles(theme).meta('Nothing to show.')],
       {
         title: this.title,
-        badge:
-          hunks.length && total
+        badge: this.typing
+          ? hintText(
+              keybindings,
+              [
+                {
+                  binding: 'tui.select.confirm',
+                  action: 'search',
+                  priority: 2,
+                },
+                { binding: 'tui.select.cancel', action: 'cancel', priority: 2 },
+              ],
+              inner,
+              theme,
+            )
+          : hunks.length && total
             ? `hunk ${Math.max(0, at) + 1}/${hunks.length} ${g.dot} ${range}`
             : range,
-        footer: (room) => hintText(keybindings, this.hints(), room, theme),
+        footer: (room) =>
+          this.typing
+            ? inputRow(this.input, room, this.status())
+            : hintText(keybindings, this.hints(), room, theme),
         scroll: { first: 0, rows: this.pageRows, offset: this.offset, total },
       },
     );
@@ -318,15 +339,24 @@ export class TextViewer implements Component {
     if (this.typing) {
       if (keybindings.matches(data, 'tui.select.cancel')) {
         this.typing = false;
-        this.input.setValue('');
+        this.input.focused = false;
+        this.search(this.before);
       } else if (keybindings.matches(data, 'tui.select.confirm')) {
-        const query = this.input.getValue();
         this.typing = false;
-        this.input.setValue('');
-        this.search(query);
+        this.input.focused = false;
+        this.search(this.input.getValue());
       } else {
+        const previous = this.input.getValue();
         this.input.handleInput(data);
+        if (this.input.getValue() !== previous) {
+          this.search(this.input.getValue());
+        }
       }
+      requestRender();
+      return;
+    }
+    if (this.help) {
+      this.help = false;
       requestRender();
       return;
     }
@@ -342,6 +372,14 @@ export class TextViewer implements Component {
     const key = printableKey(data);
     if (key === '/') {
       this.typing = true;
+      this.before = this.query;
+      this.input.setValue('');
+      this.input.focused = true;
+      requestRender();
+      return;
+    }
+    if (helpRequested(data)) {
+      this.help = true;
       requestRender();
       return;
     }

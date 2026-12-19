@@ -53,29 +53,50 @@ function hintKeys(bindings: KeybindingsManager, hint: KeyHint) {
   return keys.length === list.length ? keys.join('/') : undefined;
 }
 
+// A hint whose binding has no key is left out, so the footer never names a key that does nothing.
+function hintPart(
+  bindings: KeybindingsManager,
+  hint: KeyHint,
+  theme: Theme,
+): string | undefined {
+  const s = styles(theme);
+  if ('text' in hint) {
+    return s.meta(hint.text);
+  }
+  const keys = hintKeys(bindings, hint);
+  if (keys === undefined) {
+    return undefined;
+  }
+  return `${s.accent(keys)} ${s.meta(hint.action)}`;
+}
+
 export function hintText(
   bindings: KeybindingsManager,
   hints: ReadonlyArray<KeyHint>,
   width: number,
   theme: Theme,
 ): string {
-  const s = styles(theme);
   const separator = ` ${glyphs().dot} `;
   return joinFitting(
     hints.flatMap((hint) => {
-      const keys = hintKeys(bindings, hint);
-      if (keys === undefined) {
-        return [];
-      }
-      const text =
-        'text' in hint
-          ? s.meta(hint.text)
-          : `${s.accent(keys)} ${s.meta(hint.action)}`;
-      return [{ text, priority: hint.priority ?? 0 }];
+      const text = hintPart(bindings, hint, theme);
+      return text === undefined ? [] : [{ text, priority: hint.priority ?? 0 }];
     }),
     width,
-    s.chrome(separator),
+    styles(theme).chrome(separator),
   );
+}
+
+// Every hint on its own row, for the key sheet that shows what the footer had to drop.
+export function hintRows(
+  bindings: KeybindingsManager,
+  hints: ReadonlyArray<KeyHint>,
+  theme: Theme,
+): Array<string> {
+  return hints.flatMap((hint) => {
+    const text = hintPart(bindings, hint, theme);
+    return text === undefined ? [] : [text];
+  });
 }
 
 export function printableKey(data: string): string | undefined {

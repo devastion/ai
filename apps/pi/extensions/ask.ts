@@ -2,7 +2,9 @@ import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
 import { Type } from 'typebox';
 import { Check } from 'typebox/value';
 
+import { customAnswerLimit } from '../lib/ui/choice-dialog.ts';
 import { choose } from '../lib/ui/choose.ts';
+import { questionFlow } from '../lib/ui/question-flow.ts';
 
 const singleLine = new RegExp(
   String.raw`^[^\u0000-\u001f\u007f-\u009f\u2028\u2029]+$`,
@@ -64,7 +66,10 @@ const parameters = Type.Object(
   },
   { additionalProperties: false },
 );
-const customLength = Type.String({ minLength: 1, maxLength: 2000 });
+const customLength = Type.String({
+  minLength: 1,
+  maxLength: customAnswerLimit,
+});
 
 type Status = 'selected' | 'custom' | 'cancelled' | 'unavailable' | 'invalid';
 
@@ -98,68 +103,14 @@ export default function ask(pi: ExtensionAPI): void {
             'Interactive choice dialogs require the TUI. Ask the user in chat.',
           );
         }
-
-        const pick = async (item: (typeof questions)[number]) => {
-          const choice = await choose(ctx, item.question, item.options, {
-            signal,
-          });
-          if (signal?.aborted || choice.kind !== 'choice') {
-            return { cancelled: true } as const;
-          }
-          const option =
-            choice.values.length === 1
-              ? item.options[choice.values[0] ?? -1]
-              : undefined;
-          return { cancelled: false, option } as const;
-        };
-        const picked: Array<string> = [];
-        for (const item of questions) {
-          const choice = await pick(item);
-          if (choice.cancelled) {
-            return result('cancelled', 'No answer submitted.');
-          }
-          if (choice.option === undefined) {
-            return result(
-              'invalid',
-              'The dialog returned an unoffered choice.',
-            );
-          }
-          picked.push(choice.option);
+        const picked = await questionFlow(ctx, questions, signal);
+        if (signal?.aborted || !picked) {
+          return result('cancelled', 'Answers were not submitted.');
         }
-        const summary = () =>
-          questions.map((item, index) => `${item.question}: ${picked[index]}`);
-        for (;;) {
-          const answers = summary();
-          const review = await choose(
-            ctx,
-            'Review your answers',
-            [...answers, 'Submit answers'],
-            { signal },
-          );
-          if (signal?.aborted || review.kind !== 'choice') {
-            return result('cancelled', 'Answers were not submitted.');
-          }
-          const index = review.values[0] ?? -1;
-          if (index === answers.length) {
-            break;
-          }
-          const item = questions[index];
-          if (!item) {
-            return result(
-              'invalid',
-              'The dialog returned an unoffered choice.',
-            );
-          }
-
-          const choice = await pick(item);
-          if (signal?.aborted) {
-            return result('cancelled', 'Answers were not submitted.');
-          }
-          if (!choice.cancelled && choice.option !== undefined) {
-            picked[index] = choice.option;
-          }
-        }
-        const answers = summary();
+        const answers = questions.map(
+          (item, index) =>
+            `${item.question}: ${item.options[picked[index] ?? -1] ?? ''}`,
+        );
         return {
           content: [
             {
@@ -193,8 +144,16 @@ export default function ask(pi: ExtensionAPI): void {
         );
       }
 
-      let comment = '';
-      function finish(status: 'selected' | 'custom', answers: Array<string>) {
+      const invalidText =
+        'Use nonblank text of at most 2,000 characters; line breaks are allowed.';
+      const validText = (text: string) =>
+        Check(customLength, text) && multilineText.test(text);
+
+      function finish(
+        status: 'selected' | 'custom',
+        answers: Array<string>,
+        comment?: string,
+      ) {
         const answer = answers.join('; ');
         const text = `${status === 'custom' ? 'User wrote' : 'User chose'}: ${answer}`;
         return {
@@ -212,44 +171,34 @@ export default function ask(pi: ExtensionAPI): void {
           },
         };
       }
-      while (!signal?.aborted) {
-        const selected = await choose(
-          ctx,
-          question?.trim() ?? 'Choose an option',
-          choices,
-          { multiple: Boolean(multiple), freeform: true, signal },
-        );
-        if (signal?.aborted || selected.kind === 'cancel') {
-          break;
+
+      const selected = await choose(ctx, question.trim(), choices, {
+        multiple: Boolean(multiple),
+        freeform: true,
+        signal,
+      });
+      if (signal?.aborted || selected.kind === 'cancel') {
+        if (!signal?.aborted) {
+          ctx.abort();
         }
-        if (selected.kind === 'text') {
-          if (
-            !Check(customLength, selected.value) ||
-            !multilineText.test(selected.value)
-          ) {
-            return result(
-              'invalid',
-              'Use nonblank text of at most 2,000 characters; line breaks are allowed.',
-            );
-          }
-          if (selected.purpose === 'custom') {
-            return finish('custom', [selected.value]);
-          }
-          comment = selected.value;
-          continue;
-        }
-        const answers = selected.values
-          .map((index) => choices[index])
-          .filter((value): value is string => value !== undefined);
-        if (!answers.length) {
-          return result('invalid', 'The dialog returned no offered choice.');
-        }
-        return finish('selected', answers);
+        return result('cancelled', 'No answer submitted.');
       }
-      if (!signal?.aborted) {
-        ctx.abort();
+      if (selected.kind === 'custom') {
+        if (!validText(selected.value)) {
+          return result('invalid', invalidText);
+        }
+        return finish('custom', [selected.value]);
       }
-      return result('cancelled', 'No answer submitted.');
+      const answers = selected.values
+        .map((index) => choices[index])
+        .filter((value): value is string => value !== undefined);
+      if (!answers.length) {
+        return result('invalid', 'The dialog returned no offered choice.');
+      }
+      if (selected.comment !== undefined && !validText(selected.comment)) {
+        return result('invalid', invalidText);
+      }
+      return finish('selected', answers, selected.comment);
     },
   });
 }

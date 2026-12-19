@@ -3,6 +3,7 @@ import type {
   ExtensionAPI,
 } from '@earendil-works/pi-coding-agent';
 
+import { contextTokens } from '../config/models.ts';
 import { completeArgs } from '../lib/completions.ts';
 import { installOverflow } from '../lib/overflow.ts';
 import { displayLabel, inspectChoices, inspectText } from '../lib/ui/index.ts';
@@ -251,7 +252,10 @@ export default function context(pi: ExtensionAPI): void {
         typeof usage?.tokens === 'number'
           ? count.format(usage.tokens)
           : 'unavailable';
-      const window = usage?.contextWindow ?? ctx.model?.contextWindow;
+      const window =
+        contextTokens(ctx.model?.provider ?? '', ctx.model?.id ?? '') ??
+        usage?.contextWindow ??
+        ctx.model?.contextWindow;
       const gauge = `Pi usage estimate: ${used}${window ? ` / ${count.format(window)}` : ''}`;
       const snapshot = current;
       const lines = [gauge, overflow.summary()];

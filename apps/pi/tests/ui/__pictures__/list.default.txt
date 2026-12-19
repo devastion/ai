@@ -1,5 +1,8 @@
 ╭─ Models ─────────────────────────────────────────────────────────────────────╮
-│   Claude Sonnet  Balanced                                                    │
-│ ❯ Claude Opus    Most capable                                                │
-│   Claude Haiku   Fastest                                                     │
+│   Claude Sonnet                                                              │
+│   Balanced                                                                   │
+│ ❯ Claude Opus                                                                │
+│   Most capable                                                               │
+│   Claude Haiku                                                               │
+│   Fastest                                                                    │
 ╰──────────────────────────────────────────────────────────────────────────────╯

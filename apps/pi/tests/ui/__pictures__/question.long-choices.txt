@@ -4,4 +4,4 @@
 │   Replace the component with a shared editor that supports multiline answers │
 │   and scrolling.                                                             │
 │   Ship the current interface without changes.                                │
-╰─ ↑/↓ move · enter select · esc cancel ───────────────────────────────────────╯
+╰─ ↑/↓ move · enter select · esc cancel · ? keys ──────────────────────────────╯

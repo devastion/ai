@@ -14,6 +14,25 @@ export function fit(text: string, width: number): string {
   );
 }
 
+// sliceByColumn stops at the last cell and drops the closing codes after it, so styles
+// opened inside a slice would run into whatever follows. Background is left alone because
+// callers such as diff rows wrap sliced text in their own background.
+const closeStyles = '\u001b[22;23;24;27;29;39m';
+const closeLink = '\u001b]8;;\u001b\\';
+
+export function sliceCells(
+  line: string,
+  start: number,
+  length: number,
+  strict = false,
+): string {
+  const text = sliceByColumn(line, start, length, strict);
+  if (!text.includes('\u001b')) {
+    return text;
+  }
+  return text + closeStyles + (text.includes('\u001b]8;') ? closeLink : '');
+}
+
 const segmenter = new Intl.Segmenter();
 
 export function hardWrap(line: string, width: number): Array<string> {
@@ -68,9 +87,9 @@ export function middle(text: string, width: number): string {
   }
   const tail = Math.floor((room - mark) / 2);
   return (
-    sliceByColumn(text, 0, room - tail - mark, true) +
+    sliceCells(text, 0, room - tail - mark, true) +
     ellipsis +
-    sliceByColumn(text, size - tail, tail, true)
+    sliceCells(text, size - tail, tail, true)
   );
 }
 

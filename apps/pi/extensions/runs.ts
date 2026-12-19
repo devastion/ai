@@ -7,7 +7,6 @@ import type { RunTokens } from '@devastion/telemetry/tracing';
 import type {
   ExtensionAPI,
   ExtensionContext,
-  Theme,
 } from '@earendil-works/pi-coding-agent';
 
 import { formatDuration as duration } from '../lib/text.ts';
@@ -15,35 +14,27 @@ import { displayLabel } from '../lib/ui/display-label.ts';
 import { frame, frameRows, innerWidth } from '../lib/ui/frame.ts';
 import { hintText } from '../lib/ui/key-hints.ts';
 import { keyValueRows } from '../lib/ui/key-value.ts';
-import { ListCursor } from '../lib/ui/list.ts';
 import { overlay, overlaySizes } from '../lib/ui/overlay.ts';
-import { outcomeStatus, statusMark, styles } from '../lib/ui/style.ts';
+import { outcomeText, runColumns } from '../lib/ui/run-rows.ts';
+import { styles } from '../lib/ui/style.ts';
 import { table } from '../lib/ui/table.ts';
-import type { TableColumn } from '../lib/ui/table.ts';
 import { toast } from '../lib/ui/toast.ts';
 import { glyphs } from '../lib/ui/tokens.ts';
+import { ListCursor } from '../lib/ui/wrapped-list.ts';
 
 interface Run {
+  // Identifies one run across redraws, while it moves from active to recent.
+  key: string;
   operation: string;
   elapsed: number;
   outcome: string;
   tokens: RunTokens | undefined;
 }
 
-const columns: ReadonlyArray<TableColumn> = [
-  { header: 'OPERATION', width: 'flex' },
-  { header: 'STATUS', width: 14 },
-  { header: 'TIME', width: 8, align: 'right' },
-];
-
 const tokenCount = new Intl.NumberFormat('en', {
   notation: 'compact',
   maximumFractionDigits: 1,
 });
-
-function statusText(theme: Theme, outcome: string, at?: number): string {
-  return `${statusMark(theme, outcomeStatus(outcome), at)} ${outcome.replaceAll('_', ' ')}`;
-}
 
 function tokenText(tokens: RunTokens | undefined, dot: string): string {
   if (!tokens) {
@@ -74,7 +65,7 @@ function details(ctx: ExtensionContext, run: Run): Promise<void> {
           theme,
           width,
           keyValueRows(theme, innerWidth(width), [
-            { key: 'status', value: statusText(theme, run.outcome) },
+            { key: 'status', value: outcomeText(theme, run.outcome) },
             { key: 'duration', value: duration(run.elapsed) },
             ...(tokens ? [{ key: 'tokens', value: tokens }] : []),
           ]),
@@ -131,23 +122,28 @@ export default function runs(pi: ExtensionAPI): void {
         return;
       }
       const current = timeline;
-      const runs = (): Array<Run> =>
-        [...current.active]
-          .map(({ operation, started }): Run => ({
-            operation: displayLabel(operation),
-            elapsed: performance.now() - started,
-            outcome: 'running',
-            tokens: undefined,
-          }))
-          .concat(
-            current.recent.toReversed().map((run): Run => ({
-              operation: displayLabel(run.operation),
-              elapsed: run.elapsed,
-              outcome: run.outcome,
-              tokens: run.tokens,
-            })),
-          );
+      const runs = (): Array<Run> => [
+        ...[...current.active].map(({ operation, started }): Run => ({
+          key: `${operation}@${started}`,
+          operation: displayLabel(operation),
+          elapsed: performance.now() - started,
+          outcome: 'running',
+          tokens: undefined,
+        })),
+        ...current.recent.toReversed().map((run): Run => ({
+          key: `${run.operation}@${run.started}`,
+          operation: displayLabel(run.operation),
+          elapsed: run.elapsed,
+          outcome: run.outcome,
+          tokens: run.tokens,
+        })),
+      ];
       const cursor = new ListCursor();
+      // Runs move from active to recent while the view is open, which shifts their indexes; the highlighted run is tracked by key instead.
+      let selectedKey: string | undefined;
+      const follow = (rows: ReadonlyArray<Run>) => {
+        selectedKey = rows[cursor.selected]?.key;
+      };
       let page = 1;
       await overlay<void>(
         ctx,
@@ -161,8 +157,13 @@ export default function runs(pi: ExtensionAPI): void {
               const s = styles(theme);
               const now = Date.now();
               const rows = runs();
+              const kept = rows.findIndex(({ key }) => key === selectedKey);
+              if (kept >= 0) {
+                cursor.selected = kept;
+              }
               page = Math.max(1, room() - frameRows - 1);
               cursor.clamp(rows.length, page);
+              follow(rows);
               const { selected, offset } = cursor;
               return frame(
                 theme,
@@ -170,14 +171,14 @@ export default function runs(pi: ExtensionAPI): void {
                 table(
                   theme,
                   innerWidth(width),
-                  columns,
+                  runColumns,
                   rows
                     .slice(offset, offset + page)
                     .map(({ operation, elapsed, outcome }, index) => [
                       offset + index === selected
                         ? s.accent(operation)
                         : operation,
-                      statusText(theme, outcome, now),
+                      outcomeText(theme, outcome, now),
                       duration(elapsed),
                     ]),
                   {
@@ -238,6 +239,8 @@ export default function runs(pi: ExtensionAPI): void {
                 if (run) {
                   void details(ctx, run);
                 }
+              } else {
+                follow(rows);
               }
               redraw();
             },

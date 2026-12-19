@@ -4,4 +4,4 @@
 │   [ ] Lint                                                                   │
 │   Add comment                                                                │
 │   Write custom answer                                                        │
-╰─ space toggle · ↑/↓ move · enter submit · esc cancel ────────────────────────╯
+╰─ space toggle · ↑/↓ move · enter submit · esc cancel · ? keys ───────────────╯

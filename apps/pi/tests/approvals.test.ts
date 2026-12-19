@@ -139,18 +139,15 @@ describe('session approvals', () => {
     expect(saved.size).toBe(0);
   });
 
-  test('stores a hash and a masked preview only', async () => {
-    prompt.mockResolvedValueOnce('always');
+  test('a command its preview would redact is refused without a prompt', async () => {
     const { saved, approvals } = store();
-    await bash('rm -rf build', approvals, (text) =>
-      text.replace('build', '[x]'),
-    );
-    expect([...saved.keys()][0]).toMatch(/^[0-9a-f]{64}$/u);
-    expect([...saved.values()][0]).toEqual({
-      tool: 'bash',
-      preview: '"rm -rf [x]"',
-      reason: 'Delete files or directories.',
-    });
+    expect(
+      await bash('rm -rf build', approvals, (text) =>
+        text.replace('build', '[x]'),
+      ),
+    ).toMatch(/^Blocked: the command or path contains secret-like text/u);
+    expect(prompt).not.toHaveBeenCalled();
+    expect(saved.size).toBe(0);
   });
 
   test('edit labels name the path', async () => {

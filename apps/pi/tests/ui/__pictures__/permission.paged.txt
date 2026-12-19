@@ -21,4 +21,4 @@
 │                                                                              │
 │ ❯ Deny                                                                       │
 │   pgdn to review the rest                                                    │
-╰─ pgup/pgdn review · ↑/↓ select · enter confirm · esc deny ───────────────────╯
+╰─ pgup/pgdn review · esc deny ────────────────────────────────────────────────╯

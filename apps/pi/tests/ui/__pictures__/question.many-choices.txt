@@ -21,4 +21,4 @@
 │   prompt 20                                                                  │
 │   prompt 21                                                                  │
 │   prompt 22                                                                  │
-╰─ ↑/↓ move · enter select · esc cancel ───────────────────────────────────────╯
+╰─ ↑/↓ move · enter select · esc cancel · ? keys ──────────────────────────────╯

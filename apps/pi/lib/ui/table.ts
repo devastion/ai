@@ -49,9 +49,18 @@ export function table(
   );
   const gaps = Math.max(0, columns.length - 1) * gap.length;
   const flex = Math.max(1, size - fixed - gaps - gutter);
-  const widths = columns.map((column) =>
-    column.width === 'flex' ? flex : Math.max(0, Math.floor(column.width)),
-  );
+  const flexCount = columns.filter(({ width }) => width === 'flex').length;
+  // Flex columns share the room evenly; the first ones take the remainder.
+  let flexIndex = 0;
+  const widths = columns.map((column) => {
+    if (column.width !== 'flex') {
+      return Math.max(0, Math.floor(column.width));
+    }
+    const share =
+      Math.floor(flex / flexCount) + (flexIndex < flex % flexCount ? 1 : 0);
+    flexIndex++;
+    return share;
+  });
   const line = (cells: ReadonlyArray<string>) =>
     columns
       .map(({ align = 'left' }, index) =>

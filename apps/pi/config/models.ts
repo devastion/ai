@@ -37,3 +37,9 @@ export const models = (
     context: { tokens, window: tokens, reserve: tokens / 10 },
   } as const;
 });
+
+export function contextTokens(provider: string, model: string) {
+  return models.find(
+    (item) => item.provider === provider && item.model === model,
+  )?.context.tokens;
+}

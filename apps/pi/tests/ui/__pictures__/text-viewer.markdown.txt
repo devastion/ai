@@ -11,4 +11,4 @@
 │ ```ts                                                                        │
 │   const answer = 42;                                                         │
 │ ```                                                                          │
-╰─ ↑/↓ scroll · pgup/pgdn page · g/G top/end · / search · esc close ───────────╯
+╰─ ↑/↓ scroll · pgup/pgdn page · g/G top/end · / search · esc close · ? keys ──╯

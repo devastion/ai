@@ -5,4 +5,4 @@
 │                                                                              │
 │ ❯ One transaction                                                            │
 │   Batches                                                                    │
-╰─ ↑/↓ move · enter select · esc cancel ───────────────────────────────────────╯
+╰─ ↑/↓ move · enter select · esc cancel · ? keys ──────────────────────────────╯

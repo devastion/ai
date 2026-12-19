@@ -22,6 +22,7 @@ export class RunTimeline {
   readonly active = new Set<{ operation: string; started: number }>();
   readonly recent: Array<{
     operation: string;
+    started: number;
     elapsed: number;
     outcome: Outcome;
     tokens: RunTokens | undefined;
@@ -43,6 +44,7 @@ export class RunTimeline {
       }
       this.recent.push({
         operation: entry.operation,
+        started,
         elapsed: Math.max(0, end - started),
         outcome,
         tokens,
