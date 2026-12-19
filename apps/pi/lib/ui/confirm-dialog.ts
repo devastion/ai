@@ -8,9 +8,9 @@ import { displayLabel } from './display-label.ts';
 import { frame, frameRows, innerWidth } from './frame.ts';
 import { hintText, keyName } from './key-hints.ts';
 import type { KeyHint } from './key-hints.ts';
-import { listRows } from './list.ts';
 import { overlay, overlaySizes } from './overlay.ts';
 import { styles } from './style.ts';
+import { glyphs } from './tokens.ts';
 
 const narrowest = 24;
 
@@ -53,6 +53,7 @@ export class ConfirmDialog implements Component {
   private pages = 0;
 
   private seen = -1;
+  private answersFit = false;
 
   private layout = '';
   constructor(options: ConfirmDialogOptions) {
@@ -99,9 +100,18 @@ export class ConfirmDialog implements Component {
   render(width: number) {
     const { theme, keys: keybindings, title, height } = this.options;
     const s = styles(theme);
+    const marker = glyphs().marker;
     const inner = innerWidth(width);
+    const answerLabels = this.answers.map(({ label }) => label);
+    const wrappedAnswers = answerLabels.map((label) =>
+      wrapTextWithAnsi(label, Math.max(1, inner - 2)),
+    );
+    const answerRowCount = wrappedAnswers.reduce(
+      (total, rows) => total + rows.length,
+      0,
+    );
     const capacity =
-      height() - frameRows - 2 - Math.max(2, this.answers.length);
+      height() - frameRows - 2 - Math.max(2, answerRowCount);
     if (capacity < 1 || width < narrowest) {
       this.pages = 0;
       this.restart('');
@@ -127,15 +137,34 @@ export class ConfirmDialog implements Component {
       this.selected = 0;
     }
 
-    const answers = last
-      ? this.answers.map(({ label }) => ({ label }))
+    const visibleLabels = last
+      ? this.answers.map(({ label }) => label)
       : [
-          { label: this.safe.label },
-          {
-            label: `${keyName(keybindings, 'tui.select.pageDown') ?? 'pgdn'} to review the rest`,
-            quiet: true,
-          },
+          this.safe.label,
+          `${keyName(keybindings, 'tui.select.pageDown') ?? 'pgdn'} to review the rest`,
         ];
+    const visibleRows = visibleLabels.map((label) =>
+      wrapTextWithAnsi(label, Math.max(1, inner - 2)),
+    );
+    const answerRows = visibleRows.flat();
+    const answerStarts: Array<number> = [];
+    let answerCount = 0;
+    for (const rows of visibleRows) {
+      answerStarts.push(answerCount);
+      answerCount += rows.length;
+    }
+    const answerLines = answerRows.map((label, row) => {
+      const selected = answerStarts[this.selected] === row;
+      const continuation = answerStarts.some(
+        (start, index) =>
+          start < row && row < (answerStarts[index + 1] ?? answerRows.length),
+      );
+      const prefix = selected && !continuation ? `${marker} ` : '  ';
+      return (selected ? s.accent : (text: string) => text)(
+        `${prefix}${label}`,
+      );
+    });
+    this.answersFit = last;
     const paging: ReadonlyArray<KeyHint> =
       this.pages > 1
         ? [
@@ -163,12 +192,7 @@ export class ConfirmDialog implements Component {
         s.title(displayLabel(title), 'warning'),
         ...lines.slice(this.page * capacity, (this.page + 1) * capacity),
         '',
-        ...listRows(theme, inner, {
-          items: answers,
-          selected: this.selected,
-          offset: 0,
-          rows: answers.length,
-        }),
+        ...answerLines,
       ],
       {
         title: 'Permission required',
@@ -188,7 +212,7 @@ export class ConfirmDialog implements Component {
     const last = this.pages > 0 && this.page === this.pages - 1 && drawn;
     if (keys.matches(data, 'tui.select.confirm')) {
       done(
-        last
+        last && this.answersFit
           ? (this.answers[this.selected] ?? this.safe).value
           : this.safe.value,
       );

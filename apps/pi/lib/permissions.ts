@@ -277,6 +277,10 @@ function evaluatePermission(
         if (name === 'git' || name === 'git.exe') {
           apply(gitRule(args));
         }
+        // Any sops subcommand can decrypt, and encrypted files need not have a private-looking name.
+        if (name === 'sops') {
+          apply(block('Running sops can decrypt secrets.'));
+        }
         if (name === 'printenv' || (name === '' && words.includes('env'))) {
           apply(block('Printing environment credentials is forbidden.'));
         }

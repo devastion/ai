@@ -14,6 +14,7 @@ import sandbox from '../../extensions/sandbox/index.ts';
 import { parseMode } from '../../extensions/sandbox/policy.ts';
 import secretify from '../../extensions/secretify.ts';
 import { sandboxQuery } from '../../lib/events.ts';
+import { privatePath } from '../../lib/path.ts';
 import { effectiveBash, reviewText } from '../../lib/permissions.ts';
 
 test('grep removes private lines from the entire result, including truncation metadata', async ({
@@ -56,6 +57,42 @@ test('model policy checks the prefix without mutating the requested command', as
   for (const mode of ['readonly', 'workspace', 'strict', 'off']) {
     expect(parseMode(mode)).toBe(mode);
   }
+});
+
+test('SOPS config is readable while encrypted SOPS files stay private', () => {
+  expect(privatePath('/repo/.sops.yaml')).toBe(false);
+  expect(privatePath('/repo/secrets.sops.yaml')).toBe(true);
+  expect(privatePath('/repo/.sops/key.txt')).toBe(true);
+});
+
+test('bash may read the SOPS config but not run sops on it', async ({
+  onTestFinished,
+}) => {
+  const { handlers, events, ctx } = await load(onTestFinished);
+  events.on(sandboxQuery, (reply) => {
+    if (typeof reply === 'function') {
+      Reflect.apply(reply, undefined, ['off']);
+    }
+  });
+  const call = (command: string) =>
+    handlers('tool_call')(
+      { toolName: 'bash', toolCallId: 'one', input: { command } },
+      ctx,
+    );
+  expect(await call('cat .sops.yaml')).toBeUndefined();
+  for (const command of [
+    'sops -d .sops.yaml',
+    'sops decrypt plain.yaml',
+    '/usr/local/bin/sops exec-env plain.yaml env',
+  ]) {
+    expect(await call(command)).toMatchObject({
+      block: true,
+      reason: expect.stringContaining('sops can decrypt'),
+    });
+  }
+  expect(await call('cat .sops.yaml | env sops -d /dev/stdin')).toMatchObject({
+    block: true,
+  });
 });
 
 test('approval text distinguishes separators from whitespace and literal escapes', () => {

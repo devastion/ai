@@ -16,7 +16,8 @@ export function resolveToolPath(input: string, cwd: string) {
 }
 
 export function privateComponent(part: string) {
-  return /^(?:\.env.*|\.ssh|\.aws|\.gnupg|\.kube|\.docker|\.netrc|\.npmrc|\.pypirc|\.configstore|auth\.json|credentials(?:\.json)?|id_(?:rsa|dsa|ecdsa|ed25519)(?:_sk)?|.*\.(?:pem|key|p12|pfx|keychain(?:-db)?)|keychains|sops|.*\.sops(?:\..*)?|secrets?\.ya?ml)$/iu.test(
+  // `.sops.yaml` is the plain SOPS config with no secret values; encrypted `*.sops.*` files stay private.
+  return /^(?!\.sops\.ya?ml$)(?:\.env.*|\.ssh|\.aws|\.gnupg|\.kube|\.docker|\.netrc|\.npmrc|\.pypirc|\.configstore|auth\.json|credentials(?:\.json)?|id_(?:rsa|dsa|ecdsa|ed25519)(?:_sk)?|.*\.(?:pem|key|p12|pfx|keychain(?:-db)?)|keychains|sops|.*\.sops(?:\..*)?|secrets?\.ya?ml)$/iu.test(
     part,
   );
 }
