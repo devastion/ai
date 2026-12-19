@@ -6,7 +6,7 @@ import type {
 import { createBashToolDefinition } from '@earendil-works/pi-coding-agent';
 
 import { completeArgs } from '../../lib/completions.ts';
-import { isSshRouted, sandboxQuery } from '../../lib/events.ts';
+import { isSshRouted, sandboxQuery, sandboxSetMode } from '../../lib/events.ts';
 import type { SandboxState } from '../../lib/events.ts';
 import {
   checkUserBash,
@@ -41,6 +41,24 @@ export default function sandbox(pi: ExtensionAPI) {
   pi.events.on(sandboxQuery, (reply) => {
     if (typeof reply === 'function') {
       Reflect.apply(reply, undefined, [mode]);
+    }
+  });
+  pi.events.on(sandboxSetMode, (data) => {
+    if (!data || typeof data !== 'object') return;
+    const { mode: next, ctx, reply } = data as {
+      mode: unknown;
+      ctx: ExtensionContext;
+      reply: (success: boolean) => void;
+    };
+    if (
+      !isSshRouted(pi.events) &&
+      (next === 'workspace' || next === 'readonly' || next === 'strict' || next === 'off')
+    ) {
+      mode = next;
+      status(ctx);
+      reply(true);
+    } else {
+      reply(false);
     }
   });
 

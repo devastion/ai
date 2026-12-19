@@ -1,7 +1,12 @@
 import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
 
 import { completeArgs } from '../lib/completions.ts';
-import { isSshRouted, sandboxMode, sshWorkspace } from '../lib/events.ts';
+import {
+  isSshRouted,
+  sandboxMode,
+  sandboxSetMode,
+  sshWorkspace,
+} from '../lib/events.ts';
 import { denial, effectiveBash, yoloQuery } from '../lib/permissions.ts';
 import type { YoloMode } from '../lib/permissions.ts';
 import { installProfiles, profileNames } from '../lib/profiles.ts';
@@ -48,6 +53,7 @@ export default function permissions(pi: ExtensionAPI) {
   let pauseTimer: ReturnType<typeof setTimeout> | undefined;
   let pauseInterval: ReturnType<typeof setInterval> | undefined;
   let pausedUntil: number | undefined;
+  let fullSandbox: ReturnType<typeof sandboxMode>;
   function clearPause() {
     clearTimeout(pauseTimer);
     clearInterval(pauseInterval);
@@ -81,7 +87,9 @@ export default function permissions(pi: ExtensionAPI) {
         ? `⏸ YOLO paused · resumes in ${countdown}`
         : mode === 'off'
           ? undefined
-          : '⚠ YOLO prompts enabled',
+          : mode === 'full'
+            ? '⚠ YOLO full · sandbox disabled'
+            : `⚠ YOLO ${mode}`,
     );
   }
   pi.events.on(yoloQuery, (reply) => {
@@ -91,33 +99,100 @@ export default function permissions(pi: ExtensionAPI) {
       ]);
     }
   });
+  let turnScoped = false;
   let modelPrefix: string | undefined;
   pi.on('session_start', (_event, ctx) => {
     modelPrefix = pi.getSettings().shellCommandPrefix;
     status(ctx);
   });
-  pi.on('session_shutdown', () => {
+  pi.on('session_shutdown', (_event, ctx) => {
     clearPause();
+    if (fullSandbox !== undefined) {
+      pi.events.emit(sandboxSetMode, {
+        mode: fullSandbox,
+        ctx,
+        reply: () => {},
+      });
+      fullSandbox = undefined;
+    }
   });
   pi.registerCommand('yolo', {
-    description:
-      'Skip approval prompts: on, off, or pause <duration>. Hard denials still apply.',
+    description: 'Choose a YOLO level and duration; hard denials still apply.',
     getArgumentCompletions: completeArgs((args) => {
-      const valid = ['on', 'off', 'pause', 'all'];
+      const valid = [
+        'toggle',
+        'off',
+        'edits',
+        'sandbox',
+        'full',
+        'status',
+        'pause',
+        'resume',
+        'all',
+      ];
       if (args[0] === 'all') {
         return ['on', 'off'];
       }
       if (args[0] === 'pause') {
         return args.length === 1 ? [] : ['s', 'm', 'h'];
       }
-      if (args[0] === 'on' || args[0] === 'off') {
+      if (args.length) {
         return [];
       }
       return valid;
     }),
     handler: async (args, ctx) => {
       const tokens = args.trim().toLowerCase().split(/\s+/u).filter(Boolean);
-      if (!args.trim()) {
+      if (!tokens.length) {
+        if (!ctx.hasUI) {
+          toast(
+            ctx,
+            'The YOLO selector requires an interactive session.',
+            'error',
+          );
+          return;
+        }
+        const level = await ctx.ui.select('YOLO level', [
+          'off — ask for approval',
+          'edits — skip workspace edit prompts',
+          'sandbox — skip local prompts, keep Bash sandboxed',
+          'full — skip local prompts and disable Bash sandbox',
+        ]);
+        if (!level) return;
+        const selected = level.split(' — ')[0];
+        const lifetime = await ctx.ui.select('YOLO duration', [
+          'turn — until this turn ends',
+          '15m — 15 minutes',
+          '1h — 1 hour',
+          'session — until YOLO is turned off',
+        ]);
+        if (!lifetime) return;
+        tokens.splice(
+          0,
+          tokens.length,
+          selected ?? 'off',
+          ...(lifetime.startsWith('turn')
+            ? ['turn']
+            : lifetime.startsWith('session')
+              ? []
+              : [lifetime.split(' ')[0] ?? '']),
+        );
+      }
+      if (tokens.length === 1 && tokens[0] === 'status') {
+        toast(
+          ctx,
+          `YOLO mode: ${pausedUntil && Date.now() < pausedUntil ? `paused (resumes ${new Date(pausedUntil).toLocaleTimeString()})` : fullSandbox !== undefined ? 'full (sandbox disabled)' : mode}`,
+          'info',
+        );
+        return;
+      }
+      const scope = tokens[0] === 'all' ? 'all' : undefined;
+      let action = scope ? tokens[1] : tokens[0];
+      let duration = scope ? tokens.slice(2) : tokens.slice(1);
+      if (action === 'on' || action === 'toggle') {
+        action = mode === 'off' ? 'sandbox' : 'off';
+      }
+      if (action === 'status' && tokens.length === 1) {
         toast(
           ctx,
           `YOLO mode: ${pausedUntil && Date.now() < pausedUntil ? `paused (resumes ${new Date(pausedUntil).toLocaleTimeString()})` : mode}`,
@@ -125,22 +200,159 @@ export default function permissions(pi: ExtensionAPI) {
         );
         return;
       }
-      const scope = tokens[0] === 'all' ? 'all' : undefined;
-      const action = scope ? tokens[1] : tokens[0];
-      const duration = scope ? tokens.slice(2) : tokens.slice(1);
-      if ((action === 'on' || action === 'off') && duration.length === 0) {
+      if (['off', 'edits', 'sandbox', 'full'].includes(action ?? '')) {
+        if (
+          duration.length > 1 ||
+          (duration.length === 1 &&
+            duration[0] !== 'turn' &&
+            !/^\d+(?:\.\d+)?(?:s|m|h)$/u.test(duration[0] ?? ''))
+        ) {
+          toast(ctx, 'Use a duration such as 15m, 1h or turn.', 'error');
+          return;
+        }
+        const currentSandbox = sandboxMode(pi.events);
+        if (action !== 'off' && !ctx.isIdle()) {
+          toast(
+            ctx,
+            'Wait for the current turn to finish before changing YOLO mode.',
+            'warning',
+          );
+          return;
+        }
+        if (
+          isSshRouted(pi.events) ||
+          (action !== 'off' &&
+            (!currentSandbox || currentSandbox === 'blocked'))
+        ) {
+          toast(
+            ctx,
+            'YOLO requires the local sandbox extension and cannot change SSH permissions.',
+            'error',
+          );
+          return;
+        }
+        const nextMode: YoloMode =
+          action === 'on'
+            ? 'sandbox'
+            : action === 'all'
+              ? 'off'
+              : (action as YoloMode);
+        if (
+          mode === 'full' &&
+          fullSandbox !== undefined &&
+          nextMode !== 'full'
+        ) {
+          let restored = false;
+          pi.events.emit(sandboxSetMode, {
+            mode: fullSandbox,
+            ctx,
+            reply: (success: boolean) => {
+              restored = success;
+            },
+          });
+          if (!restored) {
+            toast(ctx, 'Could not restore the prior sandbox mode.', 'error');
+            return;
+          }
+          fullSandbox = undefined;
+        }
+        if (nextMode === 'sandbox' && currentSandbox === 'off') {
+          fullSandbox = 'off';
+          let enabled = false;
+          pi.events.emit(sandboxSetMode, {
+            mode: 'workspace',
+            ctx,
+            reply: (success: boolean) => {
+              enabled = success;
+            },
+          });
+          if (!enabled) {
+            fullSandbox = undefined;
+            toast(ctx, 'Could not enable the workspace sandbox.', 'error');
+            return;
+          }
+        }
+        if (nextMode === 'full' && currentSandbox !== 'off') {
+          fullSandbox = currentSandbox;
+          let disabled = false;
+          pi.events.emit(sandboxSetMode, {
+            mode: 'off',
+            ctx,
+            reply: (success: boolean) => {
+              disabled = success;
+            },
+          });
+          if (!disabled) {
+            fullSandbox = undefined;
+            toast(ctx, 'Could not disable the sandbox.', 'error');
+            return;
+          }
+        }
+        if (nextMode === 'off' && fullSandbox !== undefined) {
+          let restored = false;
+          pi.events.emit(sandboxSetMode, {
+            mode: fullSandbox,
+            ctx,
+            reply: (success: boolean) => {
+              restored = success;
+            },
+          });
+          if (!restored) {
+            toast(ctx, 'Could not restore the prior sandbox mode.', 'error');
+            return;
+          }
+          fullSandbox = undefined;
+        }
         clearPause();
-        // Keep the legacy `all on` spelling without implying broader permissions.
-        mode = action === 'off' ? 'off' : 'prompts';
+        mode = nextMode;
+        if (duration.length === 1 && duration[0] === 'turn') {
+          turnScoped = true;
+        } else if (duration.length) {
+          const parsed = /^(\d+(?:\.\d+)?)(s|m|h)$/u.exec(duration[0] ?? '');
+          if (!parsed) {
+            toast(ctx, 'Use a duration such as 15m, 1h or turn.', 'error');
+            return;
+          }
+          const amount =
+            Number(parsed[1]) *
+            (parsed[2] === 'h' ? 3_600_000 : parsed[2] === 'm' ? 60_000 : 1000);
+          if (amount <= 0 || amount > 86_400_000) {
+            toast(
+              ctx,
+              'YOLO duration must be greater than zero and at most 24 hours.',
+              'error',
+            );
+            return;
+          }
+          pauseTimer = setTimeout(() => {
+            if (mode === 'full' && fullSandbox !== undefined) {
+              pi.events.emit(sandboxSetMode, {
+                mode: fullSandbox,
+                ctx,
+                reply: () => {},
+              });
+              fullSandbox = undefined;
+            } else if (mode === 'sandbox' && fullSandbox === 'off') {
+              pi.events.emit(sandboxSetMode, {
+                mode: 'off',
+                ctx,
+                reply: () => {},
+              });
+              fullSandbox = undefined;
+            }
+            mode = 'off';
+            status(ctx);
+          }, amount);
+        }
       } else if (
         action === 'pause' &&
-        duration.length === 2 &&
-        /^\d+(?:\.\d+)?$/u.test(duration[0] ?? '') &&
-        ['s', 'm', 'h'].includes(duration[1] ?? '')
+        duration.length === 1 &&
+        /^\d+(?:\.\d+)?(?:s|m|h)$/u.test(duration[0] ?? '')
       ) {
-        const amount = Number(duration[0]);
+        const parsed = /^(\d+(?:\.\d+)?)(s|m|h)$/u.exec(duration[0] ?? '');
+        const amount = Number(parsed?.[1]);
         const unit =
-          duration[1] === 'h' ? 3_600_000 : duration[1] === 'm' ? 60_000 : 1000;
+          parsed?.[2] === 'h' ? 3_600_000 : parsed?.[2] === 'm' ? 60_000 : 1000;
         if (
           !Number.isFinite(amount) ||
           amount <= 0 ||
@@ -161,10 +373,12 @@ export default function permissions(pi: ExtensionAPI) {
         }, amount * unit);
         status(ctx);
         pauseInterval = setInterval(() => status(ctx), 1000);
+      } else if (action === 'resume' && duration.length === 0) {
+        clearPause();
       } else {
         toast(
           ctx,
-          'Usage: /yolo [on|off|all on|pause <number> <s|m|h>]',
+          'Usage: /yolo [toggle|off|edits|sandbox|full [15m|1h|turn]|status|pause 5m|resume]',
           'error',
         );
         return;
@@ -172,10 +386,24 @@ export default function permissions(pi: ExtensionAPI) {
       status(ctx);
       toast(
         ctx,
-        `YOLO mode ${pausedUntil ? `paused for ${duration[0]} ${duration[1]}` : mode === 'off' ? 'off' : `enabled (${mode})`}.`,
+        `YOLO mode ${mode}${duration.length ? ` · ${duration.join(' ')}` : ''}.`,
         'info',
       );
     },
+  });
+  pi.on('turn_end', (_event, ctx) => {
+    if (!turnScoped) return;
+    turnScoped = false;
+    mode = 'off';
+    if (fullSandbox !== undefined) {
+      pi.events.emit(sandboxSetMode, {
+        mode: fullSandbox,
+        ctx,
+        reply: () => {},
+      });
+      fullSandbox = undefined;
+    }
+    status(ctx);
   });
   const pending = new Map<string, Set<string>>();
   pi.on('tool_execution_end', ({ toolCallId }) => {

@@ -393,7 +393,7 @@ function evaluatePermission(
   }
 }
 
-export type YoloMode = 'off' | 'prompts';
+export type YoloMode = 'off' | 'edits' | 'sandbox' | 'full';
 
 // Pi prepends this to local model commands and all user Bash commands.
 // Only the policy copy changes here; Pi still executes the original input.
@@ -429,8 +429,14 @@ export async function denial(
     }
     batch.pending.set(batch.id, targets);
   }
-  if (mode !== 'off' && rule?.action !== 'block') {
-    return;
+  if (remote === undefined && mode !== 'off') {
+    // Only skip Git cleanliness checks for verified workspace files.
+    if (!rule && (tool === 'edit' || tool === 'write')) {
+      return;
+    }
+    if (shells.has(tool) && mode !== 'edits' && rule?.action !== 'block') {
+      return;
+    }
   }
   if (
     !rule &&

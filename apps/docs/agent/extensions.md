@@ -76,9 +76,7 @@ YOLO mode.
 - **Profiles.** `/profile` lists profiles and sets one. `alt+p` cycles them. The
   current profile is read from the latest `package-profile` entry on the
   session branch. The default is `full`.
-- **YOLO.** `/yolo on` skips permission prompts. `/yolo all on` is a compatibility alias. Neither bypasses hard denials or a tool's own confirmation. `/yolo off` restores approvals. `/yolo pause <n> <s|m|h>` suspends YOLO for
-  a limited time. The pause cannot exceed 24 hours. Without arguments, the
-  command reports the state.
+- **YOLO.** Bare `/yolo` opens an interactive level and duration selector. `/yolo toggle` switches between off and sandbox mode; `/yolo edits`, `/yolo sandbox` and `/yolo full` select progressively broader local permissions. Add a duration such as `15m`, `1h` or `turn`; the default lasts for the session. `/yolo pause 5m` temporarily suspends YOLO and `/yolo resume` restores it. `/yolo on|off` and `/yolo all on|off` remain compatibility spellings. Hard denials still apply.
 - **Local shell blocked without a sandbox.** If the sandbox extension is not
   loaded, local `bash` and `powershell` calls and `!` commands are denied.
 - Local model Bash and `!` commands are checked with Pi's configured `shellCommandPrefix`. SSH model Bash does not add that prefix. Approval previews escape control characters.
