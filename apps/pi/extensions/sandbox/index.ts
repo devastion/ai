@@ -6,7 +6,12 @@ import type {
 import { createBashToolDefinition } from '@earendil-works/pi-coding-agent';
 
 import { completeArgs } from '../../lib/completions.ts';
-import { isSshRouted, sandboxQuery, sandboxSetMode } from '../../lib/events.ts';
+import {
+  isSshRouted,
+  sandboxChanged,
+  sandboxQuery,
+  sandboxSetMode,
+} from '../../lib/events.ts';
 import type { SandboxState } from '../../lib/events.ts';
 import {
   checkUserBash,
@@ -45,17 +50,29 @@ export default function sandbox(pi: ExtensionAPI) {
   });
   pi.events.on(sandboxSetMode, (data) => {
     if (!data || typeof data !== 'object') return;
-    const { mode: next, ctx, reply } = data as {
+    const {
+      mode: next,
+      ctx,
+      reply,
+    } = data as {
       mode: unknown;
       ctx: ExtensionContext;
       reply: (success: boolean) => void;
     };
     if (
       !isSshRouted(pi.events) &&
-      (next === 'workspace' || next === 'readonly' || next === 'strict' || next === 'off')
+      (next === 'workspace' ||
+        next === 'readonly' ||
+        next === 'strict' ||
+        next === 'off')
     ) {
+      if (mode === next) {
+        reply(true);
+        return;
+      }
       mode = next;
       status(ctx);
+      pi.events.emit(sandboxChanged, next);
       reply(true);
     } else {
       reply(false);
@@ -77,7 +94,7 @@ export default function sandbox(pi: ExtensionAPI) {
     const text = isSshRouted(pi.events)
       ? 'SSH: not sandboxed'
       : mode === 'off'
-        ? '⚠ Bash unsandboxed · /sandbox workspace'
+        ? '⚠ Bash unsandboxed · /safety'
         : `Bash: ${mode}`;
     ctx.ui.setStatus('sandbox', text);
     return text;
@@ -155,6 +172,7 @@ export default function sandbox(pi: ExtensionAPI) {
       undefined,
       sessionMask(pi.events).mask,
       yolo,
+      mode,
     );
     return { operations: backend };
   });
@@ -181,7 +199,10 @@ export default function sandbox(pi: ExtensionAPI) {
           );
           return;
         }
-        mode = next;
+        if (mode !== next) {
+          mode = next;
+          pi.events.emit(sandboxChanged, next);
+        }
       }
       const label = status(ctx);
       if (!backend || mode === 'blocked' || mode === 'off') {
@@ -195,7 +216,8 @@ export default function sandbox(pi: ExtensionAPI) {
       }
       if (action === 'doctor') {
         if (!ownsBash()) {
-          report += '\nFAIL: model Bash unavailable or not using the sandbox backend.';
+          report +=
+            '\nFAIL: model Bash unavailable or not using the sandbox backend.';
           toast(ctx, report, 'error');
           return;
         }
@@ -211,7 +233,8 @@ export default function sandbox(pi: ExtensionAPI) {
           if (exitCode !== 0) {
             throw new Error();
           }
-          report += '\nPASS: sandboxed shell startup, private home, and writable scratch directory.';
+          report +=
+            '\nPASS: sandboxed shell startup, private home, and writable scratch directory.';
         } catch {
           toast(
             ctx,

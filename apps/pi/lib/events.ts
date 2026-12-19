@@ -7,6 +7,7 @@ import type { SandboxMode } from '../extensions/sandbox/policy.ts';
 
 export const sandboxQuery = 'sandbox:mode:query';
 export const sandboxSetMode = 'sandbox:mode:set';
+export const sandboxChanged = 'sandbox:mode:changed';
 export type SandboxState = SandboxMode | 'blocked';
 
 export function sandboxMode(events: EventBus) {

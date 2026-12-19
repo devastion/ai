@@ -20,7 +20,8 @@ Line references are to the source files and may drift.
 | `/btw <question>`                                            | `btw.ts`           | Ask a side question without changing the session           |
 | `/context`                                                   | `context.ts`       | Inspect context usage and stored overflow                  |
 | `/profile [name]`                                            | `permissions.ts`   | List or set the permission profile                         |
-| `/yolo`                                                      | `permissions.ts`   | Skip approvals                                             |
+| `/safety [status\|ask\|all [15m\|1h\|turn]]`                 | `permissions.ts`   | View or change approvals and the Bash sandbox              |
+| `/yolo`                                                      | `permissions.ts`   | Choose an approval level and duration                      |
 | `/stats`                                                     | `analytics.ts`     | Local run history and cost                                 |
 | `/ui-preview`                                                | `ui-preview.ts`    | Browse the shared TUI components and their states          |
 | `/router [status\|openai\|anthropic\|thinking LEVEL\|reset]` | `router.ts`        | Inspect/set provider, session state, and thinking override |
@@ -79,7 +80,10 @@ YOLO mode.
 - **Profiles.** `/profile` lists tool visibility profiles and sets one. They filter model-visible tools and skills; they are not authorization. `alt+p` cycles them. The
   current profile is read from the latest `package-profile` entry on the
   session branch. The default is `full`.
-- **YOLO.** Bare `/yolo` opens an interactive level and duration selector. `/yolo toggle` switches between off and sandbox mode; `/yolo edits`, `/yolo sandbox` and `/yolo full` select progressively broader local permissions. Add a duration such as `15m`, `1h` or `turn`; the default lasts for the session. `/yolo pause 5m` temporarily suspends YOLO and `/yolo resume` restores it. `/yolo on|off` and `/yolo all on|off` remain compatibility spellings. Hard denials still apply.
+- **Safety menu.** `/safety` shows the effective sandbox, approval level, expiry and project trust. In a UI it opens a menu with **Ask**, **Approve all** and **Custom**. `/safety all 1h` skips eligible local prompts for an hour and keeps the current Bash sandbox; `/safety ask` returns to prompting. Hard denials apply at every level, and YOLO is unavailable over SSH. `/safety` also lists active tools that have no approval rule and rely on their own confirmation.
+- **Approval previews.** A prompt for an `edit` or `write` shows a redacted diff or the new content, capped at 16,000 characters.
+- **Subagents.** A subagent inherits an active `edits`, `sandbox` or `all` grant (`full` becomes `all`) through an internal `--approvals level@deadline` flag. It ends at the parent's expiry or after the 10-minute run limit, whichever is first. Review agents and SSH runs never inherit.
+- **YOLO.** Bare `/yolo` opens the same menu. `/yolo toggle` switches between off and sandbox mode; `/yolo edits`, `/yolo sandbox`, `/yolo all` and `/yolo full` select progressively broader local permissions. `sandbox` needs an active Bash sandbox and enables `workspace` if it was off. `full` disables the sandbox. Both restore the previous sandbox when the grant ends. Add a duration from `1s` to `24h`, or `turn`; the default lasts for the session. A grant also ends if the sandbox is changed by hand so that it no longer matches. `/yolo pause 5m` suspends approvals without moving the deadline, and `/yolo resume` restores them. `/yolo on|off` and `/yolo all on|off` remain compatibility spellings.
 - **Local shell blocked without a sandbox.** If the sandbox extension is not
   loaded, local `bash` and `powershell` calls and `!` commands are denied.
 - Local model Bash and `!` commands are checked with Pi's configured `shellCommandPrefix`. SSH model Bash does not add that prefix. Approval previews escape control characters.
@@ -108,6 +112,7 @@ Local Bash runs without OS sandboxing by default. Use `/safety` for a combined v
 | Sandbox `workspace` / `readonly` / `strict` | OS-level filesystem and network isolation              | Local Bash; see mode descriptions above   |
 | Sandbox `off`                               | No OS-level isolation                                  | Local Bash; permission checks still apply |
 | YOLO `edits`                                | Skips eligible workspace edit prompts                  | Local operations; hard denials remain     |
+| YOLO `all` (Approve all)                    | Skips eligible local prompts; sandbox unchanged        | Local operations; hard denials remain     |
 | YOLO `sandbox`                              | Skips eligible local prompts with sandbox enabled      | Local operations; hard denials remain     |
 | YOLO `full`                                 | Skips eligible local prompts and disables Bash sandbox | Local operations; hard denials remain     |
 | `/profile`                                  | Filters model-visible tools and skills                 | Next prompt; not authorization            |

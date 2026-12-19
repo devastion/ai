@@ -3,7 +3,12 @@ import { homedir } from 'node:os';
 import { posix } from 'node:path';
 
 import { cleanTargets } from '@devastion/shared/git-workspace';
-import type { ExtensionContext } from '@earendil-works/pi-coding-agent';
+import { asRecord } from '@devastion/shared/json';
+import type {
+  EventBus,
+  ExtensionContext,
+} from '@earendil-works/pi-coding-agent';
+import { createPatch } from 'diff';
 
 import type { SshWorkspace } from './events.ts';
 import { isPathWithin, privatePath, resolveToolPath } from './path.ts';
@@ -29,6 +34,11 @@ const files = new Set([
   'lsp_hover',
   'lsp_symbols',
 ]);
+
+// Tools outside these sets reach `denial()` with no rule; they rely on their own confirmation.
+export function hasPermissionRule(tool: string) {
+  return files.has(tool) || shells.has(tool);
+}
 
 function canonical(path: string) {
   let parent = path;
@@ -393,7 +403,7 @@ function evaluatePermission(
   }
 }
 
-export type YoloMode = 'off' | 'edits' | 'sandbox' | 'full';
+export type YoloMode = 'off' | 'edits' | 'sandbox' | 'full' | 'all';
 
 // Pi prepends this to local model commands and all user Bash commands.
 // Only the policy copy changes here; Pi still executes the original input.
@@ -402,11 +412,94 @@ export function effectiveBash(command: string, prefix?: string) {
 }
 export const yoloQuery = 'permissions:yolo:query';
 
+// The reply carries the level and, for a timed grant, its deadline in epoch ms.
+export function yoloGrant(events: EventBus) {
+  const grant: { mode: YoloMode; until: number | undefined } = {
+    mode: 'off',
+    until: undefined,
+  };
+  events.emit(yoloQuery, (mode: YoloMode, until?: number) => {
+    grant.mode = mode;
+    grant.until = until;
+  });
+  return grant;
+}
+
+const previewLimit = 16_000;
+
+// Shows what an approval would change, redacted and bounded like the command text.
+function changePreview(
+  tool: string,
+  input: Record<string, unknown>,
+  mask: (text: string) => string,
+) {
+  const cap = (text: string) =>
+    text.length > previewLimit
+      ? `${text.slice(0, previewLimit)}\n[preview truncated]`
+      : text;
+  if (tool === 'write' && typeof input.content === 'string') {
+    return { content: cap(mask(input.content)) };
+  }
+  if (tool !== 'edit' || !Array.isArray(input.edits)) {
+    return {};
+  }
+  const patches: Array<string> = [];
+  let total = 0;
+  for (const edit of input.edits as Array<unknown>) {
+    const pair = asRecord(edit);
+    if (typeof pair?.oldText !== 'string' || typeof pair.newText !== 'string') {
+      continue;
+    }
+    const patch = createPatch(
+      String(input.path),
+      mask(pair.oldText),
+      mask(pair.newText),
+      '',
+      '',
+      { context: 2 },
+    );
+    total += patch.length;
+    if (total > previewLimit) {
+      break;
+    }
+    patches.push(patch);
+  }
+  return patches.length ? { patch: patches.join('\n') } : {};
+}
+
 export function reviewText(value: string) {
   return JSON.stringify(value).replaceAll(
     /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu,
     (char) => `\\u{${char.codePointAt(0)?.toString(16)}}`,
   );
+}
+
+export function skipEligibleApprovals(
+  rule: Decision,
+  tool: string,
+  mode: YoloMode,
+  remote?: SshWorkspace | null,
+  sandbox?: string,
+) {
+  if (remote !== undefined || mode === 'off') {
+    return false;
+  }
+  if (rule?.action === 'block') {
+    return false;
+  }
+  if (shells.has(tool)) {
+    // A sandbox grant is only valid while the sandbox is still active.
+    return (
+      mode === 'full' ||
+      mode === 'all' ||
+      (mode === 'sandbox' &&
+        sandbox !== undefined &&
+        sandbox !== 'off' &&
+        sandbox !== 'blocked')
+    );
+  }
+  // Only skip Git cleanliness checks for verified workspace files.
+  return !rule && (tool === 'edit' || tool === 'write');
 }
 
 export async function denial(
@@ -417,6 +510,7 @@ export async function denial(
   mask = redact,
   batch?: { id: string; pending: Map<string, Set<string>> },
   mode: YoloMode = 'off',
+  sandbox?: string,
 ) {
   const paths = new Set<string>();
   const targets = new Set<string>();
@@ -429,14 +523,8 @@ export async function denial(
     }
     batch.pending.set(batch.id, targets);
   }
-  if (remote === undefined && mode !== 'off') {
-    // Only skip Git cleanliness checks for verified workspace files.
-    if (!rule && (tool === 'edit' || tool === 'write')) {
-      return;
-    }
-    if (shells.has(tool) && mode !== 'edits' && rule?.action !== 'block') {
-      return;
-    }
+  if (skipEligibleApprovals(rule, tool, mode, remote, sandbox)) {
+    return;
   }
   if (
     !rule &&
@@ -465,7 +553,11 @@ export async function denial(
           ctx,
           `Allow ${remote ? 'SSH ' : ''}${tool} once?`,
           `${rule.reason}\n${preview}`,
-          { signal: ctx.signal, timeout: 60_000 },
+          {
+            signal: ctx.signal,
+            timeout: 60_000,
+            ...changePreview(tool, input, mask),
+          },
         )) === true &&
         !ctx.signal?.aborted
       ) {
@@ -487,6 +579,7 @@ export async function checkUserBash(
   remote?: SshWorkspace,
   mask = redact,
   mode: YoloMode = 'off',
+  sandbox?: string,
 ) {
   if (mask(command) !== command) {
     throw new Error(
@@ -501,6 +594,7 @@ export async function checkUserBash(
     mask,
     undefined,
     mode,
+    sandbox,
   );
   if (reason) {
     throw new Error(reason);

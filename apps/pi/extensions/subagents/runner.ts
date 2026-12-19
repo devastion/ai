@@ -14,6 +14,7 @@ import {
   subagentStarted,
 } from '../../lib/events.ts';
 import type { SubagentOutcome, SubagentResult } from '../../lib/events.ts';
+import { yoloGrant } from '../../lib/permissions.ts';
 import { sessionMask } from '../../lib/secrets.ts';
 import { validAgentName } from '../../lib/subagent-agents.ts';
 import { addUsage, recordChildUsage } from '../../lib/usage.ts';
@@ -65,6 +66,16 @@ async function run(
 ) {
   const { signal, events, toolCallId, appendUsage } = invocation;
   const sandbox = sandboxMode(events);
+  // 'full' becomes 'all' because the child keeps the sandbox it inherited.
+  // The child's deadline is the earlier of the parent's grant and this run's.
+  const grant = yoloGrant(events);
+  const approvals =
+    grant.mode === 'off'
+      ? undefined
+      : `${grant.mode === 'full' ? 'all' : grant.mode}@${Math.min(
+          grant.until ?? Number.POSITIVE_INFINITY,
+          Date.now() + deadlineMs,
+        )}`;
   const results: Array<SubagentResult> = [];
   async function execute(
     task: Task,
@@ -83,6 +94,7 @@ async function run(
           ...input,
           remote: isSshRouted(events),
           sandbox,
+          approvals,
           mask: sessionMask(events).mask,
         },
         (message, agent, compaction) => {

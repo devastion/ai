@@ -1,6 +1,16 @@
 import { expect, test } from 'vitest';
 
-import { classifyTask, editedThisTurn, isNewTask, isProvider, isThinkingOverride, phaseForBranch, readOnlyTools, routeStateForBranch, successUsage } from '../../lib/router-logic.ts';
+import {
+  classifyTask,
+  editedThisTurn,
+  isNewTask,
+  isProvider,
+  isThinkingOverride,
+  phaseForBranch,
+  readOnlyTools,
+  routeStateForBranch,
+  successUsage,
+} from '../../lib/router-logic.ts';
 
 test('classifies lightweight questions and implementation work locally', () => {
   expect(classifyTask('What does this setting do?')).toBe('simple');
@@ -17,18 +27,46 @@ test('recognizes only successful edits after the latest user request', () => {
     { role: 'toolResult', toolName: 'bash', isError: false },
   ] as never;
   expect(editedThisTurn(messages)).toBe(false);
-  expect(editedThisTurn([...messages, { role: 'toolResult', toolName: 'edit', isError: false }] as never)).toBe(true);
+  expect(
+    editedThisTurn([
+      ...messages,
+      { role: 'toolResult', toolName: 'edit', isError: false },
+    ] as never),
+  ).toBe(true);
 });
 
 test('restores valid router and review phase from the active branch', () => {
   const branch = [
     { type: 'custom', customType: 'review', data: 'implement' },
     { type: 'custom', customType: 'review', data: 'plan' },
-    { type: 'custom', customType: 'router', data: { provider: 'anthropic', phase: 'implementation', selectedThinking: 'low' } },
+    {
+      type: 'custom',
+      customType: 'router',
+      data: {
+        provider: 'anthropic',
+        phase: 'implementation',
+        selectedThinking: 'low',
+      },
+    },
   ];
   expect(phaseForBranch(branch, 'review')).toBe('planning');
-  expect(routeStateForBranch(branch, 'router')).toEqual({ provider: 'anthropic', phase: 'implementation', selectedThinking: 'low' });
-  expect(routeStateForBranch([{ type: 'custom', customType: 'router', data: { provider: 'invalid', phase: 'planning' } }], 'router')).toBeUndefined();
+  expect(routeStateForBranch(branch, 'router')).toEqual({
+    provider: 'anthropic',
+    phase: 'implementation',
+    selectedThinking: 'low',
+  });
+  expect(
+    routeStateForBranch(
+      [
+        {
+          type: 'custom',
+          customType: 'router',
+          data: { provider: 'invalid', phase: 'planning' },
+        },
+      ],
+      'router',
+    ),
+  ).toBeUndefined();
 });
 
 test('validates provider/thinking choices and keeps review tool allowlist narrow', () => {
@@ -40,9 +78,22 @@ test('validates provider/thinking choices and keeps review tool allowlist narrow
 });
 
 test('aggregates recorded assistant usage without inventing missing responses', () => {
-  expect(successUsage([
-    { type: 'message', message: { role: 'assistant', usage: { input: 10, output: 5, totalTokens: 15, cost: { total: 0.02 } } } },
-    { type: 'message', message: { role: 'user' } },
-    { type: 'usage' },
-  ])).toEqual({ requests: 1, input: 10, output: 5, tokens: 15, cost: 0.02 });
+  expect(
+    successUsage([
+      {
+        type: 'message',
+        message: {
+          role: 'assistant',
+          usage: {
+            input: 10,
+            output: 5,
+            totalTokens: 15,
+            cost: { total: 0.02 },
+          },
+        },
+      },
+      { type: 'message', message: { role: 'user' } },
+      { type: 'usage' },
+    ]),
+  ).toEqual({ requests: 1, input: 10, output: 5, tokens: 15, cost: 0.02 });
 });

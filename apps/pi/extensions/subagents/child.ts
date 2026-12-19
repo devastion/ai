@@ -25,6 +25,8 @@ export interface Task {
   review?: boolean;
   remote?: boolean;
   sandbox?: SandboxState;
+  // Parent approval grant as `level@epochMs`; never set for review agents.
+  approvals?: string;
   mask?: typeof redact;
 }
 
@@ -206,6 +208,9 @@ function launch(
       '--sandbox',
       task.sandbox === 'workspace' ? 'readonly' : task.sandbox,
     );
+  }
+  if (task.approvals && !task.review && !task.remote) {
+    args.push('--approvals', task.approvals);
   }
   if (model === 'router/auto' || model === 'router/review') {
     args.push('-e', extensionPath('router'));
