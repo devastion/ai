@@ -118,7 +118,7 @@ test('a timed grant keeps its deadline across pause and resume, and restores the
   onTestFinished,
 }) => {
   const { command, read } = await load(onTestFinished);
-  expect(read(sandboxQuery)).toBe('off');
+  expect(read(sandboxQuery)).toBe('workspace');
   await command('yolo', 'sandbox 15m');
   expect(read(yoloQuery)).toBe('sandbox');
   expect(read(sandboxQuery)).toBe('workspace');
@@ -132,7 +132,7 @@ test('a timed grant keeps its deadline across pause and resume, and restores the
   expect(read(yoloQuery)).toBe('sandbox');
   vi.advanceTimersByTime(2 * 60_000);
   expect(read(yoloQuery)).toBe('off');
-  expect(read(sandboxQuery)).toBe('off');
+  expect(read(sandboxQuery)).toBe('workspace');
 });
 
 test('the deadline holds even when its timer never fires', async ({
@@ -162,10 +162,10 @@ test('approve all keeps the current sandbox and ask restores prompting', async (
   const { command, read } = await load(onTestFinished);
   await command('safety', 'all 1h');
   expect(read(yoloQuery)).toBe('all');
-  expect(read(sandboxQuery)).toBe('off');
+  expect(read(sandboxQuery)).toBe('workspace');
   await command('safety', 'ask');
   expect(read(yoloQuery)).toBe('off');
-  expect(read(sandboxQuery)).toBe('off');
+  expect(read(sandboxQuery)).toBe('workspace');
 });
 
 test('full approval disables the sandbox and leaving it restores the previous mode', async ({

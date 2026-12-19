@@ -21,4 +21,4 @@
 │ 17  A line of the report.                                                    │
 │ 18  A line of the report.                                                    │
 │ 19  A line of the report.                                                    │
-╰─ ↑/↓ scroll · pgup/pgdn page · g/G top/end · esc close ──────────────────────╯
+╰─ ↑/↓ scroll · pgup/pgdn page · g/G top/end · / search · esc close ───────────╯

@@ -1,0 +1,7 @@
+╭─ Activity ─────────────────────────────────────────────────────── 2 running ─╮
+│ ⠋ reviewer                                                                4s │
+│ ⠋ verifier                                                                2s │
+│ ✗ critic                                                                  3s │
+│ ✓ investigator                                                            9s │
+│ +2 more                                                                      │
+╰─ /runs for details ──────────────────────────────────────────────────────────╯

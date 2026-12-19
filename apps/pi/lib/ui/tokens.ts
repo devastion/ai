@@ -1,4 +1,10 @@
-type GlyphSet = 'nerd' | 'unicode' | 'ascii';
+export type GlyphSet = 'nerd' | 'unicode' | 'ascii';
+
+export const glyphSetNames: ReadonlyArray<GlyphSet> = [
+  'nerd',
+  'unicode',
+  'ascii',
+];
 
 export interface Glyphs {
   readonly set: GlyphSet;
@@ -25,6 +31,10 @@ export interface Glyphs {
   readonly cross: string;
   readonly alert: string;
   readonly busy: string;
+  readonly busyFrames: ReadonlyArray<string>;
+  readonly cancelled: string;
+  readonly skipped: string;
+  readonly incomplete: string;
   readonly box: { readonly on: string; readonly off: string };
   readonly meter: {
     readonly full: string;
@@ -77,6 +87,10 @@ const unicode: Glyphs = {
   cross: '✗',
   alert: '⚠',
   busy: '⠹',
+  busyFrames: ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'],
+  cancelled: '⊘',
+  skipped: '–',
+  incomplete: '◐',
   box: { on: '[✓]', off: '[ ]' },
   meter: { full: '⣶', half: '⣤', empty: '⣀' },
   arrow: { up: '↑', down: '↓', left: '←', right: '→' },
@@ -137,6 +151,10 @@ const ascii: Glyphs = {
   cross: 'x',
   alert: '!',
   busy: '*',
+  busyFrames: ['|', '/', '-', '\\'],
+  cancelled: '/',
+  skipped: '-',
+  incomplete: '~',
   box: { on: '[x]', off: '[ ]' },
   meter: { full: '#', half: '=', empty: '-' },
   arrow: { up: 'up', down: 'down', left: 'left', right: 'right' },
@@ -176,10 +194,26 @@ function glyphSet(
   return 'nerd';
 }
 
+let override: GlyphSet | undefined;
+
+// Scoped to one synchronous call, so other components drawn in the same pass keep the environment's set.
+export function withGlyphs<T>(set: GlyphSet, fn: () => T): T {
+  const previous = override;
+  override = set;
+  try {
+    return fn();
+  } finally {
+    override = previous;
+  }
+}
+
 export function glyphs(
-  env: Readonly<Record<string, string | undefined>> = process.env,
+  env?: Readonly<Record<string, string | undefined>>,
 ): Glyphs {
-  return sets[glyphSet(env)];
+  if (env === undefined && override !== undefined) {
+    return sets[override];
+  }
+  return sets[glyphSet(env ?? process.env)];
 }
 
 export const usageLevels = { warning: 75, error: 90 } as const;

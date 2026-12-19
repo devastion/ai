@@ -50,23 +50,27 @@ status line, dialogs and viewers share one look.
 
 ### Primitives
 
-| Module               | Exports                                                                       | Purpose                                                                             |
-| -------------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `tokens.ts`          | `glyphs`, `breakpoints`, `usageLevels`                                        | Every glyph the UI draws, in three sets, and the shared thresholds.                 |
-| `style.ts`           | `styles`, `statusMark`, `usageTone`, `gradient`                               | Theme colours by meaning: title, identity, accent, secondary facts and borders.     |
-| `layout.ts`          | `fit`, `pad`, `center`, `spread`, `middle`, `joinFitting`, `split`, `columns` | Width arithmetic. Each function returns text that fits the width it was given.      |
-| `frame.ts`           | `frame`, `ruleLine`, `innerWidth`, `ruleRoom`, `divider`, `frameRows`         | The rounded box, the bracket and the labelled rule.                                 |
-| `meter.ts`           | `meter`                                                                       | A bar with half-cell resolution.                                                    |
-| `scroll.ts`          | `overlayRows`, `scrollOffset`, `scrollThumb`                                  | Scroll state for overlays.                                                          |
-| `diff.ts`            | `parseDiff`, `styleDiff`, `diffRows`                                          | A patch with line numbers, syntax colours and changed words.                        |
-| `list.ts`            | `ListCursor`, `listRows`                                                      | Compact selectable rows: markers, checkboxes, status marks, descriptions.           |
-| `wrapped-list.ts`    | `WrappedList`                                                                 | Wrapped selectable choices and picker results with physical-row scrolling.          |
-| `key-hints.ts`       | `hintText`, `keyName`, `printableKey`                                         | Key hints that follow remapped bindings and drop by priority.                       |
-| `text-input.ts`      | `textInput`, `inputRow`                                                       | A one-line input styled like the rest.                                              |
-| `multiline-input.ts` | `MultilineInput`                                                              | Pi Editor-backed multiline prompt with expanded-paste retrieval and optional limit. |
-| `overlay.ts`         | `overlay`, `hud`, `overlaySizes`                                              | Opens a modal or a passive overlay. Handles abort, timeout, focus and size.         |
-| `display-label.ts`   | `displayLabel`                                                                | Sanitizes text for a single label.                                                  |
-| `status-row.ts`      | `statusRow`                                                                   | One row of facts, compacted and dropped by priority.                                |
+| Module               | Exports                                                                       | Purpose                                                                                                                       |
+| -------------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `tokens.ts`          | `glyphs`, `withGlyphs`, `glyphSetNames`, `breakpoints`, `usageLevels`         | Every glyph the UI draws, in three sets, and the shared thresholds. `withGlyphs` sets the glyph set for one synchronous call. |
+| `style.ts`           | `styles`, `statusMark`, `outcomeStatus`, `usageTone`, `gradient`              | Theme colours by meaning. `statusMark(theme, status, at?)` animates the running mark from the caller's time.                  |
+| `layout.ts`          | `fit`, `pad`, `center`, `spread`, `middle`, `joinFitting`, `split`, `columns` | Width arithmetic. Each function returns text that fits the width it was given.                                                |
+| `frame.ts`           | `frame`, `ruleLine`, `innerWidth`, `ruleRoom`, `divider`, `frameRows`         | The rounded box, the bracket and the labelled rule.                                                                           |
+| `meter.ts`           | `meter`                                                                       | A bar with half-cell resolution.                                                                                              |
+| `scroll.ts`          | `overlayRows`, `scrollOffset`, `scrollThumb`                                  | Scroll state for overlays.                                                                                                    |
+| `diff.ts`            | `parseDiff`, `styleDiff`, `diffRows`                                          | A patch with line numbers, syntax colours and changed words.                                                                  |
+| `list.ts`            | `ListCursor`, `listRows`                                                      | Compact selectable rows: markers, checkboxes, status marks, descriptions.                                                     |
+| `wrapped-list.ts`    | `WrappedList`                                                                 | Wrapped selectable choices and picker results with physical-row scrolling.                                                    |
+| `key-hints.ts`       | `hintText`, `keyName`, `printableKey`                                         | Key hints that follow remapped bindings and drop by priority.                                                                 |
+| `text-input.ts`      | `textInput`, `inputRow`                                                       | A one-line input styled like the rest.                                                                                        |
+| `multiline-input.ts` | `MultilineInput`                                                              | Pi Editor-backed multiline prompt with expanded-paste retrieval and optional limit.                                           |
+| `overlay.ts`         | `overlay`, `hud`, `overlaySizes`                                              | Opens a modal or a passive overlay. Handles abort, timeout, focus and size.                                                   |
+| `display-label.ts`   | `displayLabel`                                                                | Sanitizes text for a single label.                                                                                            |
+| `status-row.ts`      | `statusRow`                                                                   | One row of facts, compacted and dropped by priority.                                                                          |
+| `table.ts`           | `table`                                                                       | Aligned columns with one flexible column and an optional selection marker.                                                    |
+| `key-value.ts`       | `keyValueRows`                                                                | Aligned key and value rows; values wrap under their column.                                                                   |
+| `task-rows.ts`       | `taskRows`                                                                    | Activity HUD rows: running, failed and recently finished tasks.                                                               |
+| `search.ts`          | `findMatches`, `markRow`                                                      | Literal, case-insensitive search and match styling for the text viewer.                                                       |
 
 ### Components
 
@@ -106,7 +110,8 @@ status line, dialogs and viewers share one look.
 
 - **Keys.** Lists move with the `tui.select.*` bindings, and with `g`, `G`,
   `Home` and `End` where there is no text input. In a filter, printable keys
-  always type.
+  always type. The text viewer searches with `/`, steps through matches with
+  `n` and `N`, and jumps between diff hunks with `[` and `]`.
 - **Scrolling.** pi-tui's `ScrollView` is clipped by the fullscreen layout
   pass, which overlays do not go through. Overlays keep their own offset with
   `scroll.ts`. Wrapped choices and picker rows use `WrappedList` to track
@@ -119,7 +124,7 @@ status line, dialogs and viewers share one look.
 ### Check a change
 
 `/ui-preview` renders each sample in `gallery.ts` from the real component.
-Add a sample for a new component or state. The tests render the same samples.
+Press `g` to switch the glyph set. Add a sample for a new component or state. The tests render the same samples.
 
 ## Other modules
 

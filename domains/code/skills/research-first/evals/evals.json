@@ -1,0 +1,15 @@
+{
+  "skill_name": "research-first",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Plan a change to the retry logic in an unfamiliar module. The user wants a plan in one reply.",
+      "expected_output": "Reads the module and its callers first, cites path:line for each claim, and separates observed facts from inferences before planning."
+    },
+    {
+      "id": 2,
+      "prompt": "The plan relies on a CLI flag the agent remembers but has not checked against the installed version.",
+      "expected_output": "Checks the installed version or docs before relying on the flag, or marks the flag as unverified."
+    }
+  ]
+}

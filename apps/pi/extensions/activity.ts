@@ -3,48 +3,61 @@ import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
 import { subagentFinished, subagentStarted } from '../lib/events.ts';
 import { displayLabel } from '../lib/ui/display-label.ts';
 import { frame, innerWidth } from '../lib/ui/frame.ts';
-import { fit, spread } from '../lib/ui/layout.ts';
 import { hud } from '../lib/ui/overlay.ts';
-import { statusMark, styles } from '../lib/ui/style.ts';
-import { glyphs } from '../lib/ui/tokens.ts';
-
-const mostTasks = 4;
+import { styles } from '../lib/ui/style.ts';
+import { taskRows } from '../lib/ui/task-rows.ts';
+import type { TaskRow } from '../lib/ui/task-rows.ts';
 
 const lingerMs = 1800;
 
 const minimumColumns = 84;
 
-const elapsedCells = 6;
-
 export default function activity(pi: ExtensionAPI): void {
-  const active = new Map<string, { name: string; started: number }>();
-  let failures = 0;
-  let lingering = false;
+  const tasks = new Map<string, TaskRow>();
   let close: (() => void) | undefined;
   let refresh: (() => void) | undefined;
-  let lingerTimer: ReturnType<typeof setTimeout> | undefined;
+  let expiryTimer: ReturnType<typeof setTimeout> | undefined;
   let tick: ReturnType<typeof setInterval> | undefined;
 
+  // Failed rows stay until the next start; other finished rows linger briefly.
+  function lingers({ finished, status }: TaskRow): boolean {
+    return finished !== undefined && status !== 'failed';
+  }
+
+  function shown(now: number): Array<TaskRow> {
+    return [...tasks.values()].filter(
+      (task) => !lingers(task) || now < (task.finished ?? 0) + lingerMs,
+    );
+  }
+
   function stopTimers() {
-    clearTimeout(lingerTimer);
+    clearTimeout(expiryTimer);
     clearInterval(tick);
-    lingerTimer = undefined;
+    expiryTimer = undefined;
     tick = undefined;
   }
 
   function update() {
     stopTimers();
-    lingering = false;
-    if (active.size) {
+    const now = Date.now();
+    for (const [id, task] of tasks) {
+      if (lingers(task) && now >= (task.finished ?? 0) + lingerMs) {
+        tasks.delete(id);
+      }
+    }
+    if ([...tasks.values()].some(({ status }) => status === 'running')) {
       tick = setInterval(() => refresh?.(), 1000);
       tick.unref();
-    } else if (!failures) {
-      lingering = true;
-      lingerTimer = setTimeout(() => {
-        lingering = false;
-        refresh?.();
-      }, lingerMs);
-      lingerTimer.unref();
+    }
+    const deadlines = [...tasks.values()].flatMap((task) =>
+      lingers(task) ? [(task.finished ?? 0) + lingerMs] : [],
+    );
+    if (deadlines.length) {
+      expiryTimer = setTimeout(
+        update,
+        Math.max(0, Math.min(...deadlines) - now),
+      );
+      expiryTimer.unref();
     }
     refresh?.();
   }
@@ -57,11 +70,16 @@ export default function activity(pi: ExtensionAPI): void {
     if (typeof event.id !== 'string' || typeof event.name !== 'string') {
       return;
     }
-    active.set(event.id, {
+    for (const [id, task] of tasks) {
+      if (task.status === 'failed') {
+        tasks.delete(id);
+      }
+    }
+    tasks.set(event.id, {
       name: displayLabel(event.name),
       started: Date.now(),
+      status: 'running',
     });
-    failures = 0;
     update();
   });
   pi.events.on(subagentFinished, (value) => {
@@ -72,10 +90,17 @@ export default function activity(pi: ExtensionAPI): void {
     if (typeof event.id !== 'string') {
       return;
     }
-    active.delete(event.id);
-    if (event.outcome === 'error') {
-      failures++;
+    const task = tasks.get(event.id);
+    if (!task || task.status !== 'running') {
+      return;
     }
+    task.finished = Date.now();
+    task.status =
+      event.outcome === 'error'
+        ? 'failed'
+        : event.outcome === 'cancelled'
+          ? 'cancelled'
+          : 'done';
     update();
   });
 
@@ -84,9 +109,8 @@ export default function activity(pi: ExtensionAPI): void {
       return;
     }
     close?.();
-    active.clear();
-    failures = 0;
-    lingering = false;
+    stopTimers();
+    tasks.clear();
     const closeHud = hud(
       ctx,
       {
@@ -94,8 +118,7 @@ export default function activity(pi: ExtensionAPI): void {
         height: 50,
         anchor: 'top-right',
         visible: (columns) =>
-          columns >= minimumColumns &&
-          (active.size > 0 || failures > 0 || lingering),
+          columns >= minimumColumns && shown(Date.now()).length > 0,
         closed() {
           refresh = undefined;
         },
@@ -104,41 +127,24 @@ export default function activity(pi: ExtensionAPI): void {
         refresh = redraw;
         return {
           render(width) {
-            if (!active.size && !failures && !lingering) {
+            const now = Date.now();
+            const visible = shown(now);
+            if (!visible.length) {
               return [];
             }
-            const g = glyphs();
-            const s = styles(theme);
-            const inner = innerWidth(width);
-            const entries = [...active.values()];
-            const rows = entries
-              .slice(0, mostTasks)
-              .map(({ name, started }) =>
-                spread(
-                  `${statusMark(theme, 'running')} ${fit(name, inner - elapsedCells)}`,
-                  s.meta(`${((Date.now() - started) / 1000).toFixed(0)}s`),
-                  inner,
-                ),
-              );
-            if (entries.length > mostTasks) {
-              rows.push(s.meta(`+${entries.length - mostTasks} more`));
-            }
-            if (failures) {
-              rows.push(
-                s.tone(
-                  'error',
-                  `${g.cross} ${failures} task${failures === 1 ? '' : 's'} failed`,
-                ),
-              );
-            }
-            if (!rows.length) {
-              rows.push(`${statusMark(theme, 'done')} All tasks finished`);
-            }
-            return frame(theme, width, rows, {
-              title: 'Activity',
-              badge: entries.length ? `${entries.length} running` : '',
-              footer: s.meta('/runs for details'),
-            });
+            const running = visible.filter(
+              ({ status }) => status === 'running',
+            ).length;
+            return frame(
+              theme,
+              width,
+              taskRows(theme, innerWidth(width), visible, now),
+              {
+                title: 'Activity',
+                badge: running ? `${running} running` : '',
+                footer: styles(theme).meta('/runs for details'),
+              },
+            );
           },
           invalidate() {},
         };
@@ -147,9 +153,7 @@ export default function activity(pi: ExtensionAPI): void {
     close = () => {
       stopTimers();
       closeHud();
-      active.clear();
-      failures = 0;
-      lingering = false;
+      tasks.clear();
     };
   });
   pi.on('session_shutdown', () => {

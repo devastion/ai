@@ -1,0 +1,7 @@
+╭─ Details ────────────────────────────────────────────────────────────────────╮
+│ operation  model.request.claude-sonnet with a long label that has to wrap    │
+│            under the value column                                            │
+│ status     ✓ ok                                                              │
+│ duration   12.3 s                                                            │
+│ tokens     in 4.1K · out 1.2K · cache read 3K · cache write 0                │
+╰──────────────────────────────────────────────────────────────────────────────╯

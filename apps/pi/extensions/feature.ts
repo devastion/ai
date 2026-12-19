@@ -1,13 +1,32 @@
-import { existsSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs';
+import {
+  appendFileSync,
+  existsSync,
+  mkdirSync,
+  realpathSync,
+  writeFileSync,
+} from 'node:fs';
 import { dirname, join } from 'node:path';
 
-import { storeEnabled, TelemetryStore } from '@devastion/telemetry/store';
+import {
+  dataDirectory,
+  storeEnabled,
+  TelemetryStore,
+} from '@devastion/telemetry/store';
 import type {
   ExtensionAPI,
   ExtensionCommandContext,
   ExtensionContext,
 } from '@earendil-works/pi-coding-agent';
 
+import {
+  acArgs,
+  createArgs,
+  findArgs,
+  hasBacklog,
+  notesArgs,
+  parseTasks,
+  statusArgs,
+} from '../lib/backlog.ts';
 import { completeArgs } from '../lib/completions.ts';
 import {
   acBlock,
@@ -15,11 +34,13 @@ import {
   evidenceGate,
   issueProblems,
   mergeResults,
+  checks,
   parseMarkers,
   parseResults,
   passed,
   resultsBlock,
 } from '../lib/criteria.ts';
+import type { AcEntry, Check } from '../lib/criteria.ts';
 import {
   isSshRouted,
   playbookReview,
@@ -91,8 +112,25 @@ import { sessionMask } from '../lib/secrets.ts';
 import { choose } from '../lib/ui/choose.ts';
 import { inputDialog } from '../lib/ui/input-dialog.ts';
 import { toast } from '../lib/ui/toast.ts';
+import {
+  collectRuns,
+  evidenceNotes,
+  failureReport,
+  maxVerifyAttempts,
+  passedRun,
+  runMarkers,
+} from '../lib/verify.ts';
+import type { CheckRun } from '../lib/verify.ts';
 
 const CONTEXT = 'feature-context';
+const issueBudgetUsd = 10;
+const maxKnowledgeUpdates = 2;
+const issueEgressTools = new Set([
+  'web_search',
+  'web_fetch',
+  'docs_fetch',
+  'github',
+]);
 const STATUS = 'feature';
 const WIDGET = 'feature-progress';
 const architectTimeoutMs = 3 * 60 * 1000;
@@ -132,7 +170,13 @@ interface Item {
   label: string;
   action: Action;
 }
-type RunMessage = { role: string; content?: unknown; toolName?: string };
+type RunMessage = {
+  role: string;
+  content?: unknown;
+  toolCallId?: string;
+  toolName?: string;
+  isError?: boolean;
+};
 
 function textOf(message: { content?: unknown }): string {
   const { content } = message;
@@ -286,6 +330,9 @@ export default function feature(pi: ExtensionAPI): void {
   // True while the integrate check run is in flight; agent_settled then
   // evaluates the evidence instead of opening the menu.
   let checking = false;
+  // Latest bash runs of the listed checks, and continuation requests made so far.
+  let roundRuns: Array<CheckRun> = [];
+  let checkRounds = 0;
   let mirrorWarned = false;
   const run: Run = (args, cwd) =>
     pi.exec('openspec', [...args], { cwd, timeout: openspecTimeoutMs });
@@ -360,13 +407,22 @@ export default function feature(pi: ExtensionAPI): void {
     );
   }
 
-  function totalCost(feature: Feature): string {
+  function spentOn(
+    feature: Feature,
+  ): { cost: number; tokens: number } | undefined {
     const rows = stageSpend(feature);
-    if (!rows) {
-      return 'cost n/a';
-    }
-    const total = rows.reduce((sum, row) => sum + row.spend.cost, 0);
-    return `$${total.toFixed(2)}`;
+    return rows?.reduce(
+      (sum, row) => ({
+        cost: sum.cost + row.spend.cost,
+        tokens: sum.tokens + row.spend.tokens,
+      }),
+      { cost: 0, tokens: 0 },
+    );
+  }
+
+  function totalCost(feature: Feature): string {
+    const total = spentOn(feature);
+    return total === undefined ? 'cost n/a' : `$${total.cost.toFixed(2)}`;
   }
 
   function showCosts(
@@ -409,9 +465,15 @@ export default function feature(pi: ExtensionAPI): void {
       stage === 'implement'
         ? `implement ${statuses.filter((status) => status === 'done').length}/${statuses.length}`
         : spec.label;
+    const spent = spentOn(bound);
+    const criteriaList = criteriaOf(bound);
+    const results = acResults(bound);
+    const gate = gated(bound)
+      ? ` · AC ${criteriaList.filter((item) => passed(results, item.n)).length}/${criteriaList.length}`
+      : '';
     ctx.ui.setStatus(
       STATUS,
-      `${kindLabel(bound.kind)} #${bound.id} · ${label}${spec.readOnly ? ' · read-only' : ''}`,
+      `${kindLabel(bound.kind)} #${bound.id} · ${label}${spec.readOnly ? ' · read-only' : ''}${gate}${spent && spent.cost > 0 ? ` · $${spent.cost.toFixed(2)} of $${issueBudgetUsd}` : ''}`,
     );
     ctx.ui.setWidget(
       WIDGET,
@@ -865,6 +927,9 @@ export default function feature(pi: ExtensionAPI): void {
         if (stage === 'specs') {
           await createSpecChange(ctx, feature);
         }
+        if (stage === 'issue') {
+          await backlogOpen(ctx, feature);
+        }
         const updated = enterStage(ctx, feature, next);
         // These stages open a menu instead of running a prompt.
         if (
@@ -1045,6 +1110,14 @@ export default function feature(pi: ExtensionAPI): void {
       ),
       signal,
     );
+    if (picked.length > maxKnowledgeUpdates) {
+      toast(
+        ctx,
+        `Apply at most ${maxKnowledgeUpdates} knowledge updates per issue.`,
+        'warning',
+      );
+      return false;
+    }
     const failures: Array<string> = [];
     let applied = 0;
     for (const index of picked) {
@@ -1137,6 +1210,11 @@ export default function feature(pi: ExtensionAPI): void {
     features().update(feature.id, { integratedRev: rev });
     const done = enterStage(ctx, feature, next);
     features().update(done.id, { status: 'done', sessionId: null });
+    const taskId = await backlogTaskId(ctx, feature);
+    if (taskId) {
+      await backlogRun(ctx, feature, statusArgs(taskId, 'Done'));
+    }
+    recordIssueRun(ctx, feature);
     toast(
       ctx,
       `Issue #${done.id} integrated into ${feature.targetBranch ?? ''} at ${rev.slice(0, 12)}. Cost ${totalCost(done)}. The worktree ${feature.workspace ?? ''} and branch ${feature.branch ?? ''} remain.`,
@@ -1245,6 +1323,8 @@ export default function feature(pi: ExtensionAPI): void {
     }
     resetResults(feature);
     checking = true;
+    checkRounds = 0;
+    roundRuns = [];
     return send(prompt);
   }
 
@@ -1378,9 +1458,22 @@ export default function feature(pi: ExtensionAPI): void {
       sessionId: null,
     });
     unbind(ctx);
+    // The new pi session claims the issue by its worktree (session_start).
+    const opened = process.env.TMUX
+      ? await pi
+          .exec('tmux', ['new-window', '-c', added.workspace, 'pi'], {
+            timeout: gitTimeoutMs,
+          })
+          .then(
+            (result) => result.code === 0,
+            () => false,
+          )
+      : false;
     toast(
       ctx,
-      `Issue #${feature.id} isolated. Start pi in ${added.workspace} to continue.`,
+      opened
+        ? `Issue #${feature.id} isolated. Opened pi in a new tmux window.`
+        : `Issue #${feature.id} isolated. Start pi in ${added.workspace} to continue.`,
       'info',
     );
     return true;
@@ -1577,6 +1670,100 @@ export default function feature(pi: ExtensionAPI): void {
         'error',
       );
     }
+  }
+
+  // One JSONL line per integrated issue, kept outside the feature store so
+  // it can be read without opening it. Telemetry never blocks integration.
+  function recordIssueRun(ctx: ExtensionContext, feature: Feature) {
+    const runs = features().stageRuns(feature.id);
+    const spent = spentOn(feature);
+    const started = runs[0]?.startedAt;
+    const line = {
+      at: new Date().toISOString(),
+      issue: feature.id,
+      model: ctx.model?.id ?? null,
+      attempts: runs.filter((run) => run.stage === 'implement').length,
+      gate: 'pass',
+      cost: spent?.cost ?? null,
+      tokens: spent?.tokens ?? null,
+      time_ms: started === undefined ? null : Date.now() - started,
+    };
+    try {
+      appendFileSync(
+        join(dataDirectory(), 'issues.jsonl'),
+        `${JSON.stringify(line)}\n`,
+        { mode: 0o600 },
+      );
+    } catch {
+      // Telemetry is best effort.
+    }
+  }
+
+  // Backlog.md is optional: without a Backlog project these are no-ops.
+  async function backlogRun(
+    ctx: ExtensionContext,
+    feature: Feature,
+    args: ReadonlyArray<string>,
+  ): Promise<string | undefined> {
+    if (
+      !hasBacklog(feature.cwd) ||
+      !ctx.isProjectTrusted() ||
+      isSshRouted(pi.events)
+    ) {
+      return undefined;
+    }
+    const result = await pi
+      .exec('backlog', [...args], { cwd: feature.cwd, timeout: gitTimeoutMs })
+      .catch(() => undefined);
+    return result?.code === 0 ? result.stdout : undefined;
+  }
+
+  async function backlogTaskId(
+    ctx: ExtensionContext,
+    feature: Feature,
+  ): Promise<string | undefined> {
+    const out = await backlogRun(ctx, feature, findArgs(feature.id));
+    return out === undefined ? undefined : parseTasks(out)[0]?.id;
+  }
+
+  async function backlogOpen(ctx: ExtensionContext, feature: Feature) {
+    if (await backlogTaskId(ctx, feature)) {
+      return;
+    }
+    await backlogRun(
+      ctx,
+      feature,
+      createArgs({
+        id: feature.id,
+        title: feature.title,
+        description: artifact(feature, 'issue'),
+        criteria: criteriaOf(feature).map((item) => item.text),
+      }),
+    );
+  }
+
+  async function backlogResults(
+    ctx: ExtensionContext,
+    feature: Feature,
+    merged: ReadonlyArray<AcEntry>,
+    notes: string,
+  ) {
+    const taskId = await backlogTaskId(ctx, feature);
+    if (!taskId) {
+      return;
+    }
+    await backlogRun(
+      ctx,
+      feature,
+      acArgs(
+        taskId,
+        criteriaOf(feature).map((item) => ({
+          n: item.n,
+          passed: passed(merged, item.n),
+        })),
+      ),
+    );
+    await backlogRun(ctx, feature, notesArgs(taskId, notes));
   }
 
   async function mirror(ctx: ExtensionContext, feature: Feature) {
@@ -2134,6 +2321,29 @@ export default function feature(pi: ExtensionAPI): void {
   });
 
   pi.on('tool_call', ({ toolName }) => {
+    // Stops a runaway issue; an unknown cost (telemetry off) does not block.
+    if (bound?.kind === 'issue') {
+      const spent = spentOn(bound);
+      if (spent !== undefined && spent.cost > issueBudgetUsd) {
+        return {
+          block: true,
+          terminate: true,
+          reason: `Issue #${bound.id} reached its $${issueBudgetUsd} budget. Stop and report to the user.`,
+        };
+      }
+    }
+    // Issue runs hold repository access and shell access, so fetched content
+    // must not reach them (lethal trifecta).
+    if (
+      bound?.kind === 'issue' &&
+      (issueEgressTools.has(toolName) || toolName.startsWith('mcp__'))
+    ) {
+      return {
+        block: true,
+        reason:
+          'Issue runs have no web or MCP access. Research in a separate /research session.',
+      };
+    }
     if (!bound || !stageSpecs[stageOf(bound)].readOnly) {
       return;
     }
@@ -2182,14 +2392,16 @@ export default function feature(pi: ExtensionAPI): void {
       .join('\n\n');
   }
 
-  pi.on('before_agent_start', () => {
+  pi.on('before_agent_start', (event) => {
     const current = bound;
     if (!current) {
       return;
     }
     const content = contextFor(current);
     if (content) {
-      return { message: { customType: CONTEXT, content, display: false } };
+      // A named system-prompt section: visible to the model and to /doctor,
+      // unlike a hidden message.
+      event.systemPromptOptions.sections.feature = content;
     }
   });
 
@@ -2224,25 +2436,112 @@ export default function feature(pi: ExtensionAPI): void {
     if (!markers.length) {
       return;
     }
-    if (
-      !messages.some(
-        (message) =>
-          message.role === 'toolResult' && message.toolName === 'bash',
-      )
-    ) {
-      toast(ctx, 'AC results need a check run in this turn.', 'warning');
+    const bashRuns = messages.filter(
+      (message) => message.role === 'toolResult' && message.toolName === 'bash',
+    );
+    // pi sets isError on a bash result whose exit code is not 0.
+    const passingRun = bashRuns.some((message) => message.isError !== true);
+    if (!passingRun) {
+      toast(
+        ctx,
+        bashRuns.length
+          ? 'AC PASS needs a bash check that exits 0 in this turn.'
+          : 'AC results need a check run in this turn.',
+        'warning',
+      );
+    }
+    const accepted = passingRun
+      ? markers
+      : markers.filter((marker) => marker.result === 'FAIL');
+    if (!accepted.length) {
       return;
     }
     const merged = mergeResults(
       acResults(feature),
-      markers,
+      accepted,
       criteriaOf(feature),
       headSync(feature.workspace ?? ctx.cwd),
       Date.now(),
     );
     features().addArtifact(feature.id, 'ac', JSON.stringify(merged));
     mirrorIssue(ctx, feature);
+    void backlogResults(
+      ctx,
+      feature,
+      merged,
+      accepted
+        .map((entry) => `AC-${entry.n} ${entry.result}: ${entry.evidence}`)
+        .join('\n'),
+    );
   }
+
+  function checksOf(feature: Feature): Array<Check> {
+    return checks(artifact(feature, 'issue'));
+  }
+
+  // Gate results come only from pi's bash tool messages for the listed checks,
+  // so the model's own PASS text never counts.
+  function recordCheckRuns(
+    ctx: ExtensionContext,
+    feature: Feature,
+    messages: ReadonlyArray<RunMessage>,
+    list: ReadonlyArray<Check>,
+  ) {
+    roundRuns = collectRuns(messages, list);
+    const rev = headSync(feature.workspace ?? ctx.cwd);
+    const merged = mergeResults(
+      acResults(feature),
+      runMarkers(roundRuns),
+      criteriaOf(feature),
+      rev,
+      Date.now(),
+    );
+    features().addArtifact(feature.id, 'ac', JSON.stringify(merged));
+    mirrorIssue(ctx, feature);
+    void backlogResults(ctx, feature, merged, evidenceNotes(roundRuns, rev));
+  }
+
+  // A check the model skipped gets one more request. Failing checks keep their
+  // compacted report for the fix path, which the gate already routes to.
+  pi.on('agent_before_settle', (event) => {
+    const current = bound;
+    if (
+      !current ||
+      !checking ||
+      stageOf(current) !== 'integrate' ||
+      !gated(current)
+    ) {
+      return;
+    }
+    const list = checksOf(current);
+    const missing = list.filter(
+      (check) => !roundRuns.some((run) => run.n === check.n),
+    );
+    if (missing.length && checkRounds < maxVerifyAttempts) {
+      checkRounds++;
+      return {
+        entries: [
+          ...event.entries,
+          {
+            type: 'custom_message',
+            customType: 'feature-checks',
+            content: `Run each check with bash exactly as written, then stop and do not edit files: ${missing
+              .map((check) => `AC-${check.n} \`${check.command}\``)
+              .join('; ')}.`,
+            display: true,
+          },
+        ],
+        continue: true,
+      };
+    }
+    if (roundRuns.some((run) => !passedRun(run))) {
+      features().addArtifact(
+        current.id,
+        'verify',
+        failureReport(roundRuns, checkRounds),
+      );
+    }
+  });
 
   pi.on('agent_start', () => {
     runText = '';
@@ -2255,7 +2554,12 @@ export default function feature(pi: ExtensionAPI): void {
       return;
     }
     if (stageOf(current) === 'integrate' && checking) {
-      recordResults(ctx, current, messages);
+      const list = checksOf(current);
+      if (gated(current) && list.length) {
+        recordCheckRuns(ctx, current, messages, list);
+      } else {
+        recordResults(ctx, current, messages);
+      }
       return;
     }
     if (stageOf(current) === 'implement') {

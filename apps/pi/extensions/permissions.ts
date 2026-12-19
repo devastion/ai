@@ -19,9 +19,10 @@ import {
   hasPermissionRule,
   yoloQuery,
 } from '../lib/permissions.ts';
-import type { YoloMode } from '../lib/permissions.ts';
+import type { ApprovalEntry, YoloMode } from '../lib/permissions.ts';
 import { installProfiles, profileNames } from '../lib/profiles.ts';
 import { sessionMask } from '../lib/secrets.ts';
+import { middle } from '../lib/ui/layout.ts';
 import { toast } from '../lib/ui/toast.ts';
 import { parseMode } from './sandbox/policy.ts';
 
@@ -71,6 +72,8 @@ export default function permissions(pi: ExtensionAPI) {
   let pauseTimer: ReturnType<typeof setTimeout> | undefined;
   let pauseInterval: ReturnType<typeof setInterval> | undefined;
   let current: ExtensionContext | undefined;
+  // In memory only and cleared with the session; approvals never outlive it.
+  const approved = new Map<string, ApprovalEntry>();
   // Set while this extension changes the sandbox, so its own change events
   // are not mistaken for an outside change that invalidates the grant.
   let changing = false;
@@ -200,6 +203,15 @@ export default function permissions(pi: ExtensionAPI) {
         ssh
           ? 'YOLO is unavailable for SSH. Hard denials remain.'
           : 'Hard denials remain at every level.',
+        approved.size
+          ? [
+              `Always allowed (this session): ${approved.size}`,
+              ...[...approved.values()].map(
+                ({ tool, preview, reason }) =>
+                  `  ${tool} ${middle(preview, 80)} · ${reason}`,
+              ),
+            ].join('\n')
+          : '',
         unruled.length
           ? `No approval rule (own confirmation only): ${unruled.slice(0, 8).join(', ')}${unruled.length > 8 ? `, +${unruled.length - 8} more` : ''}`
           : '',
@@ -339,6 +351,7 @@ export default function permissions(pi: ExtensionAPI) {
   let modelPrefix: string | undefined;
   pi.on('session_start', (_event, ctx) => {
     current = ctx;
+    approved.clear();
     const inherited = /^(edits|sandbox|all)@(\d+)$/u.exec(
       String(pi.getFlag('approvals') ?? ''),
     );
@@ -354,6 +367,7 @@ export default function permissions(pi: ExtensionAPI) {
   });
   pi.on('session_shutdown', (_event, ctx) => {
     current = ctx;
+    approved.clear();
     clearPause();
     revoke(ctx);
   });
@@ -433,13 +447,13 @@ export default function permissions(pi: ExtensionAPI) {
     }
   }
 
-  const safetyUsage = 'Usage: /safety [status|ask|all [15m|1h|turn]]';
+  const safetyUsage = 'Usage: /safety [status|ask|all [15m|1h|turn]|forget]';
   pi.registerCommand('safety', {
     description:
       'Show or change approvals and the Bash sandbox: ask, all [15m|1h|turn], status',
     getArgumentCompletions: completeArgs((args) =>
       args.length === 0
-        ? ['status', 'ask', 'all']
+        ? ['status', 'ask', 'all', 'forget']
         : args[0] === 'all' && args.length === 1
           ? ['turn', '15m', '1h']
           : [],
@@ -453,6 +467,10 @@ export default function permissions(pi: ExtensionAPI) {
         .filter(Boolean);
       if (extra !== undefined) {
         toast(ctx, safetyUsage, 'error');
+      } else if (action === 'forget' && value === undefined) {
+        const count = approved.size;
+        approved.clear();
+        toast(ctx, `Cleared ${count} approvals.`, 'info');
       } else if (action === 'ask' && value === undefined) {
         grant(ctx, 'off');
       } else if (action === 'all') {
@@ -586,6 +604,12 @@ export default function permissions(pi: ExtensionAPI) {
       { id: toolCallId, pending },
       effectiveNow(),
       sandboxMode(pi.events),
+      {
+        has: (key) => approved.has(key),
+        save: (key, entry) => {
+          approved.set(key, entry);
+        },
+      },
     );
     if (reason) {
       return { block: true, reason };

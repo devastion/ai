@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { lstatSync, realpathSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { posix } from 'node:path';
@@ -15,6 +16,7 @@ import { isPathWithin, privatePath, resolveToolPath } from './path.ts';
 import { redact } from './secrets.ts';
 import { segments, executable } from './shell-policy.ts';
 import { confirmOverlay } from './ui/confirm-dialog.ts';
+import { middle } from './ui/layout.ts';
 
 type Decision = { action: 'block' | 'ask'; reason: string } | undefined;
 const block = (reason: string): Decision => ({ action: 'block', reason });
@@ -502,6 +504,53 @@ export function skipEligibleApprovals(
   return !rule && (tool === 'edit' || tool === 'write');
 }
 
+export interface ApprovalEntry {
+  tool: string;
+  preview: string;
+  reason: string;
+}
+
+export interface Approvals {
+  has(key: string): boolean;
+  save(key: string, entry: ApprovalEntry): void;
+}
+
+// Only a hash is kept, so a stored approval never holds the raw command or path.
+function approvalKey(
+  tool: string,
+  input: Record<string, unknown>,
+  cwd: string,
+  reason: string,
+) {
+  if (!shells.has(tool) && tool !== 'edit' && tool !== 'write') {
+    return undefined;
+  }
+  try {
+    const root = realpathSync(cwd);
+    const subject = shells.has(tool)
+      ? input.command
+      : typeof input.path === 'string'
+        ? resolveToolPath(input.path, root)
+        : undefined;
+    if (typeof subject !== 'string') {
+      return undefined;
+    }
+    const key = createHash('sha256')
+      .update(JSON.stringify([root, tool, subject, reason]))
+      .digest('hex');
+    return { key, subject };
+  } catch {
+    return undefined;
+  }
+}
+
+function alwaysLabel(tool: string, subject: string) {
+  if (tool === 'edit' || tool === 'write') {
+    return `Always allow ${tool === 'edit' ? 'edits' : 'writes'} to ${middle(subject, 48)} (this session)`;
+  }
+  return 'Always allow this command (this session)';
+}
+
 export async function denial(
   tool: string,
   input: Record<string, unknown>,
@@ -511,6 +560,7 @@ export async function denial(
   batch?: { id: string; pending: Map<string, Set<string>> },
   mode: YoloMode = 'off',
   sandbox?: string,
+  approvals?: Approvals,
 ) {
   const paths = new Set<string>();
   const targets = new Set<string>();
@@ -544,20 +594,55 @@ export async function denial(
   if (!rule) {
     return;
   }
+  const remember =
+    rule.action === 'ask' && approvals && remote === undefined
+      ? approvalKey(tool, input, ctx.cwd, rule.reason)
+      : undefined;
+  if (remember && approvals?.has(remember.key)) {
+    return;
+  }
   if (rule.action === 'ask' && ctx.hasUI && !ctx.signal?.aborted) {
     try {
       const subject = String(shells.has(tool) ? input.command : input.path);
       const preview = reviewText(mask(subject));
-      if (
+      const options = {
+        signal: ctx.signal,
+        timeout: 60_000,
+        ...changePreview(tool, input, mask),
+      };
+      if (remember && approvals) {
+        const answer = await confirmOverlay(
+          ctx,
+          `Allow ${tool}?`,
+          `${rule.reason}\n${preview}`,
+          {
+            ...options,
+            answers: [
+              { value: 'deny', label: 'Deny' },
+              { value: 'once', label: 'Allow once' },
+              { value: 'always', label: alwaysLabel(tool, mask(subject)) },
+            ],
+          },
+        );
+        if (
+          (answer === 'once' || answer === 'always') &&
+          !ctx.signal?.aborted
+        ) {
+          if (answer === 'always') {
+            approvals.save(remember.key, {
+              tool,
+              preview: reviewText(mask(remember.subject)),
+              reason: rule.reason,
+            });
+          }
+          return;
+        }
+      } else if (
         (await confirmOverlay(
           ctx,
           `Allow ${remote ? 'SSH ' : ''}${tool} once?`,
           `${rule.reason}\n${preview}`,
-          {
-            signal: ctx.signal,
-            timeout: 60_000,
-            ...changePreview(tool, input, mask),
-          },
+          options,
         )) === true &&
         !ctx.signal?.aborted
       ) {

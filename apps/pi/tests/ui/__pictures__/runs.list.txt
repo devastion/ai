@@ -1,0 +1,8 @@
+╭─ Runs ────────────────────────────────── 1 running · 4 recent · 0 discarded ─╮
+│   OPERATION                                         STATUS              TIME │
+│ ❯ tool.bash                                         ⠹ running          4.2 s │
+│   model.request.claude-sonnet                       ✓ ok              12.3 s │
+│   tool.read                                         ⊘ cancelled        0.1 s │
+│   tool.edit                                         ✗ error           210 ms │
+│   subagent.reviewer                                 – not executed      0 ms │
+╰──────────────────────────────────────────────────────────────────────────────╯

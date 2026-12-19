@@ -39,9 +39,9 @@ export default function sandbox(pi: ExtensionAPI) {
   const shutdown = new AbortController();
   pi.registerFlag('sandbox', {
     type: 'string',
-    default: 'off',
+    default: 'workspace',
     description:
-      'Local Bash sandbox: workspace, readonly, strict or off (default)',
+      'Local Bash sandbox: workspace (default), readonly, strict or off',
   });
   pi.events.on(sandboxQuery, (reply) => {
     if (typeof reply === 'function') {

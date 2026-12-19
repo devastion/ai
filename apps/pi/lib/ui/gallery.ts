@@ -7,9 +7,12 @@ import type {
 
 import { ChoiceDialog } from './choice-dialog.ts';
 import { ConfirmDialog } from './confirm-dialog.ts';
+import type { ConfirmAnswer } from './confirm-dialog.ts';
 import { divider, frame, innerWidth } from './frame.ts';
 import { TextInputDialog } from './input-dialog.ts';
 import { hintText } from './key-hints.ts';
+import { keyValueRows } from './key-value.ts';
+import type { KeyValue } from './key-value.ts';
 import { fit } from './layout.ts';
 import { listRows } from './list.ts';
 import { meter } from './meter.ts';
@@ -17,7 +20,12 @@ import { Palette } from './palette.ts';
 import { Picker } from './picker.ts';
 import { statusRow } from './status-row.ts';
 import { statusMark, styles, usageTone } from './style.ts';
+import { table } from './table.ts';
+import type { TableColumn } from './table.ts';
+import { taskRows } from './task-rows.ts';
+import type { TaskRow } from './task-rows.ts';
 import { TextViewer } from './text-viewer.ts';
+import type { TextFormat } from './text-viewer.ts';
 import { noticeBlock } from './toast.ts';
 import { glyphs } from './tokens.ts';
 
@@ -137,11 +145,13 @@ function question(
 function picker(
   items: ReadonlyArray<{ value: string; label: string; description?: string }>,
   typed = '',
+  match: 'substring' | 'fuzzy' = 'substring',
 ): Sample['build'] {
   return ({ theme, keys, rows, redraw, done }) => {
     const component = new Picker({
       title: 'Select a model',
       items,
+      match,
       keybindings: keys,
       theme,
       height: rows,
@@ -175,10 +185,11 @@ function palette(typed = ''): Sample['build'] {
 function viewer(
   title: string,
   text: string,
-  format: 'plain' | 'diff' = 'plain',
+  format: TextFormat = 'plain',
+  typed = '',
 ): Sample['build'] {
-  return ({ theme, keys, rows, redraw, done }) =>
-    new TextViewer({
+  return ({ theme, keys, rows, redraw, done }) => {
+    const component = new TextViewer({
       title,
       text,
       format,
@@ -188,20 +199,156 @@ function viewer(
       requestRender: redraw,
       done,
     });
+    // Hunk jumps need a layout, so the sample renders once before its keys.
+    if (typed.length) {
+      component.render(80);
+      for (const key of typed) {
+        component.handleInput(key);
+      }
+    }
+    return component;
+  };
 }
 
-function permission(message: string, patch?: string): Sample['build'] {
+const notes = [
+  '# Release notes',
+  '',
+  'The **viewer** now supports `search` and [links](https://example.com).',
+  '',
+  '- First item',
+  '- Second item',
+  '',
+  '> A quoted line.',
+  '',
+  '```ts',
+  'const answer = 42;',
+  '```',
+].join('\n');
+
+const routes = [
+  'diff --git a/src/routes.ts b/src/routes.ts',
+  '--- a/src/routes.ts',
+  '+++ b/src/routes.ts',
+  ...[1, 40, 80].flatMap((start, hunk) => [
+    `@@ -${start},11 +${start},11 @@`,
+    ...Array.from({ length: 10 }, (_, index) => ` route page-${hunk}-${index}`),
+    `-route old-${hunk}`,
+    `+route new-${hunk}`,
+  ]),
+].join('\n');
+
+const alwaysAnswers: ReadonlyArray<ConfirmAnswer> = [
+  { value: 'deny', label: 'Deny' },
+  { value: 'once', label: 'Allow once' },
+  { value: 'always', label: 'Always allow this command (this session)' },
+];
+
+const fileAnswers: ReadonlyArray<ConfirmAnswer> = [
+  { value: 'keep', label: 'Keep' },
+  { value: 'overwrite', label: 'Overwrite' },
+  { value: 'diff', label: 'Show diff' },
+];
+
+function permission(
+  message: string,
+  patch?: string,
+  answers?: ReadonlyArray<ConfirmAnswer>,
+): Sample['build'] {
   return ({ theme, keys, rows, redraw, done }) =>
     new ConfirmDialog({
       title: patch === undefined ? 'bash' : 'Apply this rename?',
       message,
       patch,
+      answers,
       theme,
       keys,
       height: rows,
       done,
       redraw,
     });
+}
+
+const runColumns: ReadonlyArray<TableColumn> = [
+  { header: 'OPERATION', width: 'flex' },
+  { header: 'STATUS', width: 14 },
+  { header: 'TIME', width: 8, align: 'right' },
+];
+
+function runRows(theme: Theme): Array<Array<string>> {
+  return [
+    ['tool.bash', `${statusMark(theme, 'running', 2000)} running`, '4.2 s'],
+    [
+      'model.request.claude-sonnet',
+      `${statusMark(theme, 'done')} ok`,
+      '12.3 s',
+    ],
+    ['tool.read', `${statusMark(theme, 'cancelled')} cancelled`, '0.1 s'],
+    ['tool.edit', `${statusMark(theme, 'failed')} error`, '210 ms'],
+    [
+      'subagent.reviewer',
+      `${statusMark(theme, 'skipped')} not executed`,
+      '0 ms',
+    ],
+  ];
+}
+
+function detailRows(theme: Theme): Array<KeyValue> {
+  const dot = glyphs().dot;
+  return [
+    { key: 'status', value: `${statusMark(theme, 'done')} ok` },
+    { key: 'duration', value: '12.3 s' },
+    {
+      key: 'tokens',
+      value: `in 4.1K ${dot} out 1.2K ${dot} cache read 3K ${dot} cache write 0`,
+    },
+  ];
+}
+
+const clock = 100_000;
+
+const subagents: ReadonlyArray<TaskRow> = [
+  { name: 'reviewer', started: clock - 4000, status: 'running' },
+  { name: 'verifier', started: clock - 2000, status: 'running' },
+  {
+    name: 'explorer',
+    started: clock - 12_000,
+    finished: clock - 500,
+    status: 'done',
+  },
+  {
+    name: 'critic',
+    started: clock - 5000,
+    finished: clock - 2000,
+    status: 'failed',
+  },
+  {
+    name: 'historian',
+    started: clock - 3000,
+    finished: clock - 1000,
+    status: 'cancelled',
+  },
+  {
+    name: 'investigator',
+    started: clock - 9000,
+    finished: clock - 100,
+    status: 'done',
+  },
+];
+
+function activitySample(tasks: ReadonlyArray<TaskRow>): Sample['build'] {
+  return still((width, { theme }) => {
+    const running = tasks.filter(({ status }) => status === 'running').length;
+    return frame(
+      theme,
+      width,
+      taskRows(theme, innerWidth(width), tasks, clock),
+      {
+        title: 'Activity',
+        badge: running ? `${running} running` : '',
+        footer: styles(theme).meta('/runs for details'),
+      },
+    );
+  });
 }
 
 const usage = [12.5, 78, 96.4];
@@ -241,7 +388,7 @@ function listSample(
         offset: 0,
         rows: 8,
         ...(options.stacked ? { stacked: true } : null),
-        empty: 'No matching items',
+        empty: 'No matching items.',
       }),
       { title: 'Models' },
     ),
@@ -400,6 +547,147 @@ export const samples: ReadonlyArray<Sample> = [
       ]),
     ]),
   },
+  {
+    name: 'Status',
+    state: 'All states',
+    build: still((width, { theme }) =>
+      (
+        [
+          'running',
+          'done',
+          'failed',
+          'cancelled',
+          'skipped',
+          'incomplete',
+        ] as const
+      ).map((status) => fit(`${statusMark(theme, status)} ${status}`, width)),
+    ),
+  },
+  {
+    name: 'Status',
+    state: 'Running at fixed times',
+    build: still((width, { theme }) =>
+      [0, 1000, 2000, 3000, 4000].map((at) =>
+        fit(`${statusMark(theme, 'running', at)} ${at} ms`, width),
+      ),
+    ),
+  },
+  {
+    name: 'Table',
+    state: 'Default',
+    build: still((width, { theme }) =>
+      frame(
+        theme,
+        width,
+        table(theme, innerWidth(width), runColumns, runRows(theme)),
+        { title: 'Runs' },
+      ),
+    ),
+  },
+  {
+    name: 'Table',
+    state: 'Selected',
+    build: still((width, { theme }) =>
+      frame(
+        theme,
+        width,
+        table(theme, innerWidth(width), runColumns, runRows(theme), {
+          selected: 1,
+        }),
+        { title: 'Runs' },
+      ),
+    ),
+  },
+  {
+    name: 'Table',
+    state: 'Narrow',
+    build: still((width, { theme }) =>
+      table(theme, Math.min(width, 24), runColumns, runRows(theme), {
+        selected: 0,
+      }),
+    ),
+  },
+  {
+    name: 'Table',
+    state: 'Empty',
+    build: still((width, { theme }) =>
+      frame(
+        theme,
+        width,
+        table(theme, innerWidth(width), runColumns, [], {
+          empty: 'No operations observed yet.',
+        }),
+        { title: 'Runs' },
+      ),
+    ),
+  },
+  {
+    name: 'Details',
+    state: 'Key-value',
+    build: still((width, { theme }) =>
+      frame(
+        theme,
+        width,
+        keyValueRows(theme, innerWidth(width), detailRows(theme)),
+        { title: 'model.request.claude-sonnet' },
+      ),
+    ),
+  },
+  {
+    name: 'Details',
+    state: 'Long value',
+    build: still((width, { theme }) =>
+      frame(
+        theme,
+        width,
+        keyValueRows(theme, innerWidth(width), [
+          {
+            key: 'operation',
+            value:
+              'model.request.claude-sonnet with a long label that has to wrap under the value column',
+          },
+          ...detailRows(theme),
+        ]),
+        { title: 'Details' },
+      ),
+    ),
+  },
+  {
+    name: 'Details',
+    state: 'Narrow',
+    build: still((width, { theme }) =>
+      keyValueRows(theme, Math.min(width, 10), detailRows(theme)),
+    ),
+  },
+  {
+    name: 'Runs',
+    state: 'List',
+    build: still((width, { theme }) =>
+      frame(
+        theme,
+        width,
+        table(theme, innerWidth(width), runColumns, runRows(theme), {
+          selected: 0,
+        }),
+        {
+          title: 'Runs',
+          badge: `1 running ${glyphs().dot} 4 recent ${glyphs().dot} 0 discarded`,
+          scroll: { first: 1, rows: 5, offset: 0, total: 5 },
+        },
+      ),
+    ),
+  },
+  {
+    name: 'Activity',
+    state: 'Running',
+    build: activitySample(subagents.slice(0, 2)),
+  },
+  {
+    name: 'Activity',
+    state: 'Mixed',
+    build: activitySample(subagents.slice(0, 4)),
+  },
+  { name: 'Activity', state: 'Overflow', build: activitySample(subagents) },
   { name: 'List', state: 'Default', build: listSample() },
   { name: 'List', state: 'Checked', build: listSample({ checked: true }) },
   { name: 'List', state: 'Stacked', build: listSample({ stacked: true }) },
@@ -465,6 +753,32 @@ export const samples: ReadonlyArray<Sample> = [
         { length: 80 },
         (_, index) => `echo "step ${index + 1}" >> build.log`,
       ).join('\n'),
+    ),
+  },
+  {
+    name: 'Permission',
+    state: 'Always',
+    build: permission(
+      'Delete files or directories.\n"rm -rf build"',
+      undefined,
+      alwaysAnswers,
+    ),
+  },
+  {
+    name: 'Permission',
+    state: 'Custom answers',
+    build: permission('lib/ui/frame.ts exists.', undefined, fileAnswers),
+  },
+  {
+    name: 'Permission',
+    state: 'Always paged',
+    build: permission(
+      Array.from(
+        { length: 80 },
+        (_, index) => `echo "step ${index + 1}" >> build.log`,
+      ).join('\n'),
+      undefined,
+      alwaysAnswers,
     ),
   },
   {
@@ -537,6 +851,28 @@ export const samples: ReadonlyArray<Sample> = [
       { value: 'wide', label: '漢字かな交じり文', description: '全角の説明' },
     ]),
   },
+  {
+    name: 'Picker',
+    state: 'Fuzzy',
+    build: picker(models, 'sonet', 'fuzzy'),
+  },
+  {
+    name: 'Picker',
+    state: 'Fuzzy multi-token',
+    build: picker(models, 'cl fast', 'fuzzy'),
+  },
+  {
+    name: 'Picker',
+    state: 'Fuzzy value-only match',
+    build: picker(
+      [
+        ...models,
+        { value: 'gpt-5-mini', label: 'Small model', description: 'Cheapest' },
+      ],
+      'gpt',
+      'fuzzy',
+    ),
+  },
   { name: 'Palette', state: 'Default', build: palette() },
   { name: 'Palette', state: 'No results', build: palette('zzz') },
   {
@@ -555,6 +891,38 @@ export const samples: ReadonlyArray<Sample> = [
     build: viewer('staged: db/schema.sql', migration, 'diff'),
   },
   { name: 'Text viewer', state: 'Empty', build: viewer('Report', '') },
+  {
+    name: 'Text viewer',
+    state: 'Search active',
+    build: viewer('Report', report, 'plain', '/wrap\r'),
+  },
+  {
+    name: 'Text viewer',
+    state: 'Search no matches',
+    build: viewer('Report', report, 'plain', '/zzz\r'),
+  },
+  {
+    name: 'Text viewer',
+    state: 'Diff search',
+    build: viewer('staged: src/config.ts', diff, 'diff', '/port\r'),
+  },
+  {
+    name: 'Text viewer',
+    state: 'Markdown',
+    unicode: true,
+    build: viewer('Release notes', notes, 'markdown'),
+  },
+  {
+    name: 'Text viewer',
+    state: 'Markdown search',
+    unicode: true,
+    build: viewer('Release notes', notes, 'markdown', '/item\r'),
+  },
+  {
+    name: 'Text viewer',
+    state: 'Diff hunk 2 of 3',
+    build: viewer('staged: src/routes.ts', routes, 'diff', ']]'),
+  },
   ...(['info', 'warning', 'error'] as const).map((level): Sample => ({
     name: 'Notice',
     state: level[0]?.toUpperCase() + level.slice(1),

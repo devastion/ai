@@ -1,0 +1,14 @@
+╭─ Release notes ────────────────────────────────────────────────── 1–12 / 12 ─╮
+│ Release notes                                                                │
+│                                                                              │
+│ The viewer now supports search and links (https://example.com).              │
+│                                                                              │
+│ - First item                                                                 │
+│ - Second item                                                                │
+│                                                                              │
+│ │ A quoted line.                                                             │
+│                                                                              │
+│ ```ts                                                                        │
+│   const answer = 42;                                                         │
+│ ```                                                                          │
+╰─ ↑/↓ scroll · pgup/pgdn page · g/G top/end · / search · esc close ───────────╯

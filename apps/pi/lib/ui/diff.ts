@@ -12,6 +12,8 @@ import {
 import { diffWordsWithSpace } from 'diff';
 
 import { hardWrap } from './layout.ts';
+import { markRow } from './search.ts';
+import type { Mark } from './search.ts';
 
 type DiffKind = 'context' | 'added' | 'removed' | 'hunk' | 'meta';
 
@@ -267,21 +269,48 @@ const backgrounds = {
   removed: 'toolErrorBg',
 } as const;
 
-export function diffRows(
+export interface DiffRow {
+  row: string;
+  line: number;
+  from: number;
+  to: number;
+  hunk: boolean;
+}
+
+export function diffLayout(
   theme: Theme,
   lines: ReadonlyArray<StyledLine>,
   width: number,
-): Array<string> {
+  marks?: ReadonlyMap<number, ReadonlyArray<Mark>>,
+): Array<DiffRow> {
   const digits = String(
     lines.reduce((most, { line }) => Math.max(most, line.number ?? 0), 0),
   ).length;
 
   const numbered = width >= digits + 23;
   const signed = width > 1;
-  return lines.flatMap(({ line, styled }) => {
+  return lines.flatMap(({ line, styled }, at) => {
     const { kind, text, number } = line;
+    const lineMarks = marks?.get(at);
     if (kind === 'hunk' || kind === 'meta') {
-      return hardWrap(text, width).map((row) => theme.fg(tones[kind], row));
+      let from = 0;
+      return hardWrap(text, width).map((row) => {
+        const start = from;
+        from += row.length;
+        return {
+          row: markRow(
+            theme,
+            theme.fg(tones[kind], row),
+            row,
+            start,
+            lineMarks,
+          ),
+          line: at,
+          from: start,
+          to: from,
+          hunk: kind === 'hunk',
+        };
+      });
     }
     const sign = signs[kind];
     const label = numbered
@@ -291,26 +320,46 @@ export function diffRows(
         : '';
     const room = Math.max(1, width - label.length);
     let column = 0;
+    let from = 0;
     return hardWrap(text, room).map((row, index) => {
       const cells = visibleWidth(row);
+      const start = from;
+      from += row.length;
 
-      const body =
+      const body = markRow(
+        theme,
         text.length > longestStyled
           ? theme.fg(tones[kind], row)
-          : sliceByColumn(styled, column, cells);
+          : sliceByColumn(styled, column, cells),
+        row,
+        start,
+        lineMarks,
+      );
       column += cells;
       const gutter = theme.fg(
         tones[kind],
         index ? ' '.repeat(label.length) : label,
       );
+      const place = { line: at, from: start, to: from, hunk: false };
       if (kind === 'context') {
-        return gutter + body;
+        return { ...place, row: gutter + body };
       }
 
-      return theme.bg(
-        backgrounds[kind],
-        gutter + body + ' '.repeat(Math.max(0, room - cells)),
-      );
+      return {
+        ...place,
+        row: theme.bg(
+          backgrounds[kind],
+          gutter + body + ' '.repeat(Math.max(0, room - cells)),
+        ),
+      };
     });
   });
+}
+
+export function diffRows(
+  theme: Theme,
+  lines: ReadonlyArray<StyledLine>,
+  width: number,
+): Array<string> {
+  return diffLayout(theme, lines, width).map(({ row }) => row);
 }

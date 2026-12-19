@@ -1,0 +1,15 @@
+{
+  "skill_name": "acceptance-criteria",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Draft criteria for a CLI export: 'make the export work well' and 'CSV has a header row, and an empty input exits 0'.",
+      "expected_output": "Rejects the vague criterion, rewrites it as an observable check, keeps the second as one checkable condition and numbers them AC-1..AC-2 with no gaps."
+    },
+    {
+      "id": 2,
+      "prompt": "A criterion needs two unrelated checks. The user asks to keep it as one line.",
+      "expected_output": "Splits it into separate numbered criteria, each with one check, and places the commands in the verification plan."
+    }
+  ]
+}

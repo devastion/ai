@@ -1,0 +1,12 @@
+[
+  {
+    "query": "Before changing this parser, what calls it?",
+    "should_trigger": true
+  },
+  {
+    "query": "Check the installed version of this library before I use its API.",
+    "should_trigger": true
+  },
+  { "query": "Write a limerick about cats.", "should_trigger": false },
+  { "query": "Format this JSON file.", "should_trigger": false }
+]

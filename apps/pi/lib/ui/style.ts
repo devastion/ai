@@ -39,17 +39,55 @@ export function styles(theme: Theme): Styles {
   };
 }
 
-export type Status = 'running' | 'done' | 'failed';
+export type Status =
+  | 'running'
+  | 'done'
+  | 'failed'
+  | 'cancelled'
+  | 'skipped'
+  | 'incomplete';
 
-export function statusMark(theme: Theme, status: Status): string {
+// The caller supplies the time, so a render never reads the clock and repeats exactly.
+function busyGlyph(at: number | undefined): string {
+  const g = glyphs();
+  if (at === undefined || !Number.isFinite(at) || at < 0) {
+    return g.busy;
+  }
+  return g.busyFrames[Math.floor(at / 1000) % g.busyFrames.length] ?? g.busy;
+}
+
+export function statusMark(theme: Theme, status: Status, at?: number): string {
   const g = glyphs();
   switch (status) {
     case 'running':
-      return theme.fg('warning', g.busy);
+      return theme.fg('warning', busyGlyph(at));
     case 'done':
       return theme.fg('success', g.check);
     case 'failed':
       return theme.fg('error', g.cross);
+    case 'cancelled':
+      return theme.fg('muted', g.cancelled);
+    case 'skipped':
+      return theme.fg('muted', g.skipped);
+    case 'incomplete':
+      return theme.fg('warning', g.incomplete);
+  }
+}
+
+export function outcomeStatus(outcome: string): Status {
+  switch (outcome) {
+    case 'running':
+      return 'running';
+    case 'ok':
+      return 'done';
+    case 'cancelled':
+      return 'cancelled';
+    case 'not_executed':
+      return 'skipped';
+    case 'incomplete':
+      return 'incomplete';
+    default:
+      return 'failed';
   }
 }
 

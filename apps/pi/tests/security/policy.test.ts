@@ -154,6 +154,7 @@ async function load(cleanup: (fn: () => void) => void, withSandbox = false) {
   const { errors, extensions, runtime } = loader.getExtensions();
   expect(errors).toEqual([]);
   runtime.getSettings = () => ({ shellCommandPrefix: 'git push' });
+  runtime.flagValues.set('sandbox', 'off');
   runtime.getAllTools = () => [];
   const ctx = {
     cwd,

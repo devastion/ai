@@ -46,6 +46,23 @@ describe('wrapped choice scrolling', () => {
     expect(view.closed()).toBe(true);
   });
 
+  test('confirms the last choice once it has rendered', () => {
+    const last = samples.find(
+      ({ name, state }) => name === 'Question' && state === 'Default',
+    );
+    if (!last) {
+      throw new Error('Required default question sample is missing.');
+    }
+    const view = build(last, 24);
+    view.component.render(60);
+    for (const key of ['\u001b[B', '\u001b[B']) {
+      view.component.handleInput?.(key);
+      view.component.render(60);
+    }
+    view.component.handleInput?.('\r');
+    expect(view.closed()).toBe(true);
+  });
+
   test('repeated rendering does not change the current physical page', () => {
     const component = build(sample, 10).component;
     component.render(24);

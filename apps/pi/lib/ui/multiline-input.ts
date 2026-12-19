@@ -18,24 +18,26 @@ export function graphemeLength(text: string): number {
   return [...graphemes.segment(text)].length;
 }
 
+interface MultilineInputOptions {
+  tui: TUI;
+  theme: Theme;
+  keys: KeybindingsManager;
+  initial: string;
+  title: string;
+  height: () => number;
+  multiline: boolean;
+  done: (value: string | undefined) => void;
+  redraw: () => void;
+}
+
 export class MultilineInput implements Component, Focusable {
   readonly capturesViewportInput = true;
   readonly editor: Editor;
+  private readonly options: MultilineInputOptions;
   private maxChars: number | undefined;
 
-  constructor(
-    private readonly options: {
-      tui: TUI;
-      theme: Theme;
-      keys: KeybindingsManager;
-      initial: string;
-      title: string;
-      height: () => number;
-      multiline: boolean;
-      done: (value: string | undefined) => void;
-      redraw: () => void;
-    },
-  ) {
+  constructor(options: MultilineInputOptions) {
+    this.options = options;
     const s = styles(options.theme);
     const g = glyphs();
     this.editor = new Editor(options.tui, {

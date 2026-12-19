@@ -1,4 +1,4 @@
-╭─ staged: src/config.ts ──────────────────────────────────────────── 1–7 / 7 ─╮
+╭─ staged: src/config.ts ───────────────────────────────── hunk 1/1 · 1–7 / 7 ─╮
 │ diff --git a/src/config.ts b/src/config.ts                                   │
 │ --- a/src/config.ts                                                          │
 │ +++ b/src/config.ts                                                          │
@@ -6,4 +6,4 @@
 │ 1   export const host = "localhost";                                         │
 │ 2 - export const port = 3000;                                                │
 │ 2 + export const port = Number(process.env.PORT ?? 3000);                    │
-╰─ ↑/↓ scroll · pgup/pgdn page · g/G top/end · esc close ──────────────────────╯
+╰─ ↑/↓ scroll · pgup/pgdn page · / search · [/] hunk · esc close ──────────────╯

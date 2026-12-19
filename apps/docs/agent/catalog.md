@@ -65,9 +65,10 @@ posts from exports or metrics; ships `scripts/metrics.py`), `linkedin-writing`
 
 ## code
 
-**Skills:** `api-design`, `change-impact`, `concurrency-analysis`,
-`dependency-analysis`, `migration-planning`, `safe-refactoring`,
-`security-review`, `typescript-best-practices`.
+**Skills:** `acceptance-criteria`, `api-design`, `change-impact`,
+`concurrency-analysis`, `dependency-analysis`, `evidence`, `handoff`,
+`issue-workflow`, `migration-planning`, `red-green`, `research-first`,
+`safe-refactoring`, `security-review`, `typescript-best-practices`.
 
 **Prompts:**
 
@@ -80,7 +81,10 @@ posts from exports or metrics; ships `scripts/metrics.py`), `linkedin-writing`
 | `/compare <options, goal and constraints>`       | Compare alternatives against project constraints.                                                                    |
 | `/contracts <module, interface or path>`         | Separate guarantees from accidental behavior.                                                                        |
 | `/impact <proposed change or diff scope>`        | Map affected consumers and compatibility risks. Delegates to `explorer`.                                             |
+| `/implement <plan or task id>`                   | Implement an approved plan step by step, running each check before reporting it.                                     |
+| `/new-issue <request>`                           | Draft an issue record to paste into `/issue`; does not start the workflow.                                           |
 | `/no-comments [files or diff]`                   | The parent reviews comment findings and handles approved edits.                                                      |
+| `/plan <issue text or task id>`                  | Draft a numbered execution plan for an issue; does not start implementation.                                         |
 | `/review [staged, working tree, range or patch]` | The parent scopes the patch and coordinates review.                                                                  |
 | `/simplify <file, symbol or scope>`              | Remove unnecessary complexity while preserving behavior.                                                             |
 | `/trace [behavior or starting point]`            | Follow an input or state change to its result. Delegates to `explorer`.                                              |

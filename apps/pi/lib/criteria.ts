@@ -24,6 +24,22 @@ const acLine = /^\s*[-*]\s+(?:\[[ xX]\]\s+)?AC-(\d+):\s*(\S.*)$/u;
 const rHeading = /^#{1,6}\s+R(\d+)\b[\s.:)-]*(.*)$/u;
 const requirement = /^###\s+Requirement:\s*(.+)$/u;
 const marker = /\[AC:(\d+):(PASS|FAIL)\]\s+(\S.*)$/u;
+const checkLine = /^\s*[-*]\s+AC-(\d+):\s*`([^`\n]+)`\s*$/u;
+
+export interface Check {
+  n: number;
+  command: string;
+}
+
+// `## Checks` lines bind a criterion to the command pi runs to prove it:
+// "- AC-1: `pnpm test`". Code owns the result of a checked criterion.
+export function checks(text: string): Array<Check> {
+  return (section(text, /^checks$/iu) ?? []).flatMap((line) => {
+    const match = checkLine.exec(line);
+    const command = match?.[2]?.trim();
+    return match && command ? [{ n: Number(match[1]), command }] : [];
+  });
+}
 
 function section(text: string, title: RegExp): Array<string> | undefined {
   const lines = text.split(/\r?\n/u);
@@ -107,6 +123,17 @@ export function issueProblems(text: string): Array<string> {
   }
   if (!section(text, /^verification\s+plan$/iu)?.some((line) => line.trim())) {
     problems.push('Add a non-empty "## Verification plan" section.');
+  }
+  const known = new Set(numbers);
+  const checked = checks(text);
+  const unknown = checked.find((check) => !known.has(check.n));
+  if (unknown) {
+    problems.push(`Check for AC-${unknown.n} names no acceptance criterion.`);
+  }
+  const covered = new Set(checked.map((check) => check.n));
+  const unchecked = [...known].find((n) => !covered.has(n));
+  if (unchecked !== undefined) {
+    problems.push(`Add a "## Checks" line for AC-${unchecked}.`);
   }
   return problems;
 }

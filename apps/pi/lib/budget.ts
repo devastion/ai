@@ -38,6 +38,11 @@ export function budgetReport(pi: ExtensionAPI, ctx: ExtensionCommandContext) {
     rows.reduce((total, row) => total + row.tokens, 0);
   const toolTotal = sum(toolRows);
   const skillTotal = sum(skillRows);
+  const systemPrompt = estimate(ctx.getSystemPrompt());
+  const alwaysLoaded = (options.contextFiles ?? []).reduce(
+    (total, file) => total + estimate(file.content),
+    0,
+  );
   const profiles = profileNames.map((name) => {
     const allowed = selection(name);
     const toolCost = sum(toolRows.filter((row) => allowed(row.name)));
@@ -47,7 +52,8 @@ export function budgetReport(pi: ExtensionAPI, ctx: ExtensionCommandContext) {
     'Prompt budget estimate (source characters ÷ 4; not provider tokenization)',
     `Loaded tools: ${tools.length} · ~${toolTotal} tokens`,
     `Callable skills: ${callableSkills.length} · ~${skillTotal} tokens`,
-    `Combined estimate: ~${toolTotal + skillTotal} tokens`,
+    `System prompt: ~${systemPrompt} tokens (includes tool and skill text)`,
+    `Always-loaded context files: ~${alwaysLoaded} tokens`,
     '',
     'Largest tools',
     ...toolRows.slice(0, 8).map((row) => `  ${row.name}: ~${row.tokens}`),

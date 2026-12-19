@@ -3,18 +3,102 @@ import {
   attachSessionTelemetry,
   RunTimeline,
 } from '@devastion/telemetry/session';
-import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
+import type { RunTokens } from '@devastion/telemetry/tracing';
+import type {
+  ExtensionAPI,
+  ExtensionContext,
+  Theme,
+} from '@earendil-works/pi-coding-agent';
 
 import { formatDuration as duration } from '../lib/text.ts';
 import { displayLabel } from '../lib/ui/display-label.ts';
 import { frame, frameRows, innerWidth } from '../lib/ui/frame.ts';
-import { inspectText } from '../lib/ui/index.ts';
 import { hintText } from '../lib/ui/key-hints.ts';
-import { ListCursor, listRows } from '../lib/ui/list.ts';
+import { keyValueRows } from '../lib/ui/key-value.ts';
+import { ListCursor } from '../lib/ui/list.ts';
 import { overlay, overlaySizes } from '../lib/ui/overlay.ts';
-import { statusMark } from '../lib/ui/style.ts';
+import { outcomeStatus, statusMark, styles } from '../lib/ui/style.ts';
+import { table } from '../lib/ui/table.ts';
+import type { TableColumn } from '../lib/ui/table.ts';
 import { toast } from '../lib/ui/toast.ts';
 import { glyphs } from '../lib/ui/tokens.ts';
+
+interface Run {
+  operation: string;
+  elapsed: number;
+  outcome: string;
+  tokens: RunTokens | undefined;
+}
+
+const columns: ReadonlyArray<TableColumn> = [
+  { header: 'OPERATION', width: 'flex' },
+  { header: 'STATUS', width: 14 },
+  { header: 'TIME', width: 8, align: 'right' },
+];
+
+const tokenCount = new Intl.NumberFormat('en', {
+  notation: 'compact',
+  maximumFractionDigits: 1,
+});
+
+function statusText(theme: Theme, outcome: string, at?: number): string {
+  return `${statusMark(theme, outcomeStatus(outcome), at)} ${outcome.replaceAll('_', ' ')}`;
+}
+
+function tokenText(tokens: RunTokens | undefined, dot: string): string {
+  if (!tokens) {
+    return '';
+  }
+  const parts: ReadonlyArray<readonly [string, number | undefined]> = [
+    ['in', tokens.input],
+    ['out', tokens.output],
+    ['cache read', tokens.cache_read],
+    ['cache write', tokens.cache_write],
+  ];
+  return parts
+    .flatMap(([label, value]) =>
+      value === undefined ? [] : [`${label} ${tokenCount.format(value)}`],
+    )
+    .join(` ${dot} `);
+}
+
+function details(ctx: ExtensionContext, run: Run): Promise<void> {
+  return overlay<void>(
+    ctx,
+    { size: overlaySizes.dialog, fallback: undefined },
+    ({ theme, keys }, done) => ({
+      capturesViewportInput: true,
+      render(width) {
+        const tokens = tokenText(run.tokens, glyphs().dot);
+        return frame(
+          theme,
+          width,
+          keyValueRows(theme, innerWidth(width), [
+            { key: 'status', value: statusText(theme, run.outcome) },
+            { key: 'duration', value: duration(run.elapsed) },
+            ...(tokens ? [{ key: 'tokens', value: tokens }] : []),
+          ]),
+          {
+            title: run.operation,
+            footer: (room) =>
+              hintText(
+                keys,
+                [{ binding: 'tui.select.cancel', action: 'close' }],
+                room,
+                theme,
+              ),
+          },
+        );
+      },
+      invalidate() {},
+      handleInput(data) {
+        if (keys.matches(data, 'tui.select.cancel')) {
+          done();
+        }
+      },
+    }),
+  );
+}
 
 export default function runs(pi: ExtensionAPI): void {
   let timeline: RunTimeline | undefined;
@@ -47,17 +131,20 @@ export default function runs(pi: ExtensionAPI): void {
         return;
       }
       const current = timeline;
-      const runs = () =>
+      const runs = (): Array<Run> =>
         [...current.active]
-          .map(({ operation, started }) => ({
+          .map(({ operation, started }): Run => ({
             operation: displayLabel(operation),
             elapsed: performance.now() - started,
             outcome: 'running',
+            tokens: undefined,
           }))
           .concat(
-            current.recent.toReversed().map((run) => ({
-              ...run,
+            current.recent.toReversed().map((run): Run => ({
               operation: displayLabel(run.operation),
+              elapsed: run.elapsed,
+              outcome: run.outcome,
+              tokens: run.tokens,
             })),
           );
       const cursor = new ListCursor();
@@ -71,31 +158,33 @@ export default function runs(pi: ExtensionAPI): void {
             capturesViewportInput: true,
             render(width) {
               const g = glyphs();
+              const s = styles(theme);
+              const now = Date.now();
               const rows = runs();
-              page = Math.max(1, room() - frameRows);
+              page = Math.max(1, room() - frameRows - 1);
               cursor.clamp(rows.length, page);
               const { selected, offset } = cursor;
               return frame(
                 theme,
                 width,
-                listRows(theme, innerWidth(width), {
-                  items: rows.map(({ operation, elapsed, outcome }) => ({
-                    mark: statusMark(
-                      theme,
-                      outcome === 'running'
-                        ? 'running'
-                        : outcome === 'ok'
-                          ? 'done'
-                          : 'failed',
-                    ),
-                    label: operation,
-                    description: `${duration(elapsed)} ${g.dot} ${outcome.replace('_', ' ')}`,
-                  })),
-                  selected,
-                  offset,
-                  rows: page,
-                  empty: 'No operations observed yet.',
-                }),
+                table(
+                  theme,
+                  innerWidth(width),
+                  columns,
+                  rows
+                    .slice(offset, offset + page)
+                    .map(({ operation, elapsed, outcome }, index) => [
+                      offset + index === selected
+                        ? s.accent(operation)
+                        : operation,
+                      statusText(theme, outcome, now),
+                      duration(elapsed),
+                    ]),
+                  {
+                    selected: selected - offset,
+                    empty: 'No operations observed yet.',
+                  },
+                ),
                 {
                   title: 'Runs',
                   badge: [
@@ -126,7 +215,7 @@ export default function runs(pi: ExtensionAPI): void {
                       theme,
                     ),
                   scroll: {
-                    first: 0,
+                    first: 1,
                     rows: page,
                     offset,
                     total: rows.length,
@@ -147,11 +236,7 @@ export default function runs(pi: ExtensionAPI): void {
               ) {
                 const run = rows[cursor.selected];
                 if (run) {
-                  void inspectText(
-                    ctx,
-                    run.operation,
-                    `Status: ${run.outcome.replace('_', ' ')}\nDuration: ${duration(run.elapsed)}`,
-                  );
+                  void details(ctx, run);
                 }
               }
               redraw();

@@ -14,7 +14,15 @@ import { styles } from './style.ts';
 
 const narrowest = 24;
 
-const fixedRows = 4;
+export interface ConfirmAnswer {
+  value: string;
+  label: string;
+}
+
+const defaultAnswers: ReadonlyArray<ConfirmAnswer> = [
+  { value: 'deny', label: 'Deny' },
+  { value: 'once', label: 'Allow once' },
+];
 
 export interface ConfirmDialogOptions {
   title: string;
@@ -23,11 +31,13 @@ export interface ConfirmDialogOptions {
 
   patch?: string | undefined;
   content?: string | undefined;
+
+  answers?: ReadonlyArray<ConfirmAnswer> | undefined;
   theme: Theme;
   keys: KeybindingsManager;
 
   height: () => number;
-  done: (allowed: boolean) => void;
+  done: (value: string) => void;
   redraw: () => void;
 }
 
@@ -35,6 +45,7 @@ export class ConfirmDialog implements Component {
   private readonly options: ConfirmDialogOptions;
   private readonly message: string;
   private readonly hunks: ReturnType<typeof parseDiff>;
+  private readonly answers: ReadonlyArray<ConfirmAnswer>;
   private lines: ReadonlyArray<string> = [];
   private linesWidth = -1;
   private selected = 0;
@@ -53,6 +64,13 @@ export class ConfirmDialog implements Component {
       .replaceAll(/[\p{Zl}\p{Zp}]/gu, '\n')
       .replaceAll('\t', '    ');
     this.hunks = parseDiff(options.patch ?? '');
+    this.answers = (options.answers ?? defaultAnswers).map(
+      ({ value, label }) => ({ value, label: displayLabel(label) }),
+    );
+  }
+  // The first answer is the safe one; every way out without a choice lands on it.
+  private get safe(): ConfirmAnswer {
+    return this.answers[0] ?? { value: 'deny', label: 'Deny' };
   }
   invalidate() {
     this.linesWidth = -1;
@@ -82,14 +100,17 @@ export class ConfirmDialog implements Component {
     const { theme, keys: keybindings, title, height } = this.options;
     const s = styles(theme);
     const inner = innerWidth(width);
-    const capacity = height() - frameRows - fixedRows;
+    const capacity =
+      height() - frameRows - 2 - Math.max(2, this.answers.length);
     if (capacity < 1 || width < narrowest) {
       this.pages = 0;
       this.restart('');
       return frame(
         theme,
         width,
-        [`${keyName(keybindings, 'tui.select.cancel') ?? 'esc'} to deny`],
+        [
+          `${keyName(keybindings, 'tui.select.cancel') ?? 'esc'} to ${this.safe.label.toLowerCase()}`,
+        ],
         { title: 'Resize to review', tone: 'warning' },
       );
     }
@@ -107,9 +128,9 @@ export class ConfirmDialog implements Component {
     }
 
     const answers = last
-      ? [{ label: 'Deny' }, { label: 'Allow once' }]
+      ? this.answers.map(({ label }) => ({ label }))
       : [
-          { label: 'Deny' },
+          { label: this.safe.label },
           {
             label: `${keyName(keybindings, 'tui.select.pageDown') ?? 'pgdn'} to review the rest`,
             quiet: true,
@@ -129,7 +150,11 @@ export class ConfirmDialog implements Component {
       ...paging,
       { binding: ['tui.select.up', 'tui.select.down'], action: 'select' },
       { binding: 'tui.select.confirm', action: 'confirm', priority: 3 },
-      { binding: 'tui.select.cancel', action: 'deny', priority: 3 },
+      {
+        binding: 'tui.select.cancel',
+        action: this.safe.label.toLowerCase(),
+        priority: 3,
+      },
     ];
     return frame(
       theme,
@@ -156,15 +181,20 @@ export class ConfirmDialog implements Component {
   handleInput(data: string) {
     const { keys, done, redraw } = this.options;
     if (keys.matches(data, 'tui.select.cancel')) {
-      done(false);
+      done(this.safe.value);
       return;
     }
     const drawn = this.page <= this.seen;
     const last = this.pages > 0 && this.page === this.pages - 1 && drawn;
     if (keys.matches(data, 'tui.select.confirm')) {
-      done(last && this.selected === 1);
+      done(
+        last
+          ? (this.answers[this.selected] ?? this.safe).value
+          : this.safe.value,
+      );
       return;
     }
+    const count = this.answers.length;
     if (keys.matches(data, 'tui.select.pageUp')) {
       this.page = Math.max(0, this.page - 1);
       this.selected = 0;
@@ -174,33 +204,61 @@ export class ConfirmDialog implements Component {
       drawn
     ) {
       this.page++;
-    } else if (
-      last &&
-      (keys.matches(data, 'tui.select.up') ||
-        keys.matches(data, 'tui.select.down'))
-    ) {
-      this.selected = this.selected === 0 ? 1 : 0;
+    } else if (last && keys.matches(data, 'tui.select.up')) {
+      this.selected = (this.selected + count - 1) % count;
+    } else if (last && keys.matches(data, 'tui.select.down')) {
+      this.selected = (this.selected + 1) % count;
     }
     redraw();
   }
+}
+
+interface ConfirmOptions {
+  signal?: AbortSignal;
+  timeout?: number;
+  patch?: string;
+  content?: string;
 }
 
 export function confirmOverlay(
   ctx: ExtensionContext,
   title: string,
   message: string,
-  options: {
-    signal?: AbortSignal;
-    timeout?: number;
-    patch?: string;
-    content?: string;
+  options?: ConfirmOptions & { answers?: undefined },
+): Promise<boolean>;
+export function confirmOverlay(
+  ctx: ExtensionContext,
+  title: string,
+  message: string,
+  options: ConfirmOptions & { answers: ReadonlyArray<ConfirmAnswer> },
+): Promise<string>;
+export function confirmOverlay(
+  ctx: ExtensionContext,
+  title: string,
+  message: string,
+  options: ConfirmOptions & {
+    answers?: ReadonlyArray<ConfirmAnswer> | undefined;
   } = {},
-): Promise<boolean> {
-  return overlay<boolean>(
+): Promise<boolean | string> {
+  const { answers } = options;
+  if (
+    answers &&
+    (answers.length < 2 ||
+      answers.length > 4 ||
+      new Set(answers.map(({ value }) => value)).size !== answers.length ||
+      answers.some(({ label }) => !displayLabel(label)))
+  ) {
+    return Promise.reject(
+      new Error(
+        'confirmOverlay needs 2 to 4 answers with unique values and nonblank labels.',
+      ),
+    );
+  }
+  return overlay<string>(
     ctx,
     {
       size: overlaySizes.dialog,
-      fallback: false,
+      fallback: answers?.[0]?.value ?? 'deny',
       signal: options.signal,
       timeout: options.timeout,
       blocked: { kind: 'permission', message: displayLabel(title) },
@@ -211,11 +269,12 @@ export function confirmOverlay(
         message,
         patch: options.patch,
         content: options.content,
+        answers,
         theme,
         keys,
         height: rows,
         done,
         redraw,
       }),
-  );
+  ).then((value) => (answers ? value : value === 'once'));
 }

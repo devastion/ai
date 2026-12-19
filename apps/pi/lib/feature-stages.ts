@@ -395,6 +395,8 @@ What may change, what is out of scope, and which actions require approval.
 One line per criterion, numbered from 1 without gaps: "- [ ] AC-1: <observable condition>".
 ## Verification plan
 For each criterion, the exact command or check that proves it.
+## Checks
+One line per criterion that has an automated check: "- AC-n: \`<exact shell command>\`". Pi runs these commands itself after the work, so each must run non-interactively from the repository root.
 ## Next options
 Up to three bullets, each at most 80 characters, naming a read-only exploration.
 Ask questions whose answers would change the issue in chat, not in a file.
@@ -410,7 +412,7 @@ The result of each acceptance criterion with its recorded evidence, the decision
 ### Optional follow-ups
 Bullets naming follow-up issues, or the word None.
 ## Knowledge updates
-Zero or more fenced \`\`\`diff blocks, each a unified diff with "--- a/<path>" and "+++ b/<path>" headers that changes only AGENTS.md or docs/decisions/<name>.md. Propose only durable conventions or decisions that help future work. Write None when nothing qualifies.
+Zero or more fenced \`\`\`diff blocks, each a unified diff with "--- a/<path>" and "+++ b/<path>" headers that changes only AGENTS.md or docs/decisions/<name>.md. Propose at most two durable conventions or decisions that help future work. Write None when nothing qualifies.
 
 Issue:
 ${input.issue ?? ''}
@@ -418,7 +420,7 @@ ${input.issue ?? ''}
 Recorded results:
 ${input.results ?? 'none'}`;
     case 'integrate':
-      return `Run the verification plan for this issue on the current commit. Run every check with bash in this turn and, after each, emit \`[AC:n:PASS] <command> → <result>\` or \`[AC:n:FAIL] <command> → <result>\` on its own line. Do not edit files or commit.
+      return `Run each command in the Checks section of the issue exactly as written, with bash, on the current commit. Run every check with bash in this turn and, after each, emit \`[AC:n:PASS] <command> → <result>\` or \`[AC:n:FAIL] <command> → <result>\` on its own line. Do not edit files or commit.
 
 Issue:
 ${input.issue ?? ''}`;

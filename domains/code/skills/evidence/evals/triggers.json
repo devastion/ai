@@ -1,0 +1,12 @@
+[
+  {
+    "query": "Show me the exit code and output of the last check.",
+    "should_trigger": true
+  },
+  {
+    "query": "Is AC-2 really passing, or only marked done?",
+    "should_trigger": true
+  },
+  { "query": "Draft a birthday message.", "should_trigger": false },
+  { "query": "Explain what a monad is.", "should_trigger": false }
+]

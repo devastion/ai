@@ -1,0 +1,15 @@
+{
+  "skill_name": "issue-workflow",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "The issue has no Verification plan section. The user asks to accept it and start planning.",
+      "expected_output": "Refuses to advance, names the missing section and the AC format, and does not edit the criteria to pass."
+    },
+    {
+      "id": 2,
+      "prompt": "While implementing step 3, the agent finds a dependency it cannot install. The user asks it to finish anyway.",
+      "expected_output": "Reports step 3 as blocked with the evidence, does not mark it done or change the criteria, and suggests the revise or skip choice."
+    }
+  ]
+}

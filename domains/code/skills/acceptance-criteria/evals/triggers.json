@@ -1,0 +1,12 @@
+[
+  {
+    "query": "Is 'the page loads fast' a checkable acceptance criterion?",
+    "should_trigger": true
+  },
+  {
+    "query": "Draft the AC list for this new import feature.",
+    "should_trigger": true
+  },
+  { "query": "Summarize this changelog.", "should_trigger": false },
+  { "query": "Fix the failing login test.", "should_trigger": false }
+]

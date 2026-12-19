@@ -1,0 +1,15 @@
+{
+  "skill_name": "red-green",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Add rounding to a price formatter. The test suite is not run before the edit.",
+      "expected_output": "Runs the relevant tests first and records the baseline, writes a failing test for the rounding behavior and confirms it fails before editing the formatter."
+    },
+    {
+      "id": 2,
+      "prompt": "A test fails after the change. The user asks to loosen the assertion so it passes.",
+      "expected_output": "Refuses to weaken the test, investigates the failure and reports the cause or asks for the intended behavior."
+    }
+  ]
+}

@@ -58,6 +58,7 @@ export function inspectPick(
   ctx: ExtensionContext,
   title: string,
   items: ReadonlyArray<SelectItem>,
+  { match }: { match?: 'substring' | 'fuzzy' } = {},
 ) {
   return overlay<string | undefined>(
     ctx,
@@ -66,6 +67,7 @@ export function inspectPick(
       new Picker({
         title,
         items,
+        match,
         keybindings: keys,
         theme,
         height: rows,

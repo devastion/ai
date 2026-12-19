@@ -1,4 +1,5 @@
 import type { Theme } from '@earendil-works/pi-coding-agent';
+import { fuzzyFilter } from '@earendil-works/pi-tui';
 import type {
   Component,
   Focusable,
@@ -9,6 +10,7 @@ import type {
 import { displayLabel } from './display-label.ts';
 import { divider, frame, frameRows, innerWidth } from './frame.ts';
 import { hintText, printableKey } from './key-hints.ts';
+import { styles } from './style.ts';
 import { inputRow, textInput } from './text-input.ts';
 import { WrappedList } from './wrapped-list.ts';
 
@@ -21,11 +23,55 @@ export interface PickerOptions {
   height: () => number;
   requestRender: () => void;
   done: (value: string | undefined) => void;
+
+  match?: 'substring' | 'fuzzy';
 }
 
 const headRows = 2;
 
 const mostItems = 12;
+
+// pi-tui's fuzzy match hides its positions, so highlights take the exact substring or the in-order characters.
+function matchRanges(
+  query: string,
+  text: string,
+): Array<[start: number, end: number]> {
+  const lower = text.toLowerCase();
+  const ranges: Array<readonly [number, number]> = [];
+  for (const token of query
+    .toLowerCase()
+    .trim()
+    .split(/[\s/]+/u)
+    .filter(Boolean)) {
+    const at = lower.indexOf(token);
+    if (at >= 0) {
+      ranges.push([at, at + token.length]);
+      continue;
+    }
+    const found: Array<readonly [number, number]> = [];
+    let from = 0;
+    for (const char of token) {
+      const index = lower.indexOf(char, from);
+      if (index < 0) {
+        found.length = 0;
+        break;
+      }
+      found.push([index, index + char.length]);
+      from = index + char.length;
+    }
+    ranges.push(...found);
+  }
+  const merged: Array<[start: number, end: number]> = [];
+  for (const [start, end] of ranges.toSorted((a, b) => a[0] - b[0])) {
+    const last = merged.at(-1);
+    if (last && start <= last[1]) {
+      last[1] = Math.max(last[1], end);
+    } else {
+      merged.push([start, end]);
+    }
+  }
+  return merged;
+}
 
 export class Picker implements Component, Focusable {
   readonly capturesViewportInput = true;
@@ -59,7 +105,13 @@ export class Picker implements Component, Focusable {
   }
 
   private matches(): ReadonlyArray<SelectItem> {
-    const needle = this.input.getValue().toLowerCase();
+    const query = this.input.getValue();
+    if (this.options.match === 'fuzzy') {
+      return fuzzyFilter([...this.items], query, (item) =>
+        [item.label, item.description ?? '', item.value].join(' '),
+      );
+    }
+    const needle = query.toLowerCase();
     return this.items.filter(
       ({ label, value }) =>
         label.toLowerCase().includes(needle) ||
@@ -79,7 +131,23 @@ export class Picker implements Component, Focusable {
     const result = this.list.render(
       theme,
       inner,
-      items.map(({ label, description }) => ({ label, description })),
+      items.map(({ label, description }) => {
+        const query = this.input.getValue();
+        return {
+          label,
+          description,
+          ...(this.options.match === 'fuzzy' && query.trim()
+            ? {
+                marks: {
+                  label: matchRanges(query, label),
+                  description: description
+                    ? matchRanges(query, description)
+                    : [],
+                },
+              }
+            : null),
+        };
+      }),
       this.page,
     );
     return frame(
@@ -88,7 +156,9 @@ export class Picker implements Component, Focusable {
       [
         inputRow(this.input, inner),
         divider,
-        ...(items.length ? result.lines : ['No matching items']),
+        ...(items.length
+          ? result.lines
+          : [styles(theme).meta('No matching items.')]),
       ],
       {
         title: displayLabel(title),

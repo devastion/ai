@@ -1,4 +1,4 @@
-╭─ staged: db/schema.sql ──────────────────────────────────────────── 1–9 / 9 ─╮
+╭─ staged: db/schema.sql ───────────────────────────────── hunk 1/1 · 1–9 / 9 ─╮
 │ diff --git a/db/schema.sql b/db/schema.sql                                   │
 │ --- a/db/schema.sql                                                          │
 │ +++ b/db/schema.sql                                                          │
@@ -8,4 +8,4 @@
 │ 11 -   mail TEXT NOT NULL,                                                   │
 │ 10 +   email TEXT NOT NULL UNIQUE,                                           │
 │ 11     created_at INTEGER                                                    │
-╰─ ↑/↓ scroll · pgup/pgdn page · g/G top/end · esc close ──────────────────────╯
+╰─ ↑/↓ scroll · pgup/pgdn page · / search · [/] hunk · esc close ──────────────╯

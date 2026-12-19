@@ -1,0 +1,15 @@
+{
+  "skill_name": "handoff",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "The context is nearly full mid-issue at step 4 of 6. The user asks for a handoff to a new session.",
+      "expected_output": "Writes a short handoff with issue id, stage, done and remaining steps by number, latest AC evidence, open decisions and the next command, and excludes the chat transcript."
+    },
+    {
+      "id": 2,
+      "prompt": "The handoff would copy the full conversation so far into the note.",
+      "expected_output": "Leaves out the transcript and keeps only the state a fresh session needs."
+    }
+  ]
+}

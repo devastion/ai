@@ -13,6 +13,7 @@ import type { Sample } from '../../lib/ui/gallery.ts';
 
 export { samples };
 export { graphemeLength } from '../../lib/ui/multiline-input.ts';
+export { glyphs, withGlyphs } from '../../lib/ui/tokens.ts';
 export type { Sample };
 
 initTheme('dark', false);

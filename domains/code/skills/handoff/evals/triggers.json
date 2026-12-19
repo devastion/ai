@@ -1,0 +1,12 @@
+[
+  {
+    "query": "Prepare a handoff so a new session can continue this issue.",
+    "should_trigger": true
+  },
+  {
+    "query": "Summarize where we are for the next session.",
+    "should_trigger": true
+  },
+  { "query": "Translate this paragraph to French.", "should_trigger": false },
+  { "query": "List the files in this folder.", "should_trigger": false }
+]

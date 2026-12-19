@@ -11,7 +11,7 @@ import {
 } from '../../lib/criteria.ts';
 
 const issue =
-  '## Intent\nFix.\n## Acceptance criteria\n- [ ] AC-1: boundary\n- AC-2: after\nAC-9: prose\n## Verification plan\npnpm test\n## Next options\n- x';
+  '## Intent\nFix.\n## Acceptance criteria\n- [ ] AC-1: boundary\n- AC-2: after\nAC-9: prose\n## Verification plan\npnpm test\n## Checks\n- AC-1: `pnpm test`\n- AC-2: `pnpm lint`\n## Next options\n- x';
 
 describe('criteria', () => {
   it('reads each criteria format', () => {
@@ -38,9 +38,19 @@ describe('criteria', () => {
     expect(issueProblems('## Intent\nx')).toHaveLength(2);
     expect(
       issueProblems(
-        '## Acceptance criteria\n- AC-1: a\n- AC-3: b\n## Verification plan\nrun',
+        '## Acceptance criteria\n- AC-1: a\n- AC-3: b\n## Verification plan\nrun\n## Checks\n- AC-1: `x`\n- AC-3: `y`',
       ),
     ).toEqual(['Number acceptance criteria AC-1 to AC-k without gaps.']);
+    expect(
+      issueProblems(
+        '## Acceptance criteria\n- AC-1: a\n## Verification plan\nrun\n## Checks\n- AC-1: `x`\n- AC-4: `y`',
+      ),
+    ).toEqual(['Check for AC-4 names no acceptance criterion.']);
+    expect(
+      issueProblems(
+        '## Acceptance criteria\n- AC-1: a\n## Verification plan\nrun',
+      ),
+    ).toEqual(['Add a "## Checks" line for AC-1.']);
   });
 
   it('parses only markers with evidence and gates on revision', () => {

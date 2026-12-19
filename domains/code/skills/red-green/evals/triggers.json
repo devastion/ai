@@ -1,0 +1,12 @@
+[
+  {
+    "query": "Add a behavior change to the cart total, test first.",
+    "should_trigger": true
+  },
+  {
+    "query": "Fix the bug in the date parser with a failing test first.",
+    "should_trigger": true
+  },
+  { "query": "Rewrite the README intro.", "should_trigger": false },
+  { "query": "What is the capital of France?", "should_trigger": false }
+]

@@ -1,0 +1,12 @@
+[
+  {
+    "query": "Move this issue from implementation to verification.",
+    "should_trigger": true
+  },
+  {
+    "query": "Which /issue stage comes after feedback?",
+    "should_trigger": true
+  },
+  { "query": "Write a haiku about rain.", "should_trigger": false },
+  { "query": "Rename this variable across the repo.", "should_trigger": false }
+]
