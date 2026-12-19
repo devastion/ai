@@ -23,8 +23,8 @@ Line references are to the source files and may drift.
 | `/yolo`                           | `permissions.ts` | Skip approvals                                     |
 | `/stats`                          | `analytics.ts`   | Local run history and cost                         |
 | `/ui-preview`                     | `ui-preview.ts`  | Browse the shared TUI components and their states  |
-| `/router [openai\|anthropic]`     | `router.ts`      | Pick or set the globally persisted router provider |
-| `/prewalk [plan\|implement]`      | `router.ts`      | Set the phase of `router/review`                   |
+| `/router [status\|openai\|anthropic\|thinking LEVEL\|reset]` | `router.ts` | Inspect/set provider, session state, and thinking override |
+| `/plan [goal]`, `ctrl+alt+p`      | `plan.ts`        | Read-only planning with refine, save, export, implement |
 | `/runs`                           | `runs.ts`        | Timeline of the current session's operations       |
 | `/palette`, `/commands`           | `commands.ts`    | Command palette and command listing                |
 | `/doctor [skills\|budget]`        | `doctor.ts`      | Check the installed setup against the checkout     |
@@ -133,12 +133,23 @@ Delegates work to subagent definitions. Details are in [Subagents](#subagents).
 
 ### `playbook.ts` {#playbook}
 
-Templates with `subagents` frontmatter, such as `/challenge`, dispatch directly and display results without another parent turn. `/review`, `/plan`, `/audit`, `/blast-radius`, `/repro` and `/no-comments` stay in the parent session so it can resolve scope, coordinate agents or request approval.
+Templates with `subagents` frontmatter, such as `/challenge`, dispatch directly and display results without another parent turn. `/review`, `/audit`, `/blast-radius`, `/repro` and `/no-comments` stay in the parent session so it can resolve scope, coordinate agents or request approval.
 
 - `$ARGUMENTS` and `$@` are replaced with the command input.
 - Requires TUI or RPC.
 - Runs the prompt through the subagent runner. `Esc` cancels the review.
 - The `verify` and `challenge` prompts are read-only.
+
+### `plan.ts`
+
+`/plan [goal]` or `ctrl+alt+p` enters a read-only planning mode. Without a goal it asks for one, or reopens the controls while planning. Requires TUI or RPC.
+
+- Only built-in `read`, `grep`, `find` and `ls` run; every other tool call is blocked. Planning ends only when you choose.
+- New goals get one read-only `architect` pass, skipped under `router/review`.
+- After each completed response a dialog offers Refine, Implement (when the plan has steps), up to three suggestions taken from the response's `Next options` section, Save, Export and Exit. `Esc` keeps planning.
+- Save stores a snapshot in the session branch. Export creates a new Markdown file in the project root and never overwrites.
+- Implement shows a progress widget driven by `[DONE:n]`, `[ACTIVE:n]`, `[BLOCKED:n]` and `[SKIPPED:n]` markers. Progress is in memory and clears on reload, resume or branch change.
+- Under `router/review`, Implement unlocks the tools that `/prewalk implement` used to.
 
 ### `refactor.ts`
 

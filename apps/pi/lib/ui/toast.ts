@@ -119,7 +119,7 @@ export function toast(
       width: '35%',
       minWidth: 28,
       height: maxHeight,
-      anchor: 'bottom-right',
+      anchor: 'top-right',
       visible: (columns) => columns >= minimumColumns,
       closed() {
         for (const { timer } of current.notices.splice(0)) {

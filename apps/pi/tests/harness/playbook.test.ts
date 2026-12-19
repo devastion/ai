@@ -75,8 +75,8 @@ test('dispatches /verify to the verifier with a read-only brief', async () => {
         .getExtensions()
         .extensions.flatMap((extension) => [...extension.commands.keys()]);
       expect(commands).toContain('challenge');
+      expect(commands).not.toContain('plan');
       for (const name of [
-        'plan',
         'audit',
         'review',
         'no-comments',

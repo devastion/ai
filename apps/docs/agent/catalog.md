@@ -81,7 +81,6 @@ posts from exports or metrics; ships `scripts/metrics.py`), `linkedin-writing`
 | `/contracts <module, interface or path>`         | Separate guarantees from accidental behavior.                                                                        |
 | `/impact <proposed change or diff scope>`        | Map affected consumers and compatibility risks. Delegates to `explorer`.                                             |
 | `/no-comments [files or diff]`                   | The parent reviews comment findings and handles approved edits.                                                      |
-| `/plan <outcome and constraints>`                | Plan the smallest complete change without editing.                                                                   |
 | `/review [staged, working tree, range or patch]` | The parent scopes the patch and coordinates review.                                                                  |
 | `/simplify <file, symbol or scope>`              | Remove unnecessary complexity while preserving behavior.                                                             |
 | `/trace [behavior or starting point]`            | Follow an input or state change to its result. Delegates to `explorer`.                                              |

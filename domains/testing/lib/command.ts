@@ -1,17 +1,15 @@
-import { writeFileSync } from 'node:fs';
-import { join } from 'node:path';
-
 import type {
   ExtensionAPI,
   ExtensionCommandContext,
 } from '@earendil-works/pi-coding-agent';
 
 import { isSshRouted } from '../../../apps/pi/lib/events.ts';
-import { privatePath } from '../../../apps/pi/lib/path.ts';
+import { exportMarkdown } from '../../../apps/pi/lib/markdown-export.ts';
 import { sessionMask } from '../../../apps/pi/lib/secrets.ts';
 import { displayLabel, inspectText } from '../../../apps/pi/lib/ui/index.ts';
 import { toast } from '../../../apps/pi/lib/ui/toast.ts';
 
+export { exportMarkdown };
 export const checklistQuery = 'qa:checklist:query';
 
 export function resetOnBranch(pi: ExtensionAPI, clear: () => void) {
@@ -22,38 +20,6 @@ export function resetOnBranch(pi: ExtensionAPI, clear: () => void) {
 
 export function label(pi: ExtensionAPI, value: string) {
   return sessionMask(pi.events).mask(displayLabel(value));
-}
-
-export function exportMarkdown(
-  ctx: ExtensionCommandContext,
-  name: string,
-  text: string,
-) {
-  if (
-    !/^[\w-][\w.-]{0,100}\.md$/u.test(name) ||
-    privatePath(name) ||
-    /^(?:AGENTS|APPEND_SYSTEM|SYSTEM|CLAUDE|SKILL)\.md$/iu.test(name)
-  ) {
-    toast(
-      ctx,
-      'Choose a new report filename in the project root, e.g. qa-report.md.',
-      'warning',
-    );
-    return;
-  }
-  try {
-    writeFileSync(join(ctx.cwd, name), `${text}\n`, {
-      flag: 'wx',
-      mode: 0o600,
-    });
-    toast(ctx, `Created ${name}.`, 'info');
-  } catch {
-    toast(
-      ctx,
-      'Cannot create report. Choose a new writable filename.',
-      'error',
-    );
-  }
 }
 
 export function qaCommand(

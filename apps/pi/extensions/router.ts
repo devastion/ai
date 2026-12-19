@@ -1,196 +1,206 @@
-import { readFileSync, renameSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 
-import { getAgentDir } from "@earendil-works/pi-coding-agent";
-import type {
-  ExtensionAPI,
-  ExtensionContext,
-  ModelRouteRequest,
-} from "@earendil-works/pi-coding-agent";
+import { getAgentDir } from '@earendil-works/pi-coding-agent';
+import type { ExtensionAPI, ExtensionContext, ModelRouteRequest } from '@earendil-works/pi-coding-agent';
 
-import { routerTargets } from "../config/models.ts";
-import { completeArgs } from "../lib/completions.ts";
-import { toast } from "../lib/ui/toast.ts";
+import { routerTargets } from '../config/models.ts';
+import { completeArgs } from '../lib/completions.ts';
+import { routerReviewPhase } from '../lib/events.ts';
+import type { RouterReviewPhaseRequest } from '../lib/events.ts';
+import { toast } from '../lib/ui/toast.ts';
+import { classifyTask, editedThisTurn, isNewTask, isProvider, isThinkingOverride, phaseForBranch, readOnlyTools, routeStateForBranch, successUsage, thinkingOverrides, userText } from '../lib/router-logic.ts';
+import type { Phase, Provider, RouteState, ThinkingOverride } from '../lib/router-logic.ts';
 
-type Provider = keyof typeof routerTargets;
-const providers = Object.keys(routerTargets);
-
-function isProvider(value: string): value is Provider {
-  return providers.includes(value);
-}
-
+const ROUTER_STATE = 'router-session-state';
+const REVIEW_PHASE = 'router-review-phase';
+const THINKING_OVERRIDE = 'router-thinking-override';
+type Request = ModelRouteRequest<RouteState>;
+type ThinkingLevel = Request['thinkingLevel'];
+const DEFAULT_THINKING: Record<Provider, Record<Phase, ThinkingLevel>> = {
+  openai: { planning: 'high', implementation: 'low' },
+  anthropic: { planning: 'high', implementation: 'low' },
+};
 function loadProvider(path: string): Provider {
   try {
-    const saved = readFileSync(path, "utf8").trim();
-    if (isProvider(saved)) {
-      return saved;
-    }
+    const saved = readFileSync(path, 'utf8').trim();
+    if (isProvider(saved)) return saved;
   } catch (error) {
-    if (!(
-      error instanceof Error &&
-      "code" in error &&
-      error.code === "ENOENT"
-    )) {
-      throw error;
+    if (!(error instanceof Error && 'code' in error && error.code === 'ENOENT')) throw error;
+  }
+  return 'openai';
+}
+
+function stateFor(ctx: ExtensionContext): RouteState | undefined {
+  return routeStateForBranch(ctx.sessionManager.getBranch(), ROUTER_STATE);
+}
+
+function setReviewTools(pi: ExtensionAPI, ctx: ExtensionContext, phase: Phase): void {
+  const allTools = pi.getAllTools();
+  const builtins = new Set(allTools.filter((tool) => tool.sourceInfo.source === 'builtin').map((tool) => tool.name));
+  if (phase === 'planning') {
+    const stored = ctx.sessionManager.getBranch().toReversed().find((entry) => entry.type === 'custom' && entry.customType === 'router-review-tools');
+    if (!stored) pi.appendEntry('router-review-tools', pi.getActiveTools());
+    pi.setActiveTools([...readOnlyTools].filter((name) => builtins.has(name)));
+  } else {
+    const stored = ctx.sessionManager.getBranch().toReversed().find((entry) => entry.type === 'custom' && entry.customType === 'router-review-tools');
+    if (stored?.type === 'custom' && Array.isArray(stored.data)) {
+      pi.setActiveTools(stored.data.filter((name): name is string => typeof name === 'string'));
+    } else {
+      pi.setActiveTools(allTools.filter((tool) => tool.sourceInfo.source === 'builtin').map((tool) => tool.name));
     }
   }
-  return "openai";
-}
-
-const REVIEW_PHASE = "router-review-phase";
-
-function reviewPhase(ctx: ExtensionContext): "plan" | "implement" {
-  const phase = ctx.sessionManager
-    .getBranch()
-    .findLast(
-      (entry) =>
-        entry.type === "custom" &&
-        entry.customType === REVIEW_PHASE &&
-        (entry.data === "plan" || entry.data === "implement"),
-    );
-  return phase?.type === "custom" && phase.data === "implement"
-    ? "implement"
-    : "plan";
-}
-
-function editedThisTurn(messages: ModelRouteRequest["messages"]): boolean {
-  const lastUser = messages.findLastIndex((message) => message.role === "user");
-  return messages
-    .slice(lastUser + 1)
-    .some(
-      (message) =>
-        message.role === "toolResult" &&
-        !message.isError &&
-        (message.toolName === "edit" || message.toolName === "write"),
-    );
 }
 
 export default function router(pi: ExtensionAPI): void {
-  const path = join(getAgentDir(), "router-provider");
-  let provider = loadProvider(path);
+  const path = join(getAgentDir(), 'router-provider');
+  let defaultProvider = loadProvider(path);
+  const getThinkingOverride = (ctx: ExtensionContext): ThinkingOverride => {
+    const entry = ctx.sessionManager.getBranch().toReversed().find((item) => item.type === 'custom' && item.customType === THINKING_OVERRIDE);
+    return entry?.type === 'custom' && typeof entry.data === 'string' && isThinkingOverride(entry.data) ? entry.data : 'auto';
+  };
 
-  pi.registerCommand("router", {
-    description: "Choose the global router provider: [openai|anthropic]",
-    getArgumentCompletions: completeArgs(providers),
+  pi.registerCommand('router', {
+    description: 'Manage router provider, state, thinking level, and usage',
+    getArgumentCompletions: completeArgs(['status', 'openai', 'anthropic', 'reset', 'thinking', ...thinkingOverrides]),
     async handler(args, ctx) {
-      if (!ctx.hasUI) {
-        throw new Error("/router requires interactive TUI or RPC mode.");
-      }
-      const requested =
-        args.trim() ||
-        (await ctx.ui.select(
-          `Router provider (current: ${provider})`,
-          providers,
-        ));
-      if (requested === undefined) {
+      if (!ctx.hasUI) throw new Error('/router requires interactive TUI or RPC mode.');
+      const [action = 'status', value] = args.trim().split(/\s+/u);
+      if (action === 'status') {
+        const state = stateFor(ctx);
+        const usage = successUsage(ctx.sessionManager.getBranch());
+        const model = state && routerTargets[state.provider][state.phase === 'planning' ? (ctx.model?.id === 'review' ? 'reviewPlanning' : 'autoPlanning') : 'implementation'];
+        toast(ctx, `Default provider: ${defaultProvider}; session: ${state?.provider ?? 'not pinned'}; phase: ${state?.phase ?? 'not started'}; target: ${model ? `${state?.provider}/${model}` : 'selected by next request'}; thinking: ${getThinkingOverride(ctx)}; usage: ${usage.requests} responses, ${usage.tokens} tokens, $${usage.cost.toFixed(4)}.`, 'info');
         return;
       }
-      if (!isProvider(requested)) {
-        toast(ctx, "Usage: /router [openai|anthropic]", "warning");
+      if (action === 'reset') {
+        if (!ctx.isIdle() || ctx.hasPendingMessages()) return toast(ctx, 'Wait for the agent to settle first.', 'warning');
+        const state = stateFor(ctx);
+        if (state) pi.appendEntry(ROUTER_STATE, { ...state, phase: 'planning', escalated: false, selectedThinking: undefined });
+        if (ctx.model?.provider === 'router' && ctx.model.id === 'review') {
+          pi.appendEntry(REVIEW_PHASE, 'plan');
+          setReviewTools(pi, ctx, 'planning');
+        }
+        toast(ctx, 'Router phase reset to planning. The next request will classify a new task.', 'info');
         return;
       }
-      if (!ctx.isIdle() || ctx.hasPendingMessages()) {
-        toast(ctx, "Wait for the agent to settle first.", "warning");
+      if (action === 'thinking') {
+        if (!value || !isThinkingOverride(value)) return toast(ctx, `Usage: /router thinking [${thinkingOverrides.join('|')}]`, 'warning');
+        pi.appendEntry(THINKING_OVERRIDE, value);
+        const state = stateFor(ctx);
+        if (state) pi.appendEntry(ROUTER_STATE, { ...state, selectedThinking: value === 'auto' ? undefined : value });
+        toast(ctx, `Router thinking override for this session: ${value}.`, 'info');
         return;
       }
-
+      if (!isProvider(action) || value) return toast(ctx, 'Usage: /router [status|openai|anthropic|thinking LEVEL|reset]', 'warning');
+      if (!ctx.isIdle() || ctx.hasPendingMessages()) return toast(ctx, 'Wait for the agent to settle first.', 'warning');
+      const requested = action;
       const temporary = `${path}.${process.pid}.tmp`;
       try {
         writeFileSync(temporary, `${requested}\n`, { mode: 0o600 });
         renameSync(temporary, path);
       } catch {
-        toast(ctx, "Could not save the router provider.", "error");
+        toast(ctx, 'Could not save the router provider.', 'error');
         return;
       }
-      provider = requested;
-      toast(ctx, `Router provider: ${provider}.`, "info");
+      defaultProvider = requested;
+      toast(ctx, `Default provider for new sessions: ${defaultProvider}. This session stays pinned to its current provider.`, 'info');
     },
   });
 
-  for (const id of ["auto", "review"] as const) {
-    const planning = id === "review" ? "reviewPlanning" : "autoPlanning";
-    pi.registerVirtualModel<"implementation">({
-      provider: "router",
+  for (const id of ['auto', 'review'] as const) {
+    const planning = id === 'review' ? 'reviewPlanning' : 'autoPlanning';
+    pi.registerVirtualModel<RouteState>({
+      provider: 'router',
       id,
-      name: id === "auto" ? "Auto (Plan → Implement)" : "Reviewed Handoff",
-      thinkingLevels: [
-        "off",
-        "minimal",
-        "low",
-        "medium",
-        "high",
-        "xhigh",
-        "max",
-      ],
-      route({ reason, failed, messages, state, thinkingLevel }, ctx) {
-        if (reason === "retry" && failed) {
-          return {
-            model: failed.model,
-            thinkingLevel: failed.thinkingLevel ?? thinkingLevel,
-          };
+      name: id === 'auto' ? 'Auto (Plan → Implement)' : 'Reviewed Handoff',
+      thinkingLevels: ['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'],
+      route(request, ctx) {
+        const { reason, failed, messages, state, thinkingLevel } = request;
+        const branchState = state ?? stateFor(ctx);
+        const provider = branchState?.provider ?? defaultProvider;
+        const override = getThinkingOverride(ctx);
+        const selectedThinking = override === 'auto' ? branchState?.selectedThinking : override;
+        const targetFor = (phase: Phase) => routerTargets[provider][phase === 'implementation' ? 'implementation' : planning];
+        const pick = (target: string, phase: Phase, nextState?: RouteState) => {
+          const model = ctx.modelRegistry.find(provider, target);
+          if (!model) throw new Error(`router/${id}: ${provider}/${target} is not in Pi's model catalog`);
+          if (!ctx.modelRegistry.hasConfiguredAuth(model)) throw new Error(`router/${id}: ${provider}/${target} has no credentials`);
+          const level = selectedThinking ?? DEFAULT_THINKING[provider][phase];
+          return { model, thinkingLevel: level === 'auto' ? thinkingLevel : level, ...(nextState ? { state: nextState } : {}) };
+        };
+
+        if (reason === 'retry' && failed) {
+          const failedState = branchState ?? { provider, phase: 'planning' as const };
+          if (failed.message.stopReason === 'error' && !failedState.escalated) {
+            const stronger = routerTargets[provider].autoPlanning;
+            if (failed.model.id !== stronger) return pick(stronger, 'planning', { ...failedState, phase: 'planning', escalated: true });
+          }
+          return { model: failed.model, thinkingLevel: failed.thinkingLevel ?? thinkingLevel, state: failedState };
         }
 
-        const handoff =
-          id === "auto" &&
-          reason === "continuation" &&
-          state !== "implementation" &&
-          editedThisTurn(messages);
-        const implementing =
-          reason === "direct" ||
-          (id === "review"
-            ? reviewPhase(ctx) === "implement"
-            : state === "implementation" || handoff);
-        const target =
-          routerTargets[provider][implementing ? "implementation" : planning];
-        const model = ctx.modelRegistry.find(provider, target);
-        if (!model) {
-          throw new Error(
-            `router/${id}: ${provider}/${target} is not in Pi's model catalog`,
-          );
+        if (reason === 'direct') return pick(targetFor('implementation'), 'implementation', branchState);
+
+        if (id === 'review') {
+          const phase = phaseForBranch(ctx.sessionManager.getBranch(), REVIEW_PHASE);
+          const nextState: RouteState = { provider, phase, ...(selectedThinking ? { selectedThinking } : {}) };
+          return pick(targetFor(phase), phase, nextState);
         }
 
-        return handoff
-          ? { model, thinkingLevel, state: "implementation" }
-          : { model, thinkingLevel };
+        const latestUserText = reason === 'user' ? userText(messages) : '';
+        const newTask = reason === 'user' && isNewTask(latestUserText) && classifyTask(latestUserText) === 'complex';
+        if (newTask) {
+          const nextState: RouteState = { provider, phase: 'planning', ...(selectedThinking ? { selectedThinking } : {}) };
+          return pick(targetFor('planning'), 'planning', nextState);
+        }
+        if (reason === 'user' && isNewTask(latestUserText) && classifyTask(latestUserText) === 'simple') {
+          const nextState: RouteState = { provider, phase: 'implementation', ...(selectedThinking ? { selectedThinking } : {}) };
+          return pick(targetFor('implementation'), 'implementation', nextState);
+        }
+        const edited = editedThisTurn(messages);
+        if (!branchState || (branchState.phase === 'planning' && edited)) {
+          const phase = branchState ? 'implementation' : 'planning';
+          const nextState: RouteState = { provider, phase, ...(selectedThinking ? { selectedThinking } : {}) };
+          return pick(targetFor(phase), phase, nextState);
+        }
+        return pick(targetFor(branchState.phase), branchState.phase, branchState);
       },
     });
   }
 
-  pi.registerCommand("prewalk", {
-    description: "Show or change the router/review phase: [plan|implement]",
-    getArgumentCompletions: completeArgs(["plan", "implement"]),
-    handler(args, ctx) {
-      if (ctx.mode !== "tui" && ctx.mode !== "rpc") {
-        return Promise.reject(
-          new Error("/prewalk requires interactive TUI or RPC mode."),
-        );
-      }
-      if (ctx.model?.provider !== "router" || ctx.model.id !== "review") {
-        toast(ctx, "Select router/review before using /prewalk.", "warning");
-        return Promise.resolve();
-      }
-      const requested = args.trim();
-      if (requested && requested !== "plan" && requested !== "implement") {
-        toast(ctx, "Usage: /prewalk [plan|implement]", "warning");
-        return Promise.resolve();
-      }
-      if (requested && (!ctx.isIdle() || ctx.hasPendingMessages())) {
-        toast(ctx, "Wait for the agent to settle first.", "warning");
-        return Promise.resolve();
-      }
+  pi.on('session_start', (_event, ctx) => {
+    if (ctx.model?.provider === 'router' && ctx.model.id === 'review') setReviewTools(pi, ctx, phaseForBranch(ctx.sessionManager.getBranch(), REVIEW_PHASE));
+  });
+  pi.on('session_tree', (_event, ctx) => {
+    if (ctx.model?.provider === 'router' && ctx.model.id === 'review') setReviewTools(pi, ctx, phaseForBranch(ctx.sessionManager.getBranch(), REVIEW_PHASE));
+  });
+  pi.on('tool_call', (event, ctx) => {
+    if (ctx.model?.provider !== 'router' || ctx.model.id !== 'review' || phaseForBranch(ctx.sessionManager.getBranch(), REVIEW_PHASE) !== 'planning') return;
+    const definition = pi.getAllTools().find((tool) => tool.name === event.toolName);
+    if (!readOnlyTools.has(event.toolName) || definition?.sourceInfo.source !== 'builtin') {
+      return { block: true, reason: 'Reviewed Handoff is read-only during planning. Use /plan and choose Implement plan to enable tools.' };
+    }
+  });
 
-      const current = reviewPhase(ctx);
-      if (requested && requested !== current) {
-        pi.appendEntry(REVIEW_PHASE, requested);
-      }
-      const implementing = (requested || current) === "implement";
-      const phase = implementing ? "Implementation" : "Planning";
-      const target =
-        routerTargets[provider][
-          implementing ? "implementation" : "reviewPlanning"
-        ];
-      toast(ctx, `${phase}: next turn uses ${provider}/${target}.`, "info");
-      return Promise.resolve();
-    },
+  let context: ExtensionContext | undefined;
+  pi.on('session_start', (_event, ctx) => {
+    context = ctx;
+  });
+  pi.on('session_shutdown', () => {
+    context = undefined;
+  });
+  pi.events.on(routerReviewPhase, (data) => {
+    const request: Partial<RouterReviewPhaseRequest> | undefined = data && typeof data === 'object' ? data : undefined;
+    const ctx = context;
+    if (!request || !ctx || ctx.model?.provider !== 'router' || ctx.model.id !== 'review') return;
+    if (request.phase !== 'plan' && request.phase !== 'implement') return;
+    const current = phaseForBranch(ctx.sessionManager.getBranch(), REVIEW_PHASE);
+    const next: Phase = request.phase === 'plan' ? 'planning' : 'implementation';
+    if (next !== current) {
+      if (next === 'implementation' && !ctx.sessionManager.getBranch().some((entry) => entry.type === 'custom' && entry.customType === 'router-review-tools')) pi.appendEntry('router-review-tools', pi.getActiveTools());
+      pi.appendEntry(REVIEW_PHASE, request.phase);
+    }
+    setReviewTools(pi, ctx, next);
+    request.applied = true;
   });
 }

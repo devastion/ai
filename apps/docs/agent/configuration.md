@@ -20,9 +20,9 @@ The files in `apps/pi/` that set Pi's behavior. Each one is exported by the buil
 | `warnings.anthropicExtraUsage`    | `false`                    | Silences the extra-usage warning.                                |
 | `npmCommand`                      | `pnpm --ignore-scripts`    | Package manager Pi uses for installs.                            |
 
-Enabled models: `router/auto`, `claude-haiku-5-5`, `claude-sonnet-5-5`,
-`claude-opus-5-5`, `gpt-6.3-astra`, `gpt-6.2-sol`, `gpt-6.1-terra` and
-`gpt-6-luna`.
+Enabled models: `router/auto`, `router/review`, `claude-haiku-5-5`,
+`claude-sonnet-5-5`, `claude-opus-5-5`, `gpt-6.3-astra`, `gpt-6.2-sol`,
+`gpt-6.1-terra` and `gpt-6-luna`.
 
 ## Models and the router (`config/models.ts`)
 
@@ -45,21 +45,26 @@ reserved (`reserve`) for the response. `claude-fable-5-2` is defined but not in
 
 ### Router targets
 
-`routerTargets` sets the models the `router` provider uses for each provider. `/router` picks the global provider interactively; `/router openai` and `/router anthropic` switch it directly. The choice is saved in the Pi agent directory and applies across sessions and projects.
+`routerTargets` sets the physical models used by each router and provider. `/router openai` or `/router anthropic` changes the persisted default for new sessions; the active session remains pinned.
 
-| Target           | Model             | Used for                    |
-| ---------------- | ----------------- | --------------------------- |
-| `autoPlanning`   | `gpt-6.3-astra`   | Planning in `router/auto`   |
-| `reviewPlanning` | `gpt-6.2-sol`     | Planning in `router/review` |
-| Provider         | Auto planning     | Review planning             | Implementation      |
-| ---------        | ---------------   | ---------------             | --------------      |
-| `openai`         | `gpt-6.3-astra`   | `gpt-6.2-sol`               | `gpt-6-luna`        |
-| `anthropic`      | `claude-opus-5-5` | `claude-opus-5-5`           | `claude-sonnet-5-5` |
+| Provider | Auto planning | Review planning | Implementation |
+| -------- | ------------- | --------------- | -------------- |
+| `openai` | `gpt-6.3-astra` | `gpt-6.2-sol` | `gpt-6-luna` |
+| `anthropic` | `claude-opus-5-5` | `claude-sonnet-5-5` | `claude-haiku-5-5` |
 
-- `router/auto` ("Auto (Plan → Implement)") plans first, then hands off to the
-  implementation model.
-- `router/review` ("Reviewed Handoff") keeps a phase per branch. Use `/prewalk
-[plan|implement]` to set it. It needs TUI or RPC.
+- `router/auto` classifies each new user request locally. Simple requests go
+  directly to the implementation model; complex tasks start with planning and
+  switch to implementation after the first successful `edit` or `write`. Short
+  follow-ups such as "also" or "continue" stay in the current phase. Use
+  `/router reset` to return to planning.
+- `router/review` starts in read-only planning. Only built-in `read`, `grep`,
+  `find`, and `ls` tools are available until you choose Implement plan in `/plan`; all other
+  tools, including shell and subagents, are blocked. The phase follows the
+  session branch. Running `/plan` returns to read-only mode.
+- `/router status` shows the provider, phase, thinking override and recorded
+  usage. `/router thinking LEVEL` sets a session-scoped override; `auto` returns
+  to phase defaults. Errors retry on the same provider, with one stronger-model
+  escalation when the provider reports a failed response.
 
 ## Keybindings (`config/keybindings.ts`)
 

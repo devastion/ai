@@ -11,6 +11,7 @@ const settings: PiSettings = {
   theme: 'system',
   enabledModels: [
     'router/auto',
+    'router/review',
     'claude-fable-5-2',
     'claude-haiku-5-5',
     'claude-sonnet-5-5',

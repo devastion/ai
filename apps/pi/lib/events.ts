@@ -40,6 +40,13 @@ export type { SubagentOutcome } from '@devastion/shared/events';
 
 export const playbookReview = 'harness:playbook:review';
 
+export const routerReviewPhase = 'router:review:phase';
+
+export interface RouterReviewPhaseRequest {
+  phase: 'plan' | 'implement';
+  applied?: boolean;
+}
+
 export type SubagentResult =
   | { agent: string; status: 'ok'; text: string }
   | { agent: string; status: 'error'; error: string };
