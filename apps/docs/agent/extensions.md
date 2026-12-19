@@ -14,22 +14,23 @@ Line references are to the source files and may drift.
 
 ## Commands at a glance
 
-| Command                           | Extension        | Purpose                                           |
-| --------------------------------- | ---------------- | ------------------------------------------------- |
-| `/vim`                            | `editor/`        | Open the transcript reader                        |
-| `/btw <question>`                 | `btw.ts`         | Ask a side question without changing the session  |
-| `/context`                        | `context.ts`     | Inspect context usage and stored overflow         |
-| `/profile [name]`                 | `permissions.ts` | List or set the permission profile                |
-| `/yolo`                           | `permissions.ts` | Skip approvals                                    |
-| `/stats`                          | `analytics.ts`   | Local run history and cost                        |
-| `/ui-preview`                     | `ui-preview.ts`  | Browse the shared TUI components and their states |
-| `/prewalk [plan\|implement]`      | `router.ts`      | Set the phase of `router/review`                  |
-| `/runs`                           | `runs.ts`        | Timeline of the current session's operations      |
-| `/palette`, `/commands`           | `commands.ts`    | Command palette and command listing               |
-| `/doctor [skills\|budget]`        | `doctor.ts`      | Check the installed setup against the checkout    |
-| `/packages [global\|name]`        | `packages.ts`    | Show configured domains                           |
-| `/stash [pop]`                    | `stash.ts`       | List or restore stashed prompt drafts             |
-| `/sandbox [status\|doctor\|mode]` | `sandbox/`       | Show or change the sandbox mode                   |
+| Command                           | Extension        | Purpose                                            |
+| --------------------------------- | ---------------- | -------------------------------------------------- |
+| `/vim`                            | `editor/`        | Open the transcript reader                         |
+| `/btw <question>`                 | `btw.ts`         | Ask a side question without changing the session   |
+| `/context`                        | `context.ts`     | Inspect context usage and stored overflow          |
+| `/profile [name]`                 | `permissions.ts` | List or set the permission profile                 |
+| `/yolo`                           | `permissions.ts` | Skip approvals                                     |
+| `/stats`                          | `analytics.ts`   | Local run history and cost                         |
+| `/ui-preview`                     | `ui-preview.ts`  | Browse the shared TUI components and their states  |
+| `/router [openai\|anthropic]`     | `router.ts`      | Pick or set the globally persisted router provider |
+| `/prewalk [plan\|implement]`      | `router.ts`      | Set the phase of `router/review`                   |
+| `/runs`                           | `runs.ts`        | Timeline of the current session's operations       |
+| `/palette`, `/commands`           | `commands.ts`    | Command palette and command listing                |
+| `/doctor [skills\|budget]`        | `doctor.ts`      | Check the installed setup against the checkout     |
+| `/packages [global\|name]`        | `packages.ts`    | Show configured domains                            |
+| `/stash [pop]`                    | `stash.ts`       | List or restore stashed prompt drafts              |
+| `/sandbox [status\|doctor\|mode]` | `sandbox/`       | Show or change the sandbox mode                    |
 
 Prompts from enabled domains also become commands. See [Playbooks](#playbook).
 

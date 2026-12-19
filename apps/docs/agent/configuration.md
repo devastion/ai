@@ -45,18 +45,21 @@ reserved (`reserve`) for the response. `claude-fable-5-2` is defined but not in
 
 ### Router targets
 
-`routerTargets` sets the models the `router` provider uses:
+`routerTargets` sets the models the `router` provider uses for each provider. `/router` picks the global provider interactively; `/router openai` and `/router anthropic` switch it directly. The choice is saved in the Pi agent directory and applies across sessions and projects.
 
-| Target           | Model           | Used for                      |
-| ---------------- | --------------- | ----------------------------- |
-| `autoPlanning`   | `gpt-6.3-astra` | Planning in `router/auto`     |
-| `reviewPlanning` | `gpt-6.2-sol`   | Planning in `router/review`   |
-| `implementation` | `gpt-6-luna`    | Implementation after the plan |
+| Target           | Model             | Used for                    |
+| ---------------- | ----------------- | --------------------------- |
+| `autoPlanning`   | `gpt-6.3-astra`   | Planning in `router/auto`   |
+| `reviewPlanning` | `gpt-6.2-sol`     | Planning in `router/review` |
+| Provider         | Auto planning     | Review planning             | Implementation      |
+| ---------        | ---------------   | ---------------             | --------------      |
+| `openai`         | `gpt-6.3-astra`   | `gpt-6.2-sol`               | `gpt-6-luna`        |
+| `anthropic`      | `claude-opus-5-5` | `claude-opus-5-5`           | `claude-sonnet-5-5` |
 
 - `router/auto` ("Auto (Plan → Implement)") plans first, then hands off to the
   implementation model.
 - `router/review` ("Reviewed Handoff") keeps a phase per branch. Use `/prewalk
-  [plan|implement]` to set it. It needs TUI or RPC.
+[plan|implement]` to set it. It needs TUI or RPC.
 
 ## Keybindings (`config/keybindings.ts`)
 
