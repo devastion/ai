@@ -14,25 +14,25 @@ Line references are to the source files and may drift.
 
 ## Commands at a glance
 
-| Command                                                      | Extension          | Purpose                                                    |
-| ------------------------------------------------------------ | ------------------ | ---------------------------------------------------------- |
-| `/vim`                                                       | `editor/`          | Open the transcript reader                                 |
-| `/btw <question>`                                            | `btw.ts`           | Ask a side question without changing the session           |
-| `/context`                                                   | `context.ts`       | Inspect context usage and stored overflow                  |
-| `/profile [name]`                                            | `permissions.ts`   | List or set the permission profile                         |
-| `/safety [status\|ask\|all [15m\|1h\|turn]]`                 | `permissions.ts`   | View or change approvals and the Bash sandbox              |
-| `/yolo`                                                      | `permissions.ts`   | Choose an approval level and duration                      |
-| `/stats`                                                     | `analytics.ts`     | Local run history and cost                                 |
-| `/ui-preview`                                                | `ui-preview.ts`    | Browse the shared TUI components and their states          |
-| `/router [status\|openai\|anthropic\|thinking LEVEL\|reset]` | `router.ts`        | Inspect/set provider, session state, and thinking override |
-| `/plan [goal]`, `ctrl+alt+p`                                 | `plan.ts`          | Read-only planning with refine, save, export, implement    |
-| `/runs`                                                      | `runs.ts`          | Timeline of the current session's operations               |
-| `/notifications [clear]`                                     | `notifications.ts` | Browse or clear recent notifications                       |
-| `/palette`, `/commands`                                      | `commands.ts`      | Command palette and command listing                        |
-| `/doctor [skills\|budget]`                                   | `doctor.ts`        | Check the installed setup against the checkout             |
-| `/packages [global\|name]`                                   | `packages.ts`      | Show configured domains                                    |
-| `/stash [pop]`                                               | `stash.ts`         | List or restore stashed prompt drafts                      |
-| `/sandbox [status\|doctor\|mode]`                            | `sandbox/`         | Show or change the sandbox mode                            |
+| Command                                                                        | Extension          | Purpose                                                    |
+| ------------------------------------------------------------------------------ | ------------------ | ---------------------------------------------------------- |
+| `/vim`                                                                         | `editor/`          | Open the transcript reader                                 |
+| `/btw <question>`                                                              | `btw.ts`           | Ask a side question without changing the session           |
+| `/context`                                                                     | `context.ts`       | Inspect context usage and stored overflow                  |
+| `/profile [name]`                                                              | `permissions.ts`   | List or set the permission profile                         |
+| `/safety [status\|ask\|all [15m\|1h\|turn]]`                                   | `permissions.ts`   | View or change approvals and the Bash sandbox              |
+| `/yolo`                                                                        | `permissions.ts`   | Choose an approval level and duration                      |
+| `/stats`                                                                       | `analytics.ts`     | Local run history and cost                                 |
+| `/ui-preview`                                                                  | `ui-preview.ts`    | Browse the shared TUI components and their states          |
+| `/router [status\|openai\|anthropic\|thinking LEVEL\|reset]`                   | `router.ts`        | Inspect/set provider, session state, and thinking override |
+| `/feature [idea\|list\|resume\|implement\|archive\|delete] [#N]`, `ctrl+alt+p` | `feature.ts`       | Idea → specs → plan → implement → verify, stored in SQLite |
+| `/runs`                                                                        | `runs.ts`          | Timeline of the current session's operations               |
+| `/notifications [clear]`                                                       | `notifications.ts` | Browse or clear recent notifications                       |
+| `/palette`, `/commands`                                                        | `commands.ts`      | Command palette and command listing                        |
+| `/doctor [skills\|budget]`                                                     | `doctor.ts`        | Check the installed setup against the checkout             |
+| `/packages [global\|name]`                                                     | `packages.ts`      | Show configured domains                                    |
+| `/stash [pop]`                                                                 | `stash.ts`         | List or restore stashed prompt drafts                      |
+| `/sandbox [status\|doctor\|mode]`                                              | `sandbox/`         | Show or change the sandbox mode                            |
 
 Prompts from enabled domains also become commands. See [Playbooks](#playbook).
 
@@ -157,17 +157,18 @@ Templates with `subagents` frontmatter, such as `/challenge`, dispatch directly 
 - Runs the prompt through the subagent runner. `Esc` cancels the review.
 - The `verify` and `challenge` prompts are read-only.
 
-### `plan.ts`
+### `feature.ts`
 
-`/plan [goal]` or `ctrl+alt+p` enters a read-only planning mode. Without a goal it asks for one, or reopens the controls while planning. Requires TUI or RPC.
+`/feature <idea>` or `ctrl+alt+p` starts a feature. Each feature moves through stages, and every accepted reply is stored as a versioned artifact in `features.sqlite` under `$XDG_DATA_HOME/pi` (default `~/.local/share/pi`). Requires TUI or RPC.
 
-- Only built-in `read`, `grep`, `find` and `ls` run; every other tool call is blocked. Planning ends only when you choose.
-- In the TUI, new goals and plan refinements accept multiple lines in a Pi Editor-backed prompt. The editor's visible text is capped by Pi TUI to 30% of terminal height (minimum five rows); very short terminals show a resize prompt.
-- New goals get one read-only `architect` pass, skipped under `router/review`.
-- After each completed response a dialog offers Refine, Implement (when the plan has steps), up to three suggestions taken from the response's `Next options` section, Save, Export and Exit. `Esc` keeps planning.
-- Save stores a snapshot in the session branch. Export creates a new Markdown file in the project root and never overwrites.
-- Implement shows a progress widget driven by `[DONE:n]`, `[ACTIVE:n]`, `[BLOCKED:n]` and `[SKIPPED:n]` markers. Progress is in memory and clears on reload, resume or branch change.
-- Under `router/review`, Implement unlocks the tools that `/prewalk implement` used to.
+- Stages: idea → specs → spec review → proposal → plan → implement → verify → follow-ups → done. Planning stages run read-only; the strong model writes the artifacts and a read-only critic, architect, verifier or reviewer adds background where the stage calls for it.
+- The plan is written to be executed by a smaller model: context, conventions, numbered steps, and per-step files, exact edits, checks and rollback. Implementation runs on the cheap model with full tools and reports `[ACTIVE:n]`, `[DONE:n]`, `[BLOCKED:n]` and `[SKIPPED:n]` markers, which are stored per step.
+- `Implement in fresh session` hands the feature to a new session, which resumes it from the database. A blocked step can be revised by the strong model or skipped.
+- Verify accepts the verdict or adds fix steps back to implementation. Follow-ups from the proposal can be started as new features; OpenSpec archive runs only when you choose it.
+- Subcommands: `list` (with archived features and costs by stage), `resume [#N]`, `implement [#N]`, `archive [#N]`, `delete [#N]`. Delete asks first and refuses while the feature's session is running.
+- In a project that already has an OpenSpec root, specs use the OpenSpec delta format and accepted artifacts are mirrored one way into `openspec/changes/<name>`. The store stays the source of truth.
+- Cost by stage sums model and subagent spend from the telemetry store for each stage's time window; it shows `cost n/a` when telemetry is disabled.
+- The footer shows the bound feature's stage or step progress, or the number of open features in this project.
 
 ### `refactor.ts`
 

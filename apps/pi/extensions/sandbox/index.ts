@@ -49,11 +49,15 @@ export default function sandbox(pi: ExtensionAPI) {
     }
   });
   pi.events.on(sandboxSetMode, (data) => {
-    if (!data || typeof data !== 'object') return;
+    if (!data || typeof data !== 'object') {
+      return;
+    }
+    // Same-process bus payload; the emitter owns its shape.
     const {
       mode: next,
       ctx,
       reply,
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion
     } = data as {
       mode: unknown;
       ctx: ExtensionContext;

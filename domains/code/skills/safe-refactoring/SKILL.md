@@ -23,6 +23,10 @@ description: Preserve observable behavior when extracting, merging, moving or si
    after using existing evidence and authorized checks. Stop if equivalence
    requires a product decision or a change outside the requested boundary.
 
+Deduplicate knowledge, not look-alike code. Unify rules, constants or schemas
+that must change together. Do not merge code paths that change for different
+reasons. Extract a shared helper only after three real uses, not two.
+
 For callback extraction, track the receiver and the exact function used to
 unsubscribe. For asynchronous moves, compare throw versus rejection and when
 cleanup runs relative to settlement. When sharing code would require flags for

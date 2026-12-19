@@ -43,8 +43,9 @@ export const playbookReview = 'harness:playbook:review';
 
 export const routerReviewPhase = 'router:review:phase';
 
+// 'release' drops a phase pin so router/auto classifies prompts again.
 export interface RouterReviewPhaseRequest {
-  phase: 'plan' | 'implement';
+  phase: 'plan' | 'implement' | 'release';
   applied?: boolean;
 }
 

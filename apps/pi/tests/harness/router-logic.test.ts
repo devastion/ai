@@ -7,6 +7,7 @@ import {
   isProvider,
   isThinkingOverride,
   phaseForBranch,
+  pinnedPhaseForBranch,
   readOnlyTools,
   routeStateForBranch,
   successUsage,
@@ -20,14 +21,17 @@ test('classifies lightweight questions and implementation work locally', () => {
 });
 
 test('recognizes only successful edits after the latest user request', () => {
+  // Partial message fixtures; the router reads only role, toolName and isError.
   const messages = [
     { role: 'toolResult', toolName: 'edit', isError: false },
     { role: 'user', content: 'New task' },
     { role: 'toolResult', toolName: 'write', isError: true },
     { role: 'toolResult', toolName: 'bash', isError: false },
-  ] as never;
-  expect(editedThisTurn(messages)).toBe(false);
+  ];
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion
+  expect(editedThisTurn(messages as never)).toBe(false);
   expect(
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion
     editedThisTurn([
       ...messages,
       { role: 'toolResult', toolName: 'edit', isError: false },
@@ -96,4 +100,19 @@ test('aggregates recorded assistant usage without inventing missing responses', 
       { type: 'usage' },
     ]),
   ).toEqual({ requests: 1, input: 10, output: 5, tokens: 15, cost: 0.02 });
+});
+
+test('reads the latest explicit phase pin and clears it on release', () => {
+  const pin = (data: string) => ({ type: 'custom', customType: 'pin', data });
+  expect(pinnedPhaseForBranch([], 'pin')).toBeUndefined();
+  expect(pinnedPhaseForBranch([pin('plan')], 'pin')).toBe('planning');
+  expect(pinnedPhaseForBranch([pin('plan'), pin('implement')], 'pin')).toBe(
+    'implementation',
+  );
+  expect(
+    pinnedPhaseForBranch([pin('implement'), pin('release')], 'pin'),
+  ).toBeUndefined();
+  expect(
+    pinnedPhaseForBranch([pin('implement'), { type: 'message' }], 'pin'),
+  ).toBe('implementation');
 });

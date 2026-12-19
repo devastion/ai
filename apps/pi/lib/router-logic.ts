@@ -1,3 +1,8 @@
+import { realpathSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { asRecord } from '@devastion/shared/json';
 import type { ModelRouteRequest } from '@earendil-works/pi-coding-agent';
 
 import { routerTargets } from '../config/models.ts';
@@ -20,7 +25,6 @@ export interface RouteState {
   escalated?: boolean;
 }
 
-export const providers = Object.keys(routerTargets) as Array<Provider>;
 export const thinkingOverrides: Array<ThinkingOverride> = [
   'auto',
   'off',
@@ -33,16 +37,58 @@ export const thinkingOverrides: Array<ThinkingOverride> = [
 ];
 export const readOnlyTools = new Set(['read', 'grep', 'find', 'ls']);
 
+// Research tools count as read-only only when this repository's own
+// extensions registered them; a same-named tool from elsewhere stays blocked.
+const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
+const researchOwners: Readonly<Record<string, string>> = {
+  web_search: 'domains/research/extensions/web.ts',
+  web_fetch: 'domains/research/extensions/web.ts',
+  github: 'domains/research/extensions/web.ts',
+  context_search: 'apps/pi/extensions/context.ts',
+  context_get: 'apps/pi/extensions/context.ts',
+};
+export const readOnlyToolNames = [
+  ...readOnlyTools,
+  ...Object.keys(researchOwners),
+];
+
+function realOrUndefined(path: string): string | undefined {
+  try {
+    return realpathSync(path);
+  } catch {
+    return undefined;
+  }
+}
+
+export function isReadOnlyTool(
+  name: string,
+  sourceInfo: { source: string; path?: string | undefined } | undefined,
+  root = repoRoot,
+): boolean {
+  if (!sourceInfo) {
+    return false;
+  }
+  if (readOnlyTools.has(name)) {
+    return sourceInfo.source === 'builtin';
+  }
+  const owner = researchOwners[name];
+  if (!owner || !sourceInfo.path || sourceInfo.source === 'builtin') {
+    return false;
+  }
+  const actual = realOrUndefined(sourceInfo.path);
+  return actual !== undefined && actual === realOrUndefined(join(root, owner));
+}
+
 export function isProvider(value: string): value is Provider {
-  return providers.includes(value as Provider);
+  return Object.hasOwn(routerTargets, value);
 }
 
 export function isThinkingOverride(value: string): value is ThinkingOverride {
-  return thinkingOverrides.includes(value as ThinkingOverride);
+  return thinkingOverrides.some((override) => override === value);
 }
 
 export function phaseForBranch(
-  branch: readonly { type: string; customType?: string; data?: unknown }[],
+  branch: ReadonlyArray<{ type: string; customType?: string; data?: unknown }>,
   customType: string,
 ): Phase {
   for (const entry of branch.toReversed()) {
@@ -50,46 +96,74 @@ export function phaseForBranch(
       entry.type === 'custom' &&
       entry.customType === customType &&
       entry.data === 'implement'
-    )
+    ) {
       return 'implementation';
+    }
     if (
       entry.type === 'custom' &&
       entry.customType === customType &&
       entry.data === 'plan'
-    )
+    ) {
       return 'planning';
+    }
   }
   return 'planning';
 }
 
+export function pinnedPhaseForBranch(
+  branch: ReadonlyArray<{ type: string; customType?: string; data?: unknown }>,
+  customType: string,
+): Phase | undefined {
+  const entry = branch.findLast(
+    (item) => item.type === 'custom' && item.customType === customType,
+  );
+  if (entry?.data === 'plan') {
+    return 'planning';
+  }
+  if (entry?.data === 'implement') {
+    return 'implementation';
+  }
+  return undefined;
+}
+
+// Stored data is untrusted: every field is checked before it becomes state.
+function routeStateOf(data: unknown): RouteState | undefined {
+  const value = asRecord(data);
+  if (!value) {
+    return undefined;
+  }
+  const { provider, phase, selectedThinking, escalated } = value;
+  if (typeof provider !== 'string' || !isProvider(provider)) {
+    return undefined;
+  }
+  if (phase !== 'planning' && phase !== 'implementation') {
+    return undefined;
+  }
+  const thinking =
+    typeof selectedThinking === 'string' &&
+    isThinkingOverride(selectedThinking) &&
+    selectedThinking !== 'auto'
+      ? selectedThinking
+      : undefined;
+  return {
+    provider,
+    phase,
+    ...(thinking ? { selectedThinking: thinking } : null),
+    ...(escalated === true ? { escalated: true } : null),
+  };
+}
+
 export function routeStateForBranch(
-  branch: readonly { type: string; customType?: string; data?: unknown }[],
+  branch: ReadonlyArray<{ type: string; customType?: string; data?: unknown }>,
   customType: string,
 ): RouteState | undefined {
   for (const entry of branch.toReversed()) {
-    if (
-      entry.type !== 'custom' ||
-      entry.customType !== customType ||
-      !entry.data ||
-      typeof entry.data !== 'object'
-    )
+    if (entry.type !== 'custom' || entry.customType !== customType) {
       continue;
-    const value = entry.data as Partial<RouteState>;
-    const provider = value.provider;
-    if (
-      provider &&
-      isProvider(provider) &&
-      (value.phase === 'planning' || value.phase === 'implementation')
-    ) {
-      return {
-        provider,
-        phase: value.phase,
-        ...(isThinkingOverride(value.selectedThinking ?? '') &&
-        value.selectedThinking !== 'auto'
-          ? { selectedThinking: value.selectedThinking }
-          : {}),
-        ...(value.escalated === true ? { escalated: true } : {}),
-      };
+    }
+    const state = routeStateOf(entry.data);
+    if (state) {
+      return state;
     }
   }
   return undefined;
@@ -126,7 +200,9 @@ export function isNewTask(text: string): boolean {
 
 export function userText(messages: ModelRouteRequest['messages']): string {
   const last = messages.findLast((message) => message.role === 'user');
-  if (!last) return '';
+  if (!last) {
+    return '';
+  }
   return typeof last.content === 'string'
     ? last.content
     : last.content
@@ -135,7 +211,7 @@ export function userText(messages: ModelRouteRequest['messages']): string {
 }
 
 export function successUsage(
-  branch: readonly {
+  branch: ReadonlyArray<{
     type: string;
     message?: {
       role: string;
@@ -148,7 +224,7 @@ export function successUsage(
       model?: string;
       provider?: string;
     };
-  }[],
+  }>,
 ) {
   const totals = { requests: 0, input: 0, output: 0, tokens: 0, cost: 0 };
   for (const entry of branch) {
@@ -156,8 +232,9 @@ export function successUsage(
       entry.type !== 'message' ||
       entry.message?.role !== 'assistant' ||
       !entry.message.usage
-    )
+    ) {
       continue;
+    }
     totals.requests++;
     totals.input += entry.message.usage.input;
     totals.output += entry.message.usage.output;

@@ -30,6 +30,15 @@ supply user approval.
 - YAGNI (You Aren't Gonna Need It): implement only what current
   requirements need. Avoid speculative abstractions, configuration
   options, extension points and features for hypothetical future use.
+  Exception: foundations that are costly to retrofit, such as auth, data
+  privacy and stored formats. Raise these instead of deferring them.
+- Choose the simplest design that handles the real cases, without
+  flattening real domain complexity into ad hoc branches.
+- Deduplicate knowledge such as rules, constants and schemas, not code that
+  only looks alike. Extract a shared helper at the third real use, not
+  the second.
+- Add an interface or injection seam only when a second implementation
+  or a test actually needs it.
 - Change sources, not generated output (`dist/`, `*.gen.ts`, lockfiles, Nix
   store paths). Regenerate instead.
 - Reuse what the project already has before adding a helper or dependency.

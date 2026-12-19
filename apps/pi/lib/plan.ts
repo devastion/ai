@@ -1,18 +1,8 @@
-import { asRecord } from '@devastion/shared/json';
-
 export type StepStatus = 'pending' | 'active' | 'done' | 'blocked' | 'skipped';
 
-export interface PlanSnapshot {
-  goal: string;
-  text: string;
-  savedAt: string;
-}
-
-export const snapshotType = 'plan-snapshot';
-export const maxSteps = 50;
+const maxSteps = 50;
 const maxSuggestions = 3;
 const maxLabel = 80;
-const maxText = 100_000;
 
 const heading = /^#{1,6}\s+(.*?)\s*#*\s*$/u;
 
@@ -144,33 +134,6 @@ export function slug(goal: string): string {
     .replaceAll(/-$/gu, '');
   return `plan-${value || 'draft'}.md`;
 }
-
-export function parseSnapshot(data: unknown): PlanSnapshot | undefined {
-  const record = asRecord(data);
-  if (!record) {
-    return undefined;
-  }
-  const { goal, text, savedAt } = record;
-  return typeof goal === 'string' &&
-    typeof text === 'string' &&
-    typeof savedAt === 'string' &&
-    text.length <= maxText
-    ? { goal, text, savedAt }
-    : undefined;
-}
-
-export const planInstructions = `[PLAN MODE ACTIVE]
-Plan the smallest complete change. Use only the built-in read, grep, find and ls tools; every other tool call is blocked. Do not implement or run checks.
-
-Inspect entry points, callers, existing facilities and project instructions. For product-facing work, use the supplied product brief or applicable product-direction documents in the explicitly selected product directory; missing documents do not block planning. Distinguish requirements from recommendations and surface conflicts. Do not guess monorepo scope. Ask in chat only about ambiguities that would change the design, and then omit the Steps section.
-
-Finish with these Markdown sections:
-## Steps
-Numbered, ordered steps. Each names its owning files, an observable acceptance criterion and its rollback boundary.
-## Optional follow-ups
-Work that is not required.
-## Next options
-Up to three bullets of at most 80 characters naming useful read-only explorations specific to this plan.`;
 
 export function executionInstructions(
   steps: ReadonlyArray<string>,

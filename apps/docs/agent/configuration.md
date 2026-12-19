@@ -47,9 +47,9 @@ reserved (`reserve`) for the response. `claude-fable-5-2` is defined but not in
 
 `routerTargets` sets the physical models used by each router and provider. `/router openai` or `/router anthropic` changes the persisted default for new sessions; the active session remains pinned.
 
-| Provider | Auto planning | Review planning | Implementation |
-| -------- | ------------- | --------------- | -------------- |
-| `openai` | `gpt-6.3-astra` | `gpt-6.2-sol` | `gpt-6-luna` |
+| Provider    | Auto planning     | Review planning     | Implementation     |
+| ----------- | ----------------- | ------------------- | ------------------ |
+| `openai`    | `gpt-6.3-astra`   | `gpt-6.2-sol`       | `gpt-6-luna`       |
 | `anthropic` | `claude-opus-5-5` | `claude-sonnet-5-5` | `claude-haiku-5-5` |
 
 - `router/auto` classifies each new user request locally. Simple requests go
@@ -58,9 +58,9 @@ reserved (`reserve`) for the response. `claude-fable-5-2` is defined but not in
   follow-ups such as "also" or "continue" stay in the current phase. Use
   `/router reset` to return to planning.
 - `router/review` starts in read-only planning. Only built-in `read`, `grep`,
-  `find`, and `ls` tools are available until you choose Implement plan in `/plan`; all other
+  `find`, and `ls` tools are available until you choose Implement in `/feature`; all other
   tools, including shell and subagents, are blocked. The phase follows the
-  session branch. Running `/plan` returns to read-only mode.
+  session branch. Running `/feature` returns to read-only mode.
 - `/router status` shows the provider, phase, thinking override and recorded
   usage. `/router thinking LEVEL` sets a session-scoped override; `auto` returns
   to phase defaults. Errors retry on the same provider, with one stronger-model

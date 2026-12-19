@@ -5,7 +5,6 @@ import {
   extractSteps,
   extractSuggestions,
   isFinished,
-  parseSnapshot,
   planMarkdown,
   progressLines,
   slug,
@@ -71,14 +70,4 @@ test('tracks only explicit markers for known steps', () => {
 test('derives a safe default filename', () => {
   expect(slug('Fix the /plan command!')).toBe('plan-fix-the-plan-command.md');
   expect(slug('???')).toBe('plan-draft.md');
-});
-
-test('accepts only well-formed snapshots', () => {
-  expect(parseSnapshot({ goal: 'g', text: 't', savedAt: 'now' })).toEqual({
-    goal: 'g',
-    text: 't',
-    savedAt: 'now',
-  });
-  expect(parseSnapshot({ goal: 1 })).toBeUndefined();
-  expect(parseSnapshot(null)).toBeUndefined();
 });

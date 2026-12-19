@@ -74,7 +74,7 @@ status line, dialogs and viewers share one look.
 | ------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------ |
 | `choice-dialog.ts`, `choose.ts`             | `ChoiceDialog`, `choose`                                               | `ask`, the editor, Git and QA commands     |
 | `confirm-dialog.ts`                         | `ConfirmDialog`, `confirmOverlay`                                      | Permissions, `refactor`, `/commit`         |
-| `input-dialog.ts`                           | `TextInputDialog`, `inputDialog`                                       | `/plan` and `/evals`                       |
+| `input-dialog.ts`                           | `TextInputDialog`, `inputDialog`                                       | `/feature` and `/evals`                    |
 | `text-viewer.ts`, `picker.ts`, `inspect.ts` | `TextViewer`, `Picker`, `inspectText`, `inspectPick`, `inspectChoices` | Reports, diffs and pickers across commands |
 | `palette.ts`                                | `Palette`                                                              | `/palette`                                 |
 | `toast.ts`                                  | `toast`                                                                | Most extensions                            |

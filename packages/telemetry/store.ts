@@ -19,7 +19,7 @@ export type RunSummary = {
   since: number | null;
 };
 
-function dataDirectory() {
+export function dataDirectory() {
   const base =
     process.env.XDG_DATA_HOME?.trim() || join(homedir(), '.local', 'share');
   return join(base, 'pi');
@@ -240,6 +240,22 @@ export class TelemetryStore {
         ? [{ category: value.category, count: value.count }]
         : [];
     });
+  }
+
+  // Model requests and subagent dispatches are the only rows that carry spend.
+  spendBetween(sessionId: string, since: number, until: number) {
+    const row =
+      asRecord(
+        this.db
+          .prepare(
+            "SELECT COALESCE(SUM(cost), 0) AS cost, COALESCE(SUM(total_tokens), 0) AS tokens FROM runs WHERE session_id = ? AND operation IN ('model.request', 'subagent') AND timestamp >= ? AND timestamp <= ?",
+          )
+          .get(sessionId, since, until),
+      ) ?? {};
+    return {
+      cost: numberField(row, 'cost'),
+      tokens: numberField(row, 'tokens'),
+    };
   }
 
   cacheUsage(cwd: string, since: number) {

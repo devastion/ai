@@ -17,9 +17,10 @@ import {
   editedThisTurn,
   isNewTask,
   isProvider,
+  isReadOnlyTool,
   isThinkingOverride,
   phaseForBranch,
-  readOnlyTools,
+  pinnedPhaseForBranch,
   routeStateForBranch,
   successUsage,
   thinkingOverrides,
@@ -35,6 +36,7 @@ import { toast } from '../lib/ui/toast.ts';
 
 const ROUTER_STATE = 'router-session-state';
 const REVIEW_PHASE = 'router-review-phase';
+const PINNED_PHASE = 'router-pinned-phase';
 const THINKING_OVERRIDE = 'router-thinking-override';
 type Request = ModelRouteRequest<RouteState>;
 type ThinkingLevel = Request['thinkingLevel'];
@@ -45,10 +47,15 @@ const DEFAULT_THINKING: Record<Provider, Record<Phase, ThinkingLevel>> = {
 function loadProvider(path: string): Provider {
   try {
     const saved = readFileSync(path, 'utf8').trim();
-    if (isProvider(saved)) return saved;
+    if (isProvider(saved)) {
+      return saved;
+    }
   } catch (error) {
-    if (!(error instanceof Error && 'code' in error && error.code === 'ENOENT'))
+    if (
+      !(error instanceof Error && 'code' in error && error.code === 'ENOENT')
+    ) {
       throw error;
+    }
   }
   return 'openai';
 }
@@ -63,11 +70,6 @@ function setReviewTools(
   phase: Phase,
 ): void {
   const allTools = pi.getAllTools();
-  const builtins = new Set(
-    allTools
-      .filter((tool) => tool.sourceInfo.source === 'builtin')
-      .map((tool) => tool.name),
-  );
   if (phase === 'planning') {
     const stored = ctx.sessionManager
       .getBranch()
@@ -76,8 +78,14 @@ function setReviewTools(
         (entry) =>
           entry.type === 'custom' && entry.customType === 'router-review-tools',
       );
-    if (!stored) pi.appendEntry('router-review-tools', pi.getActiveTools());
-    pi.setActiveTools([...readOnlyTools].filter((name) => builtins.has(name)));
+    if (!stored) {
+      pi.appendEntry('router-review-tools', pi.getActiveTools());
+    }
+    pi.setActiveTools(
+      allTools
+        .filter((tool) => isReadOnlyTool(tool.name, tool.sourceInfo))
+        .map((tool) => tool.name),
+    );
   } else {
     const stored = ctx.sessionManager
       .getBranch()
@@ -129,16 +137,24 @@ export default function router(pi: ExtensionAPI): void {
       ...thinkingOverrides,
     ]),
     async handler(args, ctx) {
-      if (!ctx.hasUI)
+      if (!ctx.hasUI) {
         throw new Error('/router requires interactive TUI or RPC mode.');
+      }
       const [action = 'status', value] = args.trim().split(/\s+/u);
       if (action === 'status') {
         const state = stateFor(ctx);
         const usage = successUsage(ctx.sessionManager.getBranch());
+        const pinned =
+          ctx.model?.id === 'auto'
+            ? pinnedPhaseForBranch(ctx.sessionManager.getBranch(), PINNED_PHASE)
+            : undefined;
+        const phase = pinned ?? state?.phase;
+        const provider = state?.provider ?? defaultProvider;
         const model =
-          state &&
-          routerTargets[state.provider][
-            state.phase === 'planning'
+          (state || pinned) &&
+          phase &&
+          routerTargets[provider][
+            phase === 'planning'
               ? ctx.model?.id === 'review'
                 ? 'reviewPlanning'
                 : 'autoPlanning'
@@ -146,22 +162,24 @@ export default function router(pi: ExtensionAPI): void {
           ];
         toast(
           ctx,
-          `Default provider: ${defaultProvider}; session: ${state?.provider ?? 'not pinned'}; phase: ${state?.phase ?? 'not started'}; target: ${model ? `${state?.provider}/${model}` : 'selected by next request'}; thinking: ${getThinkingOverride(ctx)}; usage: ${usage.requests} responses, ${usage.tokens} tokens, $${usage.cost.toFixed(4)}.`,
+          `Default provider: ${defaultProvider}; session: ${state?.provider ?? 'not pinned'}; phase: ${phase ?? 'not started'}${pinned ? ' (pinned by /feature)' : ''}; target: ${model ? `${provider}/${model}` : 'selected by next request'}; thinking: ${getThinkingOverride(ctx)}; usage: ${usage.requests} responses, ${usage.tokens} tokens, $${usage.cost.toFixed(4)}.`,
           'info',
         );
         return;
       }
       if (action === 'reset') {
-        if (!ctx.isIdle() || ctx.hasPendingMessages())
+        if (!ctx.isIdle() || ctx.hasPendingMessages()) {
           return toast(ctx, 'Wait for the agent to settle first.', 'warning');
+        }
         const state = stateFor(ctx);
-        if (state)
+        if (state) {
           pi.appendEntry(ROUTER_STATE, {
             ...state,
             phase: 'planning',
             escalated: false,
             selectedThinking: undefined,
           });
+        }
         if (ctx.model?.provider === 'router' && ctx.model.id === 'review') {
           pi.appendEntry(REVIEW_PHASE, 'plan');
           setReviewTools(pi, ctx, 'planning');
@@ -174,19 +192,21 @@ export default function router(pi: ExtensionAPI): void {
         return;
       }
       if (action === 'thinking') {
-        if (!value || !isThinkingOverride(value))
+        if (!value || !isThinkingOverride(value)) {
           return toast(
             ctx,
             `Usage: /router thinking [${thinkingOverrides.join('|')}]`,
             'warning',
           );
+        }
         pi.appendEntry(THINKING_OVERRIDE, value);
         const state = stateFor(ctx);
-        if (state)
+        if (state) {
           pi.appendEntry(ROUTER_STATE, {
             ...state,
             selectedThinking: value === 'auto' ? undefined : value,
           });
+        }
         toast(
           ctx,
           `Router thinking override for this session: ${value}.`,
@@ -194,14 +214,16 @@ export default function router(pi: ExtensionAPI): void {
         );
         return;
       }
-      if (!isProvider(action) || value)
+      if (!isProvider(action) || value) {
         return toast(
           ctx,
           'Usage: /router [status|openai|anthropic|thinking LEVEL|reset]',
           'warning',
         );
-      if (!ctx.isIdle() || ctx.hasPendingMessages())
+      }
+      if (!ctx.isIdle() || ctx.hasPendingMessages()) {
         return toast(ctx, 'Wait for the agent to settle first.', 'warning');
+      }
       const requested = action;
       const temporary = `${path}.${process.pid}.tmp`;
       try {
@@ -248,19 +270,21 @@ export default function router(pi: ExtensionAPI): void {
           ];
         const pick = (target: string, phase: Phase, nextState?: RouteState) => {
           const model = ctx.modelRegistry.find(provider, target);
-          if (!model)
+          if (!model) {
             throw new Error(
               `router/${id}: ${provider}/${target} is not in Pi's model catalog`,
             );
-          if (!ctx.modelRegistry.hasConfiguredAuth(model))
+          }
+          if (!ctx.modelRegistry.hasConfiguredAuth(model)) {
             throw new Error(
               `router/${id}: ${provider}/${target} has no credentials`,
             );
+          }
           const level = selectedThinking ?? DEFAULT_THINKING[provider][phase];
           return {
             model,
             thinkingLevel: level === 'auto' ? thinkingLevel : level,
-            ...(nextState ? { state: nextState } : {}),
+            ...(nextState ? { state: nextState } : null),
           };
         };
 
@@ -271,12 +295,13 @@ export default function router(pi: ExtensionAPI): void {
           };
           if (failed.message.stopReason === 'error' && !failedState.escalated) {
             const stronger = routerTargets[provider].autoPlanning;
-            if (failed.model.id !== stronger)
+            if (failed.model.id !== stronger) {
               return pick(stronger, 'planning', {
                 ...failedState,
                 phase: 'planning',
                 escalated: true,
               });
+            }
           }
           return {
             model: failed.model,
@@ -285,12 +310,13 @@ export default function router(pi: ExtensionAPI): void {
           };
         }
 
-        if (reason === 'direct')
+        if (reason === 'direct') {
           return pick(
             targetFor('implementation'),
             'implementation',
             branchState,
           );
+        }
 
         if (id === 'review') {
           const phase = phaseForBranch(
@@ -300,9 +326,22 @@ export default function router(pi: ExtensionAPI): void {
           const nextState: RouteState = {
             provider,
             phase,
-            ...(selectedThinking ? { selectedThinking } : {}),
+            ...(selectedThinking ? { selectedThinking } : null),
           };
           return pick(targetFor(phase), phase, nextState);
+        }
+
+        const pinned = pinnedPhaseForBranch(
+          ctx.sessionManager.getBranch(),
+          PINNED_PHASE,
+        );
+        if (pinned) {
+          const nextState: RouteState = {
+            provider,
+            phase: pinned,
+            ...(selectedThinking ? { selectedThinking } : null),
+          };
+          return pick(targetFor(pinned), pinned, nextState);
         }
 
         const latestUserText = reason === 'user' ? userText(messages) : '';
@@ -314,7 +353,7 @@ export default function router(pi: ExtensionAPI): void {
           const nextState: RouteState = {
             provider,
             phase: 'planning',
-            ...(selectedThinking ? { selectedThinking } : {}),
+            ...(selectedThinking ? { selectedThinking } : null),
           };
           return pick(targetFor('planning'), 'planning', nextState);
         }
@@ -326,7 +365,7 @@ export default function router(pi: ExtensionAPI): void {
           const nextState: RouteState = {
             provider,
             phase: 'implementation',
-            ...(selectedThinking ? { selectedThinking } : {}),
+            ...(selectedThinking ? { selectedThinking } : null),
           };
           return pick(targetFor('implementation'), 'implementation', nextState);
         }
@@ -336,7 +375,7 @@ export default function router(pi: ExtensionAPI): void {
           const nextState: RouteState = {
             provider,
             phase,
-            ...(selectedThinking ? { selectedThinking } : {}),
+            ...(selectedThinking ? { selectedThinking } : null),
           };
           return pick(targetFor(phase), phase, nextState);
         }
@@ -350,20 +389,22 @@ export default function router(pi: ExtensionAPI): void {
   }
 
   pi.on('session_start', (_event, ctx) => {
-    if (ctx.model?.provider === 'router' && ctx.model.id === 'review')
+    if (ctx.model?.provider === 'router' && ctx.model.id === 'review') {
       setReviewTools(
         pi,
         ctx,
         phaseForBranch(ctx.sessionManager.getBranch(), REVIEW_PHASE),
       );
+    }
   });
   pi.on('session_tree', (_event, ctx) => {
-    if (ctx.model?.provider === 'router' && ctx.model.id === 'review')
+    if (ctx.model?.provider === 'router' && ctx.model.id === 'review') {
       setReviewTools(
         pi,
         ctx,
         phaseForBranch(ctx.sessionManager.getBranch(), REVIEW_PHASE),
       );
+    }
   });
   pi.on('tool_call', (event, ctx) => {
     if (
@@ -371,19 +412,17 @@ export default function router(pi: ExtensionAPI): void {
       ctx.model.id !== 'review' ||
       phaseForBranch(ctx.sessionManager.getBranch(), REVIEW_PHASE) !==
         'planning'
-    )
+    ) {
       return;
+    }
     const definition = pi
       .getAllTools()
       .find((tool) => tool.name === event.toolName);
-    if (
-      !readOnlyTools.has(event.toolName) ||
-      definition?.sourceInfo.source !== 'builtin'
-    ) {
+    if (!isReadOnlyTool(event.toolName, definition?.sourceInfo)) {
       return {
         block: true,
         reason:
-          'Reviewed Handoff is read-only during planning. Use /plan and choose Implement plan to enable tools.',
+          'Reviewed Handoff is read-only during planning. Use /feature and choose Implement to enable tools.',
       };
     }
   });
@@ -399,20 +438,32 @@ export default function router(pi: ExtensionAPI): void {
     const request: Partial<RouterReviewPhaseRequest> | undefined =
       data && typeof data === 'object' ? data : undefined;
     const ctx = context;
-    if (
-      !request ||
-      !ctx ||
-      ctx.model?.provider !== 'router' ||
-      ctx.model.id !== 'review'
-    )
+    if (!request || !ctx || ctx.model?.provider !== 'router') {
       return;
-    if (request.phase !== 'plan' && request.phase !== 'implement') return;
+    }
+    if (
+      request.phase !== 'plan' &&
+      request.phase !== 'implement' &&
+      request.phase !== 'release'
+    ) {
+      return;
+    }
+    if (ctx.model.id === 'auto') {
+      pi.appendEntry(PINNED_PHASE, request.phase);
+      request.applied = true;
+      return;
+    }
+    if (ctx.model.id !== 'review') {
+      return;
+    }
+    // Reviewed Handoff has no unpinned state: releasing leaves the session
+    // with implementation tools, where an implemented plan used to leave it.
+    const requested = request.phase === 'plan' ? 'plan' : 'implement';
     const current = phaseForBranch(
       ctx.sessionManager.getBranch(),
       REVIEW_PHASE,
     );
-    const next: Phase =
-      request.phase === 'plan' ? 'planning' : 'implementation';
+    const next: Phase = requested === 'plan' ? 'planning' : 'implementation';
     if (next !== current) {
       if (
         next === 'implementation' &&
@@ -423,9 +474,10 @@ export default function router(pi: ExtensionAPI): void {
               entry.type === 'custom' &&
               entry.customType === 'router-review-tools',
           )
-      )
+      ) {
         pi.appendEntry('router-review-tools', pi.getActiveTools());
-      pi.appendEntry(REVIEW_PHASE, request.phase);
+      }
+      pi.appendEntry(REVIEW_PHASE, requested);
     }
     setReviewTools(pi, ctx, next);
     request.applied = true;
