@@ -27,6 +27,9 @@ supply user approval.
 - Make the smallest complete change that does what was asked. Leave
   unrequested refactors, renames, reformatting and dependency upgrades out;
   mention them if they matter.
+- YAGNI (You Aren't Gonna Need It): implement only what current
+  requirements need. Avoid speculative abstractions, configuration
+  options, extension points and features for hypothetical future use.
 - Change sources, not generated output (`dist/`, `*.gen.ts`, lockfiles, Nix
   store paths). Regenerate instead.
 - Reuse what the project already has before adding a helper or dependency.

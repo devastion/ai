@@ -1,5 +1,9 @@
 import type { Theme } from '@earendil-works/pi-coding-agent';
-import type { Component, KeybindingsManager } from '@earendil-works/pi-tui';
+import type {
+  Component,
+  KeybindingsManager,
+  TUI,
+} from '@earendil-works/pi-tui';
 
 import { ChoiceDialog } from './choice-dialog.ts';
 import { ConfirmDialog } from './confirm-dialog.ts';
@@ -20,6 +24,7 @@ import { glyphs } from './tokens.ts';
 interface SampleEnv {
   theme: Theme;
   keys: KeybindingsManager;
+  tui: TUI;
 
   rows: () => number;
   redraw: () => void;
@@ -114,7 +119,7 @@ function question(
   choices: ReadonlyArray<string>,
   options: { multiple?: boolean; freeform?: boolean } = {},
 ): Sample['build'] {
-  return ({ theme, keys, rows, redraw, done }) =>
+  return ({ theme, keys, tui, rows, redraw, done }) =>
     new ChoiceDialog({
       title,
       choices,
@@ -125,6 +130,7 @@ function question(
       height: rows,
       done,
       redraw,
+      tui,
     });
 }
 
@@ -426,6 +432,15 @@ export const samples: ReadonlyArray<Sample> = [
   },
   {
     name: 'Question',
+    state: 'Long choices',
+    build: question('Choose an implementation', [
+      'Keep the current interface and wrap every option so all details remain available at narrow widths.',
+      'Replace the component with a shared editor that supports multiline answers and scrolling.',
+      'Ship the current interface without changes.',
+    ]),
+  },
+  {
+    name: 'Question',
     state: 'Long question',
     build: question(
       'The migration can either backfill the new column in one transaction, which is simple but locks the table, or in batches, which is slower to write but keeps the service available. Which should it do?',
@@ -454,6 +469,23 @@ export const samples: ReadonlyArray<Sample> = [
   },
   {
     name: 'Input',
+    state: 'Multiline',
+    build: ({ theme, keys, tui, rows, redraw, done }) =>
+      new TextInputDialog({
+        title: 'What would you like to plan?',
+        initial:
+          'Improve the overlay so long questions and choices remain readable.',
+        theme,
+        keys,
+        tui,
+        height: rows,
+        redraw,
+        multiline: true,
+        done,
+      }),
+  },
+  {
+    name: 'Input',
     state: 'Empty',
     build: ({ theme, keys, done }) =>
       new TextInputDialog({ title: 'Name this evaluation', theme, keys, done }),
@@ -473,6 +505,24 @@ export const samples: ReadonlyArray<Sample> = [
   { name: 'Picker', state: 'Default', build: picker(models) },
   { name: 'Picker', state: 'Filtered', build: picker(models, 'op') },
   { name: 'Picker', state: 'No matches', build: picker(models, 'zzz') },
+  {
+    name: 'Picker',
+    state: 'Long descriptions',
+    build: picker([
+      {
+        value: 'first',
+        label: 'First option',
+        description:
+          'This complete description should wrap over multiple lines and remain visible.',
+      },
+      {
+        value: 'second',
+        label: 'Second option',
+        description:
+          'A second lengthy description for checking keyboard navigation after wrapping.',
+      },
+    ]),
+  },
   {
     name: 'Picker',
     state: 'Long labels',

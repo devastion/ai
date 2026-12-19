@@ -1,0 +1,7 @@
+╭─ Choose an implementation ───────────────────────────────────────────────────╮
+│ ❯ Keep the current interface and wrap every option so all details remain     │
+│   available at narrow widths.                                                │
+│   Replace the component with a shared editor that supports multiline answers │
+│   and scrolling.                                                             │
+│   Ship the current interface without changes.                                │
+╰─ ↑/↓ move · enter select · esc cancel ───────────────────────────────────────╯

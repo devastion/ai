@@ -50,21 +50,23 @@ status line, dialogs and viewers share one look.
 
 ### Primitives
 
-| Module             | Exports                                                                       | Purpose                                                                           |
-| ------------------ | ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `tokens.ts`        | `glyphs`, `breakpoints`, `usageLevels`                                        | Every glyph the UI draws, in three sets, and the shared thresholds.               |
-| `style.ts`         | `styles`, `statusMark`, `usageTone`, `gradient`                               | Theme colours by meaning: title, identity, accent, secondary facts and borders.   |
-| `layout.ts`        | `fit`, `pad`, `center`, `spread`, `middle`, `joinFitting`, `split`, `columns` | Width arithmetic. Each function returns text that fits the width it was given.    |
-| `frame.ts`         | `frame`, `ruleLine`, `innerWidth`, `ruleRoom`, `divider`, `frameRows`         | The rounded box, the bracket and the labelled rule.                               |
-| `meter.ts`         | `meter`                                                                       | A bar with half-cell resolution.                                                  |
-| `scroll.ts`        | `overlayRows`, `scrollOffset`, `scrollThumb`                                  | Scroll state for overlays.                                                        |
-| `diff.ts`          | `parseDiff`, `styleDiff`, `diffRows`                                          | A patch with line numbers, syntax colours and changed words.                      |
-| `list.ts`          | `ListCursor`, `listRows`                                                      | One selectable list: marker, checkboxes, status marks, descriptions, empty state. |
-| `key-hints.ts`     | `hintText`, `keyName`, `printableKey`                                         | Key hints that follow remapped bindings and drop by priority.                     |
-| `text-input.ts`    | `textInput`, `inputRow`                                                       | A one-line input styled like the rest.                                            |
-| `overlay.ts`       | `overlay`, `hud`, `overlaySizes`                                              | Opens a modal or a passive overlay. Handles abort, timeout, focus and size.       |
-| `display-label.ts` | `displayLabel`                                                                | Sanitizes text for a single label.                                                |
-| `status-row.ts`    | `statusRow`                                                                   | One row of facts, compacted and dropped by priority.                              |
+| Module               | Exports                                                                       | Purpose                                                                             |
+| -------------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `tokens.ts`          | `glyphs`, `breakpoints`, `usageLevels`                                        | Every glyph the UI draws, in three sets, and the shared thresholds.                 |
+| `style.ts`           | `styles`, `statusMark`, `usageTone`, `gradient`                               | Theme colours by meaning: title, identity, accent, secondary facts and borders.     |
+| `layout.ts`          | `fit`, `pad`, `center`, `spread`, `middle`, `joinFitting`, `split`, `columns` | Width arithmetic. Each function returns text that fits the width it was given.      |
+| `frame.ts`           | `frame`, `ruleLine`, `innerWidth`, `ruleRoom`, `divider`, `frameRows`         | The rounded box, the bracket and the labelled rule.                                 |
+| `meter.ts`           | `meter`                                                                       | A bar with half-cell resolution.                                                    |
+| `scroll.ts`          | `overlayRows`, `scrollOffset`, `scrollThumb`                                  | Scroll state for overlays.                                                          |
+| `diff.ts`            | `parseDiff`, `styleDiff`, `diffRows`                                          | A patch with line numbers, syntax colours and changed words.                        |
+| `list.ts`            | `ListCursor`, `listRows`                                                      | Compact selectable rows: markers, checkboxes, status marks, descriptions.           |
+| `wrapped-list.ts`    | `WrappedList`                                                                 | Wrapped selectable choices and picker results with physical-row scrolling.          |
+| `key-hints.ts`       | `hintText`, `keyName`, `printableKey`                                         | Key hints that follow remapped bindings and drop by priority.                       |
+| `text-input.ts`      | `textInput`, `inputRow`                                                       | A one-line input styled like the rest.                                              |
+| `multiline-input.ts` | `MultilineInput`                                                              | Pi Editor-backed multiline prompt with expanded-paste retrieval and optional limit. |
+| `overlay.ts`         | `overlay`, `hud`, `overlaySizes`                                              | Opens a modal or a passive overlay. Handles abort, timeout, focus and size.         |
+| `display-label.ts`   | `displayLabel`                                                                | Sanitizes text for a single label.                                                  |
+| `status-row.ts`      | `statusRow`                                                                   | One row of facts, compacted and dropped by priority.                                |
 
 ### Components
 
@@ -72,7 +74,7 @@ status line, dialogs and viewers share one look.
 | ------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------ |
 | `choice-dialog.ts`, `choose.ts`             | `ChoiceDialog`, `choose`                                               | `ask`, the editor, Git and QA commands     |
 | `confirm-dialog.ts`                         | `ConfirmDialog`, `confirmOverlay`                                      | Permissions, `refactor`, `/commit`         |
-| `input-dialog.ts`                           | `TextInputDialog`, `inputDialog`                                       | `/evals`                                   |
+| `input-dialog.ts`                           | `TextInputDialog`, `inputDialog`                                       | `/plan` and `/evals`                       |
 | `text-viewer.ts`, `picker.ts`, `inspect.ts` | `TextViewer`, `Picker`, `inspectText`, `inspectPick`, `inspectChoices` | Reports, diffs and pickers across commands |
 | `palette.ts`                                | `Palette`                                                              | `/palette`                                 |
 | `toast.ts`                                  | `toast`                                                                | Most extensions                            |
@@ -107,7 +109,12 @@ status line, dialogs and viewers share one look.
   always type.
 - **Scrolling.** pi-tui's `ScrollView` is clipped by the fullscreen layout
   pass, which overlays do not go through. Overlays keep their own offset with
-  `scroll.ts`.
+  `scroll.ts`. Wrapped choices and picker rows use `WrappedList` to track
+  logical selection separately from physical rendered-row offsets.
+- **Multiline prompts.** `MultilineInput` delegates editing, paste and expanded
+  paste retrieval to Pi's `Editor`. That editor limits its visible text to 30%
+  of terminal rows (minimum five); the overlay must leave room for its borders
+  and frame. It does not provide a public fullscreen-height override.
 
 ### Check a change
 

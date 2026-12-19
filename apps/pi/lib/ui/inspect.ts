@@ -14,10 +14,11 @@ export function inspectText(
   title: string,
   text: string | ((keybindings: KeybindingsManager) => string),
   format: TextFormat = 'plain',
+  options: { size?: typeof overlaySizes.viewer } = {},
 ) {
   return overlay<void>(
     ctx,
-    { size: overlaySizes.viewer, fallback: undefined },
+    { size: options.size ?? overlaySizes.viewer, fallback: undefined },
     ({ theme, keys, rows, redraw }, done) => {
       const content = typeof text === 'string' ? text : text(keys);
       return new TextViewer({

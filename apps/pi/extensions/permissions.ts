@@ -16,7 +16,7 @@ import { toast } from '../lib/ui/toast.ts';
 export default function permissions(pi: ExtensionAPI) {
   const setProfile = installProfiles(pi);
   pi.registerCommand('profile', {
-    description: 'Select a session capability profile',
+    description: 'Select a session tool visibility profile',
     getArgumentCompletions: (prefix) =>
       profileNames
         .filter((name) => name.startsWith(prefix.trim()))
@@ -30,7 +30,7 @@ export default function permissions(pi: ExtensionAPI) {
     },
   });
   pi.registerShortcut('alt+p', {
-    description: 'Cycle capability profiles',
+    description: 'Cycle tool visibility profiles',
     handler(ctx) {
       const entry = ctx.sessionManager
         .getBranch()
@@ -53,6 +53,7 @@ export default function permissions(pi: ExtensionAPI) {
   let pauseTimer: ReturnType<typeof setTimeout> | undefined;
   let pauseInterval: ReturnType<typeof setInterval> | undefined;
   let pausedUntil: number | undefined;
+  let expiresAt: number | undefined;
   let fullSandbox: ReturnType<typeof sandboxMode>;
   function clearPause() {
     clearTimeout(pauseTimer);
@@ -116,6 +117,18 @@ export default function permissions(pi: ExtensionAPI) {
       fullSandbox = undefined;
     }
   });
+  pi.registerCommand('safety', {
+    description: 'Show effective permission and sandbox status',
+    async handler(_args, ctx) {
+      const sandbox = sandboxMode(pi.events) ?? 'unavailable';
+      const ssh = isSshRouted(pi.events);
+      const effectiveMode = pausedUntil && Date.now() < pausedUntil ? 'off' : mode;
+      const approvals = effectiveMode === 'off' ? 'approvals required for risky operations' : effectiveMode === 'edits' ? 'workspace edit prompts skipped; shell prompts remain' : 'eligible local prompts skipped';
+      const shell = ssh ? 'SSH routed; not sandboxed locally' : sandbox === 'off' ? 'Bash unsandboxed · use /sandbox workspace' : `Bash sandbox: ${sandbox}`;
+      const expiry = expiresAt ? ` · YOLO expires ${new Date(expiresAt).toLocaleTimeString()}` : turnScoped ? ' · YOLO ends after this turn' : '';
+      toast(ctx, `${shell}\nYOLO: ${pausedUntil && Date.now() < pausedUntil ? `paused until ${new Date(pausedUntil).toLocaleTimeString()} (${mode})` : effectiveMode} · ${approvals}${expiry}\nProject trust: ${ctx.isProjectTrusted() ? 'trusted' : 'untrusted'} · profile: tool visibility only`, sandbox === 'off' || ssh ? 'warning' : 'info');
+    },
+  });
   pi.registerCommand('yolo', {
     description: 'Choose a YOLO level and duration; hard denials still apply.',
     getArgumentCompletions: completeArgs((args) => {
@@ -156,7 +169,7 @@ export default function permissions(pi: ExtensionAPI) {
           'off — ask for approval',
           'edits — skip workspace edit prompts',
           'sandbox — skip local prompts, keep Bash sandboxed',
-          'full — skip local prompts and disable Bash sandbox',
+          'full — skip eligible local prompts; Bash unsandboxed',
         ]);
         if (!level) return;
         const selected = level.split(' — ')[0];
@@ -181,7 +194,7 @@ export default function permissions(pi: ExtensionAPI) {
       if (tokens.length === 1 && tokens[0] === 'status') {
         toast(
           ctx,
-          `YOLO mode: ${pausedUntil && Date.now() < pausedUntil ? `paused (resumes ${new Date(pausedUntil).toLocaleTimeString()})` : fullSandbox !== undefined ? 'full (sandbox disabled)' : mode}`,
+          `YOLO mode: ${pausedUntil && Date.now() < pausedUntil ? `paused (resumes ${new Date(pausedUntil).toLocaleTimeString()}) · ${mode}` : fullSandbox !== undefined ? 'full (sandbox disabled)' : mode}${expiresAt ? ` · expires ${new Date(expiresAt).toLocaleTimeString()}` : ''}`,
           'info',
         );
         return;
@@ -195,7 +208,7 @@ export default function permissions(pi: ExtensionAPI) {
       if (action === 'status' && tokens.length === 1) {
         toast(
           ctx,
-          `YOLO mode: ${pausedUntil && Date.now() < pausedUntil ? `paused (resumes ${new Date(pausedUntil).toLocaleTimeString()})` : mode}`,
+          `YOLO mode: ${pausedUntil && Date.now() < pausedUntil ? `paused (resumes ${new Date(pausedUntil).toLocaleTimeString()}) · ${mode}` : mode}${expiresAt ? ` · expires ${new Date(expiresAt).toLocaleTimeString()}` : ''}`,
           'info',
         );
         return;
@@ -208,6 +221,26 @@ export default function permissions(pi: ExtensionAPI) {
             !/^\d+(?:\.\d+)?(?:s|m|h)$/u.test(duration[0] ?? ''))
         ) {
           toast(ctx, 'Use a duration such as 15m, 1h or turn.', 'error');
+          return;
+        }
+        const timedDuration = duration[0];
+        const parsedDuration =
+          timedDuration && timedDuration !== 'turn'
+            ? /^(\d+(?:\.\d+)?)(s|m|h)$/u.exec(timedDuration)
+            : undefined;
+        const durationMs = parsedDuration
+          ? Number(parsedDuration[1]) *
+            (parsedDuration[2] === 'h'
+              ? 3_600_000
+              : parsedDuration[2] === 'm'
+                ? 60_000
+                : 1000)
+          : undefined;
+        if (
+          parsedDuration &&
+          (!Number.isFinite(durationMs) || !durationMs || durationMs > 86_400_000)
+        ) {
+          toast(ctx, 'YOLO duration must be greater than zero and at most 24 hours.', 'error');
           return;
         }
         const currentSandbox = sandboxMode(pi.events);
@@ -231,12 +264,10 @@ export default function permissions(pi: ExtensionAPI) {
           );
           return;
         }
-        const nextMode: YoloMode =
-          action === 'on'
-            ? 'sandbox'
-            : action === 'all'
-              ? 'off'
-              : (action as YoloMode);
+        const nextMode =
+          action === 'off' || action === 'edits' || action === 'sandbox' || action === 'full'
+            ? action
+            : 'off';
         if (
           mode === 'full' &&
           fullSandbox !== undefined &&
@@ -305,26 +336,13 @@ export default function permissions(pi: ExtensionAPI) {
         }
         clearPause();
         mode = nextMode;
-        if (duration.length === 1 && duration[0] === 'turn') {
-          turnScoped = true;
-        } else if (duration.length) {
-          const parsed = /^(\d+(?:\.\d+)?)(s|m|h)$/u.exec(duration[0] ?? '');
-          if (!parsed) {
-            toast(ctx, 'Use a duration such as 15m, 1h or turn.', 'error');
-            return;
-          }
-          const amount =
-            Number(parsed[1]) *
-            (parsed[2] === 'h' ? 3_600_000 : parsed[2] === 'm' ? 60_000 : 1000);
-          if (amount <= 0 || amount > 86_400_000) {
-            toast(
-              ctx,
-              'YOLO duration must be greater than zero and at most 24 hours.',
-              'error',
-            );
-            return;
-          }
+        expiresAt = undefined;
+        turnScoped = duration.length === 1 && duration[0] === 'turn';
+        if (durationMs !== undefined) {
+          const amount = durationMs;
+          expiresAt = Date.now() + amount;
           pauseTimer = setTimeout(() => {
+            expiresAt = undefined;
             if (mode === 'full' && fullSandbox !== undefined) {
               pi.events.emit(sandboxSetMode, {
                 mode: fullSandbox,
@@ -386,7 +404,7 @@ export default function permissions(pi: ExtensionAPI) {
       status(ctx);
       toast(
         ctx,
-        `YOLO mode ${mode}${duration.length ? ` · ${duration.join(' ')}` : ''}.`,
+        `YOLO mode ${mode}${duration.length ? ` · ${duration.join(' ')}` : ''}${mode === 'full' ? ' · Bash unsandboxed' : mode === 'sandbox' ? ' · Bash sandboxed' : ''}.`,
         'info',
       );
     },

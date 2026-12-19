@@ -8,6 +8,10 @@ const singleLine = new RegExp(
   String.raw`^[^\u0000-\u001f\u007f-\u009f\u2028\u2029]+$`,
   'u',
 );
+const multilineText = new RegExp(
+  String.raw`^(?:[^\u0000-\u0009\u000b-\u001f\u007f-\u009f\u2028\u2029]|\n)+$`,
+  'u',
+);
 const parameters = Type.Object(
   {
     question: Type.Optional(
@@ -221,11 +225,11 @@ export default function ask(pi: ExtensionAPI): void {
         if (selected.kind === 'text') {
           if (
             !Check(customLength, selected.value) ||
-            !singleLine.test(selected.value)
+            !multilineText.test(selected.value)
           ) {
             return result(
               'invalid',
-              'Use one nonblank line of at most 2,000 characters.',
+              'Use nonblank text of at most 2,000 characters; line breaks are allowed.',
             );
           }
           if (selected.purpose === 'custom') {

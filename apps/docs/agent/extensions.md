@@ -14,23 +14,24 @@ Line references are to the source files and may drift.
 
 ## Commands at a glance
 
-| Command                           | Extension        | Purpose                                            |
-| --------------------------------- | ---------------- | -------------------------------------------------- |
-| `/vim`                            | `editor/`        | Open the transcript reader                         |
-| `/btw <question>`                 | `btw.ts`         | Ask a side question without changing the session   |
-| `/context`                        | `context.ts`     | Inspect context usage and stored overflow          |
-| `/profile [name]`                 | `permissions.ts` | List or set the permission profile                 |
-| `/yolo`                           | `permissions.ts` | Skip approvals                                     |
-| `/stats`                          | `analytics.ts`   | Local run history and cost                         |
-| `/ui-preview`                     | `ui-preview.ts`  | Browse the shared TUI components and their states  |
-| `/router [status\|openai\|anthropic\|thinking LEVEL\|reset]` | `router.ts` | Inspect/set provider, session state, and thinking override |
-| `/plan [goal]`, `ctrl+alt+p`      | `plan.ts`        | Read-only planning with refine, save, export, implement |
-| `/runs`                           | `runs.ts`        | Timeline of the current session's operations       |
-| `/palette`, `/commands`           | `commands.ts`    | Command palette and command listing                |
-| `/doctor [skills\|budget]`        | `doctor.ts`      | Check the installed setup against the checkout     |
-| `/packages [global\|name]`        | `packages.ts`    | Show configured domains                            |
-| `/stash [pop]`                    | `stash.ts`       | List or restore stashed prompt drafts              |
-| `/sandbox [status\|doctor\|mode]` | `sandbox/`       | Show or change the sandbox mode                    |
+| Command                                                      | Extension          | Purpose                                                    |
+| ------------------------------------------------------------ | ------------------ | ---------------------------------------------------------- |
+| `/vim`                                                       | `editor/`          | Open the transcript reader                                 |
+| `/btw <question>`                                            | `btw.ts`           | Ask a side question without changing the session           |
+| `/context`                                                   | `context.ts`       | Inspect context usage and stored overflow                  |
+| `/profile [name]`                                            | `permissions.ts`   | List or set the permission profile                         |
+| `/yolo`                                                      | `permissions.ts`   | Skip approvals                                             |
+| `/stats`                                                     | `analytics.ts`     | Local run history and cost                                 |
+| `/ui-preview`                                                | `ui-preview.ts`    | Browse the shared TUI components and their states          |
+| `/router [status\|openai\|anthropic\|thinking LEVEL\|reset]` | `router.ts`        | Inspect/set provider, session state, and thinking override |
+| `/plan [goal]`, `ctrl+alt+p`                                 | `plan.ts`          | Read-only planning with refine, save, export, implement    |
+| `/runs`                                                      | `runs.ts`          | Timeline of the current session's operations               |
+| `/notifications [clear]`                                     | `notifications.ts` | Browse or clear recent notifications                       |
+| `/palette`, `/commands`                                      | `commands.ts`      | Command palette and command listing                        |
+| `/doctor [skills\|budget]`                                   | `doctor.ts`        | Check the installed setup against the checkout             |
+| `/packages [global\|name]`                                   | `packages.ts`      | Show configured domains                                    |
+| `/stash [pop]`                                               | `stash.ts`         | List or restore stashed prompt drafts                      |
+| `/sandbox [status\|doctor\|mode]`                            | `sandbox/`         | Show or change the sandbox mode                            |
 
 Prompts from enabled domains also become commands. See [Playbooks](#playbook).
 
@@ -39,6 +40,7 @@ Prompts from enabled domains also become commands. See [Playbooks](#playbook).
 | Key           | Action                                 | Source           |
 | ------------- | -------------------------------------- | ---------------- |
 | `alt+p`       | Cycle the permission profile           | `permissions.ts` |
+| `alt+shift+b` | Expand the latest `/btw` answer        | `btw.ts`         |
 | `alt+shift+c` | Open the command palette               | `commands.ts`    |
 | `alt+s`       | Stash the draft, or swap with the last | `stash.ts`       |
 
@@ -71,10 +73,10 @@ and switched on by their extension.
 
 ### `permissions.ts`
 
-Approvals for tool calls and `!` shell commands, with named profiles and a
+Approvals for tool calls and `!` shell commands, with tool visibility profiles and a
 YOLO mode.
 
-- **Profiles.** `/profile` lists profiles and sets one. `alt+p` cycles them. The
+- **Profiles.** `/profile` lists tool visibility profiles and sets one. They filter model-visible tools and skills; they are not authorization. `alt+p` cycles them. The
   current profile is read from the latest `package-profile` entry on the
   session branch. The default is `full`.
 - **YOLO.** Bare `/yolo` opens an interactive level and duration selector. `/yolo toggle` switches between off and sandbox mode; `/yolo edits`, `/yolo sandbox` and `/yolo full` select progressively broader local permissions. Add a duration such as `15m`, `1h` or `turn`; the default lasts for the session. `/yolo pause 5m` temporarily suspends YOLO and `/yolo resume` restores it. `/yolo on|off` and `/yolo all on|off` remain compatibility spellings. Hard denials still apply.
@@ -85,7 +87,7 @@ YOLO mode.
 
 ### `sandbox/`
 
-Local Bash runs without OS sandboxing by default.
+Local Bash runs without OS sandboxing by default. Use `/safety` for a combined view of sandbox, approvals, trust, and profile; use `/sandbox workspace` to enable filesystem isolation.
 
 - **Modes:** `workspace`, `readonly`, `strict` and `off` (default). Pass one
   with `--sandbox`, or change it with `/sandbox <mode>`.
@@ -99,7 +101,17 @@ Local Bash runs without OS sandboxing by default.
   exists.
 - **Changing mode** requires a UI and an idle agent.
 - **`powershell`** is blocked unless the mode is `off`.
-- **`off`** shows an unsandboxed warning. There is no OS-level filesystem, network or environment isolation. Permission checks and output masking still apply.
+- **`off`** shows an actionable unsandboxed warning. There is no OS-level filesystem, network or environment isolation. Permission checks and output masking still apply.
+
+| Control                                     | Effect                                                 | Scope                                     |
+| ------------------------------------------- | ------------------------------------------------------ | ----------------------------------------- |
+| Sandbox `workspace` / `readonly` / `strict` | OS-level filesystem and network isolation              | Local Bash; see mode descriptions above   |
+| Sandbox `off`                               | No OS-level isolation                                  | Local Bash; permission checks still apply |
+| YOLO `edits`                                | Skips eligible workspace edit prompts                  | Local operations; hard denials remain     |
+| YOLO `sandbox`                              | Skips eligible local prompts with sandbox enabled      | Local operations; hard denials remain     |
+| YOLO `full`                                 | Skips eligible local prompts and disables Bash sandbox | Local operations; hard denials remain     |
+| `/profile`                                  | Filters model-visible tools and skills                 | Next prompt; not authorization            |
+
 - The mode survives `/reload`.
 
 ### `secretify.ts`
@@ -145,6 +157,7 @@ Templates with `subagents` frontmatter, such as `/challenge`, dispatch directly 
 `/plan [goal]` or `ctrl+alt+p` enters a read-only planning mode. Without a goal it asks for one, or reopens the controls while planning. Requires TUI or RPC.
 
 - Only built-in `read`, `grep`, `find` and `ls` run; every other tool call is blocked. Planning ends only when you choose.
+- In the TUI, new goals and plan refinements accept multiple lines in a Pi Editor-backed prompt. The editor's visible text is capped by Pi TUI to 30% of terminal height (minimum five rows); very short terminals show a resize prompt.
 - New goals get one read-only `architect` pass, skipped under `router/review`.
 - After each completed response a dialog offers Refine, Implement (when the plan has steps), up to three suggestions taken from the response's `Next options` section, Save, Export and Exit. `Esc` keeps planning.
 - Save stores a snapshot in the session branch. Export creates a new Markdown file in the project root and never overwrites.
@@ -194,8 +207,9 @@ session change.
   limit. The call is recorded as a telemetry `model.request`.
 - The answer is in memory and clears on the next prompt, a session change or a
   compaction. An empty `/btw` clears it immediately.
-- In the TUI the answer opens in a panel at the top right, wrapped to its
-  width. A long answer is cut at 60% of the terminal's height.
+- In the TUI the answer opens in a noncapturing panel at the top right. Press
+  `alt+shift+b` to open the full question and answer in a scrollable viewer.
+  The answer is not expanded automatically.
 
 ### `predict.ts`
 
@@ -279,8 +293,17 @@ lists commands by origin.
 ### `ask.ts`
 
 The `ask` tool asks the user a single question (up to 300 characters) or up to
-five questions, each with 2–8 options of up to 120 characters. It uses the
-choice dialog in [lib/ui](./lib.md#tui-components).
+five questions, each with 2–8 options of up to 120 characters. Choices wrap in
+the dialog. Custom answers and comments accept multiple lines, up to 2,000
+grapheme clusters, with a live count and submission blocked over the limit. It
+uses the shared choice dialog in [lib/ui](./lib.md#tui-components).
+
+### `notifications.ts`
+
+`/notifications` browses the latest 50 masked notifications in memory for the
+current session. Select an entry to read its message; entries over 20,000
+characters are capped with a visible truncation notice. `/notifications clear`
+removes the history. Entries are not persisted or added to model context.
 
 ### `ui-preview.ts`
 

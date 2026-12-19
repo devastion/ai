@@ -645,7 +645,7 @@ async function review(
   yes: boolean,
   signal: AbortSignal,
 ) {
-  if (!ctx.hasUI || yes || ctx.mode === 'tui') {
+  if (yes || !ctx.hasUI || ctx.mode !== 'tui') {
     report(ctx, description);
   }
   if (yes) {
@@ -654,15 +654,16 @@ async function review(
   if (!ctx.hasUI) {
     return false;
   }
-  const message =
-    ctx.mode === 'rpc'
-      ? description
-      : 'Apply the staged commit plan shown above?';
   const approved = await confirmOverlay(
     ctx,
     'Commit the staged changes?',
-    message,
-    { signal },
+    ctx.mode === 'tui'
+      ? 'Review the complete proposal before approving.'
+      : description,
+    {
+      signal,
+      ...(ctx.mode === 'tui' ? { content: description } : null),
+    },
   );
   if (!approved || signal.aborted) {
     report(

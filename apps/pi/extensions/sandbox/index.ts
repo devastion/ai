@@ -77,7 +77,7 @@ export default function sandbox(pi: ExtensionAPI) {
     const text = isSshRouted(pi.events)
       ? 'SSH: not sandboxed'
       : mode === 'off'
-        ? '⚠ Bash unsandboxed'
+        ? '⚠ Bash unsandboxed · /sandbox workspace'
         : `Bash: ${mode}`;
     ctx.ui.setStatus('sandbox', text);
     return text;
@@ -194,6 +194,11 @@ export default function sandbox(pi: ExtensionAPI) {
         report += '\nModel Bash unavailable or blocked.';
       }
       if (action === 'doctor') {
+        if (!ownsBash()) {
+          report += '\nFAIL: model Bash unavailable or not using the sandbox backend.';
+          toast(ctx, report, 'error');
+          return;
+        }
         try {
           const { exitCode } = await backend.exec(
             'test -d "$HOME" && test -w "$TMPDIR"',
@@ -206,11 +211,11 @@ export default function sandbox(pi: ExtensionAPI) {
           if (exitCode !== 0) {
             throw new Error();
           }
-          report += '\nShell startup and scratch check passed.';
+          report += '\nPASS: sandboxed shell startup, private home, and writable scratch directory.';
         } catch {
           toast(
             ctx,
-            `${report}\nBackend check failed. Check ${platform} and workspace access.`,
+            `${report}\nFAIL: sandbox backend could not run the startup check. Verify ${platform} is installed and the project directory is accessible; run /sandbox off only if you accept unsandboxed execution.`,
             'error',
           );
           return;

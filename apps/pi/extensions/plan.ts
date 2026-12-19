@@ -92,7 +92,9 @@ async function ask(
 ): Promise<string | undefined> {
   const value =
     ctx.mode === 'tui'
-      ? await inputDialog(ctx, title, initial, signal)
+      ? await inputDialog(ctx, title, initial, signal, {
+          multiline: title !== 'Markdown filename',
+        })
       : await ctx.ui.input(title, initial, { signal });
   return signal?.aborted ? undefined : value?.trim() || undefined;
 }
@@ -321,7 +323,7 @@ export default function plan(pi: ExtensionAPI): void {
             'Open which saved plan?',
             saved.map(
               ({ goal: title, savedAt }) =>
-                `${title.slice(0, 60)} · ${savedAt.slice(0, 16)}`,
+                `${title} · ${savedAt.slice(0, 16)}`,
             ),
             signal,
           );
@@ -380,7 +382,7 @@ export default function plan(pi: ExtensionAPI): void {
             'Open which saved plan?',
             saved.map(
               ({ goal: title, savedAt }) =>
-                `${title.slice(0, 60)} · ${savedAt.slice(0, 16)}`,
+                `${title} · ${savedAt.slice(0, 16)}`,
             ),
             signal,
           );

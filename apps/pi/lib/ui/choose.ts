@@ -26,7 +26,7 @@ export function choose(
       signal,
       blocked: { kind: 'question', message: displayLabel(title) },
     },
-    ({ theme, keys, rows, redraw }, done) =>
+    ({ theme, keys, rows, redraw, tui }, done) =>
       new ChoiceDialog({
         title,
         choices,
@@ -37,6 +37,7 @@ export function choose(
         height: rows,
         done,
         redraw,
+        tui,
       }),
   );
 }

@@ -137,7 +137,8 @@ Failure diagnosis and reproduction, performance investigations and regression is
 - `changes.ts`: `/changes` browses staged, unstaged and untracked paths. Needs
   the interactive TUI and a trusted local worktree.
 - `commit.ts`: `/commit` proposes a message for staged changes and commits them
-  when asked. Needs a trusted project.
+  when asked. The TUI review shows the full proposal in pages and requires the
+  final page to be shown before approval. Needs a trusted project.
 
 **lib:** `git-changes.ts` handles diffs and changed lines. `commit-plan.ts` validates proposals. Local Git execution, history, clean-target checks and workspace fingerprints live in `packages/shared/git-workspace.ts`.
 

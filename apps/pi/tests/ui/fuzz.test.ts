@@ -51,7 +51,9 @@ function type(sample: (typeof samples)[number], seed: number) {
         return failure(`${lines.length} lines`);
       }
     } catch (error) {
-      return failure(String(error));
+      return failure(
+        error instanceof Error ? (error.stack ?? error.message) : String(error),
+      );
     }
 
     if (view.closed()) {

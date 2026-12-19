@@ -9,8 +9,8 @@ import type {
 import { displayLabel } from './display-label.ts';
 import { divider, frame, frameRows, innerWidth } from './frame.ts';
 import { hintText, printableKey } from './key-hints.ts';
-import { ListCursor, listRows } from './list.ts';
 import { inputRow, textInput } from './text-input.ts';
+import { WrappedList } from './wrapped-list.ts';
 
 export interface PickerOptions {
   title: string;
@@ -31,7 +31,7 @@ export class Picker implements Component, Focusable {
   readonly capturesViewportInput = true;
   private readonly options: PickerOptions;
   private readonly input;
-  private readonly cursor = new ListCursor();
+  private readonly list = new WrappedList();
   private readonly items: ReadonlyArray<SelectItem>;
   private page = 1;
 
@@ -75,21 +75,20 @@ export class Picker implements Component, Focusable {
       1,
       Math.min(mostItems, Math.floor(height()) - frameRows - headRows),
     );
-    this.cursor.clamp(items.length, this.page);
-    const { selected, offset } = this.cursor;
+    const selected = this.list.selected;
+    const result = this.list.render(
+      theme,
+      inner,
+      items.map(({ label, description }) => ({ label, description })),
+      this.page,
+    );
     return frame(
       theme,
       width,
       [
         inputRow(this.input, inner),
         divider,
-        ...listRows(theme, inner, {
-          items,
-          selected,
-          offset,
-          rows: this.page,
-          empty: 'No matching items',
-        }),
+        ...(items.length ? result.lines : ['No matching items']),
       ],
       {
         title: displayLabel(title),
@@ -111,9 +110,7 @@ export class Picker implements Component, Focusable {
           ),
         scroll: {
           first: headRows,
-          rows: Math.min(this.page, items.length),
-          offset,
-          total: items.length,
+          ...(items.length ? result.scroll : { rows: 0, offset: 0, total: 0 }),
         },
       },
     );
@@ -128,20 +125,27 @@ export class Picker implements Component, Focusable {
       done(undefined);
       return;
     }
+    if (
+      !typed &&
+      keybindings.matches(data, 'tui.select.confirm') &&
+      !this.list.visible
+    ) {
+      this.list.revealSelected();
+      requestRender();
+      return;
+    }
     if (!typed && keybindings.matches(data, 'tui.select.confirm')) {
-      const item = items[this.cursor.selected];
+      const item = items[this.list.selected];
       if (item) {
         done(item.value);
       }
       return;
     }
-    if (
-      !this.cursor.navigate(keybindings, data, items.length, this.page, true)
-    ) {
+    if (!this.list.navigate(keybindings, data, items.length, true)) {
       const previous = this.input.getValue();
       this.input.handleInput(data);
       if (this.input.getValue() !== previous) {
-        this.cursor.reset();
+        this.list.reset();
       }
     }
     requestRender();

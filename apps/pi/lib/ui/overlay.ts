@@ -6,6 +6,7 @@ import type {
 import type {
   Component,
   OverlayAnchor,
+  TUI,
   OverlayOptions,
 } from '@earendil-works/pi-tui';
 
@@ -32,6 +33,7 @@ export const overlaySizes = {
 
 export interface OverlayEnv {
   theme: Theme;
+  tui: TUI;
   keys: KeybindingsManager;
 
   rows: () => number;
@@ -121,6 +123,7 @@ export function overlay<T>(
             {
               theme,
               keys,
+              tui,
               rows: () => overlayRows(tui.terminal.rows, size.height, margin),
               terminal: () => tui.terminal,
               redraw: () => tui.requestRender(),
@@ -173,6 +176,7 @@ export function hud(
             {
               theme,
               keys,
+              tui,
               rows: () => overlayRows(tui.terminal.rows, height, margin),
               terminal: () => tui.terminal,
               redraw: () => tui.requestRender(),

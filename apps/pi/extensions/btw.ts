@@ -6,6 +6,7 @@ import { recentConversation, traceModel } from '../lib/model.ts';
 import { sessionMask } from '../lib/secrets.ts';
 import { displayLabel } from '../lib/ui/display-label.ts';
 import { frame, frameRows, innerWidth } from '../lib/ui/frame.ts';
+import { inspectText } from '../lib/ui/inspect.ts';
 import { hud } from '../lib/ui/overlay.ts';
 import { styles } from '../lib/ui/style.ts';
 import { toast } from '../lib/ui/toast.ts';
@@ -24,12 +25,14 @@ function transcript(excerpts: ReturnType<typeof recentConversation>) {
 
 export default function btw(pi: ExtensionAPI): void {
   let answer: string | undefined;
+  let lastQuestion: string | undefined;
   let closeAnswer: (() => void) | undefined;
   let request: AbortController | undefined;
   const clear = () => {
     request?.abort();
     request = undefined;
     answer = undefined;
+    lastQuestion = undefined;
     closeAnswer?.();
     closeAnswer = undefined;
   };
@@ -46,6 +49,15 @@ export default function btw(pi: ExtensionAPI): void {
     }
   });
 
+  pi.registerShortcut('alt+shift+b', {
+    description: 'Expand the latest /btw answer',
+    async handler(ctx) {
+      if (answer && lastQuestion && ctx.mode === 'tui') {
+        await inspectText(ctx, 'By the way', `${lastQuestion}\n\n${answer}`);
+      }
+    },
+  });
+
   pi.registerCommand('btw', {
     description: 'Ask a temporary side question about recent conversation',
     async handler(question, ctx) {
@@ -59,6 +71,7 @@ export default function btw(pi: ExtensionAPI): void {
         return;
       }
       clear();
+      lastQuestion = question.trim();
       const model: Model<Api> | undefined = ctx.model;
       if (!model) {
         toast(ctx, 'Select a model before using /btw.', 'warning');
@@ -154,7 +167,9 @@ export default function btw(pi: ExtensionAPI): void {
                     : body,
                   {
                     title: `${g.icon.note}By the way`,
-                    footer: s.meta('new prompt or /btw closes'),
+                    footer: s.meta(
+                      'alt+shift+b expands · new prompt or /btw closes',
+                    ),
                   },
                 );
               },

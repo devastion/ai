@@ -2,6 +2,7 @@ import type { ExtensionContext, Theme } from '@earendil-works/pi-coding-agent';
 import { wrapTextWithAnsi } from '@earendil-works/pi-tui';
 import type { Component } from '@earendil-works/pi-tui';
 
+import { recordNotification } from '../notification-history.ts';
 import { cleanText } from '../text.ts';
 import { frame, frameRows, innerWidth } from './frame.ts';
 import { hud } from './overlay.ts';
@@ -92,6 +93,7 @@ export function toast(
   message: string,
   level: NoticeLevel = 'info',
 ): void {
+  recordNotification(message, level);
   if (!ctx.hasUI) {
     process.stderr.write(`${message}\n`);
     return;

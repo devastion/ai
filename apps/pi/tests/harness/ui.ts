@@ -4,6 +4,7 @@ import {
   KeybindingsManager,
   stripTerminalSequences,
   TUI_KEYBINDINGS,
+  TuiMainScreen,
   visibleWidth,
 } from '@earendil-works/pi-tui';
 
@@ -11,6 +12,7 @@ import { samples } from '../../lib/ui/gallery.ts';
 import type { Sample } from '../../lib/ui/gallery.ts';
 
 export { samples };
+export { graphemeLength } from '../../lib/ui/multiline-input.ts';
 export type { Sample };
 
 initTheme('dark', false);
@@ -50,14 +52,36 @@ const styling = {
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion
 const theme = styling as Theme;
 const keys = new KeybindingsManager(TUI_KEYBINDINGS);
+const terminal = {
+  start() {},
+  stop() {},
+  async drainInput() {},
+  write() {},
+  columns: 80,
+  rows: 24,
+  kittyProtocolActive: false,
+  moveBy() {},
+  hideCursor() {},
+  showCursor() {},
+  clearLine() {},
+  clearFromCursor() {},
+  clearScreen() {},
+  setTitle() {},
+  setProgress() {},
+  setProgramStatus() {},
+};
 
 export const title = ({ name, state }: Sample) => `${name} / ${state}`;
 
 export function build(sample: Sample, rows = 24) {
   let closed = false;
+  terminal.rows = rows;
+  const tui = new TuiMainScreen(terminal);
+  tui.requestRender = () => undefined;
   const component = sample.build({
     theme,
     keys,
+    tui,
     rows: () => rows,
     redraw() {},
     done() {

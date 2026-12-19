@@ -27,7 +27,7 @@ export default function uiPreview(pi: ExtensionAPI): void {
           size: { width: '94%', height: 90, anchor: 'center' },
           fallback: undefined,
         },
-        ({ theme, keys, rows, redraw }, done) => {
+        ({ theme, keys, tui, rows, redraw }, done) => {
           let nameIndex = 0;
           let stateIndex = 0;
           let widthIndex = 1;
@@ -41,6 +41,7 @@ export default function uiPreview(pi: ExtensionAPI): void {
             component ??= sample?.build({
               theme,
               keys,
+              tui,
               rows: () => Math.max(1, rows() - frameRows),
               redraw,
               done() {

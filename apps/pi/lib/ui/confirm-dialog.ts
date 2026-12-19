@@ -22,6 +22,7 @@ export interface ConfirmDialogOptions {
   message: string;
 
   patch?: string | undefined;
+  content?: string | undefined;
   theme: Theme;
   keys: KeybindingsManager;
 
@@ -46,7 +47,9 @@ export class ConfirmDialog implements Component {
   constructor(options: ConfirmDialogOptions) {
     this.options = options;
 
-    this.message = cleanText(options.message)
+    this.message = cleanText(
+      [options.message, options.content].filter(Boolean).join('\n\n'),
+    )
       .replaceAll(/[\p{Zl}\p{Zp}]/gu, '\n')
       .replaceAll('\t', '    ');
     this.hunks = parseDiff(options.patch ?? '');
@@ -186,7 +189,12 @@ export function confirmOverlay(
   ctx: ExtensionContext,
   title: string,
   message: string,
-  options: { signal?: AbortSignal; timeout?: number; patch?: string } = {},
+  options: {
+    signal?: AbortSignal;
+    timeout?: number;
+    patch?: string;
+    content?: string;
+  } = {},
 ): Promise<boolean> {
   return overlay<boolean>(
     ctx,
@@ -202,6 +210,7 @@ export function confirmOverlay(
         title,
         message,
         patch: options.patch,
+        content: options.content,
         theme,
         keys,
         height: rows,

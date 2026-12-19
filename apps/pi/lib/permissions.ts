@@ -460,9 +460,6 @@ export async function denial(
     try {
       const subject = String(shells.has(tool) ? input.command : input.path);
       const preview = reviewText(mask(subject));
-      if (preview.length > 800) {
-        return `Blocked: request too long to review safely. Split it into smaller operations. ${rule.reason}`;
-      }
       if (
         (await confirmOverlay(
           ctx,
@@ -481,7 +478,7 @@ export async function denial(
       return 'Blocked: approval unavailable. The operation was not run.';
     }
   }
-  return `Blocked: ${rule.reason}`;
+  return `Blocked: ${rule.reason} No action was taken; use /safety for current controls and a safer narrower operation where possible.`;
 }
 
 export async function checkUserBash(
