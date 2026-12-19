@@ -98,13 +98,20 @@ export function recentConversation(
       continue;
     }
     const { role, content } = message;
-    const plainText =
+    // redactData rejoins text parts first, so a secret split across parts is
+    // still masked.
+    const parts =
       typeof content === 'string'
-        ? content
-        : content
-            .flatMap((part) => (part.type === 'text' ? [part.text] : []))
-            .join('\n');
-    const text = mask(plainText).trim().slice(-remaining);
+        ? [content]
+        : redactData(
+            {
+              content: content.flatMap((part) =>
+                part.type === 'text' ? [part] : [],
+              ),
+            },
+            mask,
+          ).content.map(({ text }) => text);
+    const text = mask(parts.join('\n')).trim().slice(-remaining);
     if (!text) {
       continue;
     }

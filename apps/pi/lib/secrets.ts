@@ -83,7 +83,10 @@ export function redactData<T>(data: T, mask = redact): T {
       if (key === 'content' && Array.isArray(item)) {
         redactSplitText(item, mask);
       }
-      if (mask(key) !== key) {
+      // Field names are schema, not data. Checking them against the exact-value
+      // mask would reject every payload once a short registered value occurs in
+      // a name such as `text`.
+      if (redact(key) !== key) {
         throw new Error('Unsafe field name');
       }
       if (credential.test(key) && typeof item === 'number') {

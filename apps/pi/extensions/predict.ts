@@ -173,7 +173,9 @@ export default function predict(pi: ExtensionAPI) {
           return;
         }
 
-        if (/[\p{Cc}\p{Zl}\p{Zp}\p{Bidi_Control}]/u.test(output)) {
+        // Tab copies the suggestion into the draft, so reject invisible
+        // formatting (zero-width, bidi and tag characters) as well as controls.
+        if (/[\p{Cc}\p{Cf}\p{Co}\p{Cs}\p{Zl}\p{Zp}]/u.test(output)) {
           return;
         }
         const text = output.trim();
