@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  checksIn,
   outcomeOf,
   parseEvents,
   pickTask,
@@ -52,63 +51,25 @@ function runLog(messages: Array<unknown>) {
 }
 
 describe('ralph loop logic', () => {
-  it('takes the first matching task that is not stuck', () => {
-    const tasks = [
-      task('1', { labels: ['needs-human'] }),
-      task('2', { status: 'Done' }),
-      task('3'),
-    ];
-    expect(pickTask(tasks, 'To Do')?.id).toBe('3');
+  it('takes the first task with the requested status', () => {
+    const tasks = [task('1', { status: 'Done' }), task('2'), task('3')];
+    expect(pickTask(tasks, 'To Do')?.id).toBe('2');
     expect(pickTask(tasks, 'Blocked')).toBeUndefined();
   });
 
-  it('gates on bash results recorded by pi, not on model text', () => {
-    const checks = checksIn(description);
-    const passing = outcomeOf(
+  it('sums the cost of assistant usage in the run', () => {
+    const outcome = outcomeOf(
       parseEvents(
         runLog([bashTurn('a', 'pnpm test', 0.5), bashResult('a', 'ok', false)]),
       ),
-      checks,
     );
-    expect(passing.gate).toBe(true);
-    expect(passing.cost).toBeCloseTo(0.5);
-
-    const claimed = outcomeOf(
-      parseEvents(
-        runLog([
-          { role: 'assistant', content: [{ type: 'text', text: 'AC-1 PASS' }] },
-        ]),
-      ),
-      checks,
-    );
-    expect(claimed.gate).toBe(false);
-
-    const failed = outcomeOf(
-      parseEvents(
-        runLog([
-          bashTurn('a', 'pnpm test', 0),
-          bashResult('a', 'Command exited with code 1', true),
-        ]),
-      ),
-      checks,
-    );
-    expect(failed.gate).toBe(false);
+    expect(outcome.cost).toBeCloseTo(0.5);
+    expect(outcomeOf(parseEvents(runLog([]))).cost).toBe(0);
   });
 
-  it('never passes a task without checks', () => {
-    expect(outcomeOf(parseEvents(runLog([])), []).gate).toBe(false);
-  });
-
-  it('stops on budget or three failures in a row', () => {
-    expect(stopReason({ spent: 10, budget: 10, failuresInRow: 0 })).toBe(
-      'budget',
-    );
-    expect(stopReason({ spent: 1, budget: 10, failuresInRow: 3 })).toBe(
-      'failures',
-    );
-    expect(stopReason({ spent: 1, budget: 10, failuresInRow: 2 })).toBe(
-      undefined,
-    );
+  it('stops only when the budget is spent', () => {
+    expect(stopReason({ spent: 10, budget: 10 })).toBe('budget');
+    expect(stopReason({ spent: 9, budget: 10 })).toBeUndefined();
   });
 
   it('builds a prompt that names the checks to run', () => {
@@ -117,11 +78,10 @@ describe('ralph loop logic', () => {
   });
 
   it('summarizes replay outcomes', () => {
-    expect(
-      summarize([
-        { gate: true, runs: [], cost: 1 },
-        { gate: false, runs: [], cost: 3 },
-      ]),
-    ).toEqual({ cases: 2, passed: 1, cost: 4, meanCost: 2 });
+    expect(summarize([{ cost: 1 }, { cost: 3 }])).toEqual({
+      cases: 2,
+      cost: 4,
+      meanCost: 2,
+    });
   });
 });

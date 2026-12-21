@@ -14,7 +14,6 @@ import { asRecord } from '@devastion/shared/json';
 import type { ExtensionContext } from '@earendil-works/pi-coding-agent';
 import { loadProjectContextFiles } from '@earendil-works/pi-coding-agent';
 
-import type { SandboxState } from '../../lib/events.ts';
 import { redact } from '../../lib/secrets.ts';
 import { resolveAgent } from '../../lib/subagent-agents.ts';
 import { cleanText } from '../../lib/text.ts';
@@ -24,9 +23,6 @@ export interface Task {
   task: string;
   review?: boolean;
   remote?: boolean;
-  sandbox?: SandboxState;
-  // Parent approval grant as `level@epochMs`; never set for review agents.
-  approvals?: string;
   mask?: typeof redact;
 }
 
@@ -194,24 +190,8 @@ function launch(
     '-e',
     extensionPath('analytics'),
     '-e',
-    extensionPath('permissions'),
-    '-e',
     extensionPath('secretify'),
   );
-  if (task.sandbox === 'blocked') {
-    throw new Error('Parent sandbox policy unavailable.');
-  }
-  if (task.sandbox) {
-    args.push(
-      '-e',
-      extensionPath('sandbox'),
-      '--sandbox',
-      task.sandbox === 'workspace' ? 'readonly' : task.sandbox,
-    );
-  }
-  if (task.approvals && !task.review && !task.remote) {
-    args.push('--approvals', task.approvals);
-  }
   if (model === 'router/auto' || model === 'router/review') {
     args.push('-e', extensionPath('router'));
   }

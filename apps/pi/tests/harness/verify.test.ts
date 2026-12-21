@@ -82,7 +82,7 @@ describe('check runs', () => {
       [bash('a', 'pnpm test'), result('a', 'Command exited with code 1', true)],
       list,
     );
-    expect(failureReport(runs, 1)).toContain('AC-1 `pnpm test` exited 1');
+    expect(failureReport(runs)).toContain('AC-1 `pnpm test` exited 1');
     expect(evidenceNotes(runs, 'abcdef1234567890')).toContain(
       'AC-1 `pnpm test` exit 1',
     );

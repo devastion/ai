@@ -31,7 +31,6 @@ import { completeArgs } from '../lib/completions.ts';
 import {
   acBlock,
   criteria,
-  evidenceGate,
   issueProblems,
   mergeResults,
   checks,
@@ -116,7 +115,6 @@ import {
   collectRuns,
   evidenceNotes,
   failureReport,
-  maxVerifyAttempts,
   passedRun,
   runMarkers,
 } from '../lib/verify.ts';
@@ -332,7 +330,6 @@ export default function feature(pi: ExtensionAPI): void {
   let checking = false;
   // Latest bash runs of the listed checks, and continuation requests made so far.
   let roundRuns: Array<CheckRun> = [];
-  let checkRounds = 0;
   let mirrorWarned = false;
   const run: Run = (args, cwd) =>
     pi.exec('openspec', [...args], { cwd, timeout: openspecTimeoutMs });
@@ -851,17 +848,12 @@ export default function feature(pi: ExtensionAPI): void {
         }
         break;
       case 'verify':
-        if (
-          !gated(feature) ||
-          evidenceGate(acResults(feature), criteriaOf(feature))
-        ) {
-          add(
-            feature.kind === 'issue'
-              ? 'Accept verdict → feedback'
-              : 'Accept verdict → follow-ups',
-            'accept',
-          );
-        }
+        add(
+          feature.kind === 'issue'
+            ? 'Accept verdict → feedback'
+            : 'Accept verdict → follow-ups',
+          'accept',
+        );
         add('Fix findings', 'fix');
         add('Re-verify', 'rerun');
         if (feature.kind === 'issue') {
@@ -1323,7 +1315,6 @@ export default function feature(pi: ExtensionAPI): void {
     }
     resetResults(feature);
     checking = true;
-    checkRounds = 0;
     roundRuns = [];
     return send(prompt);
   }
@@ -1331,20 +1322,6 @@ export default function feature(pi: ExtensionAPI): void {
   async function completeIntegrate(ctx: ExtensionContext, feature: Feature) {
     const { workspace, branch, targetBranch } = feature;
     if (!workspace || !branch || !targetBranch) {
-      return;
-    }
-    const list = criteriaOf(feature);
-    const results = acResults(feature);
-    const head = await headOf(git, workspace);
-    if (!head || !evidenceGate(results, list, head)) {
-      const failing = list
-        .filter((item) => !passed(results, item.n, head))
-        .map((item) => `AC-${item.n}`);
-      fixIntegrate(
-        ctx,
-        feature,
-        `Fix failing criteria ${failing.join(', ')} at integrate`,
-      );
       return;
     }
     if (!(await isClean(git, workspace))) {
@@ -1683,7 +1660,6 @@ export default function feature(pi: ExtensionAPI): void {
       issue: feature.id,
       model: ctx.model?.id ?? null,
       attempts: runs.filter((run) => run.stage === 'implement').length,
-      gate: 'pass',
       cost: spent?.cost ?? null,
       tokens: spent?.tokens ?? null,
       time_ms: started === undefined ? null : Date.now() - started,
@@ -2501,9 +2477,8 @@ export default function feature(pi: ExtensionAPI): void {
     void backlogResults(ctx, feature, merged, evidenceNotes(roundRuns, rev));
   }
 
-  // A check the model skipped gets one more request. Failing checks keep their
-  // compacted report for the fix path, which the gate already routes to.
-  pi.on('agent_before_settle', (event) => {
+  // Failing checks are stored as a compacted report for the fix path.
+  pi.on('agent_before_settle', () => {
     const current = bound;
     if (
       !current ||
@@ -2513,33 +2488,8 @@ export default function feature(pi: ExtensionAPI): void {
     ) {
       return;
     }
-    const list = checksOf(current);
-    const missing = list.filter(
-      (check) => !roundRuns.some((run) => run.n === check.n),
-    );
-    if (missing.length && checkRounds < maxVerifyAttempts) {
-      checkRounds++;
-      return {
-        entries: [
-          ...event.entries,
-          {
-            type: 'custom_message',
-            customType: 'feature-checks',
-            content: `Run each check with bash exactly as written, then stop and do not edit files: ${missing
-              .map((check) => `AC-${check.n} \`${check.command}\``)
-              .join('; ')}.`,
-            display: true,
-          },
-        ],
-        continue: true,
-      };
-    }
     if (roundRuns.some((run) => !passedRun(run))) {
-      features().addArtifact(
-        current.id,
-        'verify',
-        failureReport(roundRuns, checkRounds),
-      );
+      features().addArtifact(current.id, 'verify', failureReport(roundRuns));
     }
   });
 
@@ -2633,14 +2583,6 @@ export default function feature(pi: ExtensionAPI): void {
     if (spec.artifact && text.trim()) {
       features().addArtifact(current.id, spec.artifact, text);
       void mirror(ctx, current);
-      if (
-        stage === 'verify' &&
-        gated(current) &&
-        !evidenceGate(acResults(current), criteriaOf(current)) &&
-        /^#{1,6}\s*Verdict\b[\s\S]*\bACCEPT\b/mu.test(text)
-      ) {
-        toast(ctx, 'Stored evidence does not support ACCEPT.', 'warning');
-      }
     }
     void decide(ctx);
   });

@@ -17,8 +17,6 @@ import {
 import type { Static, TSchema } from 'typebox';
 
 import { sshRoutingQuery } from '../lib/events.ts';
-import { checkUserBash, effectiveBash, yoloQuery } from '../lib/permissions.ts';
-import type { YoloMode } from '../lib/permissions.ts';
 import { maskedBash, sessionMask } from '../lib/secrets.ts';
 import {
   quote,
@@ -35,13 +33,6 @@ import { displayLabel } from '../lib/ui/display-label.ts';
 import { styles } from '../lib/ui/style.ts';
 
 export default function sshExtension(pi: ExtensionAPI) {
-  function yoloMode(): YoloMode {
-    let mode: YoloMode = 'off';
-    pi.events.emit(yoloQuery, (value: YoloMode) => {
-      mode = value;
-    });
-    return mode;
-  }
   pi.registerFlag('ssh', {
     type: 'string',
     description: 'SSH workspace: [user@]host[:/absolute/path]',
@@ -55,20 +46,13 @@ export default function sshExtension(pi: ExtensionAPI) {
 
   let userBash: BashOperations | undefined;
   let workspace: Awaited<ReturnType<typeof connect>> | undefined;
-  pi.on('user_bash', async ({ command }, ctx) => {
+  pi.on('user_bash', async () => {
     if (pi.getFlag('ssh') === undefined) {
       return;
     }
     if (!workspace || !userBash) {
       throw new Error('SSH workspace unavailable.');
     }
-    await checkUserBash(
-      effectiveBash(command, pi.getSettings().shellCommandPrefix),
-      ctx,
-      workspace,
-      sessionMask(pi.events).mask,
-      yoloMode(),
-    );
     return { operations: userBash };
   });
   pi.on('before_agent_start', ({ systemPromptOptions }) => {

@@ -19,7 +19,6 @@ import { models, routerTargets } from '../config/models.ts';
 import settingsDefaults from '../config/settings.ts';
 import { budgetReport } from '../lib/budget.ts';
 import { completeArgs } from '../lib/completions.ts';
-import { isSshRouted, sandboxMode } from '../lib/events.ts';
 import { packageReport } from '../lib/package-report.ts';
 import { inspectSkills } from '../lib/skill-checks.ts';
 import { agentNames, resolveAgent } from '../lib/subagent-agents.ts';
@@ -235,7 +234,6 @@ function inventory(pi: ExtensionAPI, ctx: ExtensionCommandContext) {
       `Repository package manager: ${pkg.packageManager}`,
       `Agent directory: ${displayLabel(getAgentDir())}`,
       `Project trust: ${ctx.isProjectTrusted() ? 'active' : 'not active'}`,
-      `Bash sandbox: ${isSshRouted(pi.events) ? 'not applied to SSH' : (sandboxMode(pi.events) ?? 'not loaded')} (use /sandbox doctor to test startup)`,
       '',
       ...configLines(pi),
       '',

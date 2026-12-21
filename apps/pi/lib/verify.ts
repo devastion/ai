@@ -2,8 +2,6 @@ import { asRecord } from '@devastion/shared/json';
 
 import type { Check } from './criteria.ts';
 
-export const maxVerifyAttempts = 3;
-
 export interface CheckRun extends Check {
   exitCode: number | undefined;
   output: string;
@@ -110,13 +108,10 @@ export function collectRuns(
 }
 
 // Compacted failures go back to the model as the verify artifact.
-export function failureReport(
-  runs: ReadonlyArray<CheckRun>,
-  attempt: number,
-): string {
+export function failureReport(runs: ReadonlyArray<CheckRun>): string {
   const failed = runs.filter((run) => !passedRun(run));
   return [
-    `[CHECKS] ${failed.length} of ${runs.length} acceptance checks failed (attempt ${attempt} of ${maxVerifyAttempts}).`,
+    `[CHECKS] ${failed.length} of ${runs.length} acceptance checks failed.`,
     ...failed.map(
       (run) =>
         `AC-${run.n} \`${run.command}\` exited ${run.exitCode ?? '?'}:\n\`\`\`\n${tail(run.output) || '(no output)'}\n\`\`\``,

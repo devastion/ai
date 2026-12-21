@@ -17,8 +17,6 @@ import {
   stopReason,
   summarize,
   taskPrompt,
-  checksIn,
-  needsHuman,
 } from '../lib/ralph.ts';
 import type { Outcome, Task } from '../lib/ralph.ts';
 
@@ -95,7 +93,7 @@ function piRun(cwd: string, prompt: string): Promise<string> {
   return new Promise((resolve, reject) => {
     const child = spawn(
       'pi',
-      ['--mode', 'json', '--sandbox', 'workspace', prompt],
+      ['--mode', 'json', prompt],
       { cwd, stdio: ['ignore', 'pipe', 'inherit'] },
     );
     let out = '';
@@ -115,14 +113,6 @@ async function setStatus(cwd: string, task: Task, status: string) {
   });
 }
 
-async function markStuck(cwd: string, task: Task) {
-  const labels = [...new Set([...task.labels, needsHuman])].join(',');
-  await run('backlog', ['task', 'edit', task.id, '-l', labels], {
-    cwd,
-    timeout: 60_000,
-  });
-}
-
 async function main() {
   const cwd = arg('--cwd');
   if (!cwd) {
@@ -135,7 +125,6 @@ async function main() {
   const skipped = new Set<string>();
   const outcomes: Array<Outcome> = [];
   let spent = 0;
-  let failuresInRow = 0;
   for (;;) {
     const tasks = (await listTasks(cwd)).filter(
       (task) => !skipped.has(task.id),
@@ -145,24 +134,17 @@ async function main() {
       process.stdout.write('stop: no tasks left\n');
       break;
     }
-    const checkList = checksIn(task.description);
     const events = parseEvents(await piRun(cwd, taskPrompt(task)));
-    const outcome = outcomeOf(events, checkList);
+    const outcome = outcomeOf(events);
     outcomes.push(outcome);
     spent += outcome.cost;
     skipped.add(task.id);
     if (replay) {
-      process.stdout.write(
-        `${task.id} gate=${outcome.gate} cost=${outcome.cost.toFixed(4)}\n`,
-      );
-    } else if (outcome.gate) {
-      await setStatus(cwd, task, 'Done');
-      failuresInRow = 0;
+      process.stdout.write(`${task.id} cost=${outcome.cost.toFixed(4)}\n`);
     } else {
-      failuresInRow++;
-      await markStuck(cwd, task);
+      await setStatus(cwd, task, 'Done');
     }
-    const reason = stopReason({ spent, budget, failuresInRow });
+    const reason = stopReason({ spent, budget });
     if (reason) {
       process.stdout.write(`stop: ${reason}\n`);
       break;

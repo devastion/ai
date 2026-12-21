@@ -221,14 +221,7 @@ export default function statusline(pi: ExtensionAPI): void {
             : thinking;
           const s = styles(theme);
           const extensions = data.getExtensionStatuses();
-          const yolo = displayLabel(extensions.get('yolo') ?? '');
-          const sandbox = displayLabel(extensions.get('sandbox') ?? '');
-          const modes = [
-            yolo && s.title(yolo, 'warning'),
-            sandbox && s.meta(sandbox),
-          ].filter(Boolean);
           const statuses = [...extensions]
-            .filter(([key]) => key !== 'yolo' && key !== 'sandbox')
             .toSorted(([a], [b]) => a.localeCompare(b))
             .flatMap(([key, text]) => {
               const label = displayLabel(text);
@@ -253,20 +246,11 @@ export default function statusline(pi: ExtensionAPI): void {
             modelLabel,
             thinkingLabel,
           );
-          const modeLine = modes.join(s.chrome(` ${glyphs().dot} `));
-          const room = inner - visibleWidth(modeLine) - 2;
-
-          const inline = modeLine && room >= 12;
-          const bottom = usageRow(theme, inline ? room : inner, {
+          const bottom = usageRow(theme, inner, {
             ...stats,
             elapsed: Math.floor((Date.now() - startedAt) / 60_000),
           });
-          const body = [top];
-          if (inline) {
-            body.push(`${bottom}  ${modeLine}`);
-          } else {
-            body.push(...modes.map((mode) => fit(mode, inner)), bottom);
-          }
+          const body = [top, bottom];
           const rows = framed
             ? frame(theme, width, body, { variant: 'bracket' })
             : body;

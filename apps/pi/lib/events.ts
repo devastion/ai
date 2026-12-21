@@ -3,21 +3,6 @@ import { StringDecoder } from 'node:string_decoder';
 import { asRecord } from '@devastion/shared/json';
 import type { EventBus } from '@earendil-works/pi-coding-agent';
 
-import type { SandboxMode } from '../extensions/sandbox/policy.ts';
-
-export const sandboxQuery = 'sandbox:mode:query';
-export const sandboxSetMode = 'sandbox:mode:set';
-export const sandboxChanged = 'sandbox:mode:changed';
-export type SandboxState = SandboxMode | 'blocked';
-
-export function sandboxMode(events: EventBus) {
-  let mode: SandboxState | undefined;
-  events.emit(sandboxQuery, (value: SandboxState) => {
-    mode = value;
-  });
-  return mode;
-}
-
 export const sshRoutingQuery = 'ssh:routing:query';
 
 export type SshWorkspace = { cwd: string; home: string };

@@ -136,13 +136,6 @@ export function renamePlans(events: EventBus) {
       ctx: Workspace,
       id: string,
       caller: AbortSignal | undefined,
-      confirm: (
-        patch: string,
-        count: number,
-        path: string,
-        signal: AbortSignal,
-      ) => Promise<boolean>,
-      authorize: (path: string) => Promise<void>,
     ) {
       local(ctx);
       const plan = plans.get(id);
@@ -151,7 +144,7 @@ export function renamePlans(events: EventBus) {
           'Plan missing or already used. Generate a new preview.',
         );
       }
-      // Claim before the first await so parallel calls cannot share approval.
+      // Claim before the first await so parallel calls cannot reuse a plan.
       plans.delete(id);
       const signal = caller
         ? AbortSignal.any([branch.signal, caller])
@@ -172,18 +165,6 @@ export function renamePlans(events: EventBus) {
         return current.mode;
       }
       await verify(plan);
-      if (
-        !(await confirm(
-          patch(ctx, plan),
-          plan.count,
-          relative(ctx.cwd, plan.path),
-          signal,
-        ))
-      ) {
-        return false;
-      }
-      await verify(plan);
-      await authorize(plan.path);
       // Built-in edit permits fuzzy matches. Compare exact bytes inside the same queue instead.
       return withFileMutationQueue(plan.path, async () => {
         const mode = await verify(plan);

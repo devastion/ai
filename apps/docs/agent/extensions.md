@@ -31,6 +31,7 @@ Line references are to the source files and may drift.
 | `/palette`, `/commands`                                                        | `commands.ts`      | Command palette and command listing                        |
 | `/doctor [skills\|budget]`                                                     | `doctor.ts`        | Check the installed setup against the checkout             |
 | `/packages [global\|name]`                                                     | `packages.ts`      | Show configured domains                                    |
+| `/skill [find\|add\|list\|remove\|update]`                                     | `skill.ts`         | Find and install skills.sh skills into `.pi/skills`        |
 | `/stash [pop]`                                                                 | `stash.ts`         | List or restore stashed prompt drafts                      |
 | `/sandbox [status\|doctor\|mode]`                                              | `sandbox/`         | Show or change the sandbox mode                            |
 
@@ -327,6 +328,17 @@ components. Use it to check layout changes in `lib/ui/`.
 ### `packages.ts`
 
 `/packages [global | <name>]` shows configured domains, skills, prompts, agents and extensions in this checkout. Tab completion lists domain names.
+
+### `skill.ts`
+
+`/skill` finds and installs skills from skills.sh into `<cwd>/.pi/skills/<name>`.
+A bare word is a search query. `add` takes `owner/repo` or `owner/repo@skill`.
+
+- `.pi/skills-sh.json` records the source of each installed skill. Only those
+  skills can be removed, updated or replaced; handwritten skills are left alone.
+- Each install and update asks for confirmation, then offers `/reload`.
+- Uses the `skills` library in a temporary directory. Telemetry, the lock file
+  and `.gitignore` edits are turned off.
 
 ### `doctor.ts`
 

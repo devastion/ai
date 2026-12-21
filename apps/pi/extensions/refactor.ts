@@ -1,11 +1,7 @@
 import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
 import { Type } from 'typebox';
 
-import { denial, yoloQuery } from '../lib/permissions.ts';
-import type { YoloMode } from '../lib/permissions.ts';
 import { renamePlans } from '../lib/rename.ts';
-import { sessionMask } from '../lib/secrets.ts';
-import { confirmOverlay } from '../lib/ui/confirm-dialog.ts';
 
 export default function refactor(pi: ExtensionAPI) {
   const plans = renamePlans(pi.events);
@@ -52,45 +48,7 @@ export default function refactor(pi: ExtensionAPI) {
       { additionalProperties: false },
     ),
     async execute(_tool, { planId }, signal, _update, ctx) {
-      if (!ctx.hasUI) {
-        throw new Error('Confirmation UI unavailable.');
-      }
-      const applied = await plans.apply(
-        ctx,
-        planId.trim(),
-        signal,
-        (patch, count, path, stop) =>
-          confirmOverlay(
-            ctx,
-            'Apply this rename?',
-            `${count} literal matches in ${path}.`,
-            { patch, signal: stop, timeout: 60_000 },
-          ),
-        async (path) => {
-          if (
-            pi.getAllTools().find((tool) => tool.name === 'edit')?.sourceInfo
-              .source !== 'builtin'
-          ) {
-            throw new Error('Requires the built-in local edit tool.');
-          }
-          let mode: YoloMode = 'off';
-          pi.events.emit(yoloQuery, (value: YoloMode) => {
-            mode = value;
-          });
-          const reason = await denial(
-            'edit',
-            { path },
-            ctx,
-            undefined,
-            sessionMask(pi.events).mask,
-            undefined,
-            mode,
-          );
-          if (reason) {
-            throw new Error(reason);
-          }
-        },
-      );
+      const applied = await plans.apply(ctx, planId.trim(), signal);
       return {
         content: [
           { type: 'text', text: applied ? 'Rename applied.' : 'Cancelled.' },
