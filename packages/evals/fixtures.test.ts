@@ -17,9 +17,7 @@ test.for(skills)(
   },
 );
 
-test('live evaluations discover only enabled domain skills', () => {
-  const expected = new Set(
-    skills.filter(({ enabled }) => enabled).map(({ name }) => name),
-  );
+test('live evaluations discover every domain skill', () => {
+  const expected = new Set(skills.map(({ name }) => name));
   expect(new Set(repositorySkills().map(({ name }) => name))).toEqual(expected);
 });

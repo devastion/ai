@@ -6,13 +6,12 @@
 
 | Path                  | Contents                                                       |
 | --------------------- | -------------------------------------------------------------- |
+| `apps/ai/`            | The `ai` CLI (`pnpm ai --help`).                               |
 | `apps/evals/`         | Evaluation CLI and interactive setup.                          |
 | `apps/docs/`          | This VitePress site.                                           |
-| `packages/shared/`    | Shared JSON helpers.                                           |
 | `domains/`            | Domain resource bundles and dependency registry.               |
 | `packages/resources/` | Resource discovery and validation.                             |
 | `packages/evals/`     | Evaluation engine, fixtures and reports.                       |
-| `scripts/`            | Repository lint script.                                        |
 | `.pi/skills/`         | Skills for working on this repository. Not built or evaluated. |
 | `.github/workflows/`  | Repository checks and documentation deployment.                |
 | `package.json`        | Root scripts, tooling and Node/pnpm versions.                  |
@@ -28,13 +27,13 @@
 
 ## Scripts
 
-| Script                | Purpose                                            |
-| --------------------- | -------------------------------------------------- |
-| `pnpm run evals`      | Run the evaluation CLI in `apps/evals/`.           |
-| `pnpm run test`       | Run Vitest tests.                                  |
-| `pnpm run typecheck`  | Type-check the repository.                         |
-| `pnpm run lint:check` | Run resource validation, Oxlint and format checks. |
-| `pnpm run knip`       | Find unused code and dependencies.                 |
+| Script                | Purpose                                   |
+| --------------------- | ----------------------------------------- |
+| `pnpm run evals`      | Run the evaluation CLI in `apps/evals/`.  |
+| `pnpm run test`       | Run Vitest tests.                         |
+| `pnpm run typecheck`  | Type-check the repository.                |
+| `pnpm run lint:check` | Run `ai check`, Oxlint and format checks. |
+| `pnpm run knip`       | Find unused code and dependencies.        |
 
 To run one test group or build the docs:
 

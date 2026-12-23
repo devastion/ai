@@ -5,8 +5,7 @@ import { join, resolve } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { StringDecoder } from 'node:string_decoder';
 
-import { isRecord } from '@devastion/shared/json';
-
+import { isRecord } from './json.ts';
 import { limits, notStarted } from './runner.ts';
 import type { Outcome, Plan, RunPrompt } from './runner.ts';
 import type { Workspace } from './stage.ts';

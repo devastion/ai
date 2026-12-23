@@ -5,10 +5,12 @@ instructions, not here.
 
 ## Layout
 
-- `domains/<name>`: skills, prompts and agents, enabled in
-  `domains/registry.ts`.
-- `apps/evals`, `packages/*`: the eval CLI and shared workspaces (`evals`,
-  `resources`, `shared`). Evals run the `agent` CLI (`AGENT_BIN`); the agent
+- `domains/<name>`: skills, prompts and agents. `domains/registry.ts` lists
+  each domain's `requires`; machines choose domains in `nix-systems`.
+- `apps/ai`: the `ai` CLI (`pnpm ai --help`). Add a subcommand as an entry in
+  `commands` in `apps/ai/cli.ts`.
+- `apps/evals`, `packages/*`: the eval CLI and its workspaces (`evals`,
+  `resources`). Evals run the `agent` CLI (`AGENT_BIN`); the agent
   and its extensions live in the `agent` repository.
 - `dist/`, `apps/dist/`: generated output. Never edit them.
 
@@ -17,7 +19,7 @@ instructions, not here.
 - Install: `pnpm install` (lockfile: `pnpm-lock.yaml`).
 - There is no build or link step; it returns in project 3.
 - Checks before reporting success: `pnpm run typecheck`, `pnpm test`,
-  `pnpm run lint:check`.
+  `pnpm run lint:check` (runs `pnpm ai check`).
 - Also run `pnpm run knip` after removing code or dependencies.
 
 ## Rules

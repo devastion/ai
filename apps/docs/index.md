@@ -9,15 +9,15 @@ application and its extensions) lives in the separate `agent` repository.
 
 ## Where to make changes
 
-| To change                                 | Start here                                                                                                   |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| Skills, prompts and agents for one domain | `domains/<name>/`                                                                                            |
-| Resource registry and discovery           | `packages/resources/` (discovery and validation); `domains/registry.ts` (domain dependencies and activation) |
-| Skill evaluation CLI and engine           | `apps/evals/` and `packages/evals/`                                                                          |
+| To change                                 | Start here                                                                                    |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Skills, prompts and agents for one domain | `domains/<name>/`                                                                             |
+| Resource registry and discovery           | `packages/resources/` (discovery and validation); `domains/registry.ts` (domain dependencies) |
+| Skill evaluation CLI and engine           | `apps/evals/` and `packages/evals/`                                                           |
 
 ## Resource dependencies
 
-Check `requires` and `enabledDomains` in `domains/registry.ts` before disabling a domain. For example, `testing` requires `code` and `git`, while `debugging` also includes `testing`.
+Check `requires` in `domains/registry.ts` before removing a domain. For example, `testing` requires `code` and `git`, while `debugging` also includes `testing`.
 
 ## Documentation map
 

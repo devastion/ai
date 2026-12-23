@@ -5,21 +5,18 @@
   "author": "Dimitar Banev (https://github.com/devastion)",
   "type": "module",
   "scripts": {
+    "ai": "node apps/ai/cli.ts",
     "evals": "node --env-file-if-exists=.env apps/evals/cli.ts",
     "format": "oxfmt .",
     "format:check": "oxfmt --check .",
     "knip": "knip",
-    "lint:check": "node scripts/lint.ts && oxlint . && pnpm run format:check",
+    "lint:check": "pnpm ai check && oxlint . && pnpm run format:check",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit"
   },
-  "dependencies": {
-    "yaml": "2.9.1"
-  },
   "devDependencies": {
     "@cloudflare/oxlint-config": "0.3.0",
-    "@devastion/resources": "workspace:*",
     "@types/node": "26.6.12",
     "knip": "6.55.0",
     "oxfmt": "0.80.0",

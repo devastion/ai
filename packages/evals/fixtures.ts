@@ -3,7 +3,8 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { discoverResources } from '@devastion/resources/discovery';
-import { isRecord } from '@devastion/shared/json';
+
+import { isRecord } from './json.ts';
 
 export const resultsRoot = fileURLToPath(
   new URL('../../apps/docs/evals/results/', import.meta.url),
@@ -19,7 +20,7 @@ export type TriggerCase = { query: string; should_trigger: boolean };
 
 export function repositorySkills(): Array<Skill> {
   return discoverResources()
-    .filter((item) => item.enabled && item.kind === 'skills')
+    .filter((item) => item.kind === 'skills')
     .map(({ name, path, owner }) => ({ name, dir: path, owner }))
     .toSorted((a, b) => a.name.localeCompare(b.name));
 }

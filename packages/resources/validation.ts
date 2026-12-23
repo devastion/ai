@@ -1,6 +1,5 @@
 import { readFileSync } from 'node:fs';
 
-import { isRecord } from '@devastion/shared/json';
 import { parse } from 'yaml';
 
 import { domains } from '../../domains/registry.ts';
@@ -9,6 +8,10 @@ import { discoverResources, entryPoint } from './discovery.ts';
 
 // Example: "---\nname: demo\nskills: a, b\n---\nBody" -> { name: 'demo', skills: 'a, b' }
 const frontmatterPattern = /^\uFEFF?---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/u;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
 
 function readFrontmatter(file: string): Record<string, unknown> {
   const match = frontmatterPattern.exec(readFileSync(file, 'utf8'));
@@ -52,7 +55,7 @@ export function checkedResources(
           typeof ref === 'string' &&
           item.name === ref.trim(),
       );
-      if (!target || (resource.enabled && !target.enabled)) {
+      if (!target) {
         throw new Error(`Missing ${targetKind}/${String(ref)} for ${file}`);
       }
       if (

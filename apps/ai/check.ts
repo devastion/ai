@@ -1,8 +1,8 @@
 import { globSync, readFileSync } from 'node:fs';
-import { join, relative, resolve } from 'node:path';
+import { relative, resolve } from 'node:path';
 import { isMap } from 'node:util/types';
 
-import { entryPoint } from '@devastion/resources/discovery';
+import { discoverResources, entryPoint } from '@devastion/resources/discovery';
 import { checkedResources } from '@devastion/resources/validation';
 import {
   isAlias,
@@ -14,12 +14,15 @@ import {
   visit,
 } from 'yaml';
 
-const root = join(import.meta.dirname, '..');
+import type { DomainDefinition } from '../../domains/registry.ts';
 
-function lintFrontmatter(path: string, fields: ReadonlyArray<string>): void {
+function lintFrontmatter(
+  path: string,
+  fields: ReadonlyArray<string>,
+): Array<{ line: number; message: string }> {
+  const problems: Array<{ line: number; message: string }> = [];
   const report = (line: number, message: string): void => {
-    process.stderr.write(`${relative(root, path)}:${line}: ${message}\n`);
-    process.exitCode = 1;
+    problems.push({ line, message });
   };
 
   try {
@@ -28,12 +31,12 @@ function lintFrontmatter(path: string, fields: ReadonlyArray<string>): void {
       .split(/\r?\n/);
     if (lines[0] !== '---') {
       report(1, 'Expected an opening frontmatter delimiter (---)');
-      return;
+      return problems;
     }
     const end = lines.indexOf('---', 1);
     if (end === -1) {
       report(1, 'Missing closing frontmatter delimiter (---)');
-      return;
+      return problems;
     }
 
     const lineCounter = new LineCounter();
@@ -45,14 +48,14 @@ function lintFrontmatter(path: string, fields: ReadonlyArray<string>): void {
       for (const error of doc.errors) {
         report(lineCounter.linePos(error.pos[0]).line + 1, error.message);
       }
-      return;
+      return problems;
     }
     const metadata: unknown = isYamlMap(doc.contents)
       ? doc.toJS({ mapAsMap: true })
       : undefined;
     if (!isMap(metadata)) {
       report(1, 'Expected a YAML mapping in frontmatter');
-      return;
+      return problems;
     }
 
     visit(doc, {
@@ -83,21 +86,47 @@ function lintFrontmatter(path: string, fields: ReadonlyArray<string>): void {
   } catch (error) {
     report(1, error instanceof Error ? error.message : String(error));
   }
+  return problems;
 }
 
-for (const resource of checkedResources()) {
-  lintFrontmatter(
-    entryPoint(resource),
-    resource.kind === 'prompts' ? ['description'] : ['name', 'description'],
-  );
-}
+const message = (error: unknown) =>
+  error instanceof Error ? error.message : String(error);
 
-const pattern = '.pi/skills/**/SKILL.md';
-for (const entry of globSync(pattern, { cwd: root, withFileTypes: true })) {
-  if (entry.isFile()) {
-    lintFrontmatter(resolve(root, entry.parentPath, entry.name), [
-      'name',
-      'description',
-    ]);
+/** Lints frontmatter and validates resources and `requires` under `root`. */
+export function check(
+  root: string,
+  domains: ReadonlyArray<DomainDefinition>,
+): Array<string> {
+  const diagnostics: Array<string> = [];
+  const lint = (path: string, fields: ReadonlyArray<string>) => {
+    for (const { line, message } of lintFrontmatter(path, fields)) {
+      diagnostics.push(`${relative(root, path)}:${line}: ${message}`);
+    }
+  };
+
+  try {
+    const resources = discoverResources(root, domains);
+    for (const resource of resources) {
+      lint(
+        entryPoint(resource),
+        resource.kind === 'prompts' ? ['description'] : ['name', 'description'],
+      );
+    }
+    if (diagnostics.length === 0) {
+      checkedResources(resources, domains);
+    }
+  } catch (error) {
+    diagnostics.push(message(error));
   }
+
+  const pattern = '.pi/skills/**/SKILL.md';
+  for (const entry of globSync(pattern, { cwd: root, withFileTypes: true })) {
+    if (entry.isFile()) {
+      lint(resolve(root, entry.parentPath, entry.name), [
+        'name',
+        'description',
+      ]);
+    }
+  }
+  return diagnostics;
 }

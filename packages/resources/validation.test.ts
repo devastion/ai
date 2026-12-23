@@ -19,10 +19,7 @@ function vault(files: Record<string, string>): string {
 }
 
 function check(root: string) {
-  return checkedResources(
-    discoverResources(root, { domains, enabledDomains: ['a'] }),
-    domains,
-  );
+  return checkedResources(discoverResources(root, domains), domains);
 }
 
 test('a skill whose frontmatter name differs from its folder is refused', ({

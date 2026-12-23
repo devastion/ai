@@ -17,18 +17,3 @@ export const domains = [
   { name: 'testing', requires: ['code', 'git'] },
   { name: 'writing', requires: [] },
 ] as const satisfies ReadonlyArray<DomainDefinition>;
-
-type DomainName = (typeof domains)[number]['name'];
-
-export const enabledDomains = [
-  'code',
-  'debugging',
-  'design',
-  'git',
-  'harness',
-  'product',
-  'research',
-  'sessions',
-  'testing',
-  'writing',
-] as const satisfies ReadonlyArray<DomainName>;

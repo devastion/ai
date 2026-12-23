@@ -10,11 +10,10 @@ import {
 } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 
-import { isRecord, readJsonObject } from '@devastion/shared/json';
-
 import { selectionMatrices, usage } from './analysis.ts';
 import { resultsRoot } from './fixtures.ts';
 import type { Improvement } from './improve.ts';
+import { isRecord, readJsonObject } from './json.ts';
 import type { QualityResult } from './quality.ts';
 import { classify, triggerScores } from './triggers.ts';
 import type { TriggerResult } from './triggers.ts';

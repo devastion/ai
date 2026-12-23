@@ -1,0 +1,9 @@
+{
+  "name": "@devastion/ai-cli",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@devastion/resources": "workspace:*",
+    "yaml": "2.9.1"
+  }
+}

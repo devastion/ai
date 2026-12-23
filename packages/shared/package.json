@@ -1,9 +1,0 @@
-{
-  "name": "@devastion/shared",
-  "private": true,
-  "type": "module",
-  "exports": {
-    "./json": "./json.ts"
-  },
-  "dependencies": {}
-}

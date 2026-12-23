@@ -11,29 +11,26 @@ const domains = [
   { name: 'b', requires: [] },
 ];
 
-test('validates the whole graph, including disabled cycles, before scanning', () => {
+test('validates every requires before scanning', () => {
   const root = 'unused';
   expect(() =>
-    discoverResources(root, { domains, enabledDomains: ['unknown'] }),
-  ).toThrow(/Unknown enabled/);
+    discoverResources(root, [{ name: 'a', requires: ['missing'] }]),
+  ).toThrow(/Domain a requires missing/);
   expect(() =>
-    discoverResources(root, { domains, enabledDomains: ['b', 'b'] }),
-  ).toThrow(/Duplicate enabled/);
-  expect(() =>
-    discoverResources(root, { domains, enabledDomains: ['a'] }),
-  ).toThrow(/requires b/);
-  expect(() =>
-    discoverResources(root, {
-      domains: [
-        { name: 'a', requires: ['b'] },
-        { name: 'b', requires: ['a'] },
-      ],
-      enabledDomains: [],
-    }),
+    discoverResources(root, [
+      { name: 'a', requires: ['b'] },
+      { name: 'b', requires: ['a'] },
+    ]),
   ).toThrow(/a -> b -> a/);
+  expect(() =>
+    discoverResources(root, [
+      { name: 'a', requires: [] },
+      { name: 'a', requires: [] },
+    ]),
+  ).toThrow(/Duplicate domain/);
 });
 
-test('an isolated registry controls resources without the Pi app', ({
+test('every registered domain contributes its resources', ({
   onTestFinished,
 }) => {
   const root = mkdtempSync(join(tmpdir(), 'resources-'));
@@ -43,10 +40,11 @@ test('an isolated registry controls resources without the Pi app', ({
     mkdirSync(dir, { recursive: true });
     writeFileSync(join(dir, name + '.md'), 'sample');
   }
-  const resources = discoverResources(root, { domains, enabledDomains: ['b'] });
-  expect(resources.map(({ name, enabled }) => [name, enabled])).toEqual([
-    ['a', false],
-    ['b', true],
+  expect(
+    discoverResources(root, domains).map(({ owner, name }) => [owner, name]),
+  ).toEqual([
+    ['a', 'a'],
+    ['b', 'b'],
   ]);
 });
 
@@ -56,7 +54,5 @@ test('extension folders are not resources', ({ onTestFinished }) => {
   const dir = join(root, 'domains', 'b', 'extensions');
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, 'tool.ts'), 'export {};');
-  expect(
-    discoverResources(root, { domains: [domains[1]!], enabledDomains: ['b'] }),
-  ).toEqual([]);
+  expect(discoverResources(root, [domains[1]!])).toEqual([]);
 });

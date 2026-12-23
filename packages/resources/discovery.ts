@@ -1,7 +1,7 @@
 import { lstatSync, readdirSync } from 'node:fs';
 import { basename, join } from 'node:path';
 
-import { domains, enabledDomains } from '../../domains/registry.ts';
+import { domains as registry } from '../../domains/registry.ts';
 import type { DomainDefinition } from '../../domains/registry.ts';
 
 export const resourceKinds = ['skills', 'prompts', 'agents'] as const;
@@ -10,7 +10,6 @@ export type Resource = {
   owner: string;
   name: string;
   path: string;
-  enabled: boolean;
 };
 
 function entries(dir: string) {
@@ -30,7 +29,6 @@ function scan(
   dir: string,
   kind: Resource['kind'],
   owner: string,
-  enabled: boolean,
 ): Array<Resource> {
   return entries(dir).flatMap((entry) => {
     const path = join(dir, entry.name);
@@ -53,28 +51,14 @@ function scan(
     if (!/^[a-z][a-z0-9_-]*$/.test(name)) {
       throw new Error(`Invalid resource name: ${path}`);
     }
-    return [{ kind, owner, name, path, enabled }];
+    return [{ kind, owner, name, path }];
   });
 }
 
-export interface DomainConfig {
-  domains: ReadonlyArray<DomainDefinition>;
-  enabledDomains: ReadonlyArray<string>;
-}
-
-function domainGraph(config: DomainConfig) {
-  const definitions = new Map(config.domains.map((item) => [item.name, item]));
-  if (definitions.size !== config.domains.length) {
+function domainGraph(domains: ReadonlyArray<DomainDefinition>) {
+  const definitions = new Map(domains.map((item) => [item.name, item]));
+  if (definitions.size !== domains.length) {
     throw new Error('Duplicate domain name');
-  }
-  const enabled = new Set(config.enabledDomains);
-  if (enabled.size !== config.enabledDomains.length) {
-    throw new Error('Duplicate enabled domain');
-  }
-  for (const name of enabled) {
-    if (!definitions.has(name)) {
-      throw new Error(`Unknown enabled domain: ${name}`);
-    }
   }
   const visiting = new Set<string>();
   const visited = new Set<string>();
@@ -90,7 +74,7 @@ function domainGraph(config: DomainConfig) {
     visiting.add(domain.name);
     for (const name of domain.requires) {
       const dependency = definitions.get(name);
-      if (!dependency || (enabled.has(domain.name) && !enabled.has(name))) {
+      if (!dependency) {
         throw new Error(`Domain ${domain.name} requires ${name}`);
       }
       visit(dependency);
@@ -98,27 +82,26 @@ function domainGraph(config: DomainConfig) {
     visiting.delete(domain.name);
     visited.add(domain.name);
   }
-  for (const domain of config.domains) {
+  for (const domain of domains) {
     visit(domain);
   }
-  return { definitions, enabled };
+  return definitions;
 }
 
 export function discoverResources(
   root = join(import.meta.dirname, '../..'),
-  config: DomainConfig = { domains, enabledDomains },
+  domains: ReadonlyArray<DomainDefinition> = registry,
 ): Array<Resource> {
   const base = join(root, 'domains');
-  const { definitions, enabled: enabledDomainNames } = domainGraph(config);
+  const definitions = domainGraph(domains);
   for (const entry of entries(base)) {
     if (entry.isDirectory() && !definitions.has(entry.name)) {
       throw new Error(`Unregistered domain: ${entry.name}`);
     }
   }
   const resources: Array<Resource> = [];
-  for (const { name } of config.domains) {
+  for (const { name } of domains) {
     const dir = join(base, name);
-    const enabled = enabledDomainNames.has(name);
     if (
       !/^[a-z][a-z0-9-]*$/.test(name) ||
       !lstatSync(dir, { throwIfNoEntry: false })?.isDirectory()
@@ -126,7 +109,7 @@ export function discoverResources(
       throw new Error(`Invalid or missing domain: ${name}`);
     }
     for (const kind of resourceKinds) {
-      resources.push(...scan(join(dir, kind), kind, name, enabled));
+      resources.push(...scan(join(dir, kind), kind, name));
     }
   }
   const seen = new Map<string, Resource>();

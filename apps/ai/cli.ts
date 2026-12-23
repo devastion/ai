@@ -1,0 +1,73 @@
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+import { domains } from '../../domains/registry.ts';
+import type { DomainDefinition } from '../../domains/registry.ts';
+import { check } from './check.ts';
+
+export interface Io {
+  stdout: (text: string) => void;
+  stderr: (text: string) => void;
+}
+
+/** Where commands find the repository; tests point it at a fixture. */
+export interface Context {
+  root: string;
+  domains: ReadonlyArray<DomainDefinition>;
+}
+
+interface Command {
+  summary: string;
+  run: (
+    args: ReadonlyArray<string>,
+    io: Io,
+    context: Context,
+  ) => Promise<number>;
+}
+
+// Add a subcommand by adding an entry here.
+const commands: Record<string, Command> = {
+  check: {
+    summary: 'Lint frontmatter and validate resources and requires',
+    run: async (_args, io, context) => {
+      const diagnostics = check(context.root, context.domains);
+      for (const diagnostic of diagnostics) {
+        io.stderr(`${diagnostic}\n`);
+      }
+      return diagnostics.length > 0 ? 1 : 0;
+    },
+  },
+};
+
+function usage(): string {
+  const width = Math.max(...Object.keys(commands).map((name) => name.length));
+  const lines = Object.entries(commands).map(
+    ([name, { summary }]) => `  ${name.padEnd(width)}  ${summary}`,
+  );
+  return `Usage: ai <command>\n\nCommands:\n${lines.join('\n')}\n`;
+}
+
+export async function main(
+  argv: ReadonlyArray<string>,
+  io: Io,
+  context: Context = { root: join(import.meta.dirname, '../..'), domains },
+): Promise<number> {
+  const [name, ...rest] = argv;
+  if (name === undefined || name === '--help' || name === '-h') {
+    io.stdout(usage());
+    return 0;
+  }
+  const command = Object.hasOwn(commands, name) ? commands[name] : undefined;
+  if (!command) {
+    io.stderr(`Unknown command: ${name}\n\n${usage()}`);
+    return 1;
+  }
+  return command.run(rest, io, context);
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  process.exitCode = await main(process.argv.slice(2), {
+    stdout: (text) => process.stdout.write(text),
+    stderr: (text) => process.stderr.write(text),
+  });
+}

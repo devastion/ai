@@ -1,6 +1,6 @@
 # Skill evaluations
 
-`apps/evals/` provides the CLI for running live model sessions against enabled resources; the engine lives in `packages/evals/`. It
+`apps/evals/` provides the CLI for running live model sessions against domain resources; the engine lives in `packages/evals/`. It
 answers three questions:
 
 - **Quality:** are answers better with the skill loaded than without it?
@@ -64,7 +64,7 @@ seeded hash. It rewrites the description only in a staged copy. It recommends a
 candidate only when held-out F1 improves and no new failures appear. It needs at
 least two queries per label.
 
-Only skills in enabled domains are discovered. Project-local skills in
+Skills in every registered domain are discovered. Project-local skills in
 `.pi/skills/` are not evaluated.
 
 ## How a run works

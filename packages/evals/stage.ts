@@ -11,11 +11,11 @@ import {
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 
-import { isRecord } from '@devastion/shared/json';
 import { parse } from 'yaml';
 
 import { sessionLimits } from './config.ts';
 import type { Skill } from './fixtures.ts';
+import { isRecord } from './json.ts';
 
 // A skill file the model may load on its own.
 export type SkillFile = {

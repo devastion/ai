@@ -20,12 +20,12 @@ pnpm run lint:check
 pnpm run knip
 ```
 
-`lint:check` validates every enabled resource: names, entry points, frontmatter
+`lint:check` runs `pnpm ai check`, which validates every resource: names, entry points, frontmatter
 and references between agents, prompts and skills.
 
 ## Change a resource
 
-1. Edit `domains/<name>/`. Select domains in `domains/registry.ts`.
+1. Edit `domains/<name>/`. Declare its `requires` in `domains/registry.ts`.
 2. Run the checks above.
 3. For a skill, run its evaluations with `pnpm run evals`.
 

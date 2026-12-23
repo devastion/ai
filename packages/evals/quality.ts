@@ -1,7 +1,6 @@
-import { isRecord } from '@devastion/shared/json';
-
 import { nonblank } from './fixtures.ts';
 import type { QualityCase, Skill } from './fixtures.ts';
+import { isRecord } from './json.ts';
 import { started } from './runner.ts';
 import type { Outcome, RunPrompt } from './runner.ts';
 import type { Workspace } from './stage.ts';

@@ -7,24 +7,24 @@ commands that once shipped here as pi extensions (structural search, `/changes`,
 
 Prompts appear as `/name` commands. Templates with `subagents` frontmatter delegate directly. Other templates run in the parent session, which can delegate read-only work and review the results before acting.
 
-## Status
+## Requirements
 
-| Domain                  | Enabled | Requires        |
-| ----------------------- | ------- | --------------- |
-| [career](#career)       | no      | design, writing |
-| [code](#code)           | yes     | none            |
-| [debugging](#debugging) | yes     | code, testing   |
-| [design](#design)       | yes     | none            |
-| [git](#git)             | yes     | none            |
-| [growth](#growth)       | no      | none            |
-| [harness](#harness)     | yes     | testing         |
-| [product](#product)     | yes     | none            |
-| [research](#research)   | yes     | code            |
-| [sessions](#sessions)   | yes     | none            |
-| [testing](#testing)     | yes     | code, git       |
-| [writing](#writing)     | yes     | none            |
+| Domain                  | Requires        |
+| ----------------------- | --------------- |
+| [career](#career)       | design, writing |
+| [code](#code)           | none            |
+| [debugging](#debugging) | code, testing   |
+| [design](#design)       | none            |
+| [git](#git)             | none            |
+| [growth](#growth)       | none            |
+| [harness](#harness)     | testing         |
+| [product](#product)     | none            |
+| [research](#research)   | code            |
+| [sessions](#sessions)   | none            |
+| [testing](#testing)     | code, git       |
+| [writing](#writing)     | none            |
 
-Enabling a domain that requires a disabled one fails discovery. Enable the required domains first.
+Each machine chooses its domains in `nix-systems`; a domain's `requires` come with it. `pnpm ai check` fails when a domain requires an unknown domain or the requirements form a cycle.
 
 ## career
 
@@ -89,14 +89,14 @@ posts from exports or metrics; ships `scripts/metrics.py`), `linkedin-writing`
 
 **Agents (6):**
 
-| Agent               | Thinking | Purpose                                                   |
-| ------------------- | -------- | --------------------------------------------------------- |
-| `architect`         | high     | Module boundaries, state ownership and the smallest plan  |
-| `comment-sicko`     | medium   | Find comments to delete in a scoped diff                  |
-| `critic`            | high     | Challenge a decision against its requirements             |
-| `explorer`          | low      | Map a bounded area: entry points, paths, consumers, tests |
-| `reviewer`          | high     | Review a scoped diff for reachable regressions            |
-| `security-reviewer` | high     | Assess a trust boundary and least-privilege fixes         |
+| Agent | Thinking | Purpose |
+| ------------------- | --------------------------------------------------------- |
+| `architect` | high | Module boundaries, state ownership and the smallest plan |
+| `comment-sicko` | medium | Find comments to delete in a scoped diff |
+| `critic` | high | Challenge a decision against its requirements |
+| `explorer` | low | Map a bounded area: entry points, paths, consumers, tests |
+| `reviewer` | high | Review a scoped diff for reachable regressions |
+| `security-reviewer` | high | Assess a trust boundary and least-privilege fixes |
 
 ## debugging
 
