@@ -7,6 +7,8 @@ import { buildMarketplace } from './build-marketplace.ts';
 import { buildPi } from './build.ts';
 import { check } from './check.ts';
 import { runEval } from './eval.ts';
+import { createResource } from './new.ts';
+import { watchBuild } from './watch.ts';
 
 export interface Io {
   stdout: (text: string) => void;
@@ -31,8 +33,17 @@ interface Command {
 // Add a subcommand by adding an entry here.
 const commands: Record<string, Command> = {
   build: {
-    summary: 'Build the Domains into dist/ (ai build [domain...])',
+    summary: 'Build the Domains into dist/ (ai build [--watch] [domain...])',
     run: async (args, io, context) => {
+      if (args.includes('--watch')) {
+        const names = args.filter((arg) => arg !== '--watch');
+        const watcher = watchBuild(context.root, context.domains, names, io);
+        await new Promise((resolve) => {
+          process.once('SIGINT', resolve);
+        });
+        watcher.close();
+        return 0;
+      }
       try {
         const out = buildPi(context.root, context.domains, args);
         io.stdout(`Wrote ${relative(context.root, out)}\n`);
@@ -63,6 +74,25 @@ const commands: Record<string, Command> = {
   eval: {
     summary: 'Run skill evaluations (ai eval --help for subcommands)',
     run: async (args, io) => runEval(args, io),
+  },
+  new: {
+    summary:
+      'Scaffold a resource (ai new <domain|skill|prompt|role> <name> [--domain <domain>])',
+    run: async (args, io, context) => {
+      try {
+        for (const path of createResource(
+          context.root,
+          context.domains,
+          args,
+        )) {
+          io.stdout(`Wrote ${relative(context.root, path)}\n`);
+        }
+        return 0;
+      } catch (error) {
+        io.stderr(`${error instanceof Error ? error.message : error}\n`);
+        return 1;
+      }
+    },
   },
 };
 

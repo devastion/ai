@@ -22,6 +22,9 @@ instructions, not here.
   `dist/marketplace`, a Claude/Codex marketplace with one plugin per Domain
   (always every Domain): skills, prompts as Claude commands, Roles as Claude
   agents. Role tools with no Claude name are dropped and printed.
+  `--watch` rebuilds when `domains/` changes.
+- Scaffold: `pnpm ai new <domain|skill|prompt|role> <name> [--domain <domain>]`
+  writes a resource that passes `ai check`; it never overwrites one.
 - Checks before reporting success: `pnpm run typecheck`, `pnpm test`,
   `pnpm run lint:check` (runs `pnpm ai check`).
 - Also run `pnpm run knip` after removing code or dependencies.
