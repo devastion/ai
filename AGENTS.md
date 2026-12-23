@@ -18,7 +18,10 @@ instructions, not here.
 - Install: `pnpm install` (lockfile: `pnpm-lock.yaml`).
 - Build: `pnpm ai build [domain...]` writes `dist/pi`, one pi package with
   `skills/`, `prompts/` and `agents/` (Roles). Named Domains add their
-  `requires`; no names builds every Domain.
+  `requires`; no names builds every Domain. It also writes
+  `dist/marketplace`, a Claude/Codex marketplace with one plugin per Domain
+  (always every Domain): skills, prompts as Claude commands, Roles as Claude
+  agents. Role tools with no Claude name are dropped and printed.
 - Checks before reporting success: `pnpm run typecheck`, `pnpm test`,
   `pnpm run lint:check` (runs `pnpm ai check`).
 - Also run `pnpm run knip` after removing code or dependencies.

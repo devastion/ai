@@ -3,6 +3,7 @@ import { pathToFileURL } from 'node:url';
 
 import { domains } from '../../domains/registry.ts';
 import type { DomainDefinition } from '../../domains/registry.ts';
+import { buildMarketplace } from './build-marketplace.ts';
 import { buildPi } from './build.ts';
 import { check } from './check.ts';
 import { runEval } from './eval.ts';
@@ -35,6 +36,13 @@ const commands: Record<string, Command> = {
       try {
         const out = buildPi(context.root, context.domains, args);
         io.stdout(`Wrote ${relative(context.root, out)}\n`);
+        const marketplace = buildMarketplace(context.root, context.domains);
+        io.stdout(`Wrote ${relative(context.root, marketplace.out)}\n`);
+        for (const { domain, role, tools } of marketplace.dropped) {
+          io.stderr(
+            `Claude: Role ${domain}:${role} drops tools with no Claude name: ${tools.join(', ')}\n`,
+          );
+        }
         return 0;
       } catch (error) {
         io.stderr(`${error instanceof Error ? error.message : error}\n`);
