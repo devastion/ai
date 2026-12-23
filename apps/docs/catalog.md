@@ -151,7 +151,8 @@ direction).
 Requires `code` and `git`.
 
 **Skills:** `defect-reporting`, `exploratory-testing`, `flaky-test-analysis`,
-`risk-based-testing`, `test-coverage-analysis`, `test-design`.
+`qa-session`, `risk-based-testing`, `test-coverage-analysis`, `test-design`,
+`test-matrix` (ships `scripts/pairwise.mjs`, plain Node).
 
 **Prompts:**
 
@@ -171,7 +172,7 @@ Requires `code` and `git`.
 
 ## research
 
-**Skills:** `evidence-verification`, `technical-research`.
+**Skills:** `evidence-verification`, `technical-research`, `verify-figures`.
 
 **Prompts:** `/factcheck <claims or document>`,
 `/research <question and optional version or platform>`.

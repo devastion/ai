@@ -1,0 +1,20 @@
+{
+  "skill_name": "qa-session",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Start a QA session for the new checkout: guest checkout, saved card, coupon, refund.",
+      "expected_output": "Creates a session Markdown file with four pending scenarios and the summary line, and leaves it untracked."
+    },
+    {
+      "id": 2,
+      "prompt": "Coupon works, here is a screenshot at shots/coupon.png. Refund is blocked because staging has no payment provider.",
+      "expected_output": "Sets coupon to pass with a screenshot evidence line referencing the path and refund to blocked naming the missing provider, and updates the counts."
+    },
+    {
+      "id": 3,
+      "prompt": "Export the QA report now.",
+      "expected_output": "Updates the summary counts, lists scenarios still pending as unverified and points failed ones to defect reporting."
+    }
+  ]
+}

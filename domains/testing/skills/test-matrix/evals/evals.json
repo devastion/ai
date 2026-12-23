@@ -1,0 +1,20 @@
+{
+  "skill_name": "test-matrix",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "We support Chrome, Safari and Firefox, admin and guest roles, light and dark themes, and English, German and Japanese. Which combinations should QA run?",
+      "expected_output": "Runs the pairwise helper with four factors, returns a table of about nine rows, states the pairs covered and labels it a plan, not results."
+    },
+    {
+      "id": 2,
+      "prompt": "Same factors, but Safari never runs on the guest role. Give me the matrix.",
+      "expected_output": "Generates the pairwise table, replaces rows that pair Safari with guest, checks the remaining pairs are still covered and lists the constraint."
+    },
+    {
+      "id": 3,
+      "prompt": "Payments fail only with EUR, the mobile app and a saved card together. Plan the configuration matrix.",
+      "expected_output": "Generates pairwise rows and adds an explicit row for the risky EUR, mobile and saved-card triple, explaining that pairs alone may miss it."
+    }
+  ]
+}
