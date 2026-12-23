@@ -1,3 +1,4 @@
+import { homedir } from 'node:os';
 import { join, relative } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -5,6 +6,7 @@ import { domains } from '../../domains/registry.ts';
 import type { DomainDefinition } from '../../domains/registry.ts';
 import { check } from './check.ts';
 import { buildDist } from './dist.ts';
+import { doctor } from './doctor.ts';
 import { runEval } from './eval.ts';
 import { gapReport } from './gaps.ts';
 import { createResource } from './new.ts';
@@ -19,6 +21,9 @@ export interface Io {
 export interface Context {
   root: string;
   domains: ReadonlyArray<DomainDefinition>;
+  /** The home directory and environment that locate each Harness; default to the real ones. */
+  home?: string;
+  env?: Readonly<Record<string, string | undefined>>;
 }
 
 interface Command {
@@ -66,6 +71,19 @@ const commands: Record<string, Command> = {
       }
       io.stdout(gapReport(context.root, context.domains));
       return 0;
+    },
+  },
+  doctor: {
+    summary:
+      'Show per Harness whether it reads the pinned build or the live checkout, and whether dist/ is stale',
+    run: async (_args, io, context) => {
+      const report = doctor({
+        root: context.root,
+        home: context.home ?? homedir(),
+        env: context.env ?? process.env,
+      });
+      io.stdout(report.text);
+      return report.broken ? 1 : 0;
     },
   },
   eval: {

@@ -32,6 +32,10 @@ instructions, not here.
   `--watch` rebuilds when `domains/` changes.
 - Scaffold: `pnpm ai new <domain|skill|prompt|role> <name> [--domain <domain>]`
   writes a resource that passes `ai check`; it never overwrites one.
+- Doctor: `pnpm ai doctor` shows, per Harness, whether each link Home Manager
+  installs reads the pinned build or this checkout (live), and whether
+  `dist/` is older than `domains/`. Only a broken link exits non-zero. Add a
+  Harness to `harnesses` in `apps/ai/doctor.ts`.
 - Check: `pnpm ai check` fails on invalid resources and prints a gap report
   per Harness (what `ai build` skips or reduces). Gaps are never errors.
 - Checks before reporting success: `pnpm run typecheck`, `pnpm test`,
