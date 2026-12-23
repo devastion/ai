@@ -27,7 +27,7 @@ and references between agents, prompts and skills.
 
 1. Edit `domains/<name>/`. Declare its `requires` in `domains/registry.ts`.
 2. Run the checks above.
-3. For a skill, run its evaluations with `pnpm run evals`.
+3. For a skill, run its evaluations with `pnpm ai eval`.
 
 ## Preview these docs
 

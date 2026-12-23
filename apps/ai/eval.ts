@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { defaults, envModel } from '@devastion/evals/config';
@@ -5,6 +7,9 @@ import { liveOptions } from '@devastion/evals/options';
 import type { LiveCommand } from '@devastion/evals/options';
 import { defineCommand, parseArgs as parseCittyArgs, renderUsage } from 'citty';
 import type { ArgsDef } from 'citty';
+
+import type { Io } from './cli.ts';
+
 type SavedCommand = 'report' | 'compare' | 'matrix';
 
 function liveArgs(name: LiveCommand) {
@@ -122,7 +127,7 @@ const subCommands = {
 };
 
 const cli = defineCommand({
-  meta: { name: 'pnpm run evals', description: 'Skill evaluations' },
+  meta: { name: 'pnpm ai eval', description: 'Skill evaluations' },
   subCommands,
 });
 
@@ -138,7 +143,7 @@ const flags = Object.fromEntries(
   ),
 );
 
-export function parseCommand(args: Array<string>) {
+export function parseCommand(args: ReadonlyArray<string>) {
   const {
     positionals: [name, ...positionals],
     values,
@@ -154,7 +159,7 @@ export function parseCommand(args: Array<string>) {
     return { command: 'help' as const, helpFor: command };
   }
   if (!command) {
-    throw new Error('Unknown command. Run pnpm run evals --help');
+    throw new Error('Unknown command. Run pnpm ai eval --help');
   }
   const defs: ArgsDef = command.args;
   if (
@@ -162,7 +167,7 @@ export function parseCommand(args: Array<string>) {
     positionals.length >
       Object.values(defs).filter(({ type }) => type === 'positional').length
   ) {
-    throw new Error(`Unexpected arguments. Run pnpm run evals ${name} --help`);
+    throw new Error(`Unexpected arguments. Run pnpm ai eval ${name} --help`);
   }
   if (name === 'run' || name === 'triggers' || name === 'improve') {
     const index = tokens.find(({ kind }) => kind === 'positional')?.index;
@@ -173,7 +178,7 @@ export function parseCommand(args: Array<string>) {
     );
   }
   if (name === 'interactive') {
-    throw new Error('Use pnpm run evals interactive without arguments');
+    throw new Error('Use pnpm ai eval interactive without arguments');
   }
   const [target, candidate] = positionals;
   const valid = /^[a-zA-Z0-9][a-zA-Z0-9_-]*$/;
@@ -189,10 +194,14 @@ export function parseCommand(args: Array<string>) {
   if (name === 'report' || name === 'matrix') {
     return { command: name, target } as const;
   }
-  throw new Error('Unknown command. Run pnpm run evals --help');
+  throw new Error('Unknown command. Run pnpm ai eval --help');
 }
 
-async function main(args: Array<string>) {
+async function evaluate(args: ReadonlyArray<string>, io: Io): Promise<number> {
+  const envFile = join(import.meta.dirname, '../../.env');
+  if (existsSync(envFile)) {
+    process.loadEnvFile(envFile);
+  }
   const terminal = process.stdin.isTTY && process.stdout.isTTY;
   const guided =
     (args.length === 0 && terminal) ||
@@ -200,7 +209,7 @@ async function main(args: Array<string>) {
   if (guided && !terminal) {
     throw new Error('Interactive mode requires a terminal');
   }
-  const ui = guided ? await import('./interactive.ts') : undefined;
+  const ui = guided ? await import('./eval-interactive.ts') : undefined;
   let selected = ui
     ? await ui.interactiveArgs(
         Object.values(subCommands)
@@ -209,9 +218,9 @@ async function main(args: Array<string>) {
       )
     : args;
   if (!selected) {
-    return;
+    return 0;
   }
-  const prompts = () => ui ?? import('./interactive.ts');
+  const prompts = () => ui ?? import('./eval-interactive.ts');
   const [name] = selected;
   if (
     terminal &&
@@ -222,7 +231,7 @@ async function main(args: Array<string>) {
     parseCommand([...selected, '--model=provider/model']);
     const model = await (await prompts()).chooseModel();
     if (!model) {
-      return;
+      return 0;
     }
     selected = [...selected, `--model=${model}`];
   }
@@ -232,10 +241,10 @@ async function main(args: Array<string>) {
     const usage = options.helpFor
       ? await renderUsage(options.helpFor, cli)
       : await renderUsage(cli);
-    process.stdout.write(`${usage}\n`);
+    io.stdout(`${usage}\n`);
   } else if (options.command === 'report') {
     const { regenerateReport } = await import('@devastion/evals/report');
-    process.stdout.write(`Report: ${regenerateReport(options.target)}\n`);
+    io.stdout(`Report: ${regenerateReport(options.target)}\n`);
   } else if (options.command === 'compare' || options.command === 'matrix') {
     const { readReport } = await import('@devastion/evals/report');
     const { compareReports, selectionMatrices } =
@@ -248,25 +257,28 @@ async function main(args: Array<string>) {
     if (!output) {
       throw new Error('No trigger observations in this run');
     }
-    process.stdout.write(`${output}\n`);
+    io.stdout(`${output}\n`);
   } else if ('model' in options) {
     const { agentBin, agentVersion } = await import('@devastion/evals/agent');
-    process.stdout.write(`agent ${await agentVersion(agentBin())}\n`);
+    io.stdout(`agent ${await agentVersion(agentBin())}\n`);
     if (terminal && !(await (await prompts()).ensureApiKey(options.model))) {
-      return;
+      return 0;
     }
     const { live } = await import('@devastion/evals/live');
-    process.exitCode = await live(options, ui?.confirmRun);
+    return live(options, ui?.confirmRun);
   }
+  return 0;
 }
 
-if (import.meta.main) {
+/** `ai eval`: runs a skill evaluation subcommand. */
+export async function runEval(
+  args: ReadonlyArray<string>,
+  io: Io,
+): Promise<number> {
   try {
-    await main(process.argv.slice(2));
+    return await evaluate(args, io);
   } catch (error) {
-    process.stderr.write(
-      `${error instanceof Error ? error.message : String(error)}\n`,
-    );
-    process.exitCode = 1;
+    io.stderr(`${error instanceof Error ? error.message : String(error)}\n`);
+    return 1;
   }
 }

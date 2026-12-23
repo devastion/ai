@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "ai": "node apps/ai/cli.ts",
-    "evals": "node --env-file-if-exists=.env apps/evals/cli.ts",
+    "evals": "pnpm ai eval",
     "format": "oxfmt .",
     "format:check": "oxfmt --check .",
     "knip": "knip",

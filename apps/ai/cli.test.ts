@@ -113,3 +113,24 @@ test('check reports a domain that requires an unknown domain', async ({
   ).toBe(1);
   expect(run.err()).toMatch(/Domain a requires ghost/);
 });
+
+test('eval --help lists the evaluation subcommands', async () => {
+  const run = capture();
+  expect(await main(['eval', '--help'], run.io)).toBe(0);
+  for (const name of [
+    'run',
+    'triggers',
+    'improve',
+    'report',
+    'compare',
+    'matrix',
+  ]) {
+    expect(run.out()).toMatch(new RegExp(`^\\s+${name}\\s`, 'mu'));
+  }
+});
+
+test('eval rejects a saved run path with exit code 1', async () => {
+  const run = capture();
+  expect(await main(['eval', 'report', '../outside'], run.io)).toBe(1);
+  expect(run.err()).toBe('report requires a valid saved run ID\n');
+});

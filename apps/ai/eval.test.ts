@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 
-import { parseCommand } from './cli.ts';
+import { parseCommand } from './eval.ts';
 
 test('offline reports accept only saved run identifiers, not paths or live flags', () => {
   expect(parseCommand(['compare', 'old-1', 'new_2'])).toEqual({

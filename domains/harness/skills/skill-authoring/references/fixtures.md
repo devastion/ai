@@ -17,8 +17,8 @@ fingerprint and repetition count before attributing a change to the description.
 
 ## Offline analysis in this repository
 
-From the checkout use `pnpm run evals compare <baseline-id> <candidate-id>` or
-`pnpm run evals matrix <run-id>`. Both are available in `pnpm run evals` too.
+From the checkout use `pnpm ai eval compare <baseline-id> <candidate-id>` or
+`pnpm ai eval matrix <run-id>`. Both are available in `pnpm ai eval` too.
 Saved runs live under `apps/docs/evals/results/`. Keep reports private because
 they contain task and model text. These commands run without model credentials.
 
