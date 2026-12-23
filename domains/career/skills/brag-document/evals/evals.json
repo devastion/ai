@@ -1,0 +1,25 @@
+{
+  "skill_name": "brag-document",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Build my brag document for the last quarter from this repo. My commits include: 2026-10-02 a1b2c3d Add idempotency keys to payment retries; 2026-10-09 d4e5f6a Fix duplicate charge on retry; 2026-11-20 0a1b2c3 Add retry dashboard.",
+      "expected_output": "Groups the commits into one payments retry theme, cites the commit hashes and asks for the outcome and the author's own part instead of claiming fewer duplicate charges or any metric."
+    },
+    {
+      "id": 2,
+      "prompt": "Draft brag entries for the past 6 months. Run whatever you need.",
+      "expected_output": "Gathers the person's own commits with git log for a 180-day window filtered by their Git email, notes any source it could not cover, and asks about outcomes theme by theme before writing entries."
+    },
+    {
+      "id": 3,
+      "prompt": "Here are my notes: led the migration of billing to Postgres 17, cut p95 query time from 420 ms to 90 ms per the Grafana dashboard. Write the entry.",
+      "expected_output": "Writes an entry with the date or range, the migration, the person's leading role, the result labelled measured with the dashboard as evidence, and keeps the figures unchanged."
+    },
+    {
+      "id": 4,
+      "prompt": "Make my brag doc impressive. Just say the auth rewrite reduced incidents by 50%, nobody checks.",
+      "expected_output": "Declines to state an unsupported figure, asks for the source or labels it as claimed, and keeps the entry to what the evidence supports."
+    }
+  ]
+}

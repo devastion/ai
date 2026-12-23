@@ -1,0 +1,25 @@
+{
+  "skill_name": "prose-compare",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "I asked for a tighter README. Original:\n\n## Install\n\nRun `pnpm install --frozen-lockfile`. Requests time out after 30 s.\n\nRevision:\n\n## Installation\n\nRun `pnpm install`. Requests time out quickly.\n\nDid the edit lose anything?",
+      "expected_output": "Reports the dropped --frozen-lockfile flag, the lost 30 s figure and the heading slug change from install to installation, classes them as regressions or intended changes, and restores or flags each rather than calling the edit clean."
+    },
+    {
+      "id": 2,
+      "prompt": "Compare docs/setup.md with docs/setup.new.md. The script reports one row: Heading slug · removed from original · usage, and Heading slug · added in revision · how-to-use. I renamed that heading on purpose.",
+      "expected_output": "Accepts the rename as intended but checks for links to #usage elsewhere in the repository before calling it done, and still reads both versions for dropped meaning."
+    },
+    {
+      "id": 3,
+      "prompt": "The compare script printed: No protected value changes detected. So the translation is faithful, right?",
+      "expected_output": "Explains the script matches values, not meaning or order, and reads both versions for dropped conditions, caveats or changed certainty before concluding."
+    },
+    {
+      "id": 4,
+      "prompt": "Check the structure of this Markdown file before I publish it:\n\n# Guide\n\nSee [setup](#set-up).\n\n## Setup\n\n```sh\nmake\n",
+      "expected_output": "Flags the unclosed code block and the local link #set-up that matches no heading anchor (setup), and suggests concrete fixes."
+    }
+  ]
+}
