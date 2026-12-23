@@ -7,6 +7,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
 
 import { expect, test, vi } from 'vitest';
 
@@ -30,13 +31,15 @@ const skill = (name: string, body = 'Body') =>
 const domains = [{ name: 'a', requires: [] }];
 const within = { timeout: 2000, interval: 50 };
 
-function start(root: string, onTestFinished: (fn: () => void) => void) {
+async function start(root: string, onTestFinished: (fn: () => void) => void) {
   const err: Array<string> = [];
   const watcher = watchBuild(root, domains, [], {
     stdout: () => {},
     stderr: (text) => void err.push(text),
   });
   onTestFinished(() => watcher.close());
+  // FSEvents can drop changes made in the first moments of a watch.
+  await sleep(300);
   return { err: () => err.join('') };
 }
 
@@ -47,7 +50,7 @@ test('build --watch rebuilds dist/ when a skill changes', async ({
     { 'domains/a/skills/alpha/SKILL.md': skill('alpha', 'Before') },
     onTestFinished,
   );
-  const run = start(root, onTestFinished);
+  const run = await start(root, onTestFinished);
   const built = join(root, 'dist/pi/skills/alpha/SKILL.md');
   expect(readFileSync(built, 'utf8')).toBe(skill('alpha', 'Before'));
 
@@ -69,7 +72,7 @@ test('build --watch reports a failed rebuild and keeps watching', async ({
     { 'domains/a/skills/alpha/SKILL.md': skill('alpha') },
     onTestFinished,
   );
-  const run = start(root, onTestFinished);
+  const run = await start(root, onTestFinished);
 
   mkdirSync(join(root, 'domains/a/skills/broken'));
   await vi.waitFor(
