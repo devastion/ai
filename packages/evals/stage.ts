@@ -14,6 +14,7 @@ import { basename, dirname, join } from 'node:path';
 import { isRecord } from '@devastion/shared/json';
 import { parse } from 'yaml';
 
+import { sessionLimits } from './config.ts';
 import type { Skill } from './fixtures.ts';
 
 // A skill file the model may load on its own.
@@ -42,12 +43,18 @@ export type Workspace = {
   close: () => void;
 };
 
-// The eval sessions' pi settings: no compaction, retries or cache warming.
-const agentSettings = {
-  compaction: { enabled: false },
-  retry: { enabled: false },
-  cacheWarming: 'off',
-};
+// The eval sessions' pi settings: no compaction, agent-level retries or cache
+// warming. Provider requests still retry EVAL_MAX_RETRIES times, for rate limits.
+function agentSettings() {
+  return {
+    compaction: { enabled: false },
+    retry: {
+      enabled: false,
+      provider: { maxRetries: sessionLimits().maxRetries },
+    },
+    cacheWarming: 'off',
+  };
+}
 
 // The YAML block that opens a SKILL.md. Matches "---\nname: x\n---\nBody";
 // rejects "name: x\n---" (no opening fence).
@@ -122,7 +129,7 @@ export function stageSkills(specs: ReadonlyArray<Skill>): Workspace {
     mkdirSync(agentDir);
     writeFileSync(
       join(agentDir, 'settings.json'),
-      JSON.stringify(agentSettings),
+      JSON.stringify(agentSettings()),
     );
     const skills = new Map(
       specs.map(({ name, dir }) => {

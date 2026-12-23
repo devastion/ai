@@ -91,8 +91,9 @@ retries and cache warming turned off), only the staged skills (`--skill`), and
 can read only the staged fixture files (`--tools read --read-allow ...`, or
 `--no-tools`). Each case allows up to six solver turns; a run past that, past
 `EVAL_TIMEOUT_MS`, or cancelled, is stopped with SIGTERM, then SIGKILL after 2
-seconds. Concurrency is capped by `EVAL_CONCURRENCY`. The output token cap and
-per-request retries are the provider defaults of `agent`.
+seconds. Concurrency is capped by `EVAL_CONCURRENCY`. Provider requests retry
+`EVAL_MAX_RETRIES` times (staged as `retry.provider.maxRetries`); the output
+token cap is the provider default of `agent`.
 
 ### Credentials
 
@@ -127,6 +128,7 @@ deadline, then SIGKILL after 5 seconds.
 | `EVAL_SEED`        | 1       | unsigned 32-bit integer                               |
 | `EVAL_CONCURRENCY` | 4       | 1–64                                                  |
 | `EVAL_TIMEOUT_MS`  | 60000   | 5000–600000                                           |
+| `EVAL_MAX_RETRIES` | 2       | 0–10                                                  |
 | `AGENT_BIN`        | `agent` | path to the `agent` CLI                               |
 
 Usage and timing come from each session's JSON event stream. Evals export no
