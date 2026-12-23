@@ -21,10 +21,14 @@ instructions, not here.
   `requires`; no names builds every Domain. It also writes
   `dist/marketplace`, a Claude/Codex marketplace with one plugin per Domain
   (always every Domain): skills, prompts as Claude commands, Roles as Claude
-  agents. Role tools with no Claude name are dropped and printed.
+  agents. Role tools with no Claude name are dropped and printed. It also
+  writes `dist/codex`: `agents/*.toml` (Roles; read-only Roles get
+  `sandbox_mode = "read-only"`) and `prompts/*.md` for `~/.codex/prompts`.
   `--watch` rebuilds when `domains/` changes.
 - Scaffold: `pnpm ai new <domain|skill|prompt|role> <name> [--domain <domain>]`
   writes a resource that passes `ai check`; it never overwrites one.
+- Check: `pnpm ai check` fails on invalid resources and prints a gap report
+  per Harness (what `ai build` skips or reduces). Gaps are never errors.
 - Checks before reporting success: `pnpm run typecheck`, `pnpm test`,
   `pnpm run lint:check` (runs `pnpm ai check`).
 - Also run `pnpm run knip` after removing code or dependencies.

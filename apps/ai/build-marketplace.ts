@@ -8,9 +8,10 @@ import {
 import { basename, join, sep } from 'node:path';
 
 import { discoverResources } from '@devastion/resources/discovery';
-import { parse, stringify } from 'yaml';
+import { stringify } from 'yaml';
 
 import type { DomainDefinition } from '../../domains/registry.ts';
+import { parseRole, withArguments } from './role.ts';
 
 const marketplaceName = 'devastion-ai';
 const author = { name: 'Dimitar Banev', url: 'https://github.com/devastion' };
@@ -30,7 +31,8 @@ const claudeToolNames: Record<string, string> = {
   web_fetch: 'WebFetch',
 };
 
-function claudeTool(tool: string): string | undefined {
+/** The Claude name for an Agent tool, if Claude has one. */
+export function claudeTool(tool: string): string | undefined {
   return tool.startsWith('lsp_') ? 'LSP' : claudeToolNames[tool];
 }
 
@@ -41,30 +43,14 @@ export interface DroppedTools {
   tools: Array<string>;
 }
 
-const frontmatterPattern = /^\uFEFF?---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/u;
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === 'object' && !Array.isArray(value);
-}
-
-function stringList(value: unknown): Array<string> {
-  return Array.isArray(value)
-    ? value.filter((item): item is string => typeof item === 'string')
-    : [];
-}
-
 /**
  * The Claude agent for a Role: tools mapped to Claude names, skills
  * qualified with the plugin that ships them, and `effort` kept.
  */
 function claudeAgent(text: string, skillOwners: ReadonlyMap<string, string>) {
-  const match = frontmatterPattern.exec(text);
-  const value: unknown = match ? parse(match[1] ?? '') : {};
-  const role = isRecord(value) ? value : {};
-  const body = match ? text.slice(match[0].length) : text;
-  const tools = stringList(role['tools']);
+  const { fields: role, tools, skills: roleSkills, body } = parseRole(text);
   const mapped = [...new Set(tools.flatMap((tool) => claudeTool(tool) ?? []))];
-  const skills = stringList(role['skills']).map((skill) => {
+  const skills = roleSkills.map((skill) => {
     const owner = skillOwners.get(skill);
     return owner ? `${owner}:${skill}` : skill;
   });
@@ -126,8 +112,7 @@ export function buildMarketplace(
   for (const { kind, owner, name, path } of resources) {
     const plugin = join(out, 'plugins', owner);
     if (kind === 'prompts') {
-      // pi prompts take `$@`; Claude commands take `$ARGUMENTS`.
-      const text = readFileSync(path, 'utf8').replaceAll('$@', '$ARGUMENTS');
+      const text = withArguments(readFileSync(path, 'utf8'));
       mkdirSync(join(plugin, 'commands'), { recursive: true });
       writeFileSync(join(plugin, 'commands', `${name}.md`), text);
       continue;

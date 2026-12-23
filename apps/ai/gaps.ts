@@ -1,0 +1,84 @@
+import { readFileSync } from 'node:fs';
+
+import { discoverResources } from '@devastion/resources/discovery';
+
+import type { DomainDefinition } from '../../domains/registry.ts';
+import { isReadOnly } from './build-codex.ts';
+import { claudeTool } from './build-marketplace.ts';
+import { parseRole } from './role.ts';
+
+const harnesses = ['Claude', 'Codex'] as const;
+
+/** Something a Harness skips or reduces when `ai build` writes it. */
+interface Gap {
+  harness: (typeof harnesses)[number];
+  resource: string;
+  gap: string;
+}
+
+/** Every gap `ai build` leaves in each Harness. Gaps are never errors. */
+function harnessGaps(
+  root: string,
+  domains: ReadonlyArray<DomainDefinition>,
+): Array<Gap> {
+  const gaps: Array<Gap> = [];
+  for (const { kind, owner, name, path } of discoverResources(root, domains)) {
+    if (kind === 'prompts') {
+      gaps.push({
+        harness: 'Codex',
+        resource: `prompt ${owner}:${name}`,
+        gap: `deprecated ~/.codex/prompts location, run as /prompts:${name}`,
+      });
+    }
+    if (kind !== 'agents') {
+      continue;
+    }
+    const resource = `role ${owner}:${name}`;
+    const { tools, skills } = parseRole(readFileSync(path, 'utf8'));
+    const unnamed = tools.filter((tool) => claudeTool(tool) === undefined);
+    if (unnamed.length > 0) {
+      gaps.push({
+        harness: 'Claude',
+        resource,
+        gap: `drops tools with no Claude name: ${unnamed.join(', ')}`,
+      });
+    }
+    if (tools.length > 0) {
+      const effect = isReadOnly(tools)
+        ? 'runs read-only'
+        : 'every tool is available';
+      gaps.push({
+        harness: 'Codex',
+        resource,
+        gap: `no tool allowlist (${tools.join(', ')}); ${effect}`,
+      });
+    }
+    if (skills.length > 0) {
+      gaps.push({
+        harness: 'Codex',
+        resource,
+        gap: `no skills list (${skills.join(', ')})`,
+      });
+    }
+  }
+  return gaps;
+}
+
+/** The gap report, grouped by Harness; empty when nothing is lost. */
+export function gapReport(
+  root: string,
+  domains: ReadonlyArray<DomainDefinition>,
+): string {
+  const gaps = harnessGaps(root, domains);
+  if (gaps.length === 0) {
+    return '';
+  }
+  const lines = ['Gaps (skipped or reduced; not errors):'];
+  for (const harness of harnesses) {
+    const own = gaps.filter((gap) => gap.harness === harness);
+    if (own.length > 0) {
+      lines.push(harness, ...own.map((g) => `  ${g.resource}: ${g.gap}`));
+    }
+  }
+  return `${lines.join('\n')}\n`;
+}

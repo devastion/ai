@@ -6,6 +6,7 @@ import type { DomainDefinition } from '../../domains/registry.ts';
 import { check } from './check.ts';
 import { buildDist } from './dist.ts';
 import { runEval } from './eval.ts';
+import { gapReport } from './gaps.ts';
 import { createResource } from './new.ts';
 import { watchBuild } from './watch.ts';
 
@@ -53,13 +54,18 @@ const commands: Record<string, Command> = {
     },
   },
   check: {
-    summary: 'Lint frontmatter and validate resources and requires',
+    summary:
+      'Lint frontmatter, validate resources and requires, and report per-Harness gaps',
     run: async (_args, io, context) => {
       const diagnostics = check(context.root, context.domains);
       for (const diagnostic of diagnostics) {
         io.stderr(`${diagnostic}\n`);
       }
-      return diagnostics.length > 0 ? 1 : 0;
+      if (diagnostics.length > 0) {
+        return 1;
+      }
+      io.stdout(gapReport(context.root, context.domains));
+      return 0;
     },
   },
   eval: {
