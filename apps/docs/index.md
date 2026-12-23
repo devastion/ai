@@ -13,7 +13,7 @@ application and its extensions) lives in the separate `agent` repository.
 | ----------------------------------------- | --------------------------------------------------------------------------------------------- |
 | Skills, prompts and agents for one domain | `domains/<name>/`                                                                             |
 | Resource registry and discovery           | `packages/resources/` (discovery and validation); `domains/registry.ts` (domain dependencies) |
-| Skill evaluation CLI and engine           | `apps/evals/` and `packages/evals/`                                                           |
+| Skill evaluation CLI and engine           | `apps/ai/` (`ai eval`) and `packages/evals/`                                                  |
 
 ## Resource dependencies
 

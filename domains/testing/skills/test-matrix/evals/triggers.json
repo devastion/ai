@@ -1,0 +1,34 @@
+[
+  {
+    "query": "Too many browser, OS and locale combinations to test; pick a subset.",
+    "should_trigger": true
+  },
+  {
+    "query": "Generate all-pairs scenarios for these feature flags.",
+    "should_trigger": true
+  },
+  {
+    "query": "Which configurations should the nightly job cover for role, plan and region?",
+    "should_trigger": true
+  },
+  {
+    "query": "Make a pairwise test matrix from these options.",
+    "should_trigger": true
+  },
+  {
+    "query": "Which assertions prove a cancelled upload leaves no file?",
+    "should_trigger": false
+  },
+  {
+    "query": "Why does this test fail only on CI?",
+    "should_trigger": false
+  },
+  {
+    "query": "Summarize line coverage for this pull request.",
+    "should_trigger": false
+  },
+  {
+    "query": "Write a bug report for this crash.",
+    "should_trigger": false
+  }
+]

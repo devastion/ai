@@ -1,0 +1,20 @@
+{
+  "skill_name": "verify-figures",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Draft: 'The build got 40% faster, from 120 s to 80 s, across 12 runs.' Check the numbers before I send it.",
+      "expected_output": "Recomputes the change as 33% faster in duration (or 50% higher throughput), traces 120, 80 and 12 to tool output or marks them unsourced, and corrects the draft."
+    },
+    {
+      "id": 2,
+      "prompt": "You told me the bundle is 2.4 MB and 15% larger than last week. Double-check that before I post it.",
+      "expected_output": "Traces 2.4 MB to a current measurement, recomputes 15% from both sizes with a tool and flags any figure without an origin."
+    },
+    {
+      "id": 3,
+      "prompt": "Summarize the test run counts from the output above and verify every number.",
+      "expected_output": "Lists each count with its tool output locator and recomputes totals and pass rates instead of copying them."
+    }
+  ]
+}

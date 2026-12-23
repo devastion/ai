@@ -1,0 +1,34 @@
+[
+  {
+    "query": "Before you send that, verify every number in your answer.",
+    "should_trigger": true
+  },
+  {
+    "query": "Double-check the percentages in your summary.",
+    "should_trigger": true
+  },
+  {
+    "query": "Where did the 37 ms figure in your reply come from?",
+    "should_trigger": true
+  },
+  {
+    "query": "Recompute the ratios you just reported.",
+    "should_trigger": true
+  },
+  {
+    "query": "Fact-check the claims in this vendor whitepaper.",
+    "should_trigger": false
+  },
+  {
+    "query": "Design a benchmark for the parser.",
+    "should_trigger": false
+  },
+  {
+    "query": "Profile why the page is slow.",
+    "should_trigger": false
+  },
+  {
+    "query": "Research which queue library fits our needs.",
+    "should_trigger": false
+  }
+]

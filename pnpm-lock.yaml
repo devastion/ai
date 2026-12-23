@@ -212,9 +212,18 @@ importers:
 
   apps/ai:
     dependencies:
+      '@clack/prompts':
+        specifier: 1.9.0
+        version: 1.9.0
+      '@devastion/evals':
+        specifier: workspace:*
+        version: link:../../packages/evals
       '@devastion/resources':
         specifier: workspace:*
         version: link:../../packages/resources
+      citty:
+        specifier: 0.2.2
+        version: 0.2.2
       yaml:
         specifier: 2.9.1
         version: 2.9.1
@@ -230,18 +239,6 @@ importers:
       vitepress-sidebar:
         specifier: 1.41.0
         version: 1.41.0
-
-  apps/evals:
-    dependencies:
-      '@clack/prompts':
-        specifier: 1.9.0
-        version: 1.9.0
-      '@devastion/evals':
-        specifier: workspace:*
-        version: link:../../packages/evals
-      citty:
-        specifier: 0.2.2
-        version: 0.2.2
 
   packages/evals:
     dependencies:

@@ -1,0 +1,34 @@
+[
+  {
+    "query": "Track this manual QA pass with a checklist.",
+    "should_trigger": true
+  },
+  {
+    "query": "Mark scenario 3 as failed and attach the test output.",
+    "should_trigger": true
+  },
+  {
+    "query": "Record this screenshot as evidence for the login check.",
+    "should_trigger": true
+  },
+  {
+    "query": "Export the QA checklist as a report.",
+    "should_trigger": true
+  },
+  {
+    "query": "Write a charter for exploring the offline mode.",
+    "should_trigger": false
+  },
+  {
+    "query": "Pick the regression suite for this release.",
+    "should_trigger": false
+  },
+  {
+    "query": "File this known defect.",
+    "should_trigger": false
+  },
+  {
+    "query": "Generate pairwise browser and locale combinations.",
+    "should_trigger": false
+  }
+]
