@@ -16,7 +16,9 @@ instructions, not here.
 ## Commands
 
 - Install: `pnpm install` (lockfile: `pnpm-lock.yaml`).
-- There is no build or link step; it returns in project 3.
+- Build: `pnpm ai build [domain...]` writes `dist/pi`, one pi package with
+  `skills/`, `prompts/` and `agents/` (Roles). Named Domains add their
+  `requires`; no names builds every Domain.
 - Checks before reporting success: `pnpm run typecheck`, `pnpm test`,
   `pnpm run lint:check` (runs `pnpm ai check`).
 - Also run `pnpm run knip` after removing code or dependencies.

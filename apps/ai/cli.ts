@@ -1,8 +1,9 @@
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import { domains } from '../../domains/registry.ts';
 import type { DomainDefinition } from '../../domains/registry.ts';
+import { buildPi } from './build.ts';
 import { check } from './check.ts';
 import { runEval } from './eval.ts';
 
@@ -28,6 +29,19 @@ interface Command {
 
 // Add a subcommand by adding an entry here.
 const commands: Record<string, Command> = {
+  build: {
+    summary: 'Build the Domains into dist/ (ai build [domain...])',
+    run: async (args, io, context) => {
+      try {
+        const out = buildPi(context.root, context.domains, args);
+        io.stdout(`Wrote ${relative(context.root, out)}\n`);
+        return 0;
+      } catch (error) {
+        io.stderr(`${error instanceof Error ? error.message : error}\n`);
+        return 1;
+      }
+    },
+  },
   check: {
     summary: 'Lint frontmatter and validate resources and requires',
     run: async (_args, io, context) => {
