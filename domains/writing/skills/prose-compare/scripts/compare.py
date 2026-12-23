@@ -9,9 +9,12 @@ read error. Heuristics only: meaning, order and rendered anchors still need
 a reader.
 """
 
+import collections
 import re
 import sys
-from collections import defaultdict
+
+# Kind (such as "Link") to protected value to the lines it appears on.
+Inventory = dict[str, dict[str, list[int]]]
 
 LIMIT = 200
 MAX_BYTES = 1024 * 1024
@@ -31,19 +34,31 @@ TOKEN = re.compile(
 )
 
 
-def slug(heading):
+def slug(heading: str) -> str:
+    """Returns the anchor a renderer would likely generate for a heading."""
     text = re.sub(r"[^\w -]", "", heading.strip().lower())
     return text.replace(" ", "-")
 
 
-def inventory(text):
-    values = defaultdict(lambda: defaultdict(list))
-    issues = []
-    anchors = set()
-    local_links = []
+def inventory(text: str) -> tuple[Inventory, list[str]]:
+    """Lists the protected values in Markdown and its structural warnings.
+
+    Args:
+      text: The Markdown document.
+
+    Returns:
+      The protected values by kind, and warnings such as unclosed fences or
+      local links that match no anchor.
+    """
+    values: Inventory = collections.defaultdict(
+        lambda: collections.defaultdict(list)
+    )
+    issues: list[str] = []
+    anchors: set[str] = set()
+    local_links: list[tuple[str, int]] = []
     lines = text.splitlines()
 
-    def add(kind, value, line):
+    def add(kind: str, value: str, line: int) -> None:
         values[kind][value].append(line)
 
     i = 0
@@ -59,8 +74,10 @@ def inventory(text):
                 closing = lines[i]
                 if front and re.match(r"^(---|\.\.\.)\s*$", closing):
                     break
-                if marker and re.match(r"^ {0,3}(`+|~+)\s*$", closing) and (
-                    closing.strip().startswith(marker)
+                if (
+                    marker
+                    and re.match(r"^ {0,3}(`+|~+)\s*$", closing)
+                    and (closing.strip().startswith(marker))
                 ):
                     break
                 i += 1
@@ -76,7 +93,8 @@ def inventory(text):
             anchor = slug(heading.group(1))
             if anchor in anchors:
                 issues.append(
-                    f"Line {start} · repeated heading slug, check generated anchors"
+                    f"Line {start} · repeated heading slug, "
+                    "check generated anchors"
                 )
             anchors.add(anchor)
             add("Heading slug", anchor, start)
@@ -84,8 +102,8 @@ def inventory(text):
             anchors.add(match.group(1))
             add("Explicit anchor", match.group(1), start)
 
-        def code(match):
-            add("Inline code", match.group(2), start)
+        def code(match: re.Match[str], line: int = start) -> str:
+            add("Inline code", match.group(2), line)
             return " "
 
         line = INLINE_CODE.sub(code, line)
@@ -106,11 +124,21 @@ def inventory(text):
 
     for anchor, line in local_links:
         if anchor and anchor not in anchors:
-            issues.append(f"Line {line} · local link #{anchor} matches no anchor")
+            issues.append(
+                f"Line {line} · local link #{anchor} matches no anchor"
+            )
     return values, issues
 
 
-def check(text):
+def check(text: str) -> tuple[list[str], bool]:
+    """Inventories one document.
+
+    Args:
+      text: The Markdown document.
+
+    Returns:
+      The report rows, and whether there are structural warnings.
+    """
     values, issues = inventory(text)
     rows = list(issues)
     for kind, group in values.items():
@@ -120,12 +148,21 @@ def check(text):
     return rows, bool(issues)
 
 
-def compare(before, after):
+def compare(before: str, after: str) -> tuple[list[str], bool]:
+    """Compares the protected values of two versions of a document.
+
+    Args:
+      before: The original Markdown.
+      after: The revised Markdown.
+
+    Returns:
+      The report rows, and whether any protected value or warning changed.
+    """
     first, _ = inventory(before)
     second, issues = inventory(after)
     rows = [f"Revision {issue}" for issue in issues]
 
-    def changes(a, b, label, where):
+    def changes(a: Inventory, b: Inventory, label: str, where: str) -> None:
         for kind, group in a.items():
             for value, lines in group.items():
                 missing = len(lines) - len(b.get(kind, {}).get(value, []))
@@ -144,7 +181,20 @@ def compare(before, after):
     return rows, True
 
 
-def read(path):
+def read(path: str) -> str:
+    """Reads a UTF-8 file of at most 1 MiB.
+
+    Args:
+      path: The file to read.
+
+    Returns:
+      The file's text, without a byte order mark.
+
+    Raises:
+      OSError: The file cannot be read.
+      UnicodeDecodeError: The file is not UTF-8.
+      ValueError: The file is larger than 1 MiB.
+    """
     with open(path, "rb") as handle:
         data = handle.read(MAX_BYTES + 1)
     if len(data) > MAX_BYTES:
@@ -152,7 +202,8 @@ def read(path):
     return data.decode("utf-8-sig")
 
 
-def main(argv):
+def main(argv: list[str]) -> int:
+    """Runs the command line and returns its exit status."""
     if len(argv) not in (1, 2):
         print(__doc__.strip(), file=sys.stderr)
         return 2
@@ -162,7 +213,9 @@ def main(argv):
         print(f"Cannot read input: {error}", file=sys.stderr)
         return 2
     rows, found = check(texts[0]) if len(texts) == 1 else compare(*texts)
-    print("Markdown heuristics only. Check meaning, order and rendered anchors.")
+    print(
+        "Markdown heuristics only. Check meaning, order and rendered anchors."
+    )
     print("\n".join(rows[:LIMIT]))
     if len(rows) > LIMIT:
         print(f"{len(rows) - LIMIT} more rows omitted.")
