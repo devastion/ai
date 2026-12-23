@@ -36,6 +36,11 @@ export function claudeTool(tool: string): string | undefined {
   return tool.startsWith('lsp_') ? 'LSP' : claudeToolNames[tool];
 }
 
+/** The Agent tools in `tools` that have no Claude name, so a Claude agent drops them. */
+export function findDroppedTools(tools: ReadonlyArray<string>): Array<string> {
+  return tools.filter((tool) => claudeTool(tool) === undefined);
+}
+
 /** A Role whose tools have no Claude equivalent, so its Claude agent lacks them. */
 export interface DroppedTools {
   domain: string;
@@ -63,7 +68,7 @@ function claudeAgent(text: string, skillOwners: ReadonlyMap<string, string>) {
   };
   return {
     text: `---\n${stringify(frontmatter, { singleQuote: true })}---\n${body}`,
-    dropped: tools.filter((tool) => claudeTool(tool) === undefined),
+    dropped: findDroppedTools(tools),
   };
 }
 

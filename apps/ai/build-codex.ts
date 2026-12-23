@@ -10,13 +10,42 @@ import { parseRole, withArguments } from './role.ts';
 // Codex's read-only sandbox, since Codex has no per-agent tool allowlist.
 const writingTools = new Set(['edit', 'write', 'bash']);
 
-/** A Role that names tools, none of which change files or run commands. */
-export const isReadOnly = (tools: ReadonlyArray<string>) =>
-  tools.length > 0 && tools.every((tool) => !writingTools.has(tool));
+// Tools that reach the network. Codex's read-only sandbox has network access
+// off, and an agent file cannot turn it on, so a Role with one of these keeps
+// the session's sandbox instead.
+const networkTools = new Set([
+  'web_search',
+  'web_fetch',
+  'docs_fetch',
+  'github',
+]);
+
+/** The network tools in `tools`, which Codex's read-only sandbox would block. */
+export function findNetworkTools(tools: ReadonlyArray<string>): Array<string> {
+  return tools.filter((tool) => networkTools.has(tool));
+}
+
+/** Whether `tools` holds one that changes files or runs commands. */
+export function hasWritingTool(tools: ReadonlyArray<string>): boolean {
+  return tools.some((tool) => writingTools.has(tool));
+}
+
+/**
+ * A Role that names tools, none of which change files, run commands or reach
+ * the network: Codex runs it in the read-only sandbox.
+ */
+export function isReadOnly(tools: ReadonlyArray<string>): boolean {
+  return (
+    tools.length > 0 &&
+    !hasWritingTool(tools) &&
+    findNetworkTools(tools).length === 0
+  );
+}
 
 // JSON escapes are valid TOML basic-string escapes; TOML also bars DEL.
-const basicString = (value: string) =>
-  JSON.stringify(value).replaceAll('\u007F', String.raw`\u007f`);
+function basicString(value: string): string {
+  return JSON.stringify(value).replaceAll('\u007F', String.raw`\u007f`);
+}
 
 // Control characters other than tab and newline, which TOML literals bar.
 function hasControl(value: string): boolean {
@@ -40,14 +69,17 @@ function multilineString(value: string): string {
 /** The Codex agent TOML for a Role: body to `developer_instructions`. */
 function codexAgent(text: string): string {
   const { fields, tools, body } = parseRole(text);
-  const lines = [
-    `name = ${basicString(String(fields['name']))}`,
-    `description = ${basicString(String(fields['description']))}`,
-  ];
-  if (fields['effort'] !== undefined) {
-    lines.push(
-      `model_reasoning_effort = ${basicString(String(fields['effort']))}`,
-    );
+  const lines: Array<string> = [];
+  // A field the Role leaves out stays out, rather than becoming "undefined".
+  for (const [field, key] of [
+    ['name', 'name'],
+    ['description', 'description'],
+    ['effort', 'model_reasoning_effort'],
+  ] as const) {
+    const value = fields[field];
+    if (value !== undefined && value !== null) {
+      lines.push(`${key} = ${basicString(String(value))}`);
+    }
   }
   if (isReadOnly(tools)) {
     lines.push('sandbox_mode = "read-only"');

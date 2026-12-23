@@ -3,8 +3,8 @@ import { readFileSync } from 'node:fs';
 import { discoverResources } from '@devastion/resources/discovery';
 
 import type { DomainDefinition } from '../../domains/registry.ts';
-import { isReadOnly } from './build-codex.ts';
-import { claudeTool } from './build-marketplace.ts';
+import { findNetworkTools, hasWritingTool, isReadOnly } from './build-codex.ts';
+import { findDroppedTools } from './build-marketplace.ts';
 import { parseRole } from './role.ts';
 
 const harnesses = ['Claude', 'Codex'] as const;
@@ -14,6 +14,18 @@ interface Gap {
   harness: (typeof harnesses)[number];
   resource: string;
   gap: string;
+}
+
+/** What Codex's sandbox does for a Role, since Codex has no tool allowlist. */
+function describeCodexSandbox(tools: ReadonlyArray<string>): string {
+  if (isReadOnly(tools)) {
+    return 'runs read-only';
+  }
+  const network = findNetworkTools(tools);
+  if (network.length > 0 && !hasWritingTool(tools)) {
+    return `not read-only, since Codex's read-only sandbox blocks the network tools (${network.join(', ')})`;
+  }
+  return 'every tool is available';
 }
 
 /** Every gap `ai build` leaves in each Harness. Gaps are never errors. */
@@ -35,7 +47,7 @@ function harnessGaps(
     }
     const resource = `role ${owner}:${name}`;
     const { tools, skills } = parseRole(readFileSync(path, 'utf8'));
-    const unnamed = tools.filter((tool) => claudeTool(tool) === undefined);
+    const unnamed = findDroppedTools(tools);
     if (unnamed.length > 0) {
       gaps.push({
         harness: 'Claude',
@@ -44,13 +56,10 @@ function harnessGaps(
       });
     }
     if (tools.length > 0) {
-      const effect = isReadOnly(tools)
-        ? 'runs read-only'
-        : 'every tool is available';
       gaps.push({
         harness: 'Codex',
         resource,
-        gap: `no tool allowlist (${tools.join(', ')}); ${effect}`,
+        gap: `no tool allowlist (${tools.join(', ')}); ${describeCodexSandbox(tools)}`,
       });
     }
     if (skills.length > 0) {
