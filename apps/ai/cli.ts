@@ -4,6 +4,7 @@ import { pathToFileURL } from 'node:url';
 import { domains } from '../../domains/registry.ts';
 import type { DomainDefinition } from '../../domains/registry.ts';
 import { check } from './check.ts';
+import { runEval } from './eval.ts';
 
 export interface Io {
   stdout: (text: string) => void;
@@ -36,6 +37,10 @@ const commands: Record<string, Command> = {
       }
       return diagnostics.length > 0 ? 1 : 0;
     },
+  },
+  eval: {
+    summary: 'Run skill evaluations (ai eval --help for subcommands)',
+    run: async (args, io) => runEval(args, io),
   },
 };
 
