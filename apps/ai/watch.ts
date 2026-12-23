@@ -1,9 +1,9 @@
 import { watch } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join } from 'node:path';
 
 import type { DomainDefinition } from '../../domains/registry.ts';
-import { buildPi } from './build.ts';
 import type { Io } from './cli.ts';
+import { buildDist } from './dist.ts';
 
 // Editors save in bursts (temp file, rename, chmod); build once per burst.
 const settleMs = 100;
@@ -20,8 +20,7 @@ export function watchBuild(
 ): { close: () => void } {
   const build = () => {
     try {
-      const out = buildPi(root, domains, names);
-      io.stdout(`Wrote ${relative(root, out)}\n`);
+      buildDist(root, domains, names, io);
     } catch (error) {
       io.stderr(`${error instanceof Error ? error.message : error}\n`);
     }

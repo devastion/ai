@@ -65,6 +65,25 @@ test('build --watch rebuilds dist/ when a skill changes', async ({
   expect(run.err()).toBe('');
 });
 
+test('build --watch rebuilds the marketplace too', async ({
+  onTestFinished,
+}) => {
+  const root = vault(
+    { 'domains/a/skills/alpha/SKILL.md': skill('alpha', 'Before') },
+    onTestFinished,
+  );
+  await start(root, onTestFinished);
+  const built = join(root, 'dist/marketplace/plugins/a/skills/alpha/SKILL.md');
+  writeFileSync(
+    join(root, 'domains/a/skills/alpha/SKILL.md'),
+    skill('alpha', 'After'),
+  );
+  await vi.waitFor(
+    () => expect(readFileSync(built, 'utf8')).toBe(skill('alpha', 'After')),
+    within,
+  );
+});
+
 test('build --watch reports a failed rebuild and keeps watching', async ({
   onTestFinished,
 }) => {
