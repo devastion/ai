@@ -42,7 +42,7 @@ function scaffold(
       };
     case 'role':
       return {
-        [`agents/${name}.md`]: `---\nname: ${name}\ndescription: ${description(name)}\ntools:\n  - read\n  - grep\n  - find\n  - ls\neffort: medium\n---\n\n# ${name}\n`,
+        [`agents/${name}.md`]: `---\nname: ${name}\ndescription: ${description(name)}\ntools:\n  - read\n  - grep\n  - find\n  - ls\nskills: []\neffort: medium\n---\n\n# ${name}\n`,
       };
   }
 }

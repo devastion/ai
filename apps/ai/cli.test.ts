@@ -114,15 +114,27 @@ test('check reports a domain that requires an unknown domain', async ({
   expect(run.err()).toMatch(/Domain a requires ghost/);
 });
 
-const role = (frontmatter: string) =>
-  `---\nname: r\ndescription: x\n${frontmatter}\n---\nPrompt\n`;
+const requiredRoleFields = ['tools: [read]', 'skills: []', 'effort: low'];
+
+// Appends each required Role field the frontmatter leaves out, after it, so
+// a test can focus on one field and keep its line numbers.
+const role = (frontmatter: string, { complete = true } = {}) => {
+  const missing = complete
+    ? requiredRoleFields.filter(
+        (field) =>
+          !new RegExp(`^${field.split(':')[0]}:`, 'mu').test(frontmatter),
+      )
+    : [];
+  return `---\nname: r\ndescription: x\n${[frontmatter, ...missing].join('\n')}\n---\nPrompt\n`;
+};
 
 async function checkRole(
   frontmatter: string,
   onTestFinished: (fn: () => void) => void,
+  options: { complete?: boolean } = {},
 ) {
   const root = vault(
-    { 'domains/a/agents/r.md': role(frontmatter) },
+    { 'domains/a/agents/r.md': role(frontmatter, options) },
     onTestFinished,
   );
   const run = capture();
@@ -207,11 +219,36 @@ test.for<[string, string]>([
 test('check accepts a canonical Role', async ({ onTestFinished }) => {
   expect(
     await checkRole(
-      'tools:\n  - read\n  - bash\n  - web_fetch\n  - context_get\neffort: low',
+      'tools:\n  - read\n  - bash\n  - web_fetch\n  - context_get\nskills: []\neffort: low',
       onTestFinished,
     ),
   ).toEqual({ code: 0, err: '' });
 });
+
+test.for<[string, string]>([
+  [
+    'tools: [read]\nskills: []',
+    'domains/a/agents/r.md:1: effort is required; use low, medium or high',
+  ],
+  [
+    'skills: []\neffort: low',
+    'domains/a/agents/r.md:1: tools is required as a YAML list of names',
+  ],
+  [
+    'tools: [read]\neffort: low',
+    'domains/a/agents/r.md:1: skills is required as a YAML list of names',
+  ],
+])(
+  'check requires every Role field: %s',
+  async ([frontmatter, expected], { onTestFinished }) => {
+    expect(
+      await checkRole(frontmatter, onTestFinished, { complete: false }),
+    ).toEqual({
+      code: 1,
+      err: `${expected}\n`,
+    });
+  },
+);
 test('eval --help lists the evaluation subcommands', async () => {
   const run = capture();
   expect(await main(['eval', '--help'], run.io)).toBe(0);

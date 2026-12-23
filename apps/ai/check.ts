@@ -153,12 +153,15 @@ const checkRole: FrontmatterRule = (metadata, lineOf, report) => {
     }
   }
   const effort = metadata.get('effort');
-  if (effort !== undefined && !efforts.has(String(effort))) {
+  if (effort === undefined) {
+    report(1, 'effort is required; use low, medium or high');
+  } else if (!efforts.has(String(effort))) {
     report(lineOf('effort'), 'effort must be low, medium or high');
   }
   for (const field of ['tools', 'skills']) {
     const value: unknown = metadata.get(field);
     if (value === undefined) {
+      report(1, `${field} is required as a YAML list of names`);
       continue;
     }
     if (!isNameList(value)) {

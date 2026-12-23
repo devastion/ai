@@ -45,7 +45,8 @@ export function checkedResources(
         : Array.isArray(value)
           ? value
           : [];
-    if (!refs.length) {
+    // A Role lists its skills even when it has none: `skills: []`.
+    if (!refs.length && !(kind === 'agents' && Array.isArray(value))) {
       throw new Error(`Invalid ${targetKind} in ${file}`);
     }
     for (const ref of refs) {

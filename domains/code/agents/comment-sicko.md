@@ -6,6 +6,7 @@ tools:
   - grep
   - find
   - ls
+skills: []
 effort: medium
 ---
 
