@@ -179,3 +179,178 @@ test('doctor reports a Harness that reads both sources as mixed', async ({
   expect(run.out()).toMatch(/^Agent: mixed\n/mu);
   expect(run.out()).toMatch(/^ {2}APPEND_SYSTEM\.md: missing\n/mu);
 });
+
+test('doctor flags a dist/ older than the build code', async ({
+  onTestFinished,
+}) => {
+  const fixture = machine(onTestFinished);
+  write(join(fixture.root, 'apps/ai/build.ts'), 'x\n', new Date());
+  write(join(fixture.root, 'apps/ai/build.test.ts'), 'x\n', old);
+  const run = capture();
+  expect(await main(['doctor'], run.io, fixture.context)).toBe(0);
+  expect(run.out()).toContain(
+    'dist/: stale (pi, marketplace, codex); run ai build\n',
+  );
+});
+
+test('doctor ignores build code tests when checking dist/', async ({
+  onTestFinished,
+}) => {
+  const fixture = machine(onTestFinished);
+  write(join(fixture.root, 'apps/ai/build.test.ts'), 'x\n', new Date());
+  const run = capture();
+  expect(await main(['doctor'], run.io, fixture.context)).toBe(0);
+  expect(run.out()).toContain('dist/: up to date\n');
+});
+
+/** Claude Code settings as Home Manager writes them for the ai marketplace. */
+function claudeSettings(marketplace: string) {
+  return JSON.stringify({
+    extraKnownMarketplaces: {
+      'devastion-ai': { source: { source: 'directory', path: marketplace } },
+    },
+    enabledPlugins: {
+      'a@devastion-ai': true,
+      'b@devastion-ai': false,
+      'other@elsewhere': true,
+    },
+  });
+}
+
+test('doctor reports a Claude marketplace that reads the pinned build', async ({
+  onTestFinished,
+}) => {
+  const fixture = machine(onTestFinished);
+  const store = join(fixture.home, '../nix/store/ai-marketplace');
+  write(join(store, 'file'));
+  write(join(fixture.home, '.claude/settings.json'), claudeSettings(store));
+  const run = capture();
+  expect(await main(['doctor'], run.io, fixture.context)).toBe(0);
+  expect(run.out()).toContain(
+    'Claude: pinned\n  marketplace: pinned\n  plugins: a\n',
+  );
+});
+
+test('doctor finds Claude under CLAUDE_CONFIG_DIR and reports it live', async ({
+  onTestFinished,
+}) => {
+  const fixture = machine(onTestFinished);
+  const config = join(fixture.home, '.config/claude');
+  write(
+    join(config, 'settings.json'),
+    claudeSettings(join(fixture.root, 'dist/marketplace')),
+  );
+  const run = capture();
+  const context = { ...fixture.context, env: { CLAUDE_CONFIG_DIR: config } };
+  expect(await main(['doctor'], run.io, context)).toBe(0);
+  expect(run.out()).toContain('Claude: live\n  marketplace: live\n');
+});
+
+test('doctor fails on a Claude marketplace that does not exist', async ({
+  onTestFinished,
+}) => {
+  const fixture = machine(onTestFinished);
+  const gone = join(fixture.root, 'dist/gone');
+  write(join(fixture.home, '.claude/settings.json'), claudeSettings(gone));
+  const run = capture();
+  expect(await main(['doctor'], run.io, fixture.context)).toBe(1);
+  expect(run.out()).toContain(
+    `Claude: broken\n  marketplace: broken (${gone})\n`,
+  );
+});
+
+test('doctor reports Claude and Codex with nothing installed', async ({
+  onTestFinished,
+}) => {
+  const fixture = machine(onTestFinished);
+  const run = capture();
+  expect(await main(['doctor'], run.io, fixture.context)).toBe(0);
+  expect(run.out()).toContain(
+    'Claude: not installed\n  marketplace: missing\n  plugins: none enabled\n',
+  );
+  expect(run.out()).toContain(
+    [
+      'Codex: not installed',
+      '  marketplace: missing',
+      '  agents: missing',
+      '  prompts: missing',
+      '  plugins: none enabled',
+      '',
+    ].join('\n'),
+  );
+});
+
+/** A Codex config.toml as Home Manager writes it for the ai marketplace. */
+function codexConfig(marketplace: string) {
+  return [
+    '[features]',
+    'plugins = true',
+    '[marketplaces.devastion-ai]',
+    'source_type = "local"',
+    `source = ${JSON.stringify(marketplace)}`,
+    '[plugins."a@devastion-ai"]',
+    'enabled = true',
+    '[plugins."b@devastion-ai"]',
+    'enabled = true',
+    '[plugins."c@devastion-ai"]',
+    'enabled = false',
+    '',
+  ].join('\n');
+}
+
+test('doctor reports Codex reading the pinned build', async ({
+  onTestFinished,
+}) => {
+  const fixture = machine(onTestFinished);
+  const store = join(fixture.home, '../nix/store');
+  const codexHome = join(fixture.home, '.codex');
+  write(join(store, 'ai-marketplace/file'));
+  write(join(store, 'ai-codex/agents/r.toml'));
+  write(join(store, 'ai-codex/prompts/p.md'));
+  write(
+    join(codexHome, 'config.toml'),
+    codexConfig(join(store, 'ai-marketplace')),
+  );
+  link(join(store, 'ai-codex/agents'), join(codexHome, 'agents'));
+  link(join(store, 'ai-codex/prompts'), join(codexHome, 'prompts'));
+  const run = capture();
+  expect(await main(['doctor'], run.io, fixture.context)).toBe(0);
+  expect(run.out()).toContain(
+    [
+      'Codex: pinned',
+      '  marketplace: pinned',
+      '  agents: pinned',
+      '  prompts: pinned',
+      '  plugins: a, b',
+      '',
+    ].join('\n'),
+  );
+});
+
+test('doctor finds Codex under CODEX_HOME and names a broken link', async ({
+  onTestFinished,
+}) => {
+  const fixture = machine(onTestFinished);
+  const codexHome = join(fixture.home, '.config/codex');
+  write(join(fixture.root, 'dist/codex/agents/r.toml'));
+  write(join(fixture.root, 'dist/codex/prompts/p.md'));
+  write(
+    join(codexHome, 'config.toml'),
+    codexConfig(join(fixture.root, 'dist/marketplace')),
+  );
+  link(join(fixture.root, 'dist/codex/agents'), join(codexHome, 'agents'));
+  rmSync(join(fixture.root, 'dist/codex/prompts'), { recursive: true });
+  link(join(fixture.root, 'dist/codex/prompts'), join(codexHome, 'prompts'));
+  const run = capture();
+  const context = { ...fixture.context, env: { CODEX_HOME: codexHome } };
+  expect(await main(['doctor'], run.io, context)).toBe(1);
+  expect(run.out()).toContain(
+    [
+      'Codex: broken',
+      '  marketplace: live',
+      '  agents: live',
+      `  prompts: broken (${join(codexHome, 'prompts')})`,
+      '',
+    ].join('\n'),
+  );
+});

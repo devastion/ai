@@ -224,6 +224,9 @@ importers:
       citty:
         specifier: 0.2.2
         version: 0.2.2
+      smol-toml:
+        specifier: 1.9.1
+        version: 1.9.1
       yaml:
         specifier: 2.9.1
         version: 2.9.1

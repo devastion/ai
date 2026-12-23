@@ -83,7 +83,7 @@ const commands: Record<string, Command> = {
         env: context.env ?? process.env,
       });
       io.stdout(report.text);
-      return report.broken ? 1 : 0;
+      return report.isBroken ? 1 : 0;
     },
   },
   eval: {

@@ -13,7 +13,8 @@ import { stringify } from 'yaml';
 import type { DomainDefinition } from '../../domains/registry.ts';
 import { parseRole, withArguments } from './role.ts';
 
-const marketplaceName = 'devastion-ai';
+/** The marketplace's name; Harnesses enable its plugins as `<domain>@<name>`. */
+export const marketplaceName = 'devastion-ai';
 const author = { name: 'Dimitar Banev', url: 'https://github.com/devastion' };
 const license = 'MIT';
 
