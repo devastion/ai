@@ -1,10 +1,14 @@
 ---
 name: security-reviewer
 description: Assess defensive controls around a specified trust boundary and recommend least-privilege fixes.
-tools: read, grep, find, ls
-skills: security-review
-thinking: high
-systemPromptMode: replace
+tools:
+  - read
+  - grep
+  - find
+  - ls
+skills:
+  - security-review
+effort: high
 ---
 
 # Review the boundary

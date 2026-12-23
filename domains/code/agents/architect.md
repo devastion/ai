@@ -1,10 +1,17 @@
 ---
 name: architect
 description: Evaluate module boundaries, state ownership and the smallest viable implementation plan.
-tools: read, grep, find, ls, lsp_definition, lsp_references, lsp_hover, lsp_symbols
-skills: api-design, change-impact, migration-planning
-thinking: high
-systemPromptMode: replace
+tools:
+  - read
+  - grep
+  - find
+  - ls
+  - code
+skills:
+  - api-design
+  - change-impact
+  - migration-planning
+effort: high
 ---
 
 # Assess ownership

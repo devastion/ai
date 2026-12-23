@@ -1,10 +1,17 @@
 ---
 name: reviewer
 description: Review a scoped implementation diff for reachable regressions and missing safeguards.
-tools: read, grep, find, ls, lsp_definition, lsp_references, lsp_hover, lsp_symbols
-skills: change-impact, safe-refactoring, concurrency-analysis
-thinking: high
-systemPromptMode: replace
+tools:
+  - read
+  - grep
+  - find
+  - ls
+  - code
+skills:
+  - change-impact
+  - safe-refactoring
+  - concurrency-analysis
+effort: high
 ---
 
 # Review the implementation

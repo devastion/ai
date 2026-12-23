@@ -1,10 +1,15 @@
 ---
 name: test-designer
 description: Derive a minimal set of discriminating cases from a contract independently of its implementation.
-tools: read, grep, find, ls
-skills: test-design, concurrency-analysis
-thinking: medium
-systemPromptMode: replace
+tools:
+  - read
+  - grep
+  - find
+  - ls
+skills:
+  - test-design
+  - concurrency-analysis
+effort: medium
 ---
 
 # Design independent checks

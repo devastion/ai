@@ -113,3 +113,90 @@ test('check reports a domain that requires an unknown domain', async ({
   ).toBe(1);
   expect(run.err()).toMatch(/Domain a requires ghost/);
 });
+
+const role = (frontmatter: string) =>
+  `---\nname: r\ndescription: x\n${frontmatter}\n---\nPrompt\n`;
+
+async function checkRole(
+  frontmatter: string,
+  onTestFinished: (fn: () => void) => void,
+) {
+  const root = vault(
+    { 'domains/a/agents/r.md': role(frontmatter) },
+    onTestFinished,
+  );
+  const run = capture();
+  const code = await main(['check'], run.io, {
+    root,
+    domains: [{ name: 'a', requires: [] }],
+  });
+  return { code, err: run.err() };
+}
+
+test.for<[string, string]>([
+  [
+    'thinking: high',
+    'domains/a/agents/r.md:4: thinking is not a Role field; use effort',
+  ],
+  [
+    'systemPromptMode: replace',
+    'domains/a/agents/r.md:4: systemPromptMode is not a Role field; the body is the full system prompt',
+  ],
+  [
+    'model: opus',
+    'domains/a/agents/r.md:4: model is not a Role field; each machine and Harness chooses the model',
+  ],
+])(
+  'check rejects the Role field in %s',
+  async ([field, expected], { onTestFinished }) => {
+    expect(await checkRole(field, onTestFinished)).toEqual({
+      code: 1,
+      err: `${expected}\n`,
+    });
+  },
+);
+
+test.for<[string, string]>([
+  [
+    'tools: read, grep',
+    'domains/a/agents/r.md:4: tools must be a YAML list of names, not a comma-separated string',
+  ],
+  [
+    'skills: a, b',
+    'domains/a/agents/r.md:4: skills must be a YAML list of names, not a comma-separated string',
+  ],
+])(
+  'check rejects a comma string in %s',
+  async ([field, expected], { onTestFinished }) => {
+    expect(await checkRole(field, onTestFinished)).toEqual({
+      code: 1,
+      err: `${expected}\n`,
+    });
+  },
+);
+
+test.for<[string, string]>([
+  [
+    'tools: [read, lsp_hover]',
+    "domains/a/agents/r.md:4: Unknown tool lsp_hover; use the Agent's tool names",
+  ],
+  [
+    'effort: max',
+    'domains/a/agents/r.md:4: effort must be low, medium or high',
+  ],
+  ['color: red', 'domains/a/agents/r.md:4: color is not a Role field'],
+])('check rejects %s', async ([field, expected], { onTestFinished }) => {
+  expect(await checkRole(field, onTestFinished)).toEqual({
+    code: 1,
+    err: `${expected}\n`,
+  });
+});
+
+test('check accepts a canonical Role', async ({ onTestFinished }) => {
+  expect(
+    await checkRole(
+      'tools:\n  - read\n  - code\n  - web_fetch\neffort: low',
+      onTestFinished,
+    ),
+  ).toEqual({ code: 0, err: '' });
+});

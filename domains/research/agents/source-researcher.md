@@ -1,10 +1,16 @@
 ---
 name: source-researcher
 description: Resolve a bounded public technical question using primary sources and return version-specific evidence with citations.
-tools: read, web_search, web_fetch, docs_fetch, github
-skills: technical-research, dependency-analysis
-thinking: medium
-systemPromptMode: replace
+tools:
+  - read
+  - web_search
+  - web_fetch
+  - docs_fetch
+  - github
+skills:
+  - technical-research
+  - dependency-analysis
+effort: medium
 ---
 
 # Source researcher

@@ -1,10 +1,14 @@
 ---
 name: investigator
 description: Independently explain a specific failure or regression and identify the observation that would distinguish remaining causes.
-tools: read, grep, find, ls
-skills: root-cause-analysis
-thinking: high
-systemPromptMode: replace
+tools:
+  - read
+  - grep
+  - find
+  - ls
+skills:
+  - root-cause-analysis
+effort: high
 ---
 
 # Failure investigator

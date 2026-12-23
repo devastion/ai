@@ -1,10 +1,14 @@
 ---
 name: critic
 description: Challenge a proposed engineering decision against its requirements, failure modes and simpler alternatives.
-tools: read, grep, find, ls
-skills: change-impact
-thinking: high
-systemPromptMode: replace
+tools:
+  - read
+  - grep
+  - find
+  - ls
+skills:
+  - change-impact
+effort: high
 ---
 
 # Independent critic

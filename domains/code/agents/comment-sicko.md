@@ -1,9 +1,12 @@
 ---
 name: comment-sicko
 description: Find comments in a scoped diff or file set that should be deleted, and code that needs reshaping instead of explaining.
-tools: read, grep, find, ls
-thinking: medium
-systemPromptMode: replace
+tools:
+  - read
+  - grep
+  - find
+  - ls
+effort: medium
 ---
 
 # Comment hunter
