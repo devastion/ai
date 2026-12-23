@@ -181,6 +181,18 @@ test.for<[string, string]>([
     "domains/a/agents/r.md:4: Unknown tool lsp_hover; use the Agent's tool names",
   ],
   [
+    'tools: [read, code]',
+    "domains/a/agents/r.md:4: Unknown tool code; use the Agent's tool names",
+  ],
+  [
+    'tools: [structural_search]',
+    "domains/a/agents/r.md:4: Unknown tool structural_search; use the Agent's tool names",
+  ],
+  [
+    'tools: [subagent]',
+    "domains/a/agents/r.md:4: Unknown tool subagent; use the Agent's tool names",
+  ],
+  [
     'effort: max',
     'domains/a/agents/r.md:4: effort must be low, medium or high',
   ],
@@ -195,7 +207,7 @@ test.for<[string, string]>([
 test('check accepts a canonical Role', async ({ onTestFinished }) => {
   expect(
     await checkRole(
-      'tools:\n  - read\n  - code\n  - web_fetch\neffort: low',
+      'tools:\n  - read\n  - bash\n  - web_fetch\n  - context_get\neffort: low',
       onTestFinished,
     ),
   ).toEqual({ code: 0, err: '' });

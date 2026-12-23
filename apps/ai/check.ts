@@ -116,7 +116,10 @@ const roleFields = new Set([
 ]);
 const efforts = new Set(['low', 'medium', 'high']);
 
-// The Agent's tool names: pi's built-ins plus those its extensions register.
+// The tools a Role may name in the Agent (ADR 0002: copied, not imported).
+// Re-sync from the Agent: the built-ins are `builtinTools` in
+// extensions/subagents/roles.ts; the rest are the keys of each extension's
+// exported `childTools` (extensions/web-search.ts, extensions/context.ts).
 const agentTools = new Set([
   'read',
   'grep',
@@ -125,19 +128,12 @@ const agentTools = new Set([
   'edit',
   'write',
   'bash',
-  'ask_user',
-  'code',
+  'web_search',
+  'web_fetch',
   'docs_fetch',
   'github',
-  'jobs',
-  'prompt_stash',
-  'session_search',
-  'structural_search',
-  'subagent',
-  'tasks',
-  'web_fetch',
-  'web_search',
-  'workspace_overview',
+  'context_search',
+  'context_get',
 ]);
 
 const isNameList = (value: unknown): value is Array<string> =>
