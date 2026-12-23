@@ -14,7 +14,7 @@
 let
   # node_modules comes from pnpmDeps, not the checkout.
   withoutModules = dir: lib.fileset.difference dir (lib.fileset.maybeMissing (dir + "/node_modules"));
-  # Only the CLI and the workspaces it imports; the docs site is not part of it.
+  # Only the CLI and the workspaces it imports, not the root development tools.
   pnpmWorkspaces = [ "@devastion/ai-cli..." ];
 in
 stdenv.mkDerivation (finalAttrs: {
@@ -39,7 +39,7 @@ stdenv.mkDerivation (finalAttrs: {
     inherit (finalAttrs) pname version src;
     inherit pnpm pnpmWorkspaces;
     fetcherVersion = 5;
-    hash = "sha256-haBS3+k0XIilOoo1psAYqKf6+KzACxz8PeJBdD0HmqU=";
+    hash = "sha256-bt0mS0SS2G1TZ+zEBryA6ZdxrspZiVt5ctj61lD4juY=";
   };
 
   inherit pnpmWorkspaces;

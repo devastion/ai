@@ -19,15 +19,15 @@
             pnpm = pnpmFor pkgs;
             version = "0-unstable-${self.lastModifiedDate or "19700101000000"}";
           };
-          dist = target: pkgs.callPackage ./nix/dist.nix { inherit ai target; };
+          # One `ai build`; the marketplace and Codex files are its other outputs.
+          dist = pkgs.callPackage ./nix/dist.nix { inherit ai; };
         in
         {
           inherit ai;
           default = ai;
           # Override `domains` for a subset: pi.override { domains = [ "code" ]; }.
-          pi = dist "pi";
-          marketplace = dist "marketplace";
-          codex = dist "codex";
+          pi = dist;
+          inherit (dist) marketplace codex;
         }
       );
 
