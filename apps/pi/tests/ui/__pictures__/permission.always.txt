@@ -1,9 +1,0 @@
-╭─ Permission required ────────────────────────────────────────────────────────╮
-│ bash                                                                         │
-│ Delete files or directories.                                                 │
-│ "rm -rf build"                                                               │
-│                                                                              │
-│ ❯ Deny                                                                       │
-│   Allow once                                                                 │
-│   Always allow this command (this session)                                   │
-╰─ ↑/↓ select · enter confirm · esc deny ──────────────────────────────────────╯

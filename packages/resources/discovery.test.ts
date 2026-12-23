@@ -49,3 +49,14 @@ test('an isolated registry controls resources without the Pi app', ({
     ['b', true],
   ]);
 });
+
+test('extension folders are not resources', ({ onTestFinished }) => {
+  const root = mkdtempSync(join(tmpdir(), 'resources-'));
+  onTestFinished(() => rmSync(root, { recursive: true, force: true }));
+  const dir = join(root, 'domains', 'b', 'extensions');
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, 'tool.ts'), 'export {};');
+  expect(
+    discoverResources(root, { domains: [domains[1]!], enabledDomains: ['b'] }),
+  ).toEqual([]);
+});

@@ -5,20 +5,20 @@ instructions, not here.
 
 ## Layout
 
-- `apps/pi`: pi extensions, shared libraries and the build. Edit source here.
-- `domains/<name>`: skills, prompts, agents and extensions, enabled in
+- `domains/<name>`: skills, prompts and agents, enabled in
   `domains/registry.ts`.
-- `packages/*`: shared workspaces (`evals`, `resources`, `shared`, `telemetry`).
-- `dist/`, `apps/dist/`, `~/.config/pi/agent`: generated or linked output.
-  Never edit them. Change the source and rebuild.
+- `apps/evals`, `packages/*`: the eval CLI and shared workspaces (`evals`,
+  `resources`, `shared`). Evals run the `agent` CLI (`AGENT_BIN`); the agent
+  and its extensions live in the `agent` repository.
+- `dist/`, `apps/dist/`: generated output. Never edit them.
 
 ## Commands
 
 - Install: `pnpm install` (lockfile: `pnpm-lock.yaml`).
-- After resource or instruction changes: `pnpm run build --resources-only`.
+- There is no build or link step; it returns in project 3.
 - Checks before reporting success: `pnpm run typecheck`, `pnpm test`,
   `pnpm run lint:check`.
-- Link into the live pi config only when asked: `pnpm run link:pi`.
+- Also run `pnpm run knip` after removing code or dependencies.
 
 ## Rules
 
@@ -27,7 +27,7 @@ instructions, not here.
 - Skills: a folder with `SKILL.md` (frontmatter `name` and `description` only),
   `evals/evals.json` and `evals/triggers.json`. Quote descriptions that contain
   `: `.
-- Gate results come from pi's tool results. Do not record a check as passed
+- Gate results come from the agent's tool results. Do not record a check as passed
   from model text.
 - Issue runs have no web or MCP tools. Keep fetched content out of them.
 - Do not commit, push or change Git history unless asked.

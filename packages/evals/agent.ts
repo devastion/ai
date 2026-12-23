@@ -157,7 +157,7 @@ function number(value: unknown) {
   return typeof value === 'number' && Number.isFinite(value) ? value : 0;
 }
 
-// Folds pi's JSON event stream (docs/json.md in pi-coding-agent) into an
+// Folds the agent's JSON event stream (pi's docs/json.md) into an
 // eval result. Lines that are not JSON objects are skipped.
 function streamParser(maxTurns: number, onLimit: () => void, cwd: string) {
   const reads: Array<string> = [];

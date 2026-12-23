@@ -1,4 +1,0 @@
-╭─ ✗ Error ────────────────────────────────╮
-│ Could not load the requested data. Run   │
-│ /doctor for details.                     │
-╰──────────────────────────────────────────╯

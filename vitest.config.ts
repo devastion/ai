@@ -9,8 +9,6 @@ export default defineConfig({
       'packages/**/*.test.ts',
     ],
     environment: 'node',
-
-    env: { PI_GLYPHS: 'nerd' },
     restoreMocks: true,
     clearMocks: true,
     unstubEnvs: true,

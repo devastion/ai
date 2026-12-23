@@ -1,8 +1,0 @@
-╭─ Permission required ────────────────────────────────────────────────────────╮
-│ bash                                                                         │
-│ lib/ui/frame.ts exists.                                                      │
-│                                                                              │
-│ ❯ Keep                                                                       │
-│   Overwrite                                                                  │
-│   Show diff                                                                  │
-╰─ ↑/↓ select · enter confirm · esc keep ──────────────────────────────────────╯

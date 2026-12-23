@@ -1,24 +1,19 @@
 # AI workspace
 
-`@devastion/ai` is a pnpm workspace containing Dimitar Banev's Pi setup and related AI development tools. The Pi application exports resources and configuration to `dist/agent/`, then links them into `PI_CODING_AGENT_DIR` (default link target: `~/.config/pi/agent`).
+`@devastion/ai` is a pnpm workspace holding a personal AI vault: skills,
+prompts and agents grouped into domains, their validation, and a harness that
+evaluates skills by running the `agent` CLI headless. The agent itself (the pi
+application and its extensions) lives in the separate `agent` repository.
 
-[Build the workspace locally or preview these docs →](./getting-started.md)
+[Set up the workspace or preview these docs →](./getting-started.md)
 
 ## Where to make changes
 
 | To change                                 | Start here                                                                                                   |
 | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| Pi settings or keyboard shortcuts         | `apps/pi/config/settings.ts` or `apps/pi/config/keybindings.ts`                                              |
-| Models, thinking levels and the router    | `apps/pi/config/models.ts`                                                                                   |
-| Global instructions and system prompt     | `apps/pi/instructions/`                                                                                      |
-| Extensions shared across domains          | `apps/pi/extensions/`                                                                                        |
-| Helpers shared by extensions              | `apps/pi/lib/`                                                                                               |
 | Skills, prompts and agents for one domain | `domains/<name>/`                                                                                            |
 | Resource registry and discovery           | `packages/resources/` (discovery and validation); `domains/registry.ts` (domain dependencies and activation) |
 | Skill evaluation CLI and engine           | `apps/evals/` and `packages/evals/`                                                                          |
-| Session telemetry                         | `packages/telemetry/`                                                                                        |
-
-Do not edit `dist/agent/` or the linked files in `~/.config/pi/agent`. They are generated or linked from the sources above.
 
 ## Resource dependencies
 
@@ -26,15 +21,10 @@ Check `requires` and `enabledDomains` in `domains/registry.ts` before disabling 
 
 ## Documentation map
 
-| Page                                      | Covers                                                      |
-| ----------------------------------------- | ----------------------------------------------------------- |
-| [Getting started](./getting-started.md)   | Building, linking and previewing the docs                   |
-| [Repository](./repository.md)             | Workspace layout, tooling and checks                        |
-| [Agent directory](./agent/index.md)       | How the Pi application is built and linked                  |
-| [Configuration](./agent/configuration.md) | Settings, models, router, keybindings, MCP and instructions |
-| [Domains](./agent/packages.md)            | Resource registry and formats                               |
-| [Domain catalog](./agent/catalog.md)      | What each domain bundle contains                            |
-| [Extensions](./agent/extensions.md)       | Extensions, commands, tools and helpers                     |
-| [Skill evaluations](./evals.md)           | The evaluation harness                                      |
-| [Telemetry](./telemetry.md)               | Local run history and OpenTelemetry export                  |
-| [Terminal screenshots](./screenshots.md)  | Screenshot gallery and regeneration                         |
+| Page                                    | Covers                                  |
+| --------------------------------------- | --------------------------------------- |
+| [Getting started](./getting-started.md) | Installing, checking and previewing     |
+| [Repository](./repository.md)           | Workspace layout, tooling and checks    |
+| [Domains](./domains.md)                 | Resource registry and formats           |
+| [Domain catalog](./catalog.md)          | What each domain bundle contains        |
+| [Skill evaluations](./evals.md)         | The evaluation harness and `agent` runs |

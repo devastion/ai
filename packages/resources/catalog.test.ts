@@ -6,7 +6,7 @@ import { expect, test } from 'vitest';
 import { domains, enabledDomains } from '../../domains/registry.ts';
 import { discoverResources } from './discovery.ts';
 
-const docs = join(import.meta.dirname, '../../apps/docs/agent');
+const docs = join(import.meta.dirname, '../../apps/docs');
 const catalog = readFileSync(join(docs, 'catalog.md'), 'utf8');
 const sections = new Map(
   catalog
@@ -19,7 +19,7 @@ const enabled = new Set<string>(enabledDomains);
 test('domain tables match activation and requirements', () => {
   for (const source of [
     catalog,
-    readFileSync(join(docs, 'packages.md'), 'utf8'),
+    readFileSync(join(docs, 'domains.md'), 'utf8'),
   ]) {
     const rows = source
       .split('\n')
@@ -47,15 +47,7 @@ test('domain tables match activation and requirements', () => {
 
 test('every domain resource is documented under its owner', () => {
   for (const { owner, name, kind } of discoverResources()) {
-    if (owner === 'global') {
-      continue;
-    }
-    const label =
-      kind === 'prompts'
-        ? `/${name}`
-        : kind === 'extensions'
-          ? `${name}.ts`
-          : name;
+    const label = kind === 'prompts' ? `/${name}` : name;
     const section = sections.get(owner) ?? '';
     expect(section, `${owner}/${kind}/${name}`).toMatch(
       new RegExp('`' + RegExp.escape(label) + '(?:`| )', 'u'),

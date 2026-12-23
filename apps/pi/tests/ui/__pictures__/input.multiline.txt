@@ -1,3 +1,0 @@
-╭─ What would you like to plan? ───────────────────────────────────────────────╮
-│  Improve the overlay so long questions and choices remain readable.          │
-╰─ shift+enter newline · enter submit · esc cancel ────────────────────────────╯

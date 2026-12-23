@@ -86,12 +86,10 @@ function lintFrontmatter(path: string, fields: ReadonlyArray<string>): void {
 }
 
 for (const resource of checkedResources()) {
-  if (resource.kind !== 'extensions') {
-    lintFrontmatter(
-      entryPoint(resource),
-      resource.kind === 'prompts' ? ['description'] : ['name', 'description'],
-    );
-  }
+  lintFrontmatter(
+    entryPoint(resource),
+    resource.kind === 'prompts' ? ['description'] : ['name', 'description'],
+  );
 }
 
 const pattern = '.pi/skills/**/SKILL.md';

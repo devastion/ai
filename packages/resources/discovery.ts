@@ -4,12 +4,7 @@ import { basename, join } from 'node:path';
 import { domains, enabledDomains } from '../../domains/registry.ts';
 import type { DomainDefinition } from '../../domains/registry.ts';
 
-export const resourceKinds = [
-  'skills',
-  'prompts',
-  'agents',
-  'extensions',
-] as const;
+export const resourceKinds = ['skills', 'prompts', 'agents'] as const;
 export type Resource = {
   kind: (typeof resourceKinds)[number];
   owner: string;
@@ -39,23 +34,19 @@ function scan(
 ): Array<Resource> {
   return entries(dir).flatMap((entry) => {
     const path = join(dir, entry.name);
-    const suffix = kind === 'extensions' ? '.ts' : '.md';
+    const suffix = '.md';
     if (entry.isSymbolicLink()) {
       throw new Error(`Unexpected symlink: ${path}`);
     }
-    if (kind === 'skills' || (kind === 'extensions' && entry.isDirectory())) {
-      const file = join(path, kind === 'skills' ? 'SKILL.md' : 'index.ts');
+    if (kind === 'skills') {
+      const file = join(path, 'SKILL.md');
       if (
         !entry.isDirectory() ||
         !lstatSync(file, { throwIfNoEntry: false })?.isFile()
       ) {
         throw new Error(`Missing entry point: ${file}`);
       }
-    } else if (
-      !entry.isFile() ||
-      !entry.name.endsWith(suffix) ||
-      entry.name.endsWith('.test.ts')
-    ) {
+    } else if (!entry.isFile() || !entry.name.endsWith(suffix)) {
       return [];
     }
     const name = entry.isDirectory() ? entry.name : basename(path, suffix);
@@ -124,12 +115,7 @@ export function discoverResources(
       throw new Error(`Unregistered domain: ${entry.name}`);
     }
   }
-  const resources = scan(
-    join(root, 'apps/pi/extensions'),
-    'extensions',
-    'global',
-    true,
-  );
+  const resources: Array<Resource> = [];
   for (const { name } of config.domains) {
     const dir = join(base, name);
     const enabled = enabledDomainNames.has(name);
@@ -158,24 +144,5 @@ export function discoverResources(
 }
 
 export function entryPoint({ kind, path }: Resource): string {
-  if (kind === 'skills') {
-    return join(path, 'SKILL.md');
-  }
-  if (kind === 'extensions' && !path.endsWith('.ts')) {
-    return join(path, 'index.ts');
-  }
-  return path;
-}
-
-export function extensionPath(
-  name: string,
-  resources = discoverResources(),
-): string {
-  const resource = resources.find(
-    (item) => item.enabled && item.kind === 'extensions' && item.name === name,
-  );
-  if (!resource) {
-    throw new Error(`Unavailable extension: ${name}`);
-  }
-  return entryPoint(resource);
+  return kind === 'skills' ? join(path, 'SKILL.md') : path;
 }

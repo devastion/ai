@@ -1,8 +1,0 @@
-╭─ Question ───────────────────────────────────────────────────────────────────╮
-│ Question 2 of 2                                                              │
-│ Which checks should run before the commit?                                   │
-│                                                                              │
-│ ❯ Typecheck                                                                  │
-│   Tests                                                                      │
-│   Lint                                                                       │
-╰─ ↑/↓ move · enter select · esc cancel · ← back · ? keys ─────────────────────╯

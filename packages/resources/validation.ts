@@ -1,10 +1,20 @@
 import { readFileSync } from 'node:fs';
 
-import { parseFrontmatter } from '@earendil-works/pi-coding-agent';
+import { isRecord } from '@devastion/shared/json';
+import { parse } from 'yaml';
 
 import { domains } from '../../domains/registry.ts';
 import type { DomainDefinition } from '../../domains/registry.ts';
 import { discoverResources, entryPoint } from './discovery.ts';
+
+// Example: "---\nname: demo\nskills: a, b\n---\nBody" -> { name: 'demo', skills: 'a, b' }
+const frontmatterPattern = /^\uFEFF?---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/u;
+
+function readFrontmatter(file: string): Record<string, unknown> {
+  const match = frontmatterPattern.exec(readFileSync(file, 'utf8'));
+  const value: unknown = match ? parse(match[1] ?? '') : {};
+  return isRecord(value) ? value : {};
+}
 
 export function checkedResources(
   resources = discoverResources(),
@@ -12,11 +22,8 @@ export function checkedResources(
 ) {
   for (const resource of resources) {
     const { kind, name, owner } = resource;
-    if (kind === 'extensions') {
-      continue;
-    }
     const file = entryPoint(resource);
-    const { frontmatter } = parseFrontmatter(readFileSync(file, 'utf8'));
+    const frontmatter = readFrontmatter(file);
     if (kind !== 'prompts' && frontmatter.name !== name) {
       throw new Error(`Expected name ${name} in ${file}`);
     }
@@ -25,7 +32,7 @@ export function checkedResources(
     }
     const targetKind = kind === 'agents' ? 'skills' : 'agents';
     const value =
-      kind === 'agents' ? frontmatter.skills : frontmatter.subagents;
+      kind === 'agents' ? frontmatter['skills'] : frontmatter['subagents'];
     if (value === undefined) {
       continue;
     }

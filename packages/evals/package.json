@@ -14,9 +14,7 @@
     "./report": "./report.ts",
     "./runner": "./runner.ts",
     "./stage": "./stage.ts",
-    "./triggers": "./triggers.ts",
-    "./workbench": "./workbench.ts",
-    "./worker": "./worker.ts"
+    "./triggers": "./triggers.ts"
   },
   "dependencies": {
     "@devastion/resources": "workspace:*",

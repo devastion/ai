@@ -4,13 +4,6 @@ packages:
 
 minimumReleaseAge: 4320
 
-allowBuilds:
-  node-pty: true
-  protobufjs: false
-
-minimumReleaseAgeExclude:
-  - sax@1.8.1
-
 permissions:
   '@cloudflare/oxlint-config':
     skills: false

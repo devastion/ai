@@ -3,10 +3,7 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./events": "./events.ts",
-    "./git-workspace": "./git-workspace.ts",
-    "./json": "./json.ts",
-    "./path": "./path.ts"
+    "./json": "./json.ts"
   },
   "dependencies": {}
 }
