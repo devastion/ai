@@ -1,6 +1,6 @@
 # Skill evaluations
 
-`apps/evals/` provides the CLI for running live model sessions against domain resources; the engine lives in `packages/evals/`. It
+`ai eval` (`apps/ai/eval.ts`) provides the CLI for running live model sessions against domain resources; the engine lives in `packages/evals/`. It
 answers three questions:
 
 - **Quality:** are answers better with the skill loaded than without it?
@@ -15,12 +15,12 @@ runs print the budget and start without asking.
 ## Running
 
 ```sh
-pnpm run evals                                   # guided mode in a terminal
-pnpm run evals run test-design --model anthropic/claude-sonnet-5-5
-pnpm run evals run --all
-pnpm run evals run unslop --component references
-pnpm run evals triggers test-design --repetitions 5
-pnpm run evals improve test-design --iterations 3 --seed 1
+pnpm ai eval                                   # guided mode in a terminal
+pnpm ai eval run test-design --model anthropic/claude-sonnet-5-5
+pnpm ai eval run --all
+pnpm ai eval run unslop --component references
+pnpm ai eval triggers test-design --repetitions 5
+pnpm ai eval improve test-design --iterations 3 --seed 1
 ```
 
 | Command       | Arguments                                                               | Does                                                        |
@@ -40,7 +40,7 @@ pnpm run evals improve test-design --iterations 3 --seed 1
   `references` needs a non-empty `references/` directory.
 - `--repetitions` is 1–25 (default 3). `--iterations` is 1–10 (default 3).
   `--seed` is an unsigned 32-bit integer (default 1).
-- `pnpm run evals --help` prints usage. Running without arguments outside a
+- `pnpm ai eval --help` prints usage. Running without arguments outside a
   terminal does the same.
 
 Inside Pi, the `/evals` command from the `harness` domain runs the same
@@ -139,7 +139,7 @@ traces.
 Saved runs go to `apps/docs/evals/results/<id>/`:
 
 - `results.json` uses schema version 1. If the report exceeds 64 MiB, `results.full.json` preserves the full evidence and `results.json` contains a labeled summary without answers, read lists or grading explanations. If even the case metadata exceeds the limit, the summary omits cases and the run reports incomplete unless cancelled.
-- Standalone runs also write `report.html`. For runs started from Pi, create HTML later with `pnpm run evals report <id>`. The viewer and comparison commands use `results.json`, not the full archive.
+- Standalone runs also write `report.html`. For runs started from Pi, create HTML later with `pnpm ai eval report <id>`. The viewer and comparison commands use `results.json`, not the full archive.
 
 Use the id with `report`, `compare` and `matrix`. The results directory must not
 be a symlink.
@@ -185,6 +185,6 @@ compiler on pull requests and pushes to `main`.
 For a model comparison, make a baseline run from the reference revision and a
 candidate run from the proposed revision. Use the same model, fixtures, and
 evaluation limits for both. Keep the revision and run ID together. Use
-`pnpm run evals compare <baseline-id> <candidate-id>` to review new failures,
+`pnpm ai eval compare <baseline-id> <candidate-id>` to review new failures,
 new passes, inconclusive cases, and recorded usage. A successful command exit
 means that the run completed. Read the verdicts to see which cases passed.

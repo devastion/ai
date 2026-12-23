@@ -6,8 +6,7 @@
 
 | Path                  | Contents                                                       |
 | --------------------- | -------------------------------------------------------------- |
-| `apps/ai/`            | The `ai` CLI (`pnpm ai --help`).                               |
-| `apps/evals/`         | Evaluation CLI and interactive setup.                          |
+| `apps/ai/`            | The `ai` CLI (`pnpm ai --help`), including `ai eval`.          |
 | `apps/docs/`          | This VitePress site.                                           |
 | `domains/`            | Domain resource bundles and dependency registry.               |
 | `packages/resources/` | Resource discovery and validation.                             |
@@ -27,13 +26,13 @@
 
 ## Scripts
 
-| Script                | Purpose                                   |
-| --------------------- | ----------------------------------------- |
-| `pnpm run evals`      | Run the evaluation CLI in `apps/evals/`.  |
-| `pnpm run test`       | Run Vitest tests.                         |
-| `pnpm run typecheck`  | Type-check the repository.                |
-| `pnpm run lint:check` | Run `ai check`, Oxlint and format checks. |
-| `pnpm run knip`       | Find unused code and dependencies.        |
+| Script                | Purpose                                    |
+| --------------------- | ------------------------------------------ |
+| `pnpm ai eval`        | Run skill evaluations (`apps/ai/eval.ts`). |
+| `pnpm run test`       | Run Vitest tests.                          |
+| `pnpm run typecheck`  | Type-check the repository.                 |
+| `pnpm run lint:check` | Run `ai check`, Oxlint and format checks.  |
+| `pnpm run knip`       | Find unused code and dependencies.         |
 
 To run one test group or build the docs:
 

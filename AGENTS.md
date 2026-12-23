@@ -7,10 +7,9 @@ instructions, not here.
 
 - `domains/<name>`: skills, prompts and agents. `domains/registry.ts` lists
   each domain's `requires`; machines choose domains in `nix-systems`.
-- `apps/ai`: the `ai` CLI (`pnpm ai --help`). Add a subcommand as an entry in
-  `commands` in `apps/ai/cli.ts`.
-- `apps/evals`, `packages/*`: the eval CLI and its workspaces (`evals`,
-  `resources`). Evals run the `agent` CLI (`AGENT_BIN`); the agent
+- `apps/ai`: the `ai` CLI (`pnpm ai --help`), including `ai eval`. Add a
+  subcommand as an entry in `commands` in `apps/ai/cli.ts`.
+- `packages/*`: the workspaces behind it (`evals`, `resources`). Evals run the `agent` CLI (`AGENT_BIN`); the agent
   and its extensions live in the `agent` repository.
 - `dist/`, `apps/dist/`: generated output. Never edit them.
 
