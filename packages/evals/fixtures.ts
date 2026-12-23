@@ -7,7 +7,7 @@ import { discoverResources } from '@devastion/resources/discovery';
 import { isRecord } from './json.ts';
 
 export const resultsRoot = fileURLToPath(
-  new URL('../../apps/docs/evals/results/', import.meta.url),
+  new URL('./results/', import.meta.url),
 );
 
 export type Skill = { name: string; dir: string; owner?: string };

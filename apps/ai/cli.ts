@@ -75,7 +75,7 @@ const commands: Record<string, Command> = {
   },
   doctor: {
     summary:
-      'Show per Harness whether it reads the pinned build or the live checkout, and whether dist/ is stale',
+      'Show per Harness whether it reads the pinned build or the Dev checkout, and whether dist/ is stale',
     run: async (_args, io, context) => {
       const report = doctor({
         root: context.root,

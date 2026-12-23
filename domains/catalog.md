@@ -1,7 +1,7 @@
 # Domain catalog
 
 What each domain contains: skills, prompt commands and agents.
-Resource rules and file formats are in [Domains](./domains.md). The tools and
+Resource rules and file formats are in the [README](../README.md#domains). The tools and
 commands that once shipped here as pi extensions (structural search, `/changes`,
 `/commit`, web search) now live in the `agent` CLI.
 

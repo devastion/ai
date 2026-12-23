@@ -1,7 +1,5 @@
 dist/
-/apps/docs/.vitepress/cache/
 node_modules/
-/apps/docs/evals/results/
 /packages/evals/results/
 /evals/results/
 .env

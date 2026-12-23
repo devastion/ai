@@ -1,7 +1,7 @@
 # AGENTS.md
 
-Project rules for `~/Projects/ai`. Personal defaults live in the global
-instructions, not here.
+Project rules for this repository. `README.md` explains the concepts and
+delivery; personal defaults live in the global instructions, not here.
 
 ## Layout
 
@@ -16,7 +16,9 @@ instructions, not here.
 - `flake.nix`, `nix/`: packages `ai` (the CLI), `pi` (override `domains` for a
   subset), `marketplace` and `codex`, each one `ai build` target. Change
   dependencies, then update the `pnpmDeps` hash in `nix/package.nix`.
-- `dist/`, `apps/dist/`: generated output. Never edit them.
+- `domains/catalog.md`: what each Domain contains. A test fails until a new
+  resource or `requires` change is listed there.
+- `dist/`, `packages/evals/results/`: generated output. Never edit them.
 
 ## Commands
 

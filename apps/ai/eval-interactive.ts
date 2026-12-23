@@ -164,7 +164,7 @@ export async function interactiveArgs(options: Array<Choice>) {
     if (['report', 'compare', 'matrix'].includes(command)) {
       const reports = recentReports();
       if (!reports.length) {
-        throw new Error('No saved reports in evals/results');
+        throw new Error('No saved reports in packages/evals/results');
       }
       const choices = reports.map(({ id, date }) => ({
         value: id,
