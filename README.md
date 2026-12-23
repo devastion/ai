@@ -41,18 +41,22 @@ then fill in its `requires` and its section in the catalog.
 Run `pnpm ai <command>` in the repository, or `ai <command>` where Nix put
 the CLI on `PATH`. `ai --help` lists them.
 
+The packaged `ai` acts on its own read-only copy in the Nix store, so it
+cannot run `ai build` or `ai new`, and `ai doctor`'s `dist/` line describes
+that copy. Run those with `pnpm ai` in the checkout.
+
 | Command                                                     | Does                                                                                                                                                                                                                          |
 | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `ai check`                                                  | Validates resources, frontmatter and `requires`; prints a gap report per Harness (what `ai build` skips or reduces). Gaps never fail.                                                                                         |
 | `ai build [--watch] [domain...]`                            | Writes `dist/pi` (one pi package; named Domains plus their `requires`, else all), `dist/marketplace` (a Claude/Codex plugin per Domain) and `dist/codex` (Role TOML and prompts). `--watch` rebuilds when `domains/` changes. |
 | `ai new <domain\|skill\|prompt\|role> <name> [--domain d]`  | Scaffolds a resource that passes `ai check`. Never overwrites.                                                                                                                                                                |
 | `ai eval <run\|triggers\|improve\|report\|compare\|matrix>` | Runs skill evaluations through the `agent` CLI (`AGENT_BIN`). Runs spend model tokens; `ai eval --help` has the flags. Results go to `packages/evals/results/` (ignored; keep private).                                       |
-| `ai doctor`                                                 | Shows per Harness whether each installed link reads the pinned build or the Dev checkout, and whether `dist/` is older than `domains/`.                                                                                       |
+| `ai doctor`                                                 | Shows per Harness (Agent, Claude, Codex) whether each installed link or marketplace reads the pinned build or the Dev checkout, which ai plugins are enabled, and whether `dist/` is older than `domains/` or the build code. |
 
 ## Delivery and the Dev checkout
 
-The flake exports packages `ai` (the CLI), `pi`, `marketplace` and `codex`
-(each an `ai build` target) and the `instructions/` files. `nix-systems`
+The flake exports packages `ai` (the CLI), and `pi`, `marketplace` and
+`codex`, the outputs of one `ai build`, plus the `instructions/` files. `nix-systems`
 installs them through its `ai-resources` aspect:
 
 - `ai.domains = [ "code" "git" ]` builds the pinned `pi` package with those

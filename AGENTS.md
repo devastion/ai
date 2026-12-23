@@ -13,8 +13,8 @@ delivery; personal defaults live in the global instructions, not here.
   and its extensions live in the `agent` repository.
 - `instructions/`: Dimitar's `AGENTS.md` and `APPEND_SYSTEM.md` (personal
   rules on top of the Agent's default working rules), exported by the flake.
-- `flake.nix`, `nix/`: packages `ai` (the CLI), `pi` (override `domains` for a
-  subset), `marketplace` and `codex`, each one `ai build` target. Change
+- `flake.nix`, `nix/`: packages `ai` (the CLI), and `pi` (override `domains`
+  for a subset), `marketplace` and `codex`: the outputs of one `ai build`. Change
   dependencies, then update the `pnpmDeps` hash in `nix/package.nix`.
 - `domains/catalog.md`: what each Domain contains. A test fails until a new
   resource or `requires` change is listed there.
@@ -29,16 +29,25 @@ delivery; personal defaults live in the global instructions, not here.
   `dist/marketplace`, a Claude/Codex marketplace with one plugin per Domain
   (always every Domain): skills, prompts as Claude commands, Roles as Claude
   agents. Role tools with no Claude name are dropped and printed. It also
-  writes `dist/codex`: `agents/*.toml` (Roles; read-only Roles get
-  `sandbox_mode = "read-only"`) and `prompts/*.md` for `~/.codex/prompts`.
-  `--watch` rebuilds when `domains/` changes.
+  writes `dist/codex`: `agents/*.toml` (Roles; Roles without writing or
+  network tools get `sandbox_mode = "read-only"`) and `prompts/*.md` for
+  `~/.codex/prompts`. `--watch` rebuilds when `domains/` changes.
 - Scaffold: `pnpm ai new <domain|skill|prompt|role> <name> [--domain <domain>]`
   writes a resource that passes `ai check`; it never overwrites one.
-- Doctor: `pnpm ai doctor` shows, per Harness, whether each link Home Manager
-  installs reads the pinned build or this checkout (live), and whether
-  `dist/` is older than `domains/`. Only a broken link exits non-zero. Add a
-  Harness to `harnesses` in `apps/ai/doctor.ts`.
-- Check: `pnpm ai check` fails on invalid resources and prints a gap report
+- Doctor: `pnpm ai doctor` shows, per Harness, whether each link or
+  marketplace Home Manager installs reads the pinned build or this checkout
+  (live), and whether `dist/` is older than `domains/` or `apps/ai/*.ts`.
+  Only a broken link exits non-zero. The packaged `ai` cannot build, scaffold
+  or check this checkout's `dist/`; use `pnpm ai` here.
+- Add a Harness: a build target in `apps/ai/build-<harness>.ts`, called from
+  `buildDist` in `apps/ai/dist.ts`; its gaps in `apps/ai/gaps.ts`
+  (`gapHarnesses` and `findHarnessGaps`); its installed paths in
+  `doctoredHarnesses` in `apps/ai/doctor.ts`, with tests beside each; a
+  `dist/<target>` entry in `targets` in `apps/ai/doctor.ts` and an output in
+  `nix/dist.nix` and `flake.nix`; the delivery in `nix-systems`'
+  `ai-resources` aspect; and the Harness in `README.md` and here.
+- Check: `pnpm ai check` fails on invalid resources (a Role needs `effort`,
+  and `tools` and `skills` as YAML lists, `[]` when empty) and prints a gap report
   per Harness (what `ai build` skips or reduces). Gaps are never errors.
 - Checks before reporting success: `pnpm run typecheck`, `pnpm test`,
   `pnpm run lint:check` (runs `pnpm ai check`).
