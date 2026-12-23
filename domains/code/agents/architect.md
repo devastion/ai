@@ -6,7 +6,6 @@ tools:
   - grep
   - find
   - ls
-  - code
 skills:
   - api-design
   - change-impact

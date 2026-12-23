@@ -6,7 +6,6 @@ tools:
   - grep
   - find
   - ls
-  - code
 skills:
   - change-impact
 effort: low
