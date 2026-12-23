@@ -1,20 +1,15 @@
 import { checkedResources } from '@devastion/resources/validation';
-import { loadSkillsFromDir } from '@earendil-works/pi-coding-agent';
 import { expect, test } from 'vitest';
 
 import { qualityCases, repositorySkills, triggerCases } from './fixtures.ts';
+import { readSkill } from './stage.ts';
 
 const skills = checkedResources().filter(({ kind }) => kind === 'skills');
 
 test.for(skills)(
-  '$owner/$name loads in Pi and supports skill evaluations',
+  '$owner/$name is model-invocable and supports skill evaluations',
   ({ name, path }) => {
-    const { skills: loaded, diagnostics } = loadSkillsFromDir({
-      dir: path,
-      source: 'tests',
-    });
-    expect(diagnostics).toEqual([]);
-    expect(loaded).toMatchObject([{ name, disableModelInvocation: false }]);
+    expect(readSkill(path)).toMatchObject({ name });
 
     const skill = { name, dir: path };
     expect(qualityCases(skill).length).toBeGreaterThan(0);

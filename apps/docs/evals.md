@@ -79,22 +79,30 @@ Only skills in enabled domains are discovered. Project-local skills in
 
 ## Isolation
 
-Each run copies the skills into a temporary `pi-skill-evals-*` workspace. It
-uses in-memory Pi sessions with compaction, retries and cache warming turned
-off. Each case allows up to six solver turns. Concurrency is capped by
-`EVAL_CONCURRENCY`.
+Each run copies the skills into a temporary `agent-skill-evals-*` workspace and
+runs every session as one `agent` process in headless mode
+(`agent --print --mode json --no-session --no-bundled ...`). `AGENT_BIN` names
+the binary; the default is `agent` on `PATH`, for example installed from the
+`agent` repository's flake. Each report records `agent --version`.
+
+Sessions load no bundled or user resources (`--no-bundled`, `--no-extensions`,
+`--no-skills`, `--no-context-files`, a fresh `--agent-dir` with compaction,
+retries and cache warming turned off), only the staged skills (`--skill`), and
+can read only the staged fixture files (`--tools read --read-allow ...`, or
+`--no-tools`). Each case allows up to six solver turns; a run past that, past
+`EVAL_TIMEOUT_MS`, or cancelled, is stopped with SIGTERM, then SIGKILL after 2
+seconds. Concurrency is capped by `EVAL_CONCURRENCY`. The output token cap and
+per-request retries are the provider defaults of `agent`.
 
 ### Credentials
 
-Credentials come from environment variables only. Pi logins and stored
-credentials are not used.
+Credentials come from environment variables only: `agent` runs with an empty
+agent directory, so its logins and stored credentials are not used.
 
-- Most providers use their usual key variable, such as `ANTHROPIC_API_KEY` or
-  `OPENAI_API_KEY`. The key must be a variable name matching
-  `^[A-Z][A-Z_0-9]+$`.
-- Amazon Bedrock requires `AWS_BEARER_TOKEN_BEDROCK`. The run fails when that
-  is missing or when `AWS_BEDROCK_SKIP_AUTH=1` is set. Ambient AWS credentials
-  are ignored.
+- Providers use their usual key variable, such as `ANTHROPIC_API_KEY`,
+  `OPENAI_API_KEY` or `GEMINI_API_KEY`; Amazon Bedrock uses
+  `AWS_BEARER_TOKEN_BEDROCK`.
+- A missing key fails each session with `agent`'s error message.
 - Node loads the repository's `.env` through `--env-file-if-exists`. In a
   terminal, the CLI can ask for a missing key and save it to `.env`.
 
@@ -110,20 +118,19 @@ deadline, then SIGKILL after 5 seconds.
 
 ## Settings
 
-| Variable                 | Default | Range                                                 |
-| ------------------------ | ------- | ----------------------------------------------------- |
-| `EVAL_MODEL`             |         | `provider/id`, or an id combined with `EVAL_PROVIDER` |
-| `EVAL_PROVIDER`          |         |                                                       |
-| `EVAL_REPETITIONS`       | 3       | 1–25                                                  |
-| `EVAL_ITERATIONS`        | 3       | 1–10                                                  |
-| `EVAL_SEED`              | 1       | unsigned 32-bit integer                               |
-| `EVAL_CONCURRENCY`       | 4       | 1–64                                                  |
-| `EVAL_TIMEOUT_MS`        | 60000   | 5000–600000                                           |
-| `EVAL_MAX_OUTPUT_TOKENS` | 2048    | 256–32768                                             |
-| `EVAL_MAX_RETRIES`       | 2       | 0–10                                                  |
+| Variable           | Default | Range                                                 |
+| ------------------ | ------- | ----------------------------------------------------- |
+| `EVAL_MODEL`       |         | `provider/id`, or an id combined with `EVAL_PROVIDER` |
+| `EVAL_PROVIDER`    |         |                                                       |
+| `EVAL_REPETITIONS` | 3       | 1–25                                                  |
+| `EVAL_ITERATIONS`  | 3       | 1–10                                                  |
+| `EVAL_SEED`        | 1       | unsigned 32-bit integer                               |
+| `EVAL_CONCURRENCY` | 4       | 1–64                                                  |
+| `EVAL_TIMEOUT_MS`  | 60000   | 5000–600000                                           |
+| `AGENT_BIN`        | `agent` | path to the `agent` CLI                               |
 
-Evals export OpenTelemetry through the same SDK as the rest of the workspace.
-They do not write to the local telemetry store. See [Telemetry](./telemetry.md).
+Usage and timing come from each session's JSON event stream. Evals export no
+traces.
 
 ## Results
 
@@ -153,8 +160,9 @@ they can contain prompts and model responses.
 | `cli.ts`         | Argument parsing, validation and dispatch                          |
 | `config.ts`      | `EVAL_*` settings and session limits                               |
 | `fixtures.ts`    | Skill discovery, fixture validation and the results directory      |
-| `pi.ts`          | Staged skill workspaces and isolated Pi sessions                   |
-| `runner.ts`      | Model connection and credentials, concurrency limit, interrupts    |
+| `stage.ts`       | Staged skill workspaces and SKILL.md frontmatter checks            |
+| `agent.ts`       | Headless `agent` sessions: arguments, event stream, kill on limits |
+| `runner.ts`      | Session budget types, concurrency limit, interrupts                |
 | `quality.ts`     | The `run` suite and grading                                        |
 | `triggers.ts`    | The `triggers` suite and scoring                                   |
 | `improve.ts`     | The `improve` suite                                                |

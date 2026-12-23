@@ -3,19 +3,10 @@ import { readFileSync } from 'node:fs';
 import { relative } from 'node:path';
 import { performance } from 'node:perf_hooks';
 
-import {
-  initializeTelemetry,
-  withSpan,
-  withSpanAsync,
-} from '@devastion/telemetry';
-import type { Telemetry } from '@devastion/telemetry';
-import type { Context } from '@opentelemetry/api';
-
+import { agentBin, agentRunner, agentVersion } from './agent.ts';
 import { concurrency } from './config.ts';
 import { improveEval, splitCases } from './improve.ts';
 import type { LiveOptions } from './options.ts';
-import { stageSkills } from './pi.ts';
-import type { Workspace } from './pi.ts';
 import { qualityEval } from './quality.ts';
 import type { QualityResult } from './quality.ts';
 import {
@@ -26,15 +17,10 @@ import {
   triggerSections,
 } from './report.ts';
 import type { ReportSection } from './report.ts';
-import {
-  connect,
-  limiter,
-  limits,
-  planLine,
-  promptRunner,
-  watchInterrupt,
-} from './runner.ts';
+import { limiter, limits, planLine, watchInterrupt } from './runner.ts';
 import type { Plan, RunPrompt } from './runner.ts';
+import { stageSkills } from './stage.ts';
+import type { Workspace } from './stage.ts';
 import { triggerEval } from './triggers.ts';
 import type { TriggerResult } from './triggers.ts';
 
@@ -155,29 +141,13 @@ export async function live(
       return approved === false ? 0 : 130;
     }
   }
-  const telemetry = view ? undefined : await initializeTelemetry();
-  return withSpanAsync(
-    telemetry,
-    'harness.evaluation.run',
-    (parent) =>
-      runEvaluation(options, planned, plan, telemetry, parent, view, approval),
-    {
-      outcome: (code) => {
-        if (code === 130) {
-          return 'cancelled';
-        }
-        return code === 0 ? 'ok' : 'error';
-      },
-    },
-  );
+  return runEvaluation(options, planned, plan, view, approval);
 }
 
 async function runEvaluation(
   options: LiveOptions,
   planned: number,
   plan: Plan,
-  telemetry: Telemetry | undefined,
-  parent: Context,
   view: RunView | undefined,
   approval: string | undefined,
 ): Promise<number> {
@@ -205,6 +175,7 @@ async function runEvaluation(
       | undefined;
     let failure: { error: unknown; setup: boolean } | undefined;
     let setup = true;
+    let version: string | undefined;
     const { stderr } = process;
     const maxSessions = plan.solver + plan.grader + plan.optimizer;
     const pool = limiter(concurrency());
@@ -233,12 +204,7 @@ async function runEvaluation(
     try {
       showProgress();
       signal.throwIfAborted();
-      const workspace = withSpan(
-        telemetry,
-        'harness.skill.resolve',
-        () => stage(options),
-        { parent, signal },
-      );
+      const workspace = stage(options);
       try {
         if (
           approval !== undefined &&
@@ -266,20 +232,9 @@ async function runEvaluation(
             );
           }
         }
-        const { runtime, model } = await connect(
-          options.model,
-          workspace,
-          signal,
-        );
+        version = await agentVersion(agentBin());
         signal.throwIfAborted();
-        const runPrompt = promptRunner(
-          workspace,
-          runtime,
-          model,
-          signal,
-          plan,
-          telemetry ? { telemetry, parent } : undefined,
-        );
+        const runPrompt = agentRunner(workspace, options.model, signal, plan);
         const status = () => {
           if (signal.aborted) {
             return;
@@ -401,6 +356,7 @@ async function runEvaluation(
       summary,
       sections,
       settings: {
+        ...(version === undefined ? null : { agentVersion: version }),
         fixtureHash: `v2:${fixtures.digest('hex')}`,
         skillHashes: Object.fromEntries(skillHashes),
         descriptions: Object.fromEntries(descriptions),

@@ -5,19 +5,19 @@ import { setImmediate } from 'node:timers/promises';
 
 import { expect, test, vi } from 'vitest';
 
+import { agentVersion } from './agent.ts';
 import { improveEval } from './improve.ts';
 import { collectSuites, live, PlanChanged, prepareRun } from './live.ts';
 import type { LiveOptions } from './options.ts';
-import { stageSkills } from './pi.ts';
 import { qualityEval } from './quality.ts';
 import type { QualityResult } from './quality.ts';
 import { reportFiles, triggerSections } from './report.ts';
 import type { Report } from './report.ts';
-import { connect } from './runner.ts';
+import { stageSkills } from './stage.ts';
 
-vi.mock(import('./runner.ts'), async (original) => ({
+vi.mock(import('./agent.ts'), async (original) => ({
   ...(await original()),
-  connect: vi.fn(),
+  agentVersion: vi.fn(),
 }));
 
 test('approval covers instructions, references and assets in the actual worker snapshot', async ({
@@ -61,7 +61,7 @@ test('approval covers instructions, references and assets in the actual worker s
       rmSync(join(dir, path));
     }
   }
-  expect(connect).not.toHaveBeenCalled();
+  expect(agentVersion).not.toHaveBeenCalled();
 });
 
 test('keeps completed and partial suites in input order after rejection', async () => {

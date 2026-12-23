@@ -250,6 +250,8 @@ async function main(args: Array<string>) {
     }
     process.stdout.write(`${output}\n`);
   } else if ('model' in options) {
+    const { agentBin, agentVersion } = await import('@devastion/evals/agent');
+    process.stdout.write(`agent ${await agentVersion(agentBin())}\n`);
     if (terminal && !(await (await prompts()).ensureApiKey(options.model))) {
       return;
     }

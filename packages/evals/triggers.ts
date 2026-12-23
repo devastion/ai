@@ -1,7 +1,7 @@
 import type { TriggerCase } from './fixtures.ts';
-import type { Workspace } from './pi.ts';
 import { started } from './runner.ts';
 import type { Outcome, RunPrompt } from './runner.ts';
+import type { Workspace } from './stage.ts';
 
 export type TriggerAttempt = { outcome: Outcome; selected: Array<string> };
 export type TriggerResult = {
@@ -84,14 +84,13 @@ export async function triggerEval(
   results: Array<TriggerResult>,
 ) {
   const staged = [...workspace.skills.values()];
-  const skills = staged.map(({ skill }) => skill);
-  const files: Array<string> = [];
-  for (const { skill, assets, references } of staged) {
-    files.push(skill.filePath, ...assets, ...references);
-  }
-  const locations = new Map(
-    skills.map(({ name, filePath }) => [filePath, name]),
-  );
+  const skills = staged.map(({ path }) => path);
+  const files = staged.flatMap(({ path, assets, references }) => [
+    path,
+    ...assets,
+    ...references,
+  ]);
+  const locations = new Map(staged.map(({ name, path }) => [path, name]));
 
   const slots = options.cases.map((item) => {
     const result: TriggerResult = {

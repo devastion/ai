@@ -2,9 +2,9 @@ import { isRecord } from '@devastion/shared/json';
 
 import { nonblank } from './fixtures.ts';
 import type { QualityCase, Skill } from './fixtures.ts';
-import type { Workspace } from './pi.ts';
 import { started } from './runner.ts';
 import type { Outcome, RunPrompt } from './runner.ts';
+import type { Workspace } from './stage.ts';
 
 export type Verdict = { pass: boolean; evidence: string };
 export type QualityResult = {

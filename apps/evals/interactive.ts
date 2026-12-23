@@ -12,10 +12,10 @@ import {
   text,
 } from '@clack/prompts';
 import type { CANCEL_SYMBOL } from '@clack/prompts';
+import { agentBin, agentModels } from '@devastion/evals/agent';
 import { defaults, envModel, envProvider } from '@devastion/evals/config';
 import { repositorySkills } from '@devastion/evals/fixtures';
 import { recentReports } from '@devastion/evals/report';
-import type { Provider } from '@earendil-works/pi-ai';
 
 type Choice = { value: string; label: string };
 
@@ -37,35 +37,18 @@ function cancelled(error: unknown) {
   return undefined;
 }
 
-async function catalog() {
-  const { builtinModels } = await import('@earendil-works/pi-ai/providers/all');
-  return builtinModels();
-}
+// The usual key variable for a provider. Providers that read a differently
+// named variable are listed; the rest use <PROVIDER>_API_KEY.
+const keyNames: Record<string, string> = {
+  'amazon-bedrock': 'AWS_BEARER_TOKEN_BEDROCK',
+  google: 'GEMINI_API_KEY',
+};
 
-async function keyVariables(provider: Provider): Promise<Array<string>> {
-  if (provider.id === 'amazon-bedrock') {
-    return ['AWS_BEARER_TOKEN_BEDROCK'];
-  }
-  const names: Array<string> = [];
-
-  await provider.auth.apiKey
-    ?.resolve({
-      ctx: {
-        env: (name) => {
-          names.push(name);
-          return Promise.resolve(undefined);
-        },
-        fileExists: () => Promise.resolve(false),
-      },
-      signal: AbortSignal.timeout(5000),
-    })
-    .catch(() => undefined);
-  const valid = [...new Set(names)].filter((name) =>
-    /^[A-Z][A-Z_0-9]+$/.test(name),
+function keyName(provider: string) {
+  return (
+    keyNames[provider] ??
+    `${provider.toUpperCase().replaceAll('-', '_')}_API_KEY`
   );
-  const rank = (name: string) =>
-    name.endsWith('_API_KEY') ? 2 : /(?:KEY|TOKEN)$/.test(name) ? 1 : 0;
-  return valid.toSorted((a, b) => rank(b) - rank(a));
 }
 
 const hasValue = (name: string) => Boolean(process.env[name]?.trim());
@@ -76,41 +59,40 @@ export async function chooseModel(): Promise<string | undefined> {
     if (preset) {
       return preset;
     }
-    const models = await catalog();
-
-    const providers = (
-      await Promise.all(
-        models.getProviders().map(async (item) => ({
-          item,
-          names: await keyVariables(item),
-        })),
-      )
-    )
-      .filter(
-        ({ item, names }) => names.length && models.getModels(item.id).length,
-      )
-      .toSorted((a, b) => a.item.name.localeCompare(b.item.name));
+    const models = await agentModels(agentBin());
+    if (!models.length) {
+      log.warn(
+        'agent lists no models: no provider key is set. Enter one as provider/model.',
+      );
+      return answer(
+        await text({
+          message: 'Model',
+          placeholder: 'anthropic/claude-sonnet-5-5',
+          validate: (input) =>
+            /^[\w.-]+\/\S+$/u.test(input?.trim() ?? '')
+              ? undefined
+              : 'Use provider/model',
+        }),
+      ).trim();
+    }
+    const providers = [
+      ...new Set(models.map((item) => item.provider)),
+    ].toSorted();
     let provider = envProvider();
-    if (!provider || !providers.some(({ item }) => item.id === provider)) {
+    if (!provider || !providers.includes(provider)) {
       provider = answer(
         await autocomplete({
           message: 'Provider',
-          options: providers.map(({ item, names }) => ({
-            value: item.id,
-            label: item.name,
-            hint: names.some(hasValue) ? 'API key set' : item.id,
-          })),
+          options: providers.map((item) => ({ value: item, label: item })),
         }),
       );
     }
     const model = answer(
       await autocomplete({
         message: 'Model',
-        options: models.getModels(provider).map(({ id, name }) => ({
-          value: id,
-          label: name || id,
-          hint: name && name !== id ? id : undefined,
-        })),
+        options: models
+          .filter((item) => item.provider === provider)
+          .map(({ id }) => ({ value: id, label: id })),
       }),
     );
     return `${provider}/${model}`;
@@ -133,20 +115,18 @@ function saveVariable(name: string, value: string) {
 
 export async function ensureApiKey(identifier: string): Promise<boolean> {
   try {
-    const providerId = identifier.slice(0, identifier.indexOf('/'));
-    const provider = (await catalog()).getProvider(providerId);
-    if (!provider) {
-      return true;
-    }
-    const names = await keyVariables(provider);
-    const [name] = names;
-    if (!name || names.some(hasValue)) {
+    const provider = identifier.slice(0, identifier.indexOf('/'));
+    const name = keyName(provider);
+    if (
+      hasValue(name) ||
+      (await agentModels(agentBin())).some((item) => item.provider === provider)
+    ) {
       return true;
     }
     log.warn(`${name} is not set.`);
     const value = answer(
       await password({
-        message: `${provider.name} API key (${name})`,
+        message: `${provider} API key (${name})`,
         validate: (input) => (input?.trim() ? undefined : 'Enter a key'),
       }),
     ).trim();

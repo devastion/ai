@@ -1,11 +1,10 @@
 import { createHash } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
 
-import { loadSkillsFromDir } from '@earendil-works/pi-coding-agent';
-
 import type { TriggerCase } from './fixtures.ts';
-import type { StagedSkill, Workspace } from './pi.ts';
 import type { Outcome, RunPrompt } from './runner.ts';
+import type { StagedSkill, Workspace } from './stage.ts';
+import { readSkill } from './stage.ts';
 import { classify, triggerEval, triggerScores } from './triggers.ts';
 import type { TriggerResult } from './triggers.ts';
 
@@ -63,17 +62,8 @@ function stageDescription(staged: StagedSkill, description: string) {
     staged.skill.filePath,
     open + updated + close + staged.text.slice(header.length),
   );
-  const loaded = loadSkillsFromDir({
-    dir: staged.skill.baseDir,
-    source: 'evals',
-  });
-  const skill = loaded.skills[0];
-  if (
-    loaded.diagnostics.length ||
-    skill?.description !== description ||
-    skill?.name !== staged.skill.name ||
-    skill.disableModelInvocation
-  ) {
+  const skill = readSkill(staged.skill.baseDir);
+  if (skill?.description !== description || skill.name !== staged.skill.name) {
     return false;
   }
   staged.skill = skill;

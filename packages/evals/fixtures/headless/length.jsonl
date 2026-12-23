@@ -1,0 +1,8 @@
+{"type": "session", "version": 3, "id": "fake", "timestamp": "2026-12-23T00:00:00.000Z", "cwd": "/fake"}
+{"type": "agent_start"}
+{"type": "turn_start"}
+{"type": "message_end", "message": {"role": "user", "content": "question", "timestamp": 1}}
+{"type": "message_end", "message": {"role": "assistant", "content": [{"type": "text", "text": "cut"}], "stopReason": "length", "usage": {"input": 10, "output": 2048, "cacheRead": 0, "cacheWrite": 0, "totalTokens": 2058, "cost": {"input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0, "total": 0.01}}}}
+{"type": "turn_end", "message": {"role": "assistant"}, "toolResults": []}
+{"type": "agent_end", "messages": [], "willRetry": false}
+{"type": "agent_settled", "aborted": false}

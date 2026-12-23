@@ -56,7 +56,5 @@ export function sessionLimits() {
   return {
     timeoutMs: envInteger('EVAL_TIMEOUT_MS', 60_000, 5000, 600_000),
     solverTurns: 6,
-    outputTokens: envInteger('EVAL_MAX_OUTPUT_TOKENS', 2048, 256, 32_768),
-    maxRetries: envInteger('EVAL_MAX_RETRIES', 2, 0, 10),
   } as const;
 }
