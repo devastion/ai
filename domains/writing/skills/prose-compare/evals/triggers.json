@@ -1,0 +1,34 @@
+[
+  {
+    "query": "I condensed this runbook. Check that no commands, flags or numbers went missing.",
+    "should_trigger": true
+  },
+  {
+    "query": "Compare the original and translated README for lost links and code blocks.",
+    "should_trigger": true
+  },
+  {
+    "query": "Did my rewrite of docs/api.md break any anchors or heading links?",
+    "should_trigger": true
+  },
+  {
+    "query": "Check this Markdown file for unclosed code fences and broken local links.",
+    "should_trigger": true
+  },
+  {
+    "query": "Make this paragraph sound less robotic.",
+    "should_trigger": false
+  },
+  {
+    "query": "Proofread my blog post for typos.",
+    "should_trigger": false
+  },
+  {
+    "query": "Show me the git diff between these two commits.",
+    "should_trigger": false
+  },
+  {
+    "query": "Write release notes for version 2.4.",
+    "should_trigger": false
+  }
+]

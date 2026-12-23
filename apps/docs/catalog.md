@@ -33,7 +33,8 @@ Disabled by default. Requires `design` and `writing`.
 **Skills:** `case-study-writing`, `linkedin-analysis` (compares published
 posts from exports or metrics; ships `scripts/metrics.py`), `linkedin-writing`
 (interviews the author, drafts and reviews posts and comments),
-`personal-positioning`, `portfolio-review`, `profile-optimization`,
+`brag-document` (gathers recent commits and session notes, then drafts
+confirmed entries), `personal-positioning`, `portfolio-review`, `profile-optimization`,
 `resume-tailoring`.
 
 **Prompts:** `/case-study <notes or bullet> [target role]`,
@@ -142,6 +143,7 @@ direction).
 **Prompts:** `/product-init`, `/vision-md`, `/brand-md`, `/voice-md`
 (each takes `[product and context]`), `/product-brief <feature or decision>`,
 `/product-review <proposal or implementation>`,
+`/product-docs [directory]` (lists which direction documents exist),
 `/naming <product, audience and constraints>`.
 
 **Agents:** none.
@@ -208,7 +210,8 @@ ships `scripts/log.sh`).
 ## writing
 
 **Skills:** `content-review`, `personal-voice` (ships `assets/voice.md`),
-`technical-writing`, `unslop`.
+`prose-compare` (protected Markdown content between two versions; ships
+`scripts/compare.py`), `technical-writing`, `unslop`.
 
 **Prompts:** `/firstread <draft and reader>` (where a first-time reader loses
 the thread), `/proofread <draft>` (lists errors without editing),
