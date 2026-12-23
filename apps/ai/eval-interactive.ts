@@ -28,7 +28,7 @@ function answer<T>(value: T | typeof CANCEL_SYMBOL): T {
   return value;
 }
 
-function cancelled(error: unknown) {
+function handleCancel(error: unknown): undefined {
   if (!(error instanceof Cancelled) && !isCancel(error)) {
     throw error;
   }
@@ -44,14 +44,16 @@ const keyNames: Record<string, string> = {
   google: 'GEMINI_API_KEY',
 };
 
-function keyName(provider: string) {
+function getKeyName(provider: string): string {
   return (
     keyNames[provider] ??
     `${provider.toUpperCase().replaceAll('-', '_')}_API_KEY`
   );
 }
 
-const hasValue = (name: string) => Boolean(process.env[name]?.trim());
+function hasValue(name: string): boolean {
+  return Boolean(process.env[name]?.trim());
+}
 
 export async function chooseModel(): Promise<string | undefined> {
   try {
@@ -97,13 +99,13 @@ export async function chooseModel(): Promise<string | undefined> {
     );
     return `${provider}/${model}`;
   } catch (error) {
-    return cancelled(error);
+    return handleCancel(error);
   }
 }
 
 const envFile = fileURLToPath(new URL('../../.env', import.meta.url));
 
-function saveVariable(name: string, value: string) {
+function saveVariable(name: string, value: string): void {
   const current = existsSync(envFile) ? readFileSync(envFile, 'utf8') : '';
   const line = `${name}=${JSON.stringify(value)}`;
   const pattern = new RegExp(`^${name}=.*$`, 'm');
@@ -116,7 +118,7 @@ function saveVariable(name: string, value: string) {
 export async function ensureApiKey(identifier: string): Promise<boolean> {
   try {
     const provider = identifier.slice(0, identifier.indexOf('/'));
-    const name = keyName(provider);
+    const name = getKeyName(provider);
     if (
       hasValue(name) ||
       (await agentModels(agentBin())).some((item) => item.provider === provider)
@@ -143,20 +145,26 @@ export async function ensureApiKey(identifier: string): Promise<boolean> {
     }
     return true;
   } catch (error) {
-    cancelled(error);
+    handleCancel(error);
     return false;
   }
 }
 
-async function ask(message: string, placeholder?: string) {
+async function ask(message: string, placeholder?: string): Promise<string> {
   return answer(await text({ message, placeholder })).trim();
 }
 
-async function choose(message: string, options: Array<Choice>) {
+async function choose(
+  message: string,
+  options: Array<Choice>,
+): Promise<string> {
   return answer(await autocomplete({ message, options }));
 }
 
-export async function interactiveArgs(options: Array<Choice>) {
+/** Asks for an evaluation in a terminal; undefined when the user cancels. */
+export async function interactiveArgs(
+  options: Array<Choice>,
+): Promise<Array<string> | undefined> {
   try {
     const command = answer(
       await select({ message: 'Skill evaluations', options }),
@@ -227,11 +235,12 @@ export async function interactiveArgs(options: Array<Choice>) {
     }
     return args;
   } catch (error) {
-    return cancelled(error);
+    return handleCancel(error);
   }
 }
 
-export async function confirmRun() {
+/** Asks before sending evaluation data; undefined when the user cancels. */
+export async function confirmRun(): Promise<boolean | undefined> {
   const approved = await confirm({
     message: 'Send evaluation data to this provider? Usage may incur charges.',
     initialValue: false,

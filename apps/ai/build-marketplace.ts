@@ -1,17 +1,12 @@
-import {
-  cpSync,
-  mkdirSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs';
-import { basename, join, sep } from 'node:path';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { basename, join } from 'node:path';
 
 import { discoverResources } from '@devastion/resources/discovery';
 import { stringify } from 'yaml';
 
 import type { DomainDefinition } from '../../domains/registry.ts';
-import { parseRole, withArguments } from './role.ts';
+import { copyWithoutEvals } from './build.ts';
+import { convertArguments, parseRole } from './role.ts';
 
 /** The marketplace's name; Harnesses enable its plugins as `<domain>@<name>`. */
 export const marketplaceName = 'devastion-ai';
@@ -33,29 +28,39 @@ const claudeToolNames: Record<string, string> = {
 };
 
 /** The Claude name for an Agent tool, if Claude has one. */
-export function claudeTool(tool: string): string | undefined {
+function getClaudeTool(tool: string): string | undefined {
   return tool.startsWith('lsp_') ? 'LSP' : claudeToolNames[tool];
 }
 
 /** The Agent tools in `tools` that have no Claude name, so a Claude agent drops them. */
 export function findDroppedTools(tools: ReadonlyArray<string>): Array<string> {
-  return tools.filter((tool) => claudeTool(tool) === undefined);
+  return tools.filter((tool) => getClaudeTool(tool) === undefined);
 }
 
 /** A Role whose tools have no Claude equivalent, so its Claude agent lacks them. */
 export interface DroppedTools {
-  domain: string;
-  role: string;
-  tools: Array<string>;
+  readonly domain: string;
+  readonly role: string;
+  readonly tools: ReadonlyArray<string>;
+}
+
+/** A Domain plugin's description, in both manifests and the marketplace. */
+function describeDomain(name: string): string {
+  return `The ${name} Domain`;
 }
 
 /**
  * The Claude agent for a Role: tools mapped to Claude names, skills
  * qualified with the plugin that ships them, and `effort` kept.
  */
-function claudeAgent(text: string, skillOwners: ReadonlyMap<string, string>) {
+function renderClaudeAgent(
+  text: string,
+  skillOwners: ReadonlyMap<string, string>,
+): { text: string; dropped: ReadonlyArray<string> } {
   const { fields: role, tools, skills: roleSkills, body } = parseRole(text);
-  const mapped = [...new Set(tools.flatMap((tool) => claudeTool(tool) ?? []))];
+  const mapped = [
+    ...new Set(tools.flatMap((tool) => getClaudeTool(tool) ?? [])),
+  ];
   const skills = roleSkills.map((skill) => {
     const owner = skillOwners.get(skill);
     return owner ? `${owner}:${skill}` : skill;
@@ -73,7 +78,7 @@ function claudeAgent(text: string, skillOwners: ReadonlyMap<string, string>) {
   };
 }
 
-function writeJson(path: string, value: unknown) {
+function writeJson(path: string, value: unknown): void {
   mkdirSync(join(path, '..'), { recursive: true });
   writeFileSync(path, `${JSON.stringify(value, null, 2)}\n`);
 }
@@ -98,7 +103,7 @@ export function buildMarketplace(
   rmSync(out, { recursive: true, force: true });
   for (const { name, requires } of domains) {
     const plugin = join(out, 'plugins', name);
-    const description = `The ${name} Domain`;
+    const description = describeDomain(name);
     mkdirSync(plugin, { recursive: true });
     writeJson(join(plugin, '.claude-plugin', 'plugin.json'), {
       name,
@@ -118,13 +123,13 @@ export function buildMarketplace(
   for (const { kind, owner, name, path } of resources) {
     const plugin = join(out, 'plugins', owner);
     if (kind === 'prompts') {
-      const text = withArguments(readFileSync(path, 'utf8'));
+      const text = convertArguments(readFileSync(path, 'utf8'));
       mkdirSync(join(plugin, 'commands'), { recursive: true });
       writeFileSync(join(plugin, 'commands', `${name}.md`), text);
       continue;
     }
     if (kind === 'agents') {
-      const agent = claudeAgent(readFileSync(path, 'utf8'), skillOwners);
+      const agent = renderClaudeAgent(readFileSync(path, 'utf8'), skillOwners);
       mkdirSync(join(plugin, 'agents'), { recursive: true });
       writeFileSync(join(plugin, 'agents', `${name}.md`), agent.text);
       if (agent.dropped.length > 0) {
@@ -132,12 +137,7 @@ export function buildMarketplace(
       }
       continue;
     }
-    // Skill evals are development fixtures, not part of the skill.
-    cpSync(path, join(plugin, kind, basename(path)), {
-      recursive: true,
-      filter: (source) =>
-        !`${source}${sep}`.startsWith(join(path, 'evals', '')),
-    });
+    copyWithoutEvals(path, join(plugin, kind, basename(path)));
   }
   writeJson(join(out, '.claude-plugin', 'marketplace.json'), {
     name: marketplaceName,
@@ -147,7 +147,7 @@ export function buildMarketplace(
     plugins: domains.map(({ name }) => ({
       name,
       source: `./plugins/${name}`,
-      description: `The ${name} Domain`,
+      description: describeDomain(name),
     })),
   });
   return { out, dropped };

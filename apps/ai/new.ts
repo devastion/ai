@@ -9,8 +9,9 @@ import type { DomainDefinition } from '../../domains/registry.ts';
 const newKinds = ['domain', 'skill', 'prompt', 'role'] as const;
 type NewKind = (typeof newKinds)[number];
 
-const isNewKind = (value: string): value is NewKind =>
-  newKinds.some((kind) => kind === value);
+function isNewKind(value: string): value is NewKind {
+  return newKinds.some((kind) => kind === value);
+}
 
 const directories: Record<Exclude<NewKind, 'domain'>, Resource['kind']> = {
   skill: 'skills',
@@ -21,8 +22,9 @@ const directories: Record<Exclude<NewKind, 'domain'>, Resource['kind']> = {
 const newUsage =
   'Usage: ai new <domain|skill|prompt|role> <name> [--domain <domain>]';
 
-const description = (name: string) =>
-  `Describe what ${name} does and when to use it.`;
+function describePlaceholder(name: string): string {
+  return `Describe what ${name} does and when to use it.`;
+}
 
 /** The files a new resource needs, relative to its Domain directory. */
 function scaffold(
@@ -32,17 +34,17 @@ function scaffold(
   switch (kind) {
     case 'skill':
       return {
-        [`skills/${name}/SKILL.md`]: `---\nname: ${name}\ndescription: ${description(name)}\n---\n\n# ${name}\n`,
+        [`skills/${name}/SKILL.md`]: `---\nname: ${name}\ndescription: ${describePlaceholder(name)}\n---\n\n# ${name}\n`,
         [`skills/${name}/evals/evals.json`]: `${JSON.stringify({ skill_name: name, evals: [] }, null, 2)}\n`,
         [`skills/${name}/evals/triggers.json`]: '[]\n',
       };
     case 'prompt':
       return {
-        [`prompts/${name}.md`]: `---\ndescription: ${description(name)}\n---\n\n$ARGUMENTS\n`,
+        [`prompts/${name}.md`]: `---\ndescription: ${describePlaceholder(name)}\n---\n\n$ARGUMENTS\n`,
       };
     case 'role':
       return {
-        [`agents/${name}.md`]: `---\nname: ${name}\ndescription: ${description(name)}\ntools:\n  - read\n  - grep\n  - find\n  - ls\nskills: []\neffort: medium\n---\n\n# ${name}\n`,
+        [`agents/${name}.md`]: `---\nname: ${name}\ndescription: ${describePlaceholder(name)}\ntools:\n  - read\n  - grep\n  - find\n  - ls\nskills: []\neffort: medium\n---\n\n# ${name}\n`,
       };
   }
 }
@@ -72,7 +74,11 @@ function register(root: string, name: string): void {
   writeFileSync(file, lines.join('\n'));
 }
 
-function parse(args: ReadonlyArray<string>) {
+function parseNewArgs(args: ReadonlyArray<string>): {
+  kind: NewKind;
+  name: string;
+  domain: string | undefined;
+} {
   const rest = [...args];
   const flag = rest.indexOf('--domain');
   const domain = flag === -1 ? undefined : rest.splice(flag, 2)[1];
@@ -98,7 +104,7 @@ export function createResource(
   domains: ReadonlyArray<DomainDefinition>,
   args: ReadonlyArray<string>,
 ): Array<string> {
-  const { kind, name, domain } = parse(args);
+  const { kind, name, domain } = parseNewArgs(args);
   if (!/^[a-z][a-z0-9-]*$/.test(name)) {
     throw new Error(
       `Invalid name: ${name} (use lowercase letters, digits and -)`,

@@ -15,6 +15,18 @@ const manifest = {
   pi: { skills: ['./skills'], prompts: ['./prompts'] },
 };
 
+/**
+ * Copies a resource to `destination`, leaving out a skill's `evals/`: skill
+ * evals are development fixtures, not part of the skill.
+ */
+export function copyWithoutEvals(path: string, destination: string): void {
+  const evals = join(path, 'evals', '');
+  cpSync(path, destination, {
+    recursive: true,
+    filter: (source) => !`${source}${sep}`.startsWith(evals),
+  });
+}
+
 /** `names` plus every Domain they require, transitively; all when empty. */
 function selectDomains(
   domains: ReadonlyArray<DomainDefinition>,
@@ -56,13 +68,7 @@ export function buildPi(
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
   for (const { kind, path } of resources) {
-    // Skill evals are development fixtures, not part of the skill.
-    cpSync(path, join(out, kind, basename(path)), {
-      recursive: true,
-      filter: (source) =>
-        kind !== 'skills' ||
-        !`${source}${sep}`.startsWith(join(path, 'evals', '')),
-    });
+    copyWithoutEvals(path, join(out, kind, basename(path)));
   }
   writeFileSync(
     join(out, 'package.json'),

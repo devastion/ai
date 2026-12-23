@@ -33,9 +33,14 @@ const within = { timeout: 2000, interval: 50 };
 
 async function start(root: string, onTestFinished: (fn: () => void) => void) {
   const err: Array<string> = [];
-  const watcher = watchBuild(root, domains, [], {
-    stdout: () => {},
-    stderr: (text) => void err.push(text),
+  const watcher = watchBuild({
+    root,
+    domains,
+    names: [],
+    io: {
+      stdout: () => {},
+      stderr: (text) => void err.push(text),
+    },
   });
   onTestFinished(() => watcher.close());
   // FSEvents can drop changes made in the first moments of a watch.

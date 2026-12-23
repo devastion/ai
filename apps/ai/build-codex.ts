@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { discoverResources } from '@devastion/resources/discovery';
 
 import type { DomainDefinition } from '../../domains/registry.ts';
-import { parseRole, withArguments } from './role.ts';
+import { parseRole, convertArguments } from './role.ts';
 
 // Tools that change files or run commands. A Role without them runs in
 // Codex's read-only sandbox, since Codex has no per-agent tool allowlist.
@@ -43,7 +43,7 @@ export function isReadOnly(tools: ReadonlyArray<string>): boolean {
 }
 
 // JSON escapes are valid TOML basic-string escapes; TOML also bars DEL.
-function basicString(value: string): string {
+function quoteBasicString(value: string): string {
   return JSON.stringify(value).replaceAll('\u007F', String.raw`\u007f`);
 }
 
@@ -60,14 +60,14 @@ function hasControl(value: string): boolean {
 
 // A multi-line literal string keeps a Markdown body readable, unless the
 // body holds its delimiter or a control character it cannot carry.
-function multilineString(value: string): string {
+function quoteMultiline(value: string): string {
   const literal =
     !value.includes("'''") && !value.endsWith("'") && !hasControl(value);
-  return literal ? `'''\n${value}'''` : basicString(value);
+  return literal ? `'''\n${value}'''` : quoteBasicString(value);
 }
 
 /** The Codex agent TOML for a Role: body to `developer_instructions`. */
-function codexAgent(text: string): string {
+function renderCodexAgent(text: string): string {
   const { fields, tools, body } = parseRole(text);
   const lines: Array<string> = [];
   // A field the Role leaves out stays out, rather than becoming "undefined".
@@ -78,14 +78,14 @@ function codexAgent(text: string): string {
   ] as const) {
     const value = fields[field];
     if (value !== undefined && value !== null) {
-      lines.push(`${key} = ${basicString(String(value))}`);
+      lines.push(`${key} = ${quoteBasicString(String(value))}`);
     }
   }
   if (isReadOnly(tools)) {
     lines.push('sandbox_mode = "read-only"');
   }
   const instructions = body.replace(/^(?:\r?\n)+/u, '');
-  lines.push(`developer_instructions = ${multilineString(instructions)}`);
+  lines.push(`developer_instructions = ${quoteMultiline(instructions)}`);
   return `${lines.join('\n')}\n`;
 }
 
@@ -104,11 +104,11 @@ export function buildCodex(
   for (const { kind, name, path } of discoverResources(root, domains)) {
     if (kind === 'agents') {
       mkdirSync(join(out, 'agents'), { recursive: true });
-      const toml = codexAgent(readFileSync(path, 'utf8'));
+      const toml = renderCodexAgent(readFileSync(path, 'utf8'));
       writeFileSync(join(out, 'agents', `${name}.toml`), toml);
     } else if (kind === 'prompts') {
       mkdirSync(join(out, 'prompts'), { recursive: true });
-      const prompt = withArguments(readFileSync(path, 'utf8'));
+      const prompt = convertArguments(readFileSync(path, 'utf8'));
       writeFileSync(join(out, 'prompts', `${name}.md`), prompt);
     }
   }

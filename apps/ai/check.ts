@@ -15,6 +15,7 @@ import {
 } from 'yaml';
 
 import type { DomainDefinition } from '../../domains/registry.ts';
+import { describeError } from './error-message.ts';
 
 type Report = (line: number, message: string) => void;
 
@@ -83,7 +84,7 @@ function lintFrontmatter(
       },
     });
 
-    const lineOf = (field: string) => {
+    const lineOf = (field: string): number => {
       const node = doc.get(field, true);
       const offset = isNode(node) ? node.range?.[0] : undefined;
       return offset === undefined ? 1 : lineCounter.linePos(offset).line + 1;
@@ -96,7 +97,7 @@ function lintFrontmatter(
     }
     rule?.(metadata, lineOf, report);
   } catch (error) {
-    report(1, error instanceof Error ? error.message : String(error));
+    report(1, describeError(error));
   }
   return problems;
 }
@@ -136,11 +137,19 @@ const agentTools = new Set([
   'context_get',
 ]);
 
-const isNameList = (value: unknown): value is Array<string> =>
-  Array.isArray(value) &&
-  value.every((item) => typeof item === 'string' && item.trim() !== '');
+function isNameList(value: unknown): value is Array<string> {
+  return (
+    Array.isArray(value) &&
+    value.every((item) => typeof item === 'string' && item.trim() !== '')
+  );
+}
 
-const checkRole: FrontmatterRule = (metadata, lineOf, report) => {
+/** The Role rules: known fields only, and `effort`, `tools` and `skills` required. */
+function checkRole(
+  metadata: Map<unknown, unknown>,
+  lineOf: (field: string) => number,
+  report: Report,
+): void {
   for (const key of metadata.keys()) {
     const field = String(key);
     if (Object.hasOwn(rejectedRoleFields, field)) {
@@ -182,13 +191,10 @@ const checkRole: FrontmatterRule = (metadata, lineOf, report) => {
       }
     }
   }
-};
-
-const message = (error: unknown) =>
-  error instanceof Error ? error.message : String(error);
+}
 
 /** Lints frontmatter and validates resources and `requires` under `root`. */
-export function check(
+export function checkResources(
   root: string,
   domains: ReadonlyArray<DomainDefinition>,
 ): Array<string> {
@@ -216,7 +222,7 @@ export function check(
       checkedResources(resources, domains);
     }
   } catch (error) {
-    diagnostics.push(message(error));
+    diagnostics.push(describeError(error));
   }
 
   const pattern = '.pi/skills/**/SKILL.md';

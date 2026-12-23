@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import type { DomainDefinition } from '../../domains/registry.ts';
 import type { Io } from './cli.ts';
 import { buildDist } from './dist.ts';
+import { describeError } from './error-message.ts';
 
 // Editors save in bursts (temp file, rename, chmod); build once per burst.
 const settleMs = 100;
@@ -12,17 +13,18 @@ const settleMs = 100;
  * Builds `dist/` now and again whenever a file under `domains/` changes,
  * until `close` is called. A failed build is reported and watching goes on.
  */
-export function watchBuild(
-  root: string,
-  domains: ReadonlyArray<DomainDefinition>,
-  names: ReadonlyArray<string>,
-  io: Io,
-): { close: () => void } {
-  const build = () => {
+export function watchBuild(options: {
+  readonly root: string;
+  readonly domains: ReadonlyArray<DomainDefinition>;
+  readonly names: ReadonlyArray<string>;
+  readonly io: Io;
+}): { close: () => void } {
+  const { root, io } = options;
+  const build = (): void => {
     try {
-      buildDist(root, domains, names, io);
+      buildDist(options);
     } catch (error) {
-      io.stderr(`${error instanceof Error ? error.message : error}\n`);
+      io.stderr(`${describeError(error)}\n`);
     }
   };
   build();

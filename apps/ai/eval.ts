@@ -4,15 +4,16 @@ import { parseArgs } from 'node:util';
 
 import { defaults, envModel } from '@devastion/evals/config';
 import { liveOptions } from '@devastion/evals/options';
-import type { LiveCommand } from '@devastion/evals/options';
+import type { LiveCommand, LiveOptions } from '@devastion/evals/options';
 import { defineCommand, parseArgs as parseCittyArgs, renderUsage } from 'citty';
 import type { ArgsDef } from 'citty';
 
 import type { Io } from './cli.ts';
+import { describeError } from './error-message.ts';
 
 type SavedCommand = 'report' | 'compare' | 'matrix';
 
-function liveArgs(name: LiveCommand) {
+function defineLiveArgs(name: LiveCommand) {
   return {
     skill: {
       type: 'positional',
@@ -60,7 +61,7 @@ function liveArgs(name: LiveCommand) {
   } as const satisfies ArgsDef;
 }
 
-function savedArgs(name: SavedCommand) {
+function defineSavedArgs(name: SavedCommand) {
   return {
     run: {
       type: 'positional',
@@ -83,39 +84,39 @@ const subCommands = {
       name: 'run',
       description: 'Compare answers with and without a skill',
     },
-    args: liveArgs('run'),
+    args: defineLiveArgs('run'),
   },
   triggers: {
     meta: {
       name: 'triggers',
       description: 'Measure automatic skill selection',
     },
-    args: liveArgs('triggers'),
+    args: defineLiveArgs('triggers'),
   },
   improve: {
     meta: {
       name: 'improve',
       description: 'Evaluate a new description without editing the skill',
     },
-    args: liveArgs('improve'),
+    args: defineLiveArgs('improve'),
   },
   report: {
     meta: {
       name: 'report',
       description: 'Regenerate a saved HTML report offline',
     },
-    args: savedArgs('report'),
+    args: defineSavedArgs('report'),
   },
   compare: {
     meta: { name: 'compare', description: 'Compare two saved runs offline' },
-    args: savedArgs('compare'),
+    args: defineSavedArgs('compare'),
   },
   matrix: {
     meta: {
       name: 'matrix',
       description: 'Show selection matrices for a trigger or improvement run',
     },
-    args: savedArgs('matrix'),
+    args: defineSavedArgs('matrix'),
   },
   interactive: {
     meta: {
@@ -143,7 +144,24 @@ const flags = Object.fromEntries(
   ),
 );
 
-export function parseCommand(args: ReadonlyArray<string>) {
+/** What `ai eval` was asked to do. */
+type EvalCommand =
+  | {
+      readonly command: 'help';
+      readonly helpFor:
+        | (typeof subCommands)[keyof typeof subCommands]
+        | undefined;
+    }
+  | LiveOptions
+  | {
+      readonly command: 'compare';
+      readonly target: string;
+      readonly candidate: string;
+    }
+  | { readonly command: 'report' | 'matrix'; readonly target: string };
+
+/** Parses `ai eval` arguments into a command; throws on invalid arguments. */
+export function parseCommand(args: ReadonlyArray<string>): EvalCommand {
   const {
     positionals: [name, ...positionals],
     values,
@@ -174,7 +192,7 @@ export function parseCommand(args: ReadonlyArray<string>) {
     const rest = args.filter((_, i) => i !== index);
     return liveOptions(
       name,
-      parseCittyArgs<ReturnType<typeof liveArgs>>(rest, defs),
+      parseCittyArgs<ReturnType<typeof defineLiveArgs>>(rest, defs),
     );
   }
   if (name === 'interactive') {
@@ -278,7 +296,7 @@ export async function runEval(
   try {
     return await evaluate(args, io);
   } catch (error) {
-    io.stderr(`${error instanceof Error ? error.message : String(error)}\n`);
+    io.stderr(`${describeError(error)}\n`);
     return 1;
   }
 }

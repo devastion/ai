@@ -7,13 +7,14 @@ import { findNetworkTools, hasWritingTool, isReadOnly } from './build-codex.ts';
 import { findDroppedTools } from './build-marketplace.ts';
 import { parseRole } from './role.ts';
 
-const harnesses = ['Claude', 'Codex'] as const;
+// The Harnesses a gap can belong to, in report order.
+const gapHarnesses = ['Claude', 'Codex'] as const;
 
 /** Something a Harness skips or reduces when `ai build` writes it. */
 interface Gap {
-  harness: (typeof harnesses)[number];
-  resource: string;
-  gap: string;
+  readonly harness: (typeof gapHarnesses)[number];
+  readonly resource: string;
+  readonly gap: string;
 }
 
 /** What Codex's sandbox does for a Role, since Codex has no tool allowlist. */
@@ -29,7 +30,7 @@ function describeCodexSandbox(tools: ReadonlyArray<string>): string {
 }
 
 /** Every gap `ai build` leaves in each Harness. Gaps are never errors. */
-function harnessGaps(
+function findHarnessGaps(
   root: string,
   domains: ReadonlyArray<DomainDefinition>,
 ): Array<Gap> {
@@ -74,16 +75,16 @@ function harnessGaps(
 }
 
 /** The gap report, grouped by Harness; empty when nothing is lost. */
-export function gapReport(
+export function formatGapReport(
   root: string,
   domains: ReadonlyArray<DomainDefinition>,
 ): string {
-  const gaps = harnessGaps(root, domains);
+  const gaps = findHarnessGaps(root, domains);
   if (gaps.length === 0) {
     return '';
   }
   const lines = ['Gaps (skipped or reduced; not errors):'];
-  for (const harness of harnesses) {
+  for (const harness of gapHarnesses) {
     const own = gaps.filter((gap) => gap.harness === harness);
     if (own.length > 0) {
       lines.push(harness, ...own.map((g) => `  ${g.resource}: ${g.gap}`));

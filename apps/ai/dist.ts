@@ -10,12 +10,17 @@ import type { Io } from './cli.ts';
  * Writes every `dist/` target: the pi package for `names` (all when empty)
  * and the marketplace and loose Codex files for every Domain. Reports Role tools Claude lacks.
  */
-export function buildDist(
-  root: string,
-  domains: ReadonlyArray<DomainDefinition>,
-  names: ReadonlyArray<string>,
-  io: Io,
-): void {
+export function buildDist({
+  root,
+  domains,
+  names,
+  io,
+}: {
+  readonly root: string;
+  readonly domains: ReadonlyArray<DomainDefinition>;
+  readonly names: ReadonlyArray<string>;
+  readonly io: Io;
+}): void {
   const pi = buildPi(root, domains, names);
   io.stdout(`Wrote ${relative(root, pi)}\n`);
   const marketplace = buildMarketplace(root, domains);

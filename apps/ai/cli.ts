@@ -4,31 +4,33 @@ import { pathToFileURL } from 'node:url';
 
 import { domains } from '../../domains/registry.ts';
 import type { DomainDefinition } from '../../domains/registry.ts';
-import { check } from './check.ts';
+import { checkResources } from './check.ts';
 import { buildDist } from './dist.ts';
-import { doctor } from './doctor.ts';
+import { runDoctor } from './doctor.ts';
+import { describeError } from './error-message.ts';
 import { runEval } from './eval.ts';
-import { gapReport } from './gaps.ts';
+import { formatGapReport } from './gaps.ts';
 import { createResource } from './new.ts';
 import { watchBuild } from './watch.ts';
 
+/** Where a command writes its output; tests capture it. */
 export interface Io {
-  stdout: (text: string) => void;
-  stderr: (text: string) => void;
+  readonly stdout: (text: string) => void;
+  readonly stderr: (text: string) => void;
 }
 
 /** Where commands find the repository; tests point it at a fixture. */
 export interface Context {
-  root: string;
-  domains: ReadonlyArray<DomainDefinition>;
+  readonly root: string;
+  readonly domains: ReadonlyArray<DomainDefinition>;
   /** The home directory and environment that locate each Harness; default to the real ones. */
-  home?: string;
-  env?: Readonly<Record<string, string | undefined>>;
+  readonly home?: string;
+  readonly env?: Readonly<Record<string, string | undefined>>;
 }
 
 interface Command {
-  summary: string;
-  run: (
+  readonly summary: string;
+  readonly run: (
     args: ReadonlyArray<string>,
     io: Io,
     context: Context,
@@ -42,7 +44,7 @@ const commands: Record<string, Command> = {
     run: async (args, io, context) => {
       if (args.includes('--watch')) {
         const names = args.filter((arg) => arg !== '--watch');
-        const watcher = watchBuild(context.root, context.domains, names, io);
+        const watcher = watchBuild({ ...context, names, io });
         await new Promise((resolve) => {
           process.once('SIGINT', resolve);
         });
@@ -50,10 +52,10 @@ const commands: Record<string, Command> = {
         return 0;
       }
       try {
-        buildDist(context.root, context.domains, args, io);
+        buildDist({ ...context, names: args, io });
         return 0;
       } catch (error) {
-        io.stderr(`${error instanceof Error ? error.message : error}\n`);
+        io.stderr(`${describeError(error)}\n`);
         return 1;
       }
     },
@@ -62,14 +64,14 @@ const commands: Record<string, Command> = {
     summary:
       'Lint frontmatter, validate resources and requires, and report per-Harness gaps',
     run: async (_args, io, context) => {
-      const diagnostics = check(context.root, context.domains);
+      const diagnostics = checkResources(context.root, context.domains);
       for (const diagnostic of diagnostics) {
         io.stderr(`${diagnostic}\n`);
       }
       if (diagnostics.length > 0) {
         return 1;
       }
-      io.stdout(gapReport(context.root, context.domains));
+      io.stdout(formatGapReport(context.root, context.domains));
       return 0;
     },
   },
@@ -77,7 +79,7 @@ const commands: Record<string, Command> = {
     summary:
       'Show per Harness whether it reads the pinned build or the Dev checkout, and whether dist/ is stale',
     run: async (_args, io, context) => {
-      const report = doctor({
+      const report = runDoctor({
         root: context.root,
         home: context.home ?? homedir(),
         env: context.env ?? process.env,
@@ -104,7 +106,7 @@ const commands: Record<string, Command> = {
         }
         return 0;
       } catch (error) {
-        io.stderr(`${error instanceof Error ? error.message : error}\n`);
+        io.stderr(`${describeError(error)}\n`);
         return 1;
       }
     },
@@ -119,6 +121,7 @@ function usage(): string {
   return `Usage: ai <command>\n\nCommands:\n${lines.join('\n')}\n`;
 }
 
+/** Runs the `ai` command in `argv` and returns its exit code. */
 export async function main(
   argv: ReadonlyArray<string>,
   io: Io,

@@ -283,7 +283,7 @@ interface DoctorReport {
  * Reports, per Harness, whether each managed path reads the pinned build or the
  * live checkout, and whether dist/ is stale. Only a broken link counts as broken.
  */
-export function doctor(paths: DoctorPaths): DoctorReport {
+export function runDoctor(paths: DoctorPaths): DoctorReport {
   const checkout = existsSync(paths.root)
     ? realpathSync(paths.root)
     : paths.root;
