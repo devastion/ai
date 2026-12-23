@@ -11,6 +11,11 @@ instructions, not here.
   subcommand as an entry in `commands` in `apps/ai/cli.ts`.
 - `packages/*`: the workspaces behind it (`evals`, `resources`). Evals run the `agent` CLI (`AGENT_BIN`); the agent
   and its extensions live in the `agent` repository.
+- `instructions/`: Dimitar's `AGENTS.md` and `APPEND_SYSTEM.md` (personal
+  rules on top of the Agent's default working rules), exported by the flake.
+- `flake.nix`, `nix/`: packages `ai` (the CLI), `pi` (override `domains` for a
+  subset), `marketplace` and `codex`, each one `ai build` target. Change
+  dependencies, then update the `pnpmDeps` hash in `nix/package.nix`.
 - `dist/`, `apps/dist/`: generated output. Never edit them.
 
 ## Commands
@@ -32,6 +37,7 @@ instructions, not here.
 - Checks before reporting success: `pnpm run typecheck`, `pnpm test`,
   `pnpm run lint:check` (runs `pnpm ai check`).
 - Also run `pnpm run knip` after removing code or dependencies.
+- Nix: `nix flake check`, and `nixfmt` on changed Nix files.
 
 ## Rules
 
