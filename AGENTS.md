@@ -19,6 +19,9 @@ instructions, not here.
 - Build: `pnpm ai build [domain...]` writes `dist/pi`, one pi package with
   `skills/`, `prompts/` and `agents/` (Roles). Named Domains add their
   `requires`; no names builds every Domain.
+  `--watch` rebuilds when `domains/` changes.
+- Scaffold: `pnpm ai new <domain|skill|prompt|role> <name> [--domain <domain>]`
+  writes a resource that passes `ai check`; it never overwrites one.
 - Checks before reporting success: `pnpm run typecheck`, `pnpm test`,
   `pnpm run lint:check` (runs `pnpm ai check`).
 - Also run `pnpm run knip` after removing code or dependencies.
