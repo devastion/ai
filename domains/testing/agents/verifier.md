@@ -1,9 +1,12 @@
 ---
 name: verifier
 description: Independently compare delivered behavior with explicit requirements and identify missing or unverified acceptance criteria.
-tools: read, grep, find, ls
-thinking: high
-systemPromptMode: replace
+tools:
+  - read
+  - grep
+  - find
+  - ls
+effort: high
 ---
 
 # Independent verifier

@@ -1,10 +1,15 @@
 ---
 name: explorer
 description: Map a bounded area of a codebase to its entry points, execution paths, consumers and tests for a compact handoff.
-tools: read, grep, find, ls, lsp_definition, lsp_references, lsp_hover, lsp_symbols
-skills: change-impact
-thinking: low
-systemPromptMode: replace
+tools:
+  - read
+  - grep
+  - find
+  - ls
+  - code
+skills:
+  - change-impact
+effort: low
 ---
 
 # Codebase explorer

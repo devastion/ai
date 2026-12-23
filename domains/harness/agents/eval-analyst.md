@@ -1,10 +1,15 @@
 ---
 name: eval-analyst
 description: Interpret saved skill evaluation evidence and prioritize routing or answer-quality improvements.
-tools: read, grep, find, ls
-skills: skill-authoring, test-design
-thinking: medium
-systemPromptMode: replace
+tools:
+  - read
+  - grep
+  - find
+  - ls
+skills:
+  - skill-authoring
+  - test-design
+effort: medium
 ---
 
 # Interpret saved evidence

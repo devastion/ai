@@ -16,12 +16,22 @@ import {
 
 import type { DomainDefinition } from '../../domains/registry.ts';
 
+type Report = (line: number, message: string) => void;
+
+/** Extra checks for one resource kind, given its parsed frontmatter. */
+type FrontmatterRule = (
+  metadata: Map<unknown, unknown>,
+  lineOf: (field: string) => number,
+  report: Report,
+) => void;
+
 function lintFrontmatter(
   path: string,
   fields: ReadonlyArray<string>,
+  rule?: FrontmatterRule,
 ): Array<{ line: number; message: string }> {
   const problems: Array<{ line: number; message: string }> = [];
-  const report = (line: number, message: string): void => {
+  const report: Report = (line, message) => {
     problems.push({ line, message });
   };
 
@@ -73,21 +83,107 @@ function lintFrontmatter(
       },
     });
 
+    const lineOf = (field: string) => {
+      const node = doc.get(field, true);
+      const offset = isNode(node) ? node.range?.[0] : undefined;
+      return offset === undefined ? 1 : lineCounter.linePos(offset).line + 1;
+    };
     for (const field of fields) {
       const value: unknown = metadata.get(field);
       if (typeof value !== 'string' || value.trim() === '') {
-        const node = doc.get(field, true);
-        const offset = isNode(node) ? node.range?.[0] : undefined;
-        const line =
-          offset === undefined ? 1 : lineCounter.linePos(offset).line + 1;
-        report(line, `Expected a nonblank string for ${field}`);
+        report(lineOf(field), `Expected a nonblank string for ${field}`);
       }
     }
+    rule?.(metadata, lineOf, report);
   } catch (error) {
     report(1, error instanceof Error ? error.message : String(error));
   }
   return problems;
 }
+
+const rejectedRoleFields: Record<string, string> = {
+  thinking: 'use effort',
+  systemPromptMode: 'the body is the full system prompt',
+  model: 'each machine and Harness chooses the model',
+};
+
+const roleFields = new Set([
+  'name',
+  'description',
+  'tools',
+  'skills',
+  'effort',
+]);
+const efforts = new Set(['low', 'medium', 'high']);
+
+// The Agent's tool names: pi's built-ins plus those its extensions register.
+const agentTools = new Set([
+  'read',
+  'grep',
+  'find',
+  'ls',
+  'edit',
+  'write',
+  'bash',
+  'ask_user',
+  'code',
+  'docs_fetch',
+  'github',
+  'jobs',
+  'prompt_stash',
+  'session_search',
+  'structural_search',
+  'subagent',
+  'tasks',
+  'web_fetch',
+  'web_search',
+  'workspace_overview',
+]);
+
+const isNameList = (value: unknown): value is Array<string> =>
+  Array.isArray(value) &&
+  value.every((item) => typeof item === 'string' && item.trim() !== '');
+
+const checkRole: FrontmatterRule = (metadata, lineOf, report) => {
+  for (const key of metadata.keys()) {
+    const field = String(key);
+    if (Object.hasOwn(rejectedRoleFields, field)) {
+      report(
+        lineOf(field),
+        `${field} is not a Role field; ${rejectedRoleFields[field]}`,
+      );
+    } else if (!roleFields.has(field)) {
+      report(lineOf(field), `${field} is not a Role field`);
+    }
+  }
+  const effort = metadata.get('effort');
+  if (effort !== undefined && !efforts.has(String(effort))) {
+    report(lineOf('effort'), 'effort must be low, medium or high');
+  }
+  for (const field of ['tools', 'skills']) {
+    const value: unknown = metadata.get(field);
+    if (value === undefined) {
+      continue;
+    }
+    if (!isNameList(value)) {
+      report(
+        lineOf(field),
+        typeof value === 'string'
+          ? `${field} must be a YAML list of names, not a comma-separated string`
+          : `${field} must be a YAML list of names`,
+      );
+    } else if (field === 'tools') {
+      for (const tool of value) {
+        if (!agentTools.has(tool)) {
+          report(
+            lineOf(field),
+            `Unknown tool ${tool}; use the Agent's tool names`,
+          );
+        }
+      }
+    }
+  }
+};
 
 const message = (error: unknown) =>
   error instanceof Error ? error.message : String(error);
@@ -98,8 +194,12 @@ export function check(
   domains: ReadonlyArray<DomainDefinition>,
 ): Array<string> {
   const diagnostics: Array<string> = [];
-  const lint = (path: string, fields: ReadonlyArray<string>) => {
-    for (const { line, message } of lintFrontmatter(path, fields)) {
+  const lint = (
+    path: string,
+    fields: ReadonlyArray<string>,
+    rule?: FrontmatterRule,
+  ) => {
+    for (const { line, message } of lintFrontmatter(path, fields, rule)) {
       diagnostics.push(`${relative(root, path)}:${line}: ${message}`);
     }
   };
@@ -110,6 +210,7 @@ export function check(
       lint(
         entryPoint(resource),
         resource.kind === 'prompts' ? ['description'] : ['name', 'description'],
+        resource.kind === 'agents' ? checkRole : undefined,
       );
     }
     if (diagnostics.length === 0) {
